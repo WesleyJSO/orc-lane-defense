@@ -1,0 +1,70 @@
+# Builds the Android APK with Gradle (needed for the AdMob and Play Billing plugins).
+# Output: UNSIGNED release APK pushed to branch `ci-out`; log pushed to `ci-logs`.
+# Signing happens outside GitHub with the test key (see docs/STATUS.md "Builds"),
+# so no keystore is ever stored in this repo or its secrets.
+# Runs only when pushed to branch `ci-build` or started by hand (saves free CI minutes).
+name: android
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci-build]
+permissions:
+  contents: write
+concurrency:
+  group: android
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GODOT: 4.8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT }}-stable
+      - name: Build
+        run: |
+          exec > >(tee $GITHUB_WORKSPACE/build.log) 2>&1
+          set -euxo pipefail
+          if [ ! -f ~/godot/godot ]; then
+            mkdir -p ~/godot && cd ~/godot
+            gh release download $GODOT-stable --repo godotengine/godot-builds \
+              -p "Godot_v$GODOT-stable_linux.x86_64.zip" -p "Godot_v$GODOT-stable_export_templates.tpz"
+            unzip -q Godot_v$GODOT-stable_linux.x86_64.zip && mv Godot_v$GODOT-stable_linux.x86_64 godot
+            mkdir -p tpl && unzip -qj Godot_v$GODOT-stable_export_templates.tpz 'templates/android_*' 'templates/version.txt' -d tpl
+            rm -f *.zip *.tpz
+          fi
+          T=~/.local/share/godot/export_templates/$GODOT.stable && mkdir -p $T && cp ~/godot/tpl/* $T/
+          G=~/godot/godot
+          cd $GITHUB_WORKSPACE
+          # editor settings: SDK + JDK 17 paths
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-$GODOT.tres <<EOT
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME_17_X64"
+          EOT
+          sed -i 's/^ *//' ~/.config/godot/editor_settings-$GODOT.tres
+          cd game
+          $G --headless --import || true
+          $G --headless --script res://tests/run_tests.gd
+          VERSION=$(grep -oP 'version/name="\K[^"]+' export_presets.cfg)
+          mkdir -p ../out
+          $G --headless --export-release Android ../out/orc-lane-defense-$VERSION-unsigned.apk
+          ls -la ../out
+          test -s ../out/orc-lane-defense-$VERSION-unsigned.apk
+      - name: Publish APK
+        run: |
+          cd out && git init -q && git add -f *.apk && git -c user.name=ci -c user.email=ci@local commit -qm "unsigned APK from ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:ci-out
+      - name: Publish log
+        if: always()
+        run: |
+          mkdir logs && cd logs && git init -q && cp ../build.log . ; git add . && git -c user.name=ci -c user.email=ci@local commit -qm "log ${{ github.sha }} ${{ job.status }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:ci-logs

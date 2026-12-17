@@ -1,0 +1,47 @@
+# Runs the headless tests and the balance sim on every push.
+# Log (tests + sim output) is pushed to branch `ci-test-logs` as test.log so sessions can read it.
+name: test
+on:
+  push:
+    branches-ignore: [ci-out, ci-logs, ci-test-logs]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GODOT: 4.8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-editor
+          key: godot-editor-${{ env.GODOT }}-stable
+      - name: Test and sim
+        run: |
+          exec > >(tee $GITHUB_WORKSPACE/test.log) 2>&1
+          set -uxo pipefail
+          if [ ! -f ~/godot-editor/godot ]; then
+            mkdir -p ~/godot-editor && cd ~/godot-editor
+            gh release download $GODOT-stable --repo godotengine/godot-builds -p "Godot_v$GODOT-stable_linux.x86_64.zip"
+            unzip -q Godot_v$GODOT-stable_linux.x86_64.zip && mv Godot_v$GODOT-stable_linux.x86_64 godot && rm -f *.zip
+          fi
+          G=~/godot-editor/godot
+          cd $GITHUB_WORKSPACE/game
+          $G --headless --import || true
+          $G --headless --script res://tests/run_tests.gd
+          TEST=$?
+          timeout 600 $G --headless --script res://tools/sim.gd -- 30
+          exit $TEST
+      - name: Publish log
+        if: always()
+        run: |
+          mkdir logs && cd logs && git init -q && cp ../test.log . ; git add . && git -c user.name=ci -c user.email=ci@local commit -qm "test log ${{ github.sha }} ${{ job.status }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:ci-test-logs

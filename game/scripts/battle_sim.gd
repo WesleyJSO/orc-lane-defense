@@ -1,0 +1,415 @@
+class_name BattleSim
+extends RefCounted
+## Pure battle logic (no drawing), so tests and the balance sim can run it headless.
+## Ground plane in S units: x across 0..W, y along 0 (top, orc side) .. H (bottom, player base).
+
+const CELL := 2.0
+
+var B: Dictionary            # balance.json
+var W := 18.0
+var H := 36.0
+var rows: Array = []         # per row [lo, hi): low ground (walkable) span
+
+var units: Array = []        # Dictionaries, see _make_unit
+var towers: Array = []       # placed towers
+var map_index := 1           # 1-based map number
+var wave := 0                # current wave, 1-based once started
+var wave_left := 0           # orcs still to spawn this wave
+var wave_timer := 0.0
+var spawn_timer := 0.0
+var base_hp := 20
+var state := "idle"          # idle, running, cleared, failed
+var gold_earned := 0.0       # gold produced since last take_gold()
+var kills := 0
+
+# Provided by Game: troop levels, unlocked troop ids, heroes, attack multiplier.
+var troop_levels: Dictionary = {}
+var unlocked_troops: Array = []
+var heroes: Array = []       # hero defs owned
+var hero_levels: Dictionary = {}
+var tower_levels: Dictionary = {}
+var gold_mult := 1.0
+
+var _grid: Dictionary = {}
+var _spawn_acc: Dictionary = {}
+var _hero_dead: Dictionary = {}  # id -> respawn time left
+var _rng := RandomNumberGenerator.new()
+
+
+func _init(balance: Dictionary, seed_value: int = 0) -> void:
+	B = balance
+	W = B.lane.w
+	H = B.lane.h
+	if seed_value != 0:
+		_rng.seed = seed_value
+	else:
+		_rng.randomize()
+	_build_terrain()
+
+
+func _build_terrain() -> void:
+	rows.clear()
+	var wi := int(W)
+	for y in int(H):
+		if y < 3:
+			rows.append([1, wi - 1])
+		elif y >= B.lane.base_row:
+			rows.append([3, wi - 3])
+		else:
+			var mid := 1 if (y > 12 and y < 20) else 0
+			var a := int(round(4.5 + 2.0 * sin(y / 4.2) + mid))
+			var b := int(round(W - 4.5 - 2.0 * sin(y / 3.6 + 1.3) - mid))
+			a = max(1, a)
+			rows.append([a, min(wi - 1, max(a + 8, b))])
+
+
+func row(y: float) -> Array:
+	return rows[clampi(int(floor(y)), 0, int(H) - 1)]
+
+
+func is_high(x: float, y: float) -> bool:
+	if y < 0 or y >= H or x < 0 or x >= W:
+		return true
+	var r := row(y)
+	return x < r[0] or x >= r[1]
+
+
+func tower_fits(x: float, y: float, rad: float) -> bool:
+	for d in [Vector2(0, 0), Vector2(rad, 0), Vector2(-rad, 0), Vector2(0, rad), Vector2(0, -rad * 0.99)]:
+		if not is_high(x + d.x, y + d.y):
+			return false
+	for t in towers:
+		if Vector2(t.x, t.y).distance_to(Vector2(x, y)) < t.r + rad:
+			return false
+	return true
+
+
+# ---------- scaling ----------
+
+func level_of_map(m: int) -> int:
+	return int((m - 1) / 10) + 1
+
+
+func orc_strength(m: int, w: int) -> float:
+	var s: Dictionary = B.scaling
+	return pow(s.level_strength, level_of_map(m) - 1) * pow(s.map_strength, (m - 1) % 10) * pow(s.wave_strength, w - 1)
+
+
+func orc_gold_mult(m: int, w: int) -> float:
+	var s: Dictionary = B.scaling
+	return pow(s.level_gold, level_of_map(m) - 1) * pow(s.map_gold, (m - 1) % 10) * pow(s.wave_gold, w - 1)
+
+
+func troop_mult(id: String) -> float:
+	return 1.0 + B.upgrade.stat_per_level * float(troop_levels.get(id, 0))
+
+
+## Sum of attack per second of all troops on the lane; heroes and towers take a share of it.
+func army_attack() -> float:
+	var total := 0.0
+	for u in units:
+		if u.team == 1 and not u.hero:
+			total += u.atk / u.cd
+	return total
+
+
+# ---------- lifecycle ----------
+
+func start_map(m: int) -> void:
+	map_index = m
+	units.clear()
+	_hero_dead.clear()
+	wave = 0
+	wave_left = 0
+	wave_timer = 1.5
+	base_hp = int(B.base_hp)
+	state = "running"
+	for h in heroes:
+		_spawn_hero(h)
+
+
+func take_gold() -> float:
+	var g := gold_earned
+	gold_earned = 0.0
+	return g
+
+
+func _make_unit(def: Dictionary, team: int, x: float, y: float, mult: float) -> Dictionary:
+	return {
+		"def": def, "team": team, "x": x, "y": y,
+		"hp": def.hp * mult, "maxhp": def.hp * mult, "atk": def.atk * mult,
+		"cd": float(def.cd), "t": _rng.randf() * float(def.cd),
+		"spd": float(def.speed), "r": float(def.r), "range": float(def.range),
+		"hero": false, "tg": null, "haste": 0.0,
+	}
+
+
+## Units per second for one troop type: upgrades raise it (the game's "speed" comes from upgrades).
+func troop_rate(id: String) -> float:
+	return float(_troop_def(id).rate) * (1.0 + B.upgrade.rate_per_level * float(troop_levels.get(id, 0)))
+
+
+func _spawn_troop(id: String) -> void:
+	var def: Dictionary = _troop_def(id)
+	var sy := H - 4.5 + _rng.randf() * 1.5
+	var r := row(sy)
+	units.append(_make_unit(def, 1, r[0] + 0.5 + _rng.randf() * (r[1] - r[0] - 1), sy, troop_mult(def.id)))
+
+
+func _spawn_hero(def: Dictionary) -> void:
+	var lv := float(hero_levels.get(def.id, 0))
+	var u := _make_unit(def, 1, W / 2 + _rng.randf_range(-2, 2), float(B.lane.hero_row), 1.0 + B.upgrade.stat_per_level * lv)
+	u.hero = true
+	u.share = def.share * (1.0 + 0.1 * lv)
+	units.append(u)
+
+
+func _spawn_orc() -> void:
+	var def: Dictionary
+	if wave == int(B.waves_per_map) and wave_left == 1 and map_index % 10 == 0:
+		def = _orc_def("warboss")
+	else:
+		var pool: Array = []
+		var total := 0.0
+		for o in B.orcs:
+			if o.weight > 0 and map_index >= o.from_map:
+				pool.append(o)
+				total += o.weight
+		var pick := _rng.randf() * total
+		def = pool[0]
+		for o in pool:
+			pick -= o.weight
+			if pick <= 0:
+				def = o
+				break
+	var sy := -_rng.randf() * 1.5
+	var r := row(0)
+	var u := _make_unit(def, -1, r[0] + 0.5 + _rng.randf() * (r[1] - r[0] - 1), sy, orc_strength(map_index, max(1, wave)))
+	u.gold = def.gold * orc_gold_mult(map_index, max(1, wave))
+	units.append(u)
+
+
+func _troop_def(id: String) -> Dictionary:
+	for t in B.troops:
+		if t.id == id:
+			return t
+	return B.troops[0]
+
+
+func _orc_def(id: String) -> Dictionary:
+	for o in B.orcs:
+		if o.id == id:
+			return o
+	return B.orcs[0]
+
+
+func orcs_alive() -> int:
+	var n := 0
+	for u in units:
+		if u.team < 0:
+			n += 1
+	return n
+
+
+# ---------- step ----------
+
+func step(dt: float) -> void:
+	if state != "running":
+		return
+	_waves(dt)
+	var troops := units.size() - orcs_alive()
+	for id in unlocked_troops:
+		_spawn_acc[id] = float(_spawn_acc.get(id, 0.0)) + troop_rate(id) * dt
+		while _spawn_acc[id] >= 1.0:
+			_spawn_acc[id] -= 1.0
+			if troops < int(B.max_troops):
+				_spawn_troop(id)
+				troops += 1
+	for id in _hero_dead.keys():
+		_hero_dead[id] -= dt
+		if _hero_dead[id] <= 0:
+			_hero_dead.erase(id)
+			for h in heroes:
+				if h.id == id:
+					_spawn_hero(h)
+	_build_grid()
+	var army := army_attack()
+	_towers(dt, army)
+	for u in units:
+		_act(u, dt, army)
+	for u in units:
+		_separate(u)
+	for u in units:
+		_clamp(u)
+	_cleanup()
+
+
+func _waves(dt: float) -> void:
+	if wave_left > 0:
+		spawn_timer -= dt
+		if spawn_timer <= 0:
+			_spawn_orc()
+			wave_left -= 1
+			spawn_timer = 0.25
+		return
+	if orcs_alive() > 0 and wave > 0:
+		return
+	if wave >= int(B.waves_per_map):
+		state = "cleared"
+		gold_earned += B.map_clear_gold * orc_gold_mult(map_index, 1) * gold_mult
+		return
+	wave_timer -= dt
+	if wave_timer <= 0:
+		wave += 1
+		var o: Dictionary = B.orcs_per_wave
+		wave_left = int(o.base + o.per_wave * (wave - 1) + o.per_map * ((map_index - 1) % 10))
+		wave_timer = float(B.wave_gap)
+
+
+func _build_grid() -> void:
+	_grid.clear()
+	for u in units:
+		var k := Vector2i(int(floor(u.x / CELL)), int(floor(u.y / CELL)))
+		if not _grid.has(k):
+			_grid[k] = []
+		_grid[k].append(u)
+
+
+func _near(x: float, y: float, rad: float) -> Array:
+	var out: Array = []
+	for i in range(int(floor((x - rad) / CELL)), int(floor((x + rad) / CELL)) + 1):
+		for j in range(int(floor((y - rad) / CELL)), int(floor((y + rad) / CELL)) + 1):
+			var k := Vector2i(i, j)
+			if _grid.has(k):
+				out.append_array(_grid[k])
+	return out
+
+
+func _find_target(x: float, y: float, team: int, reach_extra: float, rng_: float) -> Variant:
+	var best: Variant = null
+	var bd := 1e9
+	for o in _near(x, y, rng_ + reach_extra + 1.5):
+		if o.team == team or o.hp <= 0:
+			continue
+		var d := Vector2(o.x - x, o.y - y).length()
+		if d <= rng_ + reach_extra + o.r and d < bd:
+			bd = d
+			best = o
+	return best
+
+
+func _act(u: Dictionary, dt: float, army: float) -> void:
+	var def: Dictionary = u.def
+	if def.role == "s":
+		_support(u, dt)
+		if u.team == 1:
+			u.y -= u.spd * dt * (0.0 if _front_ahead(u) else 1.0)
+		return
+	var tg: Variant = _find_target(u.x, u.y, u.team, u.r, u.range)
+	u.tg = tg
+	if tg != null:
+		u.t -= dt * (1.0 + u.haste)
+		if u.t <= 0:
+			u.t = u.cd
+			var dmg: float = u.atk
+			if u.hero:
+				dmg += u.share * army
+			_hit(tg, dmg, float(def.get("splash", 0.0)), u.team)
+	else:
+		u.y -= u.team * u.spd * dt
+	u.haste = 0.0
+
+
+## Keep a unit inside the low ground of its current row.
+func _clamp(u: Dictionary) -> void:
+	var r := row(u.y)
+	var m: float = min(u.r, (r[1] - r[0]) / 2.0 - 0.05)
+	u.x = clampf(u.x, r[0] + m, r[1] - m)
+
+
+func _front_ahead(u: Dictionary) -> bool:
+	# support heroes stop when an ally melee line is just ahead of them
+	for o in _near(u.x, u.y - 2.0, 2.0):
+		if o.team == 1 and o != u and o.y < u.y - 0.5:
+			return true
+	return false
+
+
+func _support(u: Dictionary, dt: float) -> void:
+	u.t -= dt
+	if u.t > 0:
+		return
+	u.t = u.cd
+	for o in _near(u.x, u.y, u.range):
+		if o.team == u.team and Vector2(o.x - u.x, o.y - u.y).length() <= u.range:
+			o.hp = min(o.maxhp, o.hp + o.maxhp * float(u.def.get("heal", 0.0)))
+
+
+func _hit(tg: Dictionary, dmg: float, splash: float, team: int) -> void:
+	if splash <= 0:
+		tg.hp -= dmg
+		return
+	for o in _near(tg.x, tg.y, splash):
+		if o.team != team and Vector2(o.x - tg.x, o.y - tg.y).length() <= splash + o.r:
+			o.hp -= dmg
+
+
+func _towers(dt: float, army: float) -> void:
+	for t in towers:
+		var def: Dictionary = t.def
+		if def.role == "s":
+			for o in _near(t.x, t.y, def.range):
+				if o.team == 1 and Vector2(o.x - t.x, o.y - t.y).length() <= def.range:
+					o.haste = max(o.haste, float(def.get("haste", 0.0)))
+			continue
+		var tg: Variant = _find_target(t.x, t.y, 1, 0.0, def.range)
+		t.tg = tg
+		if tg == null:
+			continue
+		t.t -= dt
+		if t.t <= 0:
+			t.t = def.cd
+			var lv := float(tower_levels.get(def.id, 0))
+			var dmg: float = def.atk * (1.0 + B.upgrade.stat_per_level * lv) + def.share * army
+			_hit(tg, dmg, float(def.get("splash", 0.0)), 1)
+
+
+func _separate(e: Dictionary) -> void:
+	for o in _near(e.x, e.y, 1.5):
+		if o == e:
+			continue
+		var dx: float = o.x - e.x
+		var dy: float = o.y - e.y
+		var d: float = max(0.01, sqrt(dx * dx + dy * dy))
+		var same: bool = o.team == e.team
+		var ov: float = (e.r + o.r) * (0.7 if same else 1.0) - d
+		if ov <= 0:
+			continue
+		var me: float = e.r * e.r
+		var mo: float = o.r * o.r
+		var k: float = (0.5 if same else 1.0) * ov / (me + mo) / d
+		e.x -= dx * k * mo
+		e.y -= dy * k * mo
+		o.x += dx * k * me
+		o.y += dy * k * me
+
+
+func _cleanup() -> void:
+	var keep: Array = []
+	for u in units:
+		if u.hp <= 0:
+			if u.team < 0:
+				kills += 1
+				gold_earned += u.gold * gold_mult
+			elif u.hero:
+				_hero_dead[u.def.id] = float(u.def.respawn)
+			continue
+		if u.team < 0 and u.y > H - 1.0:
+			base_hp -= 1
+			continue
+		if u.team > 0 and u.y < -2.0:
+			continue
+		keep.append(u)
+	units = keep
+	if base_hp <= 0:
+		state = "failed"

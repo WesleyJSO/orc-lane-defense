@@ -1,0 +1,6 @@
+.godot/
+build/
+out/
+*.keystore
+*.jks
+game/addons/
