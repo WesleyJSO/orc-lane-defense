@@ -271,12 +271,16 @@ func step(dt: float) -> void:
 
 
 ## Orcs keep coming until the kill target is reached (escaped orcs are replaced).
+## While fewer than min_alive are on the lane they spawn in a fast burst, so the army must
+## really overpower them to reach the top.
 func _spawn_orcs(dt: float) -> void:
 	spawn_timer -= dt
 	if spawn_timer > 0:
 		return
-	spawn_timer = float(B.orc_spawn_interval)
-	if spawned - escaped < kill_target and orcs_alive() < int(B.map_orcs.max_alive):
+	var alive := orcs_alive()
+	# keep a wall of orcs: spawn in a fast burst while few are alive
+	spawn_timer = float(B.orc_burst_interval) if alive < int(B.map_orcs.min_alive) else float(B.orc_spawn_interval)
+	if spawned - escaped < kill_target and alive < int(B.map_orcs.max_alive):
 		_spawn_orc()
 		spawned += 1
 

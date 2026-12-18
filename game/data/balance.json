@@ -538,7 +538,8 @@
   "base": 120,
   "per_map": 10,
   "per_level": 20,
-  "max_alive": 70
+  "max_alive": 70,
+  "min_alive": 15
  },
  "diamonds": {
   "start": 20,
@@ -608,5 +609,6 @@
    "gold_minutes": 120,
    "cost_diamonds": 20
   }
- ]
+ ],
+ "orc_burst_interval": 0.06
 }
