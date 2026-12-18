@@ -40,7 +40,7 @@ jobs:
           TEST=$?
           timeout 1200 $G --headless --script res://tools/sim.gd -- 40
           # TEMP tuning sweep (spawn pressure)
-          for cfg in "map_orcs.min_alive=0 orc_spawn_interval=0.3" "map_orcs.min_alive=6 orc_spawn_interval=0.3" "map_orcs.min_alive=8 orc_spawn_interval=0.35" "map_orcs.min_alive=10 orc_spawn_interval=0.4" "map_orcs.min_alive=6 orc_spawn_interval=0.45" "map_orcs.min_alive=12 orc_spawn_interval=0.3"; do
+          for cfg in "map_orcs.min_alive=0 orc_spawn_interval=0.3" "map_orcs.min_alive=3 orc_spawn_interval=0.3" "map_orcs.min_alive=4 orc_spawn_interval=0.45" "map_orcs.min_alive=0 orc_spawn_interval=0.22" "map_orcs.min_alive=0 orc_spawn_interval=0.18" "map_orcs.min_alive=6 orc_spawn_interval=0.6" "map_orcs.base=200 orc_spawn_interval=0.25"; do
             (timeout 900 $G --headless --script res://tools/sim.gd -- 40 $cfg > "/tmp/sweep_$(echo $cfg | tr ' =' '__').log" 2>&1) &
           done
           wait
