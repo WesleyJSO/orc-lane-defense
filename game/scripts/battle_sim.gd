@@ -109,6 +109,12 @@ func kill_target_for(m: int) -> int:
 	return int(o.base + o.per_map * ((m - 1) % 10) + o.per_level * (level_of_map(m) - 1))
 
 
+## Seconds between orcs: gentle on the first maps, denser from map 8 on.
+func spawn_interval_for(m: int) -> float:
+	var o: Dictionary = B.orc_spawn
+	return max(float(o.min), float(o.start) - float(o.per_map) * (m - 1))
+
+
 ## Troop stats multiplier: +stat_per_level each level, and every milestone_every levels
 ## a fixed +milestone_bonus jump (compounding) to keep up with stronger orcs.
 static func troop_mult_for(B_: Dictionary, lvl: int) -> float:
@@ -279,7 +285,7 @@ func _spawn_orcs(dt: float) -> void:
 		return
 	var alive := orcs_alive()
 	# keep a wall of orcs: spawn in a fast burst while few are alive
-	spawn_timer = float(B.orc_burst_interval) if alive < int(B.map_orcs.min_alive) else float(B.orc_spawn_interval)
+	spawn_timer = float(B.orc_burst_interval) if alive < int(B.map_orcs.min_alive) else spawn_interval_for(map_index)
 	if spawned - escaped < kill_target and alive < int(B.map_orcs.max_alive):
 		_spawn_orc()
 		spawned += 1

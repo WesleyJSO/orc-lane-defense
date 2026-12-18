@@ -118,6 +118,7 @@ func test_map_end(B: Dictionary) -> void:
 	ok(s.kill_target_for(1) == int(B.map_orcs.base), "map 1 kill target = base")
 	ok(s.kill_target_for(10) > s.kill_target_for(1), "kill target grows within a level")
 	ok(s.kill_target_for(11) > s.kill_target_for(1), "kill target grows per level")
+	ok(s.spawn_interval_for(1) > s.spawn_interval_for(10), "orcs come denser on later maps")
 	# reaching the kill target clears the map
 	s.unlocked_troops = []
 	s.start_map(1)

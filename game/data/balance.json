@@ -533,7 +533,6 @@
    "from_map": 10
   }
  ],
- "orc_spawn_interval": 0.2,
  "map_orcs": {
   "base": 120,
   "per_map": 10,
@@ -610,5 +609,10 @@
    "cost_diamonds": 20
   }
  ],
- "orc_burst_interval": 0.06
+ "orc_burst_interval": 0.06,
+ "orc_spawn": {
+  "start": 0.3,
+  "per_map": 0.015,
+  "min": 0.2
+ }
 }
