@@ -17,10 +17,11 @@ var hero_owned: Array = []
 var hero_levels: Dictionary = {}
 var tower_levels: Dictionary = {}
 var tower_unlocked: Array = []  # tower types bought with diamonds
-var tower_slots_bought := 0
-var placed_towers: Array = []   # [{id, x, y}]
+var hero_selected: Array = []   # heroes in the battle squad (max 3)
+var tower_selected: Array = []  # towers on the map (max 3, random spots)
 var boost_until := 0.0          # unix time; gold x2 while now() < boost_until
 var bought_once: Array = []     # one-time shop items already bought
+var debug_lines := true         # draw target and movement lines on the lane (menu toggle)
 var gold_rate := 0.0            # smoothed gold per second, used for offline earnings
 var last_seen := 0.0
 var tutorial_step := 0
@@ -130,42 +131,19 @@ func troop_stars(id: String) -> int:
 	return n
 
 
-# ---------- heroes ----------
+# ---------- heroes and towers ----------
+## Both are bought with diamonds, levelled with diamonds, and up to MAX_SQUAD of each join
+## the battle. A change in the selection starts on the next map.
 
-## Heroes are recruited with diamonds, then levelled with gold.
-func hero_cost(h: Dictionary) -> float:
-	return float(h.cost) * pow(B.upgrade.cost_growth, int(hero_levels.get(h.id, 0)))
-
-
-func recruit_hero(h: Dictionary) -> bool:
-	if hero_owned.has(h.id) or diamonds < int(h.diamonds):
-		return false
-	diamonds -= int(h.diamonds)
-	hero_owned.append(h.id)
-	save_game()
-	changed.emit()
-	return true
+const MAX_SQUAD := 3
 
 
-func buy_hero(h: Dictionary) -> bool:
-	var c := hero_cost(h)
-	if gold < c or not hero_owned.has(h.id):
-		return false
-	gold -= c
-	hero_levels[h.id] = int(hero_levels.get(h.id, 0)) + 1
-	changed.emit()
-	return true
-
-
-func owned_hero_defs() -> Array:
-	var out: Array = []
+func hero_def(id: String) -> Dictionary:
 	for h in B.heroes:
-		if hero_owned.has(h.id):
-			out.append(h)
-	return out
+		if h.id == id:
+			return h
+	return {}
 
-
-# ---------- towers ----------
 
 func tower_def(id: String) -> Dictionary:
 	for t in B.towers:
@@ -174,84 +152,102 @@ func tower_def(id: String) -> Dictionary:
 	return {}
 
 
-func tower_place_cost(t: Dictionary) -> float:
-	return float(t.cost) * pow(2.0, placed_towers.size())
+func is_hero(d: Dictionary) -> bool:
+	return B.heroes.has(d)
 
 
-func tower_level_cost(t: Dictionary) -> float:
-	return float(t.cost) * pow(B.upgrade.cost_growth, int(tower_levels.get(t.id, 0)) + 1)
+func owns(d: Dictionary) -> bool:
+	return hero_owned.has(d.id) if is_hero(d) else tower_unlocked.has(d.id)
 
 
-func tower_slots() -> int:
-	return int(B.start_tower_slots) + tower_slots_bought
+func squad_level(d: Dictionary) -> int:
+	return int((hero_levels if is_hero(d) else tower_levels).get(d.id, 0))
 
 
-## Diamond cost of the next tower slot, or -1 at the maximum.
-func tower_slot_cost() -> int:
-	var costs: Array = B.diamonds.tower_slots
-	return -1 if tower_slots_bought >= costs.size() else int(costs[tower_slots_bought])
+## Diamonds for the next level of a hero or tower.
+func level_cost(d: Dictionary) -> int:
+	return int(ceil(float(d.diamonds) * float(B.diamonds.level_cost_share) * pow(float(B.diamonds.level_cost_growth), squad_level(d))))
 
 
-func buy_tower_slot() -> bool:
-	var c := tower_slot_cost()
-	if c < 0 or diamonds < c:
+func buy_squad(d: Dictionary) -> bool:
+	if owns(d) or diamonds < int(d.diamonds):
 		return false
-	diamonds -= c
-	tower_slots_bought += 1
+	diamonds -= int(d.diamonds)
+	(hero_owned if is_hero(d) else tower_unlocked).append(d.id)
+	var sel := selection(d)
+	if sel.size() < MAX_SQUAD:
+		sel.append(d.id)
 	save_game()
 	changed.emit()
 	return true
+
+
+func level_squad(d: Dictionary) -> bool:
+	var c := level_cost(d)
+	if not owns(d) or diamonds < c:
+		return false
+	diamonds -= c
+	var lv := hero_levels if is_hero(d) else tower_levels
+	lv[d.id] = squad_level(d) + 1
+	save_game()
+	changed.emit()
+	return true
+
+
+func selection(d: Dictionary) -> Array:
+	return hero_selected if is_hero(d) else tower_selected
+
+
+func is_selected(d: Dictionary) -> bool:
+	return selection(d).has(d.id)
+
+
+## Join or leave the squad. Returns false when the squad is already full.
+func toggle_select(d: Dictionary) -> bool:
+	var sel := selection(d)
+	if sel.has(d.id):
+		sel.erase(d.id)
+	elif not owns(d) or sel.size() >= MAX_SQUAD:
+		return false
+	else:
+		sel.append(d.id)
+	save_game()
+	changed.emit()
+	return true
+
+
+# kept for older callers/tests
+func recruit_hero(h: Dictionary) -> bool:
+	return buy_squad(h)
 
 
 func unlock_tower(t: Dictionary) -> bool:
-	if tower_unlocked.has(t.id) or diamonds < int(t.diamonds):
-		return false
-	diamonds -= int(t.diamonds)
-	tower_unlocked.append(t.id)
-	save_game()
-	changed.emit()
-	return true
-
-
-func can_place_tower(t: Dictionary) -> bool:
-	return placed_towers.size() < tower_slots() and tower_unlocked.has(t.id) and gold >= tower_place_cost(t)
-
-
-func place_tower(t: Dictionary, x: float, y: float) -> void:
-	gold -= tower_place_cost(t)
-	placed_towers.append({"id": t.id, "x": x, "y": y})
-	changed.emit()
-
-
-func remove_tower(i: int) -> void:
-	placed_towers.remove_at(i)
-	changed.emit()
-
-
-func buy_tower_level(t: Dictionary) -> bool:
-	var c := tower_level_cost(t)
-	if gold < c:
-		return false
-	gold -= c
-	tower_levels[t.id] = int(tower_levels.get(t.id, 0)) + 1
-	changed.emit()
-	return true
+	return buy_squad(t)
 
 
 # ---------- battle hooks ----------
 
-## Copy player state into a battle simulation before a map starts.
+## Copy troop state into the battle (any time: troop upgrades apply at once).
 func setup_sim(sim: BattleSim) -> void:
 	sim.troop_levels = troop_levels
 	sim.unlocked_troops = unlocked_troop_ids()
-	sim.heroes = owned_hero_defs()
 	sim.hero_levels = hero_levels
 	sim.tower_levels = tower_levels
-	sim.towers.clear()
-	for p in placed_towers:
-		var d := tower_def(p.id)
-		if not d.is_empty():
-			sim.towers.append({"def": d, "x": float(p.x), "y": float(p.y), "r": float(d.r), "t": 0.0, "tg": null})
+
+
+## Heroes and towers only change when a map starts.
+func setup_map(sim: BattleSim) -> void:
+	setup_sim(sim)
+	sim.heroes = []
+	for id in hero_selected:
+		var h := hero_def(id)
+		if not h.is_empty():
+			sim.heroes.append(h)
+	sim.tower_defs = []
+	for id in tower_selected:
+		var t := tower_def(id)
+		if not t.is_empty():
+			sim.tower_defs.append(t)
 
 
 func boost_left() -> float:
@@ -346,9 +342,9 @@ func save_game() -> void:
 	var d := {
 		"gold": gold, "diamonds": diamonds, "map": map, "best_map": best_map,
 		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer,
-		"tower_unlocked": tower_unlocked, "tower_slots_bought": tower_slots_bought,
-		"boost_until": boost_until, "bought_once": bought_once, "hero_owned": hero_owned, "hero_levels": hero_levels,
-		"tower_levels": tower_levels, "placed_towers": placed_towers,
+		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
+		"boost_until": boost_until, "bought_once": bought_once, "debug_lines": debug_lines, "hero_owned": hero_owned, "hero_levels": hero_levels,
+		"tower_levels": tower_levels,
 		"gold_rate": gold_rate, "last_seen": last_seen, "tutorial_step": tutorial_step,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -371,37 +367,51 @@ func load_game() -> void:
 	hero_owned = d.get("hero_owned", [])
 	hero_levels = d.get("hero_levels", {})
 	tower_levels = d.get("tower_levels", {})
-	placed_towers = d.get("placed_towers", [])
+	var placed: Array = d.get("placed_towers", [])
 	gold_rate = float(d.get("gold_rate", 0))
 	last_seen = float(d.get("last_seen", now()))
 	tutorial_step = int(d.get("tutorial_step", 0))
 	troop_offer = d.get("troop_offer", [])
 	tower_unlocked = d.get("tower_unlocked", [])
-	tower_slots_bought = int(d.get("tower_slots_bought", 0))
+	hero_selected = d.get("hero_selected", [])
+	tower_selected = d.get("tower_selected", [])
 	boost_until = float(d.get("boost_until", 0))
 	bought_once = d.get("bought_once", [])
+	debug_lines = bool(d.get("debug_lines", true))
 	if d.has("owned_troops"):
 		owned_troops = d.owned_troops
 	else:
-		_migrate_v02()
+		_migrate_v02(placed)
+	if not d.has("hero_selected"):
+		_migrate_v03(placed)
 	_apply_offline()
 
 
 ## Saves from 0.1/0.2 unlocked troops, heroes and towers by map: keep what the player had.
-func _migrate_v02() -> void:
+func _migrate_v02(placed: Array) -> void:
 	var old_troop_maps := [1, 1, 3, 5, 8, 12, 16, 21, 26, 31]
 	owned_troops = []
 	for i in B.troops.size():
 		if best_map >= old_troop_maps[i] or troop_levels.has(B.troops[i].id):
 			owned_troops.append(B.troops[i].id)
-	for p in placed_towers:
+	for p in placed:
 		if not tower_unlocked.has(p.id):
 			tower_unlocked.append(p.id)
 	for id in tower_levels:
 		if not tower_unlocked.has(id):
 			tower_unlocked.append(id)
-	var old_slots := mini(9, 3 + int((map - 1) / 10))
-	tower_slots_bought = clampi(old_slots - int(B.start_tower_slots), 0, B.diamonds.tower_slots.size())
+
+
+## 0.3 placed towers by hand and fielded every hero: select up to 3 of each instead.
+func _migrate_v03(placed: Array) -> void:
+	hero_selected = hero_owned.slice(0, MAX_SQUAD)
+	tower_selected = []
+	for p in placed:
+		if not tower_selected.has(p.id) and tower_selected.size() < MAX_SQUAD:
+			tower_selected.append(p.id)
+	for id in tower_unlocked:
+		if not tower_selected.has(id) and tower_selected.size() < MAX_SQUAD:
+			tower_selected.append(id)
 
 
 func _apply_offline() -> void:
@@ -424,8 +434,8 @@ func _new_game() -> void:
 	hero_levels = {}
 	tower_levels = {}
 	tower_unlocked = []
-	tower_slots_bought = 0
-	placed_towers = []
+	hero_selected = []
+	tower_selected = []
 	boost_until = 0.0
 	bought_once = []
 	gold_rate = 0.0

@@ -11,7 +11,8 @@ var H := 36.0
 var rows: Array = []         # per row [lo, hi): low ground (walkable) span
 
 var units: Array = []        # Dictionaries, see _make_unit
-var towers: Array = []       # placed towers
+var towers: Array = []       # placed towers (random spots on high ground each map)
+var tower_defs: Array = []   # selected tower defs, placed by start_map
 var map_index := 1           # 1-based map number
 var kill_target := 100       # orcs to defeat to clear the map
 var spawned := 0             # orcs spawned so far this map
@@ -151,6 +152,23 @@ func start_map(m: int) -> void:
 	state = "running"
 	for h in heroes:
 		_spawn_hero(h)
+	place_towers()
+
+
+## Put the selected towers on random free high-ground spots of the battle zone.
+func place_towers() -> void:
+	towers.clear()
+	for d in tower_defs:
+		var rad := float(d.r) * 0.9
+		var spots: Array = []
+		for y in range(6, int(B.lane.base_row) - 1):
+			for x in int(W):
+				if tower_fits(x + 0.5, y + 0.5, rad):
+					spots.append(Vector2(x + 0.5, y + 0.5))
+		if spots.is_empty():
+			continue
+		var p: Vector2 = spots[_rng.randi() % spots.size()]
+		towers.append({"def": d, "x": p.x, "y": p.y, "r": float(d.r), "t": 0.0, "tg": null})
 
 
 func take_gold() -> float:
@@ -187,6 +205,7 @@ func _spawn_hero(def: Dictionary) -> void:
 	var u := _make_unit(def, 1, W / 2 + _rng.randf_range(-2, 2), float(B.lane.hero_row), 1.0 + B.upgrade.stat_per_level * lv)
 	u.hero = true
 	u.share = def.share * (1.0 + 0.1 * lv)
+	u.spd = max(u.spd, float(B.get("hero_min_speed", 2.4)))  # heroes walk at the head of the army
 	units.append(u)
 
 
@@ -234,6 +253,15 @@ func progress() -> float:
 	return clampf(float(kills) / max(1, kill_target), 0.0, 1.0)
 
 
+## Troops (not heroes) currently on the lane.
+func troops_alive() -> int:
+	var n := 0
+	for u in units:
+		if u.team > 0 and not u.hero:
+			n += 1
+	return n
+
+
 func orcs_alive() -> int:
 	var n := 0
 	for u in units:
@@ -263,6 +291,9 @@ func step(dt: float) -> void:
 			for h in heroes:
 				if h.id == id:
 					_spawn_hero(h)
+	for u in units:
+		u.px = u.x
+		u.py = u.y
 	_build_grid()
 	var army := army_attack()
 	_auras()
@@ -273,6 +304,9 @@ func step(dt: float) -> void:
 		_separate(u)
 	for u in units:
 		_clamp(u)
+		if dt > 0 and u.has("px"):
+			u.vx = (u.x - u.px) / dt
+			u.vy = (u.y - u.py) / dt
 	_cleanup()
 
 
@@ -334,7 +368,10 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 	if def.role == "s":
 		_support(u, dt)
 		if u.team == 1:
-			u.y -= u.spd * dt * (0.0 if _front_ahead(u) else 1.0)
+			# support heroes keep walking with the army, stopping only when orcs are in reach
+			var near: Variant = _find_target(u.x, u.y, u.team, u.r, u.range * 0.6)
+			if near == null:
+				u.y -= u.spd * dt * (1.0 - u.slow)
 		return
 	var tg: Variant = _find_target(u.x, u.y, u.team, u.r, u.range)
 	u.tg = tg
@@ -457,6 +494,12 @@ func _separate(e: Dictionary) -> void:
 			continue
 		var me: float = e.r * e.r
 		var mo: float = o.r * o.r
+		if same and e.hero != o.hero:
+			# heroes push through their own troops instead of getting stuck behind them
+			if e.hero:
+				me = 1e6
+			else:
+				mo = 1e6
 		var k: float = (0.5 if same else 1.0) * ov / (me + mo) / d
 		e.x -= dx * k * mo
 		e.y -= dy * k * mo

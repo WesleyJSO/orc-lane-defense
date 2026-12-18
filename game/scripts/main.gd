@@ -29,6 +29,8 @@ var gem_lbl: Label
 var map_lbl: Label
 var kill_bar: ProgressBar
 var kill_lbl: Label
+var troops_lbl: Label
+var _boost_offer_until := 0.0   # boost button shows for a minute after opening/returning to the app
 var boost_btn: Button
 var boost_lbl: Label
 var hp_bar: ProgressBar
@@ -64,7 +66,6 @@ func _ready() -> void:
 	battle.size_flags_stretch_ratio = 1.6
 	root.add_child(battle)
 	battle.map_ended.connect(_on_map_ended)
-	battle.tower_tapped.connect(_on_lane_tap)
 	_build_hud()
 
 	var panel := PanelContainer.new()
@@ -107,6 +108,7 @@ func _ready() -> void:
 		tabs.add_child(b)
 		tab_btns[t[0]] = b
 
+	_boost_offer_until = _now() + float(Game.B.boost.offer_seconds)
 	Game.changed.connect(_update_dynamic)
 	_refresh()
 	if Game.pending_offline > 1.0:
@@ -129,17 +131,17 @@ func _build_hud() -> void:
 	gem_lbl.add_theme_color_override("font_color", GEM)
 	battle.add_child(gem_lbl)
 	map_lbl = _label("", 26)
-	map_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	map_lbl.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	map_lbl.position = Vector2(-130, 12)
-	map_lbl.size = Vector2(260, 70)
+	map_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	map_lbl.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	map_lbl.position = Vector2(-300, 12)
+	map_lbl.size = Vector2(280, 70)
 	battle.add_child(map_lbl)
 
-	# orcs to defeat on this map
+	# orcs to defeat on this map, troops alive below
 	var kw := Control.new()
 	kw.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	kw.position = Vector2(-170, 100)
-	kw.size = Vector2(340, 30)
+	kw.position = Vector2(-140, 18)
+	kw.size = Vector2(280, 30)
 	kw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	battle.add_child(kw)
 	kill_bar = _bar(Color(0.55, 0.62, 0.4), Color(0, 0, 0, 0.5))
@@ -151,21 +153,25 @@ func _build_hud() -> void:
 	kill_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	kill_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	kw.add_child(kill_lbl)
+	troops_lbl = _label("", 20)
+	troops_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	troops_lbl.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	troops_lbl.position = Vector2(-140, 52)
+	troops_lbl.size = Vector2(280, 30)
+	battle.add_child(troops_lbl)
 
-	# menu (top right): three bars
+	# settings: gear icon below level and map (top right)
 	var menu := _button("", 20)
-	menu.custom_minimum_size = Vector2(76, 76)
+	menu.custom_minimum_size = Vector2(72, 72)
 	menu.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	menu.position = Vector2(-92, 12)
-	menu.size = Vector2(76, 76)
-	menu.add_theme_stylebox_override("normal", _box(Color(0.2, 0.21, 0.23, 0.85), 12))
-	for i in 3:
-		var bar := ColorRect.new()
-		bar.color = Color(0.9, 0.92, 0.93)
-		bar.position = Vector2(18, 22 + i * 14)
-		bar.size = Vector2(40, 5)
-		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		menu.add_child(bar)
+	menu.position = Vector2(-88, 90)
+	menu.size = Vector2(72, 72)
+	menu.add_theme_stylebox_override("normal", _box(Color(0.2, 0.21, 0.23, 0.85), 36))
+	var gear := Gear.new()
+	gear.position = Vector2(12, 12)
+	gear.size = Vector2(48, 48)
+	gear.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu.add_child(gear)
 	menu.pressed.connect(_menu_popup)
 	battle.add_child(menu)
 
@@ -201,16 +207,40 @@ func _process(delta: float) -> void:
 	kill_bar.max_value = s.kill_target
 	kill_bar.value = s.kills
 	kill_lbl.text = tr("Orcs %d / %d") % [s.kills, s.kill_target]
+	troops_lbl.text = tr("Troops alive %d") % s.troops_alive()
 	hp_bar.max_value = float(Game.B.base_hp)
 	hp_bar.value = s.base_hp
 	hp_lbl.text = tr("Base %d / %d") % [s.base_hp, int(Game.B.base_hp)]
 	var left := Game.boost_left()
 	boost_lbl.text = ("x2 " + _clock(left)) if left > 0 else ""
+	boost_btn.visible = left <= 0 and _now() < _boost_offer_until
 	_process_hold(delta)
 	_refresh_t += delta
 	if _refresh_t > 0.25:
 		_refresh_t = 0.0
 		_update_dynamic()
+
+
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED:
+		_boost_offer_until = _now() + float(Game.B.boost.offer_seconds)
+
+
+## Settings icon.
+class Gear extends Control:
+	func _draw() -> void:
+		var c := size / 2
+		var r: float = min(size.x, size.y) * 0.32
+		var col := Color(0.9, 0.92, 0.93)
+		for i in 8:
+			var d := Vector2.from_angle(TAU * i / 8.0)
+			draw_line(c + d * r * 0.8, c + d * r * 1.45, col, r * 0.5)
+		draw_circle(c, r, col)
+		draw_circle(c, r * 0.45, Color(0.2, 0.21, 0.23))
 
 
 static func _clock(sec: float) -> String:
@@ -224,7 +254,6 @@ static func _clock(sec: float) -> String:
 
 func _on_tab(t: String) -> void:
 	tab = t
-	battle.placing = {}
 	scroll.scroll_vertical = 0
 	_refresh()
 
@@ -246,31 +275,9 @@ func _refresh() -> void:
 			if Game.troop_slot_cost() >= 0 or not Game.troop_offer.is_empty():
 				list.add_child(_troop_slot_row())
 		"heroes":
-			list.add_child(_label(tr("Heroes  (attack grows with your army)"), 30))
-			for h in Game.B.heroes:
-				list.add_child(_hero_row(h))
+			_build_squad(Game.B.heroes, tr("Heroes"))
 		"towers":
-			var head := _label("", 30)
-			_dyn.append(func(): head.text = tr("Towers  %d / %d placed") % [Game.placed_towers.size(), Game.tower_slots()])
-			list.add_child(head)
-			if Game.tower_slot_cost() >= 0:
-				var row := _row(tr("Tower slot"), tr("One more tower on the map"))
-				_add_btn(row, _gem_button(func(): return Game.tower_slot_cost(), func():
-					if Game.buy_tower_slot():
-						_refresh()))
-				list.add_child(row)
-			for t in Game.B.towers:
-				list.add_child(_tower_row(t))
-			for i in Game.placed_towers.size():
-				var p: Dictionary = Game.placed_towers[i]
-				var row := _row(tr(Game.tower_def(p.id).name), tr("On the map. Remove frees the slot (no refund)."))
-				var b := _button(tr("Remove"), 24)
-				b.pressed.connect(func():
-					Game.remove_tower(i)
-					Game.setup_sim(battle.sim)
-					_refresh())
-				_add_btn(row, b)
-				list.add_child(row)
+			_build_squad(Game.B.towers, tr("Towers"))
 		"shop":
 			_build_shop()
 	_let_touches_scroll(list)
@@ -284,12 +291,15 @@ func _army_rate() -> float:
 	return total
 
 
-func _row(title: String, sub: Variant) -> PanelContainer:
+func _row(title: String, sub: Variant, icon: Control = null) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", _box(CARD, 10))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	card.add_child(h)
+	if icon:
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(icon)
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
@@ -316,7 +326,7 @@ func _role(d: Dictionary) -> String:
 
 
 func _troop_row(t: Dictionary) -> Control:
-	var row := _row(tr(t.name), func(): return _troop_sub(t))
+	var row := _row(tr(t.name), func(): return _troop_sub(t), UnitIcon.make(t, 84))
 	_add_btn(row, _gold_button(func(): return Game.troop_cost(t), func():
 		if Game.buy_troop_level(t):
 			Game.setup_sim(battle.sim)
@@ -328,11 +338,7 @@ func _troop_row(t: Dictionary) -> Control:
 
 func _troop_sub(t: Dictionary) -> String:
 	var lv := Game.troop_level(t.id)
-	var every := int(Game.B.upgrade.milestone_every)
-	var next: int = (int(lv / every) + 1) * every
-	var a := tr("Lv.%d %s   %.2f units/s   Dmg %s") % [lv, _role(t), battle.sim.troop_rate(t.id), Game.fmt(t.atk * battle.sim.troop_mult(t.id))]
-	var b := tr("Lv.%d: all stats +%d%%") % [next, int(Game.B.upgrade.milestone_bonus * 100)]
-	return a + "\n" + b
+	return tr("Lv.%d %s   %.2f units/s   Dmg %s") % [lv, _role(t), battle.sim.troop_rate(t.id), Game.fmt(t.atk * battle.sim.troop_mult(t.id))]
 
 
 func _troop_slot_row() -> Control:
@@ -342,57 +348,136 @@ func _troop_slot_row() -> Control:
 		b.pressed.connect(_troop_choice_popup)
 		_add_btn(r, b)
 		return r
-	var row := _row(tr("New troop slot"), tr("Pick 1 of 3 random troops for your army"))
-	_add_btn(row, _gem_button(func(): return Game.troop_slot_cost(), func():
+	var row := _row(tr("New troop"), "")
+	var add := func():
 		if Game.buy_troop_slot():
 			_advance_tip(3)
-			_troop_choice_popup()))
+			_troop_choice_popup()
+	_add_btn(row, _gem_button(func(): return Game.troop_slot_cost(), add, tr("Add")))
 	return row
 
 
-func _hero_row(h: Dictionary) -> Control:
-	var owned: bool = Game.hero_owned.has(h.id)
-	var row := _row(tr(h.name), func():
-		var lv := int(Game.hero_levels.get(h.id, 0))
-		return (tr("Tier %d %s") % [int(h.tier), _role(h)]) + "   " + ((tr("Lv.%d") % lv) if owned else tr("Not recruited")) + _power(h))
-	if owned:
-		_add_btn(row, _gold_button(func(): return Game.hero_cost(h), func():
-			if Game.buy_hero(h):
-				Game.setup_sim(battle.sim)
-				return true
-			return false))
-	else:
-		_add_btn(row, _gem_button(func(): return int(h.diamonds), func():
-			if Game.recruit_hero(h):
-				battle.start()
-				_refresh()))
-	return row
-
-
-func _tower_row(t: Dictionary) -> Control:
-	var unlocked: bool = Game.tower_unlocked.has(t.id)
-	var row := _row(tr(t.name), func():
-		var lv := int(Game.tower_levels.get(t.id, 0))
-		return (tr("Tier %d") % int(t.tier)) + "   " + ((tr("Lv.%d") % lv + "   ") if unlocked else "") + (tr("Range %s S") % str(t.range)) + _power(t))
-	if not unlocked:
-		_add_btn(row, _gem_button(func(): return int(t.diamonds), func():
-			if Game.unlock_tower(t):
-				_refresh()))
-		return row
-	var col := VBoxContainer.new()
-	var place := _button("", 22)
-	place.custom_minimum_size = Vector2(170, 60)
-	place.pressed.connect(func():
-		if Game.can_place_tower(t):
-			battle.placing = t
-			_toast(tr("Tap a highlighted spot on the high ground")))
+## Heroes / towers: 3x3 grid (rows = tiers). Tap a card for details, buying and levelling
+## (diamonds). Up to 3 join the battle; a new choice starts on the next map.
+func _build_squad(defs: Array, title: String) -> void:
+	var head := _label("", 30)
 	_dyn.append(func():
-		place.text = tr("Place") + " $" + Game.fmt(Game.tower_place_cost(t))
-		place.disabled = not Game.can_place_tower(t))
-	col.add_child(place)
-	col.add_child(_gold_button(func(): return Game.tower_level_cost(t), func(): return Game.buy_tower_level(t)))
-	_add_btn(row, col)
-	return row
+		var n := 0
+		for d in defs:
+			if Game.is_selected(d):
+				n += 1
+		head.text = title + "  " + tr("%d / %d in battle") % [n, Game.MAX_SQUAD])
+	list.add_child(head)
+	var note := _label(tr("Tap a card for details. Changes start on the next map."), 20)
+	note.modulate = DIM
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(note)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_child(grid)
+	for d in defs:
+		grid.add_child(_squad_card(d))
+
+
+func _squad_card(d: Dictionary) -> Control:
+	var tower := not Game.is_hero(d)
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(0, 230)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	b.add_theme_stylebox_override("hover", _box(CARD.lightened(0.08), 10))
+	b.add_theme_stylebox_override("pressed", _box(CARD.darkened(0.1), 10))
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	b.add_child(v)
+	var icon := UnitIcon.make(d, 120, tower, not tower)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(icon)
+	var name_l := _label(tr(d.name), 20)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(name_l)
+	var st := _label("", 18)
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(st)
+	_dyn.append(func():
+		icon.locked = not Game.owns(d)
+		icon.queue_redraw()
+		if not Game.owns(d):
+			st.text = "◆ %d" % int(d.diamonds)
+			st.modulate = GEM
+		elif Game.is_selected(d):
+			st.text = tr("Lv.%d") % Game.squad_level(d) + "  " + tr("In battle")
+			st.modulate = Color(0.5, 0.9, 0.5)
+		else:
+			st.text = tr("Lv.%d") % Game.squad_level(d)
+			st.modulate = DIM
+		b.add_theme_stylebox_override("normal", _box(CARD, 10, Color(0.5, 0.9, 0.5) if Game.is_selected(d) else Color(0, 0, 0, 0))))
+	b.pressed.connect(_squad_popup.bind(d))
+	return b
+
+
+func _squad_stats(d: Dictionary) -> String:
+	var tower := not Game.is_hero(d)
+	var lv := Game.squad_level(d)
+	var mult := 1.0 + float(Game.B.upgrade.stat_per_level) * lv
+	var lines: Array = [tr("Tier %d %s") % [int(d.tier), _role(d)] + "   " + tr("Lv.%d") % lv]
+	if not tower:
+		lines.append(tr("HP %s") % Game.fmt(float(d.hp) * mult))
+	if float(d.atk) > 0:
+		var share := int(float(d.share) * 100.0 * (1.0 if tower else 1.0 + 0.1 * lv))
+		lines.append(tr("Dmg %s + %d%% of army attack") % [Game.fmt(float(d.atk) * mult), share])
+	lines.append(tr("Range %s S") % str(d.range))
+	return "\n".join(lines) + _power(d)
+
+
+func _squad_popup(d: Dictionary) -> void:
+	var tower := not Game.is_hero(d)
+	var v := _popup_box(tr(d.name))
+	var icon := UnitIcon.make(d, 180, tower, not tower)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(icon)
+	var info := _label(_squad_stats(d), 24)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(info)
+	if not Game.owns(d):
+		var buy := _button(tr("Buy") + "  ◆ %d" % int(d.diamonds), 26)
+		buy.add_theme_stylebox_override("normal", _box(BTN_GEM, 8))
+		buy.disabled = Game.diamonds < int(d.diamonds)
+		buy.pressed.connect(func():
+			if Game.buy_squad(d):
+				_refresh()
+				_squad_popup(d))
+		v.add_child(buy)
+	else:
+		var up := _button(tr("Level up") + "  ◆ %d" % Game.level_cost(d), 26)
+		up.add_theme_stylebox_override("normal", _box(BTN_GEM, 8))
+		up.disabled = Game.diamonds < Game.level_cost(d)
+		up.pressed.connect(func():
+			if Game.level_squad(d):
+				_squad_popup(d))
+		v.add_child(up)
+		var sel := Game.is_selected(d)
+		var join := _button(tr("Remove from battle") if sel else tr("Add to battle"), 26)
+		join.disabled = not sel and Game.selection(d).size() >= Game.MAX_SQUAD
+		join.pressed.connect(func():
+			Game.toggle_select(d)
+			_toast(tr("Changes start on the next map"))
+			_squad_popup(d))
+		v.add_child(join)
+		if join.disabled:
+			var full := _label(tr("Max %d in battle. Remove one first.") % Game.MAX_SQUAD, 20)
+			full.modulate = DIM
+			v.add_child(full)
+	var close := _button(tr("Close"), 26)
+	close.pressed.connect(func():
+		_close_popup()
+		_update_dynamic())
+	v.add_child(close)
 
 
 ## Short text for a hero's or tower's special power.
@@ -469,14 +554,14 @@ func _gold_button(cost: Callable, action: Callable) -> Button:
 
 
 ## Diamond button for unlocks: disabled without enough diamonds.
-func _gem_button(cost: Callable, action: Callable) -> Button:
+func _gem_button(cost: Callable, action: Callable, prefix := "") -> Button:
 	var b := _button("", 26)
 	b.add_theme_stylebox_override("normal", _box(BTN_GEM, 8))
 	b.add_theme_stylebox_override("hover", _box(BTN_GEM.lightened(0.1), 8))
 	b.pressed.connect(func(): action.call())
 	_dyn.append(func():
 		var c: int = cost.call()
-		b.text = "◆ %d" % c
+		b.text = (prefix + "  " if prefix != "" else "") + "◆ %d" % c
 		b.disabled = c < 0 or Game.diamonds < c)
 	return b
 
@@ -516,21 +601,6 @@ func _hold_tick(delta: float) -> void:
 func _update_dynamic() -> void:
 	for f in _dyn:
 		f.call()
-
-
-# ---------- lane taps ----------
-
-func _on_lane_tap(x: float, y: float) -> void:
-	var t: Dictionary = battle.placing
-	if t.is_empty():
-		return
-	if battle.sim.tower_fits(x, y, float(t.r) * 0.9) and Game.can_place_tower(t):
-		Game.place_tower(t, x, y)
-		battle.placing = {}
-		Game.setup_sim(battle.sim)
-		_refresh()
-	else:
-		_toast(tr("Towers only fit on free high ground"))
 
 
 # ---------- map flow ----------
@@ -605,7 +675,7 @@ func _troop_choice_popup() -> void:
 # ---------- menu ----------
 
 func _menu_popup() -> void:
-	var v := _popup_box(tr("Menu"))
+	var v := _popup_box(tr("Settings"))
 	v.add_child(_label(tr("Sound volume"), 26))
 	var slider := HSlider.new()
 	slider.min_value = 0.0
@@ -615,6 +685,15 @@ func _menu_popup() -> void:
 	slider.custom_minimum_size = Vector2(0, 56)
 	slider.value_changed.connect(func(x): I18n.set_volume(x))
 	v.add_child(slider)
+
+	var dbg := CheckButton.new()
+	dbg.text = tr("Show target and movement lines")
+	dbg.add_theme_font_size_override("font_size", 22)
+	dbg.button_pressed = Game.debug_lines
+	dbg.toggled.connect(func(on):
+		Game.debug_lines = on
+		Game.save_game())
+	v.add_child(dbg)
 
 	v.add_child(_label(tr("Language"), 26))
 	var grid := GridContainer.new()

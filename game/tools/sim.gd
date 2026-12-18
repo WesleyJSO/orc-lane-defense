@@ -44,7 +44,7 @@ func _init() -> void:
 		var s := BattleSim.new(B, 1000 + tries)
 		s.troop_levels = levels
 		s.unlocked_troops = owned
-		s.heroes = heroes
+		s.heroes = heroes.slice(0, 3)
 		s.start_map(m)
 		var t := 0.0
 		while s.state == "running" and t < 1200.0:

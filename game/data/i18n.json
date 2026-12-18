@@ -7,6 +7,13 @@
   "ko": "$ %s (약 %d분 수입)",
   "zh_TW": "$ %s（約 %d 分鐘收入）"
  },
+ "%d / %d in battle": {
+  "pt": "%d / %d na batalha",
+  "es": "%d / %d en batalla",
+  "ja": "出撃中 %d / %d",
+  "ko": "전투 중 %d / %d",
+  "zh_TW": "出戰 %d / %d"
+ },
  "%s joined your army!": {
   "pt": "%s entrou no seu exército!",
   "es": "¡%s se unió a tu ejército!",
@@ -41,6 +48,20 @@
   "ja": "アカウント",
   "ko": "계정",
   "zh_TW": "帳號"
+ },
+ "Add": {
+  "pt": "Adicionar",
+  "es": "Añadir",
+  "ja": "追加",
+  "ko": "추가",
+  "zh_TW": "加入"
+ },
+ "Add to battle": {
+  "pt": "Levar para a batalha",
+  "es": "Llevar a la batalla",
+  "ja": "出撃させる",
+  "ko": "전투에 투입",
+  "zh_TW": "派上戰場"
  },
  "Archer": {
   "pt": "Arqueiro",
@@ -133,6 +154,13 @@
   "ko": "부스트: 골드 x2",
   "zh_TW": "加成：金幣 x2"
  },
+ "Buy": {
+  "pt": "Comprar",
+  "es": "Comprar",
+  "ja": "購入",
+  "ko": "구매",
+  "zh_TW": "購買"
+ },
  "Cannon": {
   "pt": "Canhão",
   "es": "Cañón",
@@ -160,6 +188,13 @@
   "ja": "チャンピオン",
   "ko": "챔피언",
   "zh_TW": "冠軍勇士"
+ },
+ "Changes start on the next map": {
+  "pt": "As mudanças valem a partir do próximo mapa",
+  "es": "Los cambios empiezan en el próximo mapa",
+  "ja": "変更は次のマップから反映されます",
+  "ko": "변경 사항은 다음 맵부터 적용됩니다",
+  "zh_TW": "變更將從下一張地圖開始生效"
  },
  "Chaplain": {
   "pt": "Capelão",
@@ -238,6 +273,13 @@
   "ko": "공격력",
   "zh_TW": "傷害"
  },
+ "Dmg %s + %d%% of army attack": {
+  "pt": "Dano %s + %d%% do ataque do exército",
+  "es": "Daño %s + %d%% del ataque del ejército",
+  "ja": "攻撃 %s + 軍隊攻撃力の%d%%",
+  "ko": "공격력 %s + 군대 공격력의 %d%%",
+  "zh_TW": "傷害 %s + 軍隊攻擊力的 %d%%"
+ },
  "Fire brazier": {
   "pt": "Braseiro de fogo",
   "es": "Brasero de fuego",
@@ -280,6 +322,13 @@
   "ko": "Google Play 게임즈 로그인은 게임이 Google Play에 출시되면 사용할 수 있습니다. 구매는 휴대폰의 Google 계정을 사용하므로 로그인이 필요 없습니다.",
   "zh_TW": "Google Play 遊戲登入將在遊戲上架 Google Play 後開放。購買使用手機的 Google 帳號，不需要登入。"
  },
+ "HP %s": {
+  "pt": "Vida %s",
+  "es": "Vida %s",
+  "ja": "HP %s",
+  "ko": "HP %s",
+  "zh_TW": "生命 %s"
+ },
  "Heroes": {
   "pt": "Heróis",
   "es": "Héroes",
@@ -293,6 +342,13 @@
   "ja": "英雄（攻撃力は軍隊とともに成長）",
   "ko": "영웅 (공격력은 군대와 함께 성장)",
   "zh_TW": "英雄（攻擊力隨軍隊成長）"
+ },
+ "In battle": {
+  "pt": "Na batalha",
+  "es": "En batalla",
+  "ja": "出撃中",
+  "ko": "전투 중",
+  "zh_TW": "出戰中"
  },
  "Knight": {
   "pt": "Cavaleiro",
@@ -314,6 +370,13 @@
   "ja": "レベル %d",
   "ko": "레벨 %d",
   "zh_TW": "等級 %d"
+ },
+ "Level up": {
+  "pt": "Subir de nível",
+  "es": "Subir de nivel",
+  "ja": "レベルアップ",
+  "ko": "레벨 업",
+  "zh_TW": "升級"
  },
  "Lightning rod": {
   "pt": "Para-raios",
@@ -363,6 +426,13 @@
   "ja": "マップクリア！",
   "ko": "맵 클리어!",
   "zh_TW": "地圖通關！"
+ },
+ "Max %d in battle. Remove one first.": {
+  "pt": "Máximo de %d na batalha. Remova um primeiro.",
+  "es": "Máximo %d en batalla. Quita uno primero.",
+  "ja": "出撃は最大%d体です。先に1体外してください。",
+  "ko": "전투는 최대 %d개입니다. 먼저 하나를 빼세요.",
+  "zh_TW": "最多 %d 個出戰，請先移除一個。"
  },
  "Menu": {
   "pt": "Menu",
@@ -497,6 +567,13 @@
   "ko": "제거",
   "zh_TW": "移除"
  },
+ "Remove from battle": {
+  "pt": "Tirar da batalha",
+  "es": "Quitar de la batalla",
+  "ja": "出撃から外す",
+  "ko": "전투에서 빼기",
+  "zh_TW": "撤出戰場"
+ },
  "Retry": {
   "pt": "Tentar de novo",
   "es": "Reintentar",
@@ -518,6 +595,13 @@
   "ko": "현자",
   "zh_TW": "賢者"
  },
+ "Settings": {
+  "pt": "Configurações",
+  "es": "Ajustes",
+  "ja": "設定",
+  "ko": "설정",
+  "zh_TW": "設定"
+ },
  "Sharpshooter": {
   "pt": "Atirador de elite",
   "es": "Tirador de élite",
@@ -538,6 +622,13 @@
   "ja": "ショップ",
   "ko": "상점",
   "zh_TW": "商店"
+ },
+ "Show target and movement lines": {
+  "pt": "Mostrar linhas de alvo e movimento",
+  "es": "Mostrar líneas de objetivo y movimiento",
+  "ja": "ターゲットと移動の線を表示",
+  "ko": "목표 및 이동 선 표시",
+  "zh_TW": "顯示目標與移動線"
  },
  "Sign in with Google Play Games": {
   "pt": "Entrar com Google Play Games",
@@ -609,6 +700,13 @@
   "ko": "검사",
   "zh_TW": "劍士"
  },
+ "Tap a card for details. Changes start on the next map.": {
+  "pt": "Toque em um card para ver detalhes. As mudanças valem a partir do próximo mapa.",
+  "es": "Toca una carta para ver detalles. Los cambios empiezan en el próximo mapa.",
+  "ja": "カードをタップで詳細。変更は次のマップから反映されます。",
+  "ko": "카드를 탭하면 상세 정보. 변경 사항은 다음 맵부터 적용됩니다.",
+  "zh_TW": "點擊卡片查看詳情。變更將從下一張地圖開始生效。"
+ },
  "Tap a highlighted spot on the high ground": {
   "pt": "Toque em um ponto destacado no terreno alto",
   "es": "Toca un punto marcado en el terreno alto",
@@ -678,6 +776,13 @@
   "ja": "塔は空いている高台にのみ置けます",
   "ko": "타워는 빈 높은 지대에만 놓을 수 있습니다",
   "zh_TW": "塔只能放在空的高地上"
+ },
+ "Troops alive %d": {
+  "pt": "Tropas vivas %d",
+  "es": "Tropas vivas %d",
+  "ja": "生存部隊 %d",
+  "ko": "생존 부대 %d",
+  "zh_TW": "存活部隊 %d"
  },
  "War drum": {
   "pt": "Tambor de guerra",

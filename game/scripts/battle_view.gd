@@ -3,11 +3,7 @@ extends Control
 ## Runs the BattleSim and draws it: terrain tiles, simple grey figures, towers.
 
 signal map_ended(cleared: bool)
-signal tower_tapped(x: float, y: float)
 
-const INK := Color(0.9, 0.92, 0.93)
-const ORC := Color(0.32, 0.36, 0.33)
-const ORC_EYE := Color(0.91, 0.15, 0.1)
 const LOW := Color(0.33, 0.35, 0.37)
 const HIGH := Color(0.18, 0.2, 0.22)
 const EDGE := Color(0.1, 0.11, 0.12)
@@ -17,18 +13,17 @@ var sim: BattleSim
 var sc := 20.0
 var origin := Vector2.ZERO
 var paused := false
-var placing: Dictionary = {}   # tower def being placed, empty when not placing
 
 
 func _ready() -> void:
 	sim = BattleSim.new(Game.B)
 	clip_contents = true
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	start()
 
 
 func start() -> void:
-	Game.setup_sim(sim)
+	Game.setup_map(sim)
 	sim.start_map(Game.map)
 	Analytics.event("level_start", {"map": Game.map})
 
@@ -60,12 +55,6 @@ func to_screen(x: float, y: float) -> Vector2:
 	return origin + Vector2(x, y) * sc
 
 
-func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var p: Vector2 = (event.position - origin) / sc
-		tower_tapped.emit(p.x, p.y)
-
-
 func _draw() -> void:
 	_layout()
 	draw_rect(Rect2(Vector2.ZERO, size), HIGH)
@@ -78,8 +67,6 @@ func _draw() -> void:
 		draw_rect(Rect2(to_screen(r[1], y), Vector2(0.15 * sc, sc + 1)), EDGE)
 	# orc spawn tint
 	draw_rect(Rect2(to_screen(0, 0), Vector2(sim.W * sc, 3 * sc)), Color(0.91, 0.15, 0.1, 0.12))
-	if not placing.is_empty():
-		_draw_place_hint()
 	# depth-sorted units and towers
 	var items: Array = sim.units.duplicate()
 	for t in sim.towers:
@@ -90,65 +77,43 @@ func _draw() -> void:
 			_draw_unit(u)
 		else:
 			_draw_tower(u)
-
-
-func _draw_place_hint() -> void:
-	var rad := float(placing.r) * 0.9
-	for y in int(sim.H):
-		for x in int(sim.W):
-			if sim.tower_fits(x + 0.5, y + 0.5, rad):
-				draw_rect(Rect2(to_screen(x + 0.3, y + 0.3), Vector2(0.4, 0.4) * sc), Color(1, 1, 1, 0.25))
+	if Game.debug_lines:
+		_draw_debug()
 
 
 func _draw_unit(u: Dictionary) -> void:
 	var d: Dictionary = u.def
-	var foot := to_screen(u.x, u.y)
-	var h: float = float(d.h) * sc
-	var orc: bool = u.team < 0
-	var col := ORC if orc else INK
-	var lw: float = max(1.5, sc * (0.13 if orc else 0.09))
-	var face := -1.0 if orc else 1.0
-	var hr := h * 0.15
-	var hip := foot.y - h * 0.42
-	var neck := foot.y - h + hr * 2.0
-	var leg: float = float(d.r) * sc * 0.55
-	# body and legs
-	draw_line(Vector2(foot.x, neck), Vector2(foot.x, hip), col, lw)
-	draw_line(Vector2(foot.x - leg, foot.y), Vector2(foot.x, hip), col, lw)
-	draw_line(Vector2(foot.x + leg, foot.y), Vector2(foot.x, hip), col, lw)
-	# head
-	draw_circle(Vector2(foot.x, foot.y - h + hr), hr, col)
-	if orc:
-		draw_circle(Vector2(foot.x + face * hr * 0.4, foot.y - h + hr * 0.9), max(1.0, hr * 0.25), ORC_EYE)
-	# weapon by role
-	var sh := neck + h * 0.08
-	var hand := Vector2(foot.x + face * h * 0.24, sh + h * 0.1)
-	draw_line(Vector2(foot.x, sh), hand, col, lw)
-	match d.role:
-		"m":
-			draw_line(hand, hand + Vector2(face * h * 0.1, -h * (0.25 + float(d.range) * 0.2)), col, lw)
-		"r":
-			draw_arc(hand, h * 0.16, -PI / 2, PI / 2, 6, col, lw * 0.8)
-		_:
-			draw_line(hand + Vector2(0, h * 0.25), hand + Vector2(0, -h * 0.45), col, lw)
-	if u.hero:
-		draw_circle(Vector2(foot.x, foot.y - h - hr * 0.5), hr * 0.5, Color(0.95, 0.75, 0.2))
+	var c := to_screen(u.x, u.y)
+	Art.draw_unit(self, d, u.team, c, sc, u.hero)
 	# health bar for big units when hurt
 	if (u.hero or d.r >= 0.6) and u.hp < u.maxhp:
 		var w := float(d.r) * 2.0 * sc
-		var p := Vector2(foot.x - w / 2, foot.y - h - hr * 1.5)
+		var p := Vector2(c.x - w / 2, c.y - float(d.r) * sc - 6)
 		draw_rect(Rect2(p, Vector2(w, 3)), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(p, Vector2(w * u.hp / u.maxhp, 3)), ORC_EYE if orc else Color(0.4, 0.85, 0.4))
+		draw_rect(Rect2(p, Vector2(w * u.hp / u.maxhp, 3)), Art.ORC_EYE if u.team < 0 else Color(0.4, 0.85, 0.4))
 
 
 func _draw_tower(t: Dictionary) -> void:
-	var d: Dictionary = t.def
-	var p := to_screen(t.x, t.y)
-	var w := float(d.r) * 1.3 * sc
-	var h := float(d.h) * sc
-	draw_rect(Rect2(p.x - w / 2, p.y - h * 0.75, w, h * 0.75), Color(0.55, 0.57, 0.6))
-	draw_rect(Rect2(p.x - w / 2, p.y - h * 0.75, w, h * 0.75), EDGE, false, 2.0)
-	draw_colored_polygon(PackedVector2Array([Vector2(p.x - w * 0.65, p.y - h * 0.75), Vector2(p.x, p.y - h), Vector2(p.x + w * 0.65, p.y - h * 0.75)]), Color(0.7, 0.72, 0.75))
-	if t.tg != null:
-		var tg: Dictionary = t.tg
-		draw_line(Vector2(p.x, p.y - h * 0.9), to_screen(tg.x, tg.y - float(tg.def.h) * 0.5), Color(1, 1, 1, 0.5), 1.5)
+	Art.draw_tower(self, t.def, to_screen(t.x, t.y), sc)
+
+
+## Debug overlay (menu toggle): target lines and movement arrows for every unit and tower.
+func _draw_debug() -> void:
+	for u in sim.units:
+		var c := to_screen(u.x, u.y)
+		if u.tg != null and is_instance_valid_dict(u.tg):
+			var tg: Dictionary = u.tg
+			draw_line(c, to_screen(tg.x, tg.y), Color(1, 0.3, 0.2, 0.55) if u.team < 0 else Color(0.4, 0.8, 1.0, 0.55), 1.0)
+		var v := Vector2(float(u.get("vx", 0.0)), float(u.get("vy", 0.0)))
+		if v.length() > 0.05:
+			draw_line(c, c + v * sc * 0.5, Color(1, 1, 0.3, 0.8) if u.hero else Color(1, 1, 1, 0.45), 2.0 if u.hero else 1.0)
+	for t in sim.towers:
+		var p := to_screen(t.x, t.y)
+		draw_arc(p, float(t.def.range) * sc, 0, TAU, 40, Color(1, 1, 1, 0.15), 1.0)
+		if t.tg != null:
+			var tg: Dictionary = t.tg
+			draw_line(p, to_screen(tg.x, tg.y), Color(1, 0.9, 0.4, 0.7), 1.5)
+
+
+static func is_instance_valid_dict(d: Variant) -> bool:
+	return typeof(d) == TYPE_DICTIONARY and float(d.get("hp", 0.0)) > 0

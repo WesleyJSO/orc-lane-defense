@@ -5,7 +5,7 @@
   "base_row": 31,
   "hero_row": 28
  },
- "base_hp": 20,
+ "base_hp": 100,
  "max_troops": 160,
  "scaling": {
   "level_strength": 1.8,
@@ -554,26 +554,19 @@
    100,
    125
   ],
-  "tower_slots": [
-   20,
-   40,
-   60,
-   80,
-   110,
-   140,
-   180
-  ],
-  "troop_choices": 3
+  "troop_choices": 3,
+  "level_cost_share": 0.5,
+  "level_cost_growth": 1.3
  },
  "start_troops": [
   "militia",
   "archer"
  ],
- "start_tower_slots": 2,
  "boost": {
   "seconds": 3600,
   "max_seconds": 14400,
-  "mult": 2.0
+  "mult": 2.0,
+  "offer_seconds": 60
  },
  "shop": [
   {
@@ -614,5 +607,6 @@
   "start": 0.3,
   "per_map": 0.015,
   "min": 0.2
- }
+ },
+ "hero_min_speed": 2.4
 }

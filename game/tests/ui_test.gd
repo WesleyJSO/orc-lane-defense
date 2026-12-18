@@ -57,9 +57,28 @@ func _ready() -> void:
 	ok(Game.owned_troops.size() == 3, "army has 3 troops")
 	main._close_popup()
 	# heroes and towers with diamonds
-	ok(Game.recruit_hero(Game.B.heroes[0]), "recruit hero with diamonds")
-	ok(Game.unlock_tower(Game.B.towers[0]), "unlock tower with diamonds")
-	ok(Game.buy_tower_slot() and Game.tower_slots() == int(Game.B.start_tower_slots) + 1, "buy tower slot")
+	Game.diamonds = 100000
+	for i in 4:
+		ok(Game.buy_squad(Game.B.heroes[i]), "buy hero %d with diamonds" % i)
+		ok(Game.buy_squad(Game.B.towers[i]), "buy tower %d with diamonds" % i)
+	ok(Game.hero_selected.size() == 3 and Game.tower_selected.size() == 3, "max 3 heroes and 3 towers in battle")
+	ok(not Game.toggle_select(Game.B.heroes[3]), "4th hero cannot join")
+	var lv := Game.squad_level(Game.B.heroes[0])
+	ok(Game.level_squad(Game.B.heroes[0]) and Game.squad_level(Game.B.heroes[0]) == lv + 1, "hero levels up with diamonds")
+	ok(main.battle.sim.heroes.size() == 0, "new heroes wait for the next map")
+	main._on_tab("heroes")
+	await get_tree().process_frame
+	main._squad_popup(Game.B.heroes[0])
+	await get_tree().process_frame
+	main._squad_popup(Game.B.towers[5])
+	await get_tree().process_frame
+	main._close_popup()
+	main.battle.start()
+	ok(main.battle.sim.heroes.size() == 3, "3 heroes on the next map")
+	ok(main.battle.sim.towers.size() == 3, "3 towers placed at random")
+	for t in main.battle.sim.towers:
+		ok(main.battle.sim.is_high(t.x, t.y), "tower on high ground")
+	ok(main.boost_btn.visible or Game.boost_left() > 0, "boost button shows after opening")
 	for t in ["army", "heroes", "towers", "shop"]:
 		main._on_tab(t)
 		await get_tree().process_frame
