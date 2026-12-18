@@ -7,7 +7,8 @@ extends SceneTree
 ## Prints each map and a summary of when each 10th map was first reached.
 
 const RESET_SLOW := 150.0
-const MAX_HOURS := 4.0
+const MAX_HOURS := 2.5
+const DT := 0.08  # coarser than the game (1/60) to keep CI runs short
 
 var B: Dictionary
 var gold := 20.0
@@ -63,10 +64,10 @@ func _init() -> void:
 		s.start_map(m)
 		var t := 0.0
 		while s.state == "running" and t < 900.0:
-			s.step(0.05)
-			t += 0.05
+			s.step(DT)
+			t += DT
 			gold += s.take_gold()
-			if int(t * 20) % 100 == 0:
+			if fmod(t, 5.0) < DT:
 				_spend_gold()
 		gold += s.take_gold()
 		total += t

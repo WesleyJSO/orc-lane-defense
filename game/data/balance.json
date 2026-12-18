@@ -635,9 +635,9 @@
  "prestige": {
   "min_map": 11,
   "points_pow": 1.2,
-  "points_div": 3,
-  "squad_per_level": 0.25,
-  "share_per_level": 0.1,
+  "points_div": 2,
+  "squad_per_level": 0.5,
+  "share_per_level": 0.3,
   "cost_per_tier": 1
  },
  "currency": {
