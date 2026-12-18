@@ -30,6 +30,7 @@ var map_lbl: Label
 var kill_bar: ProgressBar
 var kill_lbl: Label
 var troops_lbl: Label
+var _top_hud: Array = []        # top HUD controls, moved below the camera notch / status bar
 var _boost_offer_until := 0.0   # boost button shows for a minute after opening/returning to the app
 var boost_btn: Button
 var boost_lbl: Label
@@ -176,20 +177,35 @@ func _build_hud() -> void:
 	battle.add_child(menu)
 
 	# quick purchases (left side of the lane)
-	boost_btn = _button(tr("Boost"), 22)
-	boost_btn.custom_minimum_size = Vector2(96, 96)
+	# round gold button with a lightning bolt; shows the time left while a boost runs
+	boost_btn = Button.new()
+	boost_btn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	boost_btn.custom_minimum_size = Vector2(104, 104)
 	boost_btn.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	boost_btn.position = Vector2(10, -60)
-	boost_btn.size = Vector2(96, 96)
-	boost_btn.add_theme_stylebox_override("normal", _box(Color(0.55, 0.42, 0.12, 0.9), 48))
+	boost_btn.position = Vector2(10, -70)
+	boost_btn.size = Vector2(104, 104)
+	var gold_c := Color(0.85, 0.62, 0.12)
+	for st in ["normal", "hover", "focus"]:
+		boost_btn.add_theme_stylebox_override(st, _box(gold_c, 52, Color(1, 0.9, 0.5)))
+	boost_btn.add_theme_stylebox_override("pressed", _box(gold_c.darkened(0.25), 52, Color(1, 0.9, 0.5)))
 	boost_btn.pressed.connect(_boost_popup)
 	battle.add_child(boost_btn)
-	boost_lbl = _label("", 20)
-	boost_lbl.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	boost_lbl.position = Vector2(4, 40)
-	boost_lbl.size = Vector2(108, 30)
+	var bolt := Bolt.new()
+	bolt.position = Vector2(30, 8)
+	bolt.size = Vector2(44, 54)
+	bolt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boost_btn.add_child(bolt)
+	boost_lbl = _label(tr("Boost"), 20)
+	boost_lbl.position = Vector2(0, 62)
+	boost_lbl.size = Vector2(104, 30)
 	boost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	battle.add_child(boost_lbl)
+	boost_btn.add_child(boost_lbl)
+
+	for c in [gold_lbl, gem_lbl, map_lbl, kw, troops_lbl, menu]:
+		c.set_meta("base_y", c.position.y)
+		_top_hud.append(c)
+	_apply_safe_area.call_deferred()
+	get_viewport().size_changed.connect(_apply_safe_area)
 
 	tip_lbl = _label("", 24)
 	tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -212,13 +228,30 @@ func _process(delta: float) -> void:
 	hp_bar.value = s.base_hp
 	hp_lbl.text = tr("Base %d / %d") % [s.base_hp, int(Game.B.base_hp)]
 	var left := Game.boost_left()
-	boost_lbl.text = ("x2 " + _clock(left)) if left > 0 else ""
-	boost_btn.visible = left <= 0 and _now() < _boost_offer_until
+	boost_lbl.text = _clock(left) if left > 0 else tr("Boost")
+	# offer for a minute after opening/returning to the app; always while a boost runs
+	boost_btn.visible = left > 0 or _now() < _boost_offer_until
 	_process_hold(delta)
 	_refresh_t += delta
 	if _refresh_t > 0.25:
 		_refresh_t = 0.0
 		_update_dynamic()
+
+
+## Push the top HUD below the phone's camera cutout (safe area), in canvas units.
+func _apply_safe_area() -> void:
+	var inset := _safe_top()
+	for c in _top_hud:
+		c.position.y = float(c.get_meta("base_y")) + inset
+
+
+func _safe_top() -> float:
+	var win := DisplayServer.window_get_size()
+	if win.y <= 0:
+		return 0.0
+	var sa := DisplayServer.get_display_safe_area()
+	var px := float(sa.position.y - DisplayServer.window_get_position().y)
+	return clampf(px * get_viewport_rect().size.y / float(win.y), 0.0, 200.0)
 
 
 func _now() -> float:
@@ -228,6 +261,15 @@ func _now() -> float:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_RESUMED:
 		_boost_offer_until = _now() + float(Game.B.boost.offer_seconds)
+
+
+## Lightning bolt for the Boost button.
+class Bolt extends Control:
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		draw_colored_polygon(PackedVector2Array([Vector2(w * 0.6, 0), Vector2(w * 0.1, h * 0.58), Vector2(w * 0.45, h * 0.58),
+			Vector2(w * 0.3, h), Vector2(w * 0.9, h * 0.38), Vector2(w * 0.55, h * 0.38)]), Color(1, 0.97, 0.75))
 
 
 ## Settings icon.
@@ -270,6 +312,7 @@ func _refresh() -> void:
 			var head := _label("", 34)
 			_dyn.append(func(): head.text = tr("Army  %.1f units/s") % _army_rate())
 			list.add_child(head)
+			list.add_child(_reset_row())
 			for id in Game.owned_troops:
 				list.add_child(_troop_row(Game.troop_def(id)))
 			if Game.troop_slot_cost() >= 0 or not Game.troop_offer.is_empty():
@@ -327,18 +370,68 @@ func _role(d: Dictionary) -> String:
 
 func _troop_row(t: Dictionary) -> Control:
 	var row := _row(tr(t.name), func(): return _troop_sub(t), UnitIcon.make(t, 84))
-	_add_btn(row, _gold_button(func(): return Game.troop_cost(t), func():
+	var col := VBoxContainer.new()
+	col.add_child(_gold_button(func(): return Game.troop_cost(t), func():
 		if Game.buy_troop_level(t):
 			Game.setup_sim(battle.sim)
 			_advance_tip(1)
 			return true
 		return false))
+	var buy_rank := func():
+		if Game.buy_rank(t.id):
+			Game.setup_sim(battle.sim)
+	var rank := _gem_button(func(): return Game.rank_cost(t.id), buy_rank, tr("Rank"))
+	rank.custom_minimum_size = Vector2(170, 56)
+	rank.add_theme_font_size_override("font_size", 20)
+	col.add_child(rank)
+	_add_btn(row, col)
 	return row
+
+
+const RANK_STAT := {"atk": "damage", "hp": "life", "speed": "move speed", "atk_speed": "attack speed", "area": "damage area"}
+
+
+func _rank_text(id: String) -> String:
+	var r := Game.troop_rank(id)
+	var txt := tr("Rank %d / %d") % [r, int(Game.B.gem_upgrade.max)]
+	if Game.rank_cost(id) >= 0:
+		var e := Game.next_rank_stat(id)
+		var step: String = ("+%.2f S" % float(e[1])) if e[0] == "area" else ("+%d%%" % int(round(float(e[1]) * 100)))
+		txt += "   " + tr("next: %s %s") % [step, tr(RANK_STAT[e[0]])]
+	return txt
+
+
+## Reset (prestige): start again from map 1 with troop levels at 0, for points that level heroes and towers.
+func _reset_row() -> Control:
+	var row := _row(tr("Reset"), func():
+		var g := Game.reset_gain()
+		if g <= 0:
+			return tr("From map %d: start over at map 1 for points that level up heroes and towers.") % int(Game.B.prestige.min_map)
+		return tr("Start over at map 1 (troop levels to 0) for %d points. You have %d.") % [g, Game.points])
+	var b := _button(tr("Reset"), 24)
+	b.add_theme_stylebox_override("normal", _box(Color(0.6, 0.3, 0.2), 8))
+	b.pressed.connect(_reset_popup)
+	_dyn.append(func(): b.disabled = Game.reset_gain() <= 0)
+	_add_btn(row, b)
+	return row
+
+
+func _reset_popup() -> void:
+	var g := Game.reset_gain()
+	_popup(tr("Reset"), tr("Go back to map 1. Troop gold levels and gold go to 0. You keep diamonds, troops, ranks, heroes and towers, and get %d points to level up heroes and towers.") % g, [
+		[tr("Reset for %d points") % g, func():
+			if Game.do_reset():
+				battle.start()
+				_refresh()
+				_toast(tr("+%d points") % g)],
+		[tr("Cancel"), func(): pass],
+	])
 
 
 func _troop_sub(t: Dictionary) -> String:
 	var lv := Game.troop_level(t.id)
-	return tr("Lv.%d %s   %.2f units/s   Dmg %s") % [lv, _role(t), battle.sim.troop_rate(t.id), Game.fmt(t.atk * battle.sim.troop_mult(t.id))]
+	var g := BattleSim.gem_bonus(Game.B, Game.troop_rank(t.id))
+	return tr("Lv.%d %s   %.2f units/s   Dmg %s") % [lv, _role(t), battle.sim.troop_rate(t.id), Game.fmt(t.atk * battle.sim.troop_mult(t.id) * (1.0 + g.atk))] + "\n" + _rank_text(t.id)
 
 
 func _troop_slot_row() -> Control:
@@ -366,7 +459,7 @@ func _build_squad(defs: Array, title: String) -> void:
 		for d in defs:
 			if Game.is_selected(d):
 				n += 1
-		head.text = title + "  " + tr("%d / %d in battle") % [n, Game.MAX_SQUAD])
+		head.text = title + "  " + tr("%d / %d in battle") % [n, Game.MAX_SQUAD] + "   ★ %d" % Game.points)
 	list.add_child(head)
 	var note := _label(tr("Tap a card for details. Changes start on the next map."), 20)
 	note.modulate = DIM
@@ -424,12 +517,12 @@ func _squad_card(d: Dictionary) -> Control:
 func _squad_stats(d: Dictionary) -> String:
 	var tower := not Game.is_hero(d)
 	var lv := Game.squad_level(d)
-	var mult := 1.0 + float(Game.B.upgrade.stat_per_level) * lv
+	var mult := BattleSim.squad_mult(Game.B, lv)
 	var lines: Array = [tr("Tier %d %s") % [int(d.tier), _role(d)] + "   " + tr("Lv.%d") % lv]
 	if not tower:
 		lines.append(tr("HP %s") % Game.fmt(float(d.hp) * mult))
 	if float(d.atk) > 0:
-		var share := int(float(d.share) * 100.0 * (1.0 if tower else 1.0 + 0.1 * lv))
+		var share := int(float(d.share) * 100.0 * (1.0 + float(Game.B.prestige.share_per_level) * lv))
 		lines.append(tr("Dmg %s + %d%% of army attack") % [Game.fmt(float(d.atk) * mult), share])
 	lines.append(tr("Range %s S") % str(d.range))
 	return "\n".join(lines) + _power(d)
@@ -454,9 +547,13 @@ func _squad_popup(d: Dictionary) -> void:
 				_squad_popup(d))
 		v.add_child(buy)
 	else:
-		var up := _button(tr("Level up") + "  ◆ %d" % Game.level_cost(d), 26)
-		up.add_theme_stylebox_override("normal", _box(BTN_GEM, 8))
-		up.disabled = Game.diamonds < Game.level_cost(d)
+		var up := _button(tr("Level up") + "  ★ %d" % Game.level_cost(d), 26)
+		up.add_theme_stylebox_override("normal", _box(Color(0.6, 0.3, 0.2), 8))
+		up.disabled = Game.points < Game.level_cost(d)
+		var hint := _label(tr("Points (★) come from Reset in the Army tab. You have %d.") % Game.points, 20)
+		hint.modulate = DIM
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(hint)
 		up.pressed.connect(func():
 			if Game.level_squad(d):
 				_squad_popup(d))
@@ -528,7 +625,7 @@ func _build_shop() -> void:
 			if item.get("once", false):
 				sub += "\n" + tr("One time offer")
 			row = _row(tr(item.name), sub)
-			var b := _button(str(item.price), 26)
+			var b := _button(Game.local_price(float(item.usd)), 26)
 			b.pressed.connect(func():
 				if Game.shop_buy(item):
 					_toast(tr("Thank you! Diamonds added"))

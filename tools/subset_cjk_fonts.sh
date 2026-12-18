@@ -13,7 +13,7 @@ for pair in ja:JP ko:KR zh_TW:TC; do
 import json, sys
 lang = sys.argv[1]
 d = json.load(open("data/i18n.json", encoding="utf-8"))
-chars = set(chr(c) for c in range(32, 127)) | set("…·／（）：！？、。「」『』〜％＋◆")
+chars = set(chr(c) for c in range(32, 127)) | set("…·／（）：！？、。「」『』〜％＋◆★¥₩€")
 for k, v in d.items():
     if k != "_comment":
         chars |= set(v.get(lang, ""))

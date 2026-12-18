@@ -13,7 +13,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}
       GODOT: 4.8
@@ -38,7 +38,13 @@ jobs:
           $G --headless --import || true
           $G --headless --script res://tests/run_tests.gd
           TEST=$?
-          timeout 1200 $G --headless --script res://tools/sim.gd -- 40
+          # balance sim (with resets) + TEMP sweep of orc growth per map, in parallel
+          for cfg in "" "scaling.map_strength=1.065" "scaling.map_strength=1.085" "scaling.map_gold=1.08"; do
+            (timeout 1500 $G --headless --script res://tools/sim.gd -- 50 $cfg > "/tmp/sim_$(echo "x$cfg" | tr ' =.' '___').log" 2>&1) &
+          done
+          wait
+          for f in /tmp/sim_*.log; do echo "== $f"; grep -E "RESET|SUMMARY|ranks|SCRIPT ERROR|Parse Error" $f; done
+          cat /tmp/sim_x.log | tail -60
           # smoke run: start the real main scene for ~900 frames, fail on any script error
           timeout 120 $G --headless --quit-after 900 2>&1 | tee /tmp/run.log
           if grep -q "SCRIPT ERROR\|Parse Error" /tmp/run.log; then echo "SMOKE RUN FAILED"; TEST=1; else echo "smoke run ok"; fi

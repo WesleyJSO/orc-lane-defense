@@ -1,106 +1,170 @@
 extends SceneTree
-## Balance sim: plays maps in order with a greedy policy.
-##   godot --headless --script res://tools/sim.gd -- [maps]
-## Gold: cheapest troop upgrade. Diamonds: cheapest of next army slot / next hero.
-## Prints time per map, how it ended (kills or top), gold and diamonds; rerun after balance.json changes.
+## Balance sim: plays maps with a greedy player, including resets.
+##   godot --headless --script res://tools/sim.gd -- [target_map] [key=value overrides]
+## Gold: cheapest troop level. Diamonds: next army slot, then heroes/towers (3 each), then the
+## cheapest troop rank. Reset when a map fails twice in a row or takes over RESET_SLOW seconds
+## (and gives points); points level the cheapest selected hero/tower.
+## Prints each map and a summary of when each 10th map was first reached.
+
+const RESET_SLOW := 150.0
+const MAX_HOURS := 4.0
 
 var B: Dictionary
 var gold := 20.0
 var gems := 0
+var points := 0
 var levels := {}
+var ranks := {}
 var owned: Array = []
 var heroes: Array = []
+var towers: Array = []
+var squad_lv := {}
 var rng := RandomNumberGenerator.new()
 
 
 func _init() -> void:
 	B = JSON.parse_string(FileAccess.open("res://data/balance.json", FileAccess.READ).get_as_text())
 	rng.seed = 42
-	gems = int(B.diamonds.start)
-	owned = B.start_troops.duplicate()
-	var maps := 30
-	var fails := 0
-	var tops := 0
+	var target := 50
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
-		maps = int(args[0])
-	# optional overrides for tuning sweeps: key=value (top-level or map_orcs.*)
+		target = int(args[0])
 	for a in args.slice(1):
 		var kv: PackedStringArray = a.split("=")
 		if kv.size() != 2:
 			continue
-		if kv[0].begins_with("map_orcs."):
-			B.map_orcs[kv[0].trim_prefix("map_orcs.")] = float(kv[1])
-		else:
-			B[kv[0]] = float(kv[1])
+		var path := kv[0].split(".")
+		var d: Dictionary = B
+		for i in path.size() - 1:
+			d = d[path[i]]
+		d[path[path.size() - 1]] = float(kv[1])
 		print("override ", a)
+	gems = int(B.diamonds.start)
+	owned = B.start_troops.duplicate()
 	var total := 0.0
 	var m := 1
 	var best := 1
+	var fails_row := 0
+	var fails := 0
+	var resets := 0
+	var reached := {}
 	var tries := 0
-	while m <= maps and tries < 400:
+	while m <= target and total < MAX_HOURS * 3600.0 and tries < 3000:
 		tries += 1
 		_spend_gems()
 		var s := BattleSim.new(B, 1000 + tries)
 		s.troop_levels = levels
+		s.troop_ranks = ranks
 		s.unlocked_troops = owned
-		s.heroes = heroes.slice(0, 3)
+		s.heroes = heroes
+		s.hero_levels = squad_lv
+		s.tower_levels = squad_lv
+		s.tower_defs = towers
 		s.start_map(m)
 		var t := 0.0
-		while s.state == "running" and t < 1200.0:
+		while s.state == "running" and t < 900.0:
 			s.step(0.05)
 			t += 0.05
 			gold += s.take_gold()
 			if int(t * 20) % 100 == 0:
-				_spend(m)
+				_spend_gold()
 		gold += s.take_gold()
 		total += t
-		print("map %3d  %-7s %-5s %5.0fs  total %5.1f min  gold %s  gems %d  troops %d  heroes %d" % [m, s.state, s.end_reason, t, total / 60.0, _fmt(gold), gems, owned.size(), heroes.size()])
+		print("map %3d  %-7s %-5s %4.0fs  total %5.1f min  gold %s  gems %d  pts %d  resets %d" % [m, s.state, s.end_reason, t, total / 60.0, _fmt(gold), gems, points, resets])
+		var slow := t > RESET_SLOW
 		if s.state == "cleared":
-			if s.end_reason == "top":
-				tops += 1
+			fails_row = 0
 			m += 1
 			if m > best:
 				best = m
 				gems += int(B.diamonds.first_clear)
 				if (m - 1) % 10 == 0:
 					gems += int(B.diamonds.level_up)
+					reached[m - 1] = total / 60.0
 		else:
 			fails += 1
-		_spend(m)
-	print("SUMMARY %s maps %d  time %.1f min  fails %d  top %d" % [" ".join(args), maps, total / 60.0, fails, tops])
-	print("fails: %d   cleared by reaching the top: %d   troops: %s   heroes: %d" % [fails, tops, owned, heroes.size()])
-	print("levels: ", levels)
+			fails_row += 1
+		_spend_gold()
+		var gain := _reset_gain(m)
+		if gain > 0 and (fails_row >= 2 or slow):
+			points += gain
+			resets += 1
+			print("RESET at map %d: +%d points (total %d)" % [m, gain, points])
+			m = 1
+			gold = 20.0
+			levels = {}
+			fails_row = 0
+			_spend_points()
+	var keys := reached.keys()
+	keys.sort()
+	var parts: Array = []
+	for k in keys:
+		parts.append("map %d @ %.0f min" % [k, reached[k]])
+	print("SUMMARY %s best map %d  played %.1f h  resets %d  fails %d  |  %s" % [" ".join(args), best - 1, total / 3600.0, resets, fails, ", ".join(parts)])
+	print("ranks: ", ranks, "  squad levels: ", squad_lv, "  troops: ", owned)
 	quit()
+
+
+func _reset_gain(m: int) -> int:
+	var p: Dictionary = B.prestige
+	if m < int(p.min_map):
+		return 0
+	return int(pow(m - 1, float(p.points_pow)) / float(p.points_div))
+
+
+func _spend_points() -> void:
+	while true:
+		var best: Dictionary = {}
+		var bc := 1 << 30
+		for d in heroes + towers:
+			var c: int = int(d.tier) * int(B.prestige.cost_per_tier) * (int(squad_lv.get(d.id, 0)) + 1)
+			if c < bc:
+				bc = c
+				best = d
+		if best.is_empty() or points < bc:
+			return
+		points -= bc
+		squad_lv[best.id] = int(squad_lv.get(best.id, 0)) + 1
 
 
 func _spend_gems() -> void:
 	while true:
-		var slot_cost := -1
+		var opts: Array = []  # [cost, kind, id]
 		var i: int = owned.size() - B.start_troops.size()
 		if i < B.diamonds.troop_slots.size() and owned.size() < B.troops.size():
-			slot_cost = int(B.diamonds.troop_slots[i])
-		var hero: Dictionary = {}
-		for h in B.heroes:
-			if not heroes.has(h):
-				hero = h
-				break
-		var hero_cost: int = int(hero.diamonds) if not hero.is_empty() else -1
-		if slot_cost >= 0 and gems >= slot_cost and (hero_cost < 0 or slot_cost <= hero_cost):
-			gems -= slot_cost
-			var pool: Array = []
-			for t in B.troops:
-				if not owned.has(t.id):
-					pool.append(t.id)
-			owned.append(pool[rng.randi() % pool.size()])
-		elif hero_cost >= 0 and gems >= hero_cost:
-			gems -= hero_cost
-			heroes.append(hero)
-		else:
+			opts.append([int(B.diamonds.troop_slots[i]), "slot", ""])
+		if heroes.size() < 3:
+			opts.append([int(B.heroes[heroes.size()].diamonds), "hero", ""])
+		if towers.size() < 3:
+			opts.append([int(B.towers[towers.size()].diamonds), "tower", ""])
+		if opts.is_empty():
+			for id in owned:
+				var r := int(ranks.get(id, 0))
+				if r < int(B.gem_upgrade.max):
+					opts.append([int(ceil(float(B.gem_upgrade.cost_base) * pow(float(B.gem_upgrade.cost_growth), r))), "rank", id])
+		if opts.is_empty():
 			return
+		opts.sort_custom(func(a, b): return a[0] < b[0])
+		var o: Array = opts[0]
+		if gems < o[0]:
+			return
+		gems -= o[0]
+		match o[1]:
+			"slot":
+				var pool: Array = []
+				for t in B.troops:
+					if not owned.has(t.id):
+						pool.append(t.id)
+				owned.append(pool[rng.randi() % pool.size()])
+			"hero":
+				heroes.append(B.heroes[heroes.size()])
+			"tower":
+				towers.append(B.towers[towers.size()])
+			"rank":
+				ranks[o[2]] = int(ranks.get(o[2], 0)) + 1
 
 
-func _spend(_m: int) -> void:
+func _spend_gold() -> void:
 	while true:
 		var best: Dictionary = {}
 		var bc := 1e300
@@ -117,9 +181,9 @@ func _spend(_m: int) -> void:
 
 
 func _fmt(v: float) -> String:
-	var u := ["", "K", "M", "B", "T"]
+	var u := ["", "K", "M", "B", "T", "aa", "ab"]
 	var i := 0
-	while v >= 1000.0 and i < 4:
+	while v >= 1000.0 and i < 6:
 		v /= 1000.0
 		i += 1
 	return "%.1f%s" % [v, u[i]]

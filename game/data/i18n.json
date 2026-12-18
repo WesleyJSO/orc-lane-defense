@@ -21,6 +21,13 @@
   "ko": "%s 이(가) 군대에 합류했습니다!",
   "zh_TW": "%s 加入了你的軍隊！"
  },
+ "+%d points": {
+  "pt": "+%d pontos",
+  "es": "+%d puntos",
+  "ja": "+%dポイント",
+  "ko": "+%d 포인트",
+  "zh_TW": "+%d 點數"
+ },
  "+%d%% troop attack speed": {
   "pt": "+%d%% velocidade de ataque das tropas",
   "es": "+%d%% velocidad de ataque de las tropas",
@@ -161,6 +168,13 @@
   "ko": "구매",
   "zh_TW": "購買"
  },
+ "Cancel": {
+  "pt": "Cancelar",
+  "es": "Cancelar",
+  "ja": "キャンセル",
+  "ko": "취소",
+  "zh_TW": "取消"
+ },
  "Cannon": {
   "pt": "Canhão",
   "es": "Cañón",
@@ -287,12 +301,26 @@
   "ko": "화염 화로",
   "zh_TW": "火焰火盆"
  },
+ "From map %d: start over at map 1 for points that level up heroes and towers.": {
+  "pt": "A partir do mapa %d: recomece no mapa 1 e ganhe pontos para subir heróis e torres de nível.",
+  "es": "Desde el mapa %d: empieza de nuevo en el mapa 1 y gana puntos para subir de nivel héroes y torres.",
+  "ja": "マップ%dから：マップ1からやり直して、英雄と塔のレベルアップ用ポイントを獲得。",
+  "ko": "맵 %d부터: 맵 1부터 다시 시작하고 영웅과 타워 레벨업 포인트를 얻습니다.",
+  "zh_TW": "從地圖 %d 起：回到地圖 1 重新開始，獲得升級英雄和塔的點數。"
+ },
  "Frost spire": {
   "pt": "Torre de gelo",
   "es": "Aguja de escarcha",
   "ja": "氷の尖塔",
   "ko": "서리 첨탑",
   "zh_TW": "冰霜尖塔"
+ },
+ "Go back to map 1. Troop gold levels and gold go to 0. You keep diamonds, troops, ranks, heroes and towers, and get %d points to level up heroes and towers.": {
+  "pt": "Volte ao mapa 1. Os níveis de ouro das tropas e o ouro voltam a 0. Você mantém diamantes, tropas, ranks, heróis e torres, e ganha %d pontos para subir heróis e torres de nível.",
+  "es": "Vuelve al mapa 1. Los niveles de oro de las tropas y el oro vuelven a 0. Conservas diamantes, tropas, rangos, héroes y torres, y ganas %d puntos para subir de nivel héroes y torres.",
+  "ja": "マップ1に戻ります。部隊のゴールドレベルとゴールドは0になります。ダイヤ、部隊、ランク、英雄、塔はそのままで、英雄と塔のレベルアップ用に%dポイントを獲得します。",
+  "ko": "맵 1로 돌아갑니다. 부대의 골드 레벨과 골드는 0이 됩니다. 다이아몬드, 부대, 랭크, 영웅, 타워는 유지되며 영웅과 타워 레벨업용 포인트 %d를 얻습니다.",
+  "zh_TW": "回到地圖 1。部隊的金幣等級和金幣歸零。保留鑽石、部隊、階級、英雄和塔，並獲得 %d 點數用於升級英雄和塔。"
  },
  "Gold added": {
   "pt": "Ouro adicionado",
@@ -539,6 +567,13 @@
   "ko": "배치",
   "zh_TW": "放置"
  },
+ "Points (★) come from Reset in the Army tab. You have %d.": {
+  "pt": "Pontos (★) vêm do Reset na aba Exército. Você tem %d.",
+  "es": "Los puntos (★) se obtienen con Reiniciar en la pestaña Ejército. Tienes %d.",
+  "ja": "ポイント（★）は軍隊タブのリセットで手に入ります。所持：%d",
+  "ko": "포인트(★)는 군대 탭의 리셋으로 얻습니다. 보유: %d",
+  "zh_TW": "點數（★）來自軍隊分頁的重置。你有 %d。"
+ },
  "Pouch of diamonds": {
   "pt": "Bolsinha de diamantes",
   "es": "Saquito de diamantes",
@@ -560,6 +595,20 @@
   "ko": "레인저",
   "zh_TW": "遊俠"
  },
+ "Rank": {
+  "pt": "Rank",
+  "es": "Rango",
+  "ja": "ランク",
+  "ko": "랭크",
+  "zh_TW": "階級"
+ },
+ "Rank %d / %d": {
+  "pt": "Rank %d / %d",
+  "es": "Rango %d / %d",
+  "ja": "ランク %d / %d",
+  "ko": "랭크 %d / %d",
+  "zh_TW": "階級 %d / %d"
+ },
  "Remove": {
   "pt": "Remover",
   "es": "Quitar",
@@ -573,6 +622,20 @@
   "ja": "出撃から外す",
   "ko": "전투에서 빼기",
   "zh_TW": "撤出戰場"
+ },
+ "Reset": {
+  "pt": "Reset",
+  "es": "Reiniciar",
+  "ja": "リセット",
+  "ko": "리셋",
+  "zh_TW": "重置"
+ },
+ "Reset for %d points": {
+  "pt": "Resetar por %d pontos",
+  "es": "Reiniciar por %d puntos",
+  "ja": "%dポイントでリセット",
+  "ko": "%d 포인트로 리셋",
+  "zh_TW": "重置並獲得 %d 點數"
  },
  "Retry": {
   "pt": "Tentar de novo",
@@ -678,6 +741,13 @@
   "ja": "トゲの杭",
   "ko": "가시 기둥",
   "zh_TW": "尖刺樁"
+ },
+ "Start over at map 1 (troop levels to 0) for %d points. You have %d.": {
+  "pt": "Recomece no mapa 1 (níveis das tropas a 0) por %d pontos. Você tem %d.",
+  "es": "Empieza de nuevo en el mapa 1 (niveles de tropas a 0) por %d puntos. Tienes %d.",
+  "ja": "マップ1からやり直し（部隊レベル0）で%dポイント。所持：%d",
+  "ko": "맵 1부터 다시 시작(부대 레벨 0)하고 %d 포인트. 보유: %d",
+  "zh_TW": "回到地圖 1（部隊等級歸零）獲得 %d 點數。你有 %d。"
  },
  "Starter pack": {
   "pt": "Pacote inicial",
@@ -861,6 +931,27 @@
   "ko": "범위 피해",
   "zh_TW": "範圍傷害"
  },
+ "attack speed": {
+  "pt": "velocidade de ataque",
+  "es": "velocidad de ataque",
+  "ja": "攻撃速度",
+  "ko": "공격 속도",
+  "zh_TW": "攻擊速度"
+ },
+ "damage": {
+  "pt": "dano",
+  "es": "daño",
+  "ja": "攻撃力",
+  "ko": "공격력",
+  "zh_TW": "傷害"
+ },
+ "damage area": {
+  "pt": "área de dano",
+  "es": "área de daño",
+  "ja": "攻撃範囲",
+  "ko": "공격 범위",
+  "zh_TW": "傷害範圍"
+ },
  "heals %d%%": {
   "pt": "cura %d%%",
   "es": "cura %d%%",
@@ -875,12 +966,33 @@
   "ko": "오크 %d마리를 추가로 공격",
   "zh_TW": "額外擊中 %d 個獸人"
  },
+ "life": {
+  "pt": "vida",
+  "es": "vida",
+  "ja": "体力",
+  "ko": "체력",
+  "zh_TW": "生命"
+ },
  "melee": {
   "pt": "corpo a corpo",
   "es": "cuerpo a cuerpo",
   "ja": "近接",
   "ko": "근접",
   "zh_TW": "近戰"
+ },
+ "move speed": {
+  "pt": "velocidade",
+  "es": "velocidad",
+  "ja": "移動速度",
+  "ko": "이동 속도",
+  "zh_TW": "移動速度"
+ },
+ "next: %s %s": {
+  "pt": "próximo: %s %s",
+  "es": "siguiente: %s %s",
+  "ja": "次：%s %s",
+  "ko": "다음: %s %s",
+  "zh_TW": "下一級：%s %s"
  },
  "ranged": {
   "pt": "à distância",

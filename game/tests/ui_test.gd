@@ -63,8 +63,9 @@ func _ready() -> void:
 		ok(Game.buy_squad(Game.B.towers[i]), "buy tower %d with diamonds" % i)
 	ok(Game.hero_selected.size() == 3 and Game.tower_selected.size() == 3, "max 3 heroes and 3 towers in battle")
 	ok(not Game.toggle_select(Game.B.heroes[3]), "4th hero cannot join")
+	Game.points = 100
 	var lv := Game.squad_level(Game.B.heroes[0])
-	ok(Game.level_squad(Game.B.heroes[0]) and Game.squad_level(Game.B.heroes[0]) == lv + 1, "hero levels up with diamonds")
+	ok(Game.level_squad(Game.B.heroes[0]) and Game.squad_level(Game.B.heroes[0]) == lv + 1, "hero levels up with reset points")
 	ok(main.battle.sim.heroes.size() == 0, "new heroes wait for the next map")
 	main._on_tab("heroes")
 	await get_tree().process_frame
@@ -107,6 +108,26 @@ func _ready() -> void:
 		I18n.set_choice(l)
 		ok(tr("Army") != "" and (l == "en" or tr("Army") != "Army"), "translated: " + l)
 	I18n.set_choice("auto")
+	# troop ranks with diamonds
+	var id: String = Game.owned_troops[0]
+	ok(Game.buy_rank(id) and Game.troop_rank(id) == 1, "troop rank bought with diamonds")
+	ok(BattleSim.gem_bonus(Game.B, 1).atk > 0.0, "rank 1 raises damage")
+	ok(BattleSim.gem_bonus(Game.B, 5).area > 0.0, "rank 5 raises damage area")
+	# local prices
+	ok(Game.local_price(0.99, "USD") == "$0.99", "USD price")
+	ok(Game.local_price(0.99, "BRL").begins_with("R$ 5,"), "BRL price " + Game.local_price(0.99, "BRL"))
+	ok(Game.local_price(0.99, "JPY") == "¥160", "JPY price " + Game.local_price(0.99, "JPY"))
+	# reset
+	Game.map = 21
+	var pts := Game.points
+	var gain := Game.reset_gain()
+	ok(gain > 0 and Game.do_reset() and Game.map == 1 and Game.troop_levels.is_empty() and Game.points == pts + gain, "reset gives points, map 1, troop levels 0")
+	ok(Game.troop_rank(id) == 1 and Game.hero_owned.size() == 4, "reset keeps ranks and heroes")
+	main.battle.start()
+	main._on_tab("army")
+	await get_tree().process_frame
+	main._reset_popup()
+	main._close_popup()
 	# map end by kill target
 	main.battle.sim.kills = main.battle.sim.kill_target
 	for i in 5:

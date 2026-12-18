@@ -21,6 +21,9 @@ var hero_selected: Array = []   # heroes in the battle squad (max 3)
 var tower_selected: Array = []  # towers on the map (max 3, random spots)
 var boost_until := 0.0          # unix time; gold x2 while now() < boost_until
 var bought_once: Array = []     # one-time shop items already bought
+var points := 0                 # reset points: level up heroes and towers
+var resets := 0                 # how many resets the player did
+var troop_ranks: Dictionary = {}  # diamond ranks per troop, 0..50 (kept on reset)
 var debug_lines := true         # draw target and movement lines on the lane (menu toggle)
 var gold_rate := 0.0            # smoothed gold per second, used for offline earnings
 var last_seen := 0.0
@@ -164,9 +167,9 @@ func squad_level(d: Dictionary) -> int:
 	return int((hero_levels if is_hero(d) else tower_levels).get(d.id, 0))
 
 
-## Diamonds for the next level of a hero or tower.
+## Reset points for the next level of a hero or tower (tier x next level).
 func level_cost(d: Dictionary) -> int:
-	return int(ceil(float(d.diamonds) * float(B.diamonds.level_cost_share) * pow(float(B.diamonds.level_cost_growth), squad_level(d))))
+	return int(d.tier) * int(B.prestige.cost_per_tier) * (squad_level(d) + 1)
 
 
 func buy_squad(d: Dictionary) -> bool:
@@ -184,9 +187,9 @@ func buy_squad(d: Dictionary) -> bool:
 
 func level_squad(d: Dictionary) -> bool:
 	var c := level_cost(d)
-	if not owns(d) or diamonds < c:
+	if not owns(d) or points < c:
 		return false
-	diamonds -= c
+	points -= c
 	var lv := hero_levels if is_hero(d) else tower_levels
 	lv[d.id] = squad_level(d) + 1
 	save_game()
@@ -216,6 +219,107 @@ func toggle_select(d: Dictionary) -> bool:
 	return true
 
 
+# ---------- troop diamond ranks (50 per troop) ----------
+
+func troop_rank(id: String) -> int:
+	return int(troop_ranks.get(id, 0))
+
+
+## Diamonds for the next rank, or -1 at the maximum.
+func rank_cost(id: String) -> int:
+	var g: Dictionary = B.gem_upgrade
+	var r := troop_rank(id)
+	if r >= int(g.max):
+		return -1
+	return int(ceil(float(g.cost_base) * pow(float(g.cost_growth), r)))
+
+
+## [stat id, step] that the next rank improves.
+func next_rank_stat(id: String) -> Array:
+	var st: Array = B.gem_upgrade.stats
+	return st[troop_rank(id) % st.size()]
+
+
+func buy_rank(id: String) -> bool:
+	var c := rank_cost(id)
+	if c < 0 or diamonds < c or not owned_troops.has(id):
+		return false
+	diamonds -= c
+	troop_ranks[id] = troop_rank(id) + 1
+	save_game()
+	changed.emit()
+	return true
+
+
+# ---------- reset (prestige) ----------
+
+## Points a reset gives now (0 before map min_map).
+func reset_gain() -> int:
+	var p: Dictionary = B.prestige
+	if map < int(p.min_map):
+		return 0
+	return int(pow(map - 1, float(p.points_pow)) / float(p.points_div))
+
+
+## Troop levels, gold and map go back to 0 / map 1; the player keeps diamonds, troops owned,
+## diamond ranks, heroes, towers and their levels, and gains reset points.
+func do_reset() -> bool:
+	var g := reset_gain()
+	if g <= 0:
+		return false
+	points += g
+	resets += 1
+	gold = 20.0
+	map = 1
+	troop_levels = {}
+	gold_rate = 0.0
+	Analytics.event("reset", {"points": g, "resets": resets})
+	save_game()
+	changed.emit()
+	return true
+
+
+# ---------- local prices ----------
+
+## Player's currency code from the phone locale (country first, then language), USD otherwise.
+func currency_code() -> String:
+	var c: Dictionary = B.currency
+	var loc := OS.get_locale()  # e.g. "pt_BR"
+	var parts := loc.split("_")
+	if parts.size() > 1 and c.countries.has(parts[1].to_upper()):
+		return c.countries[parts[1].to_upper()]
+	var lang := I18n.lang.split("_")[0]
+	return c.languages.get(lang, "USD")
+
+
+## A USD price shown in the player's currency (converted with the rates in balance.json).
+## At launch Google Play returns the real local price instead.
+func local_price(usd: float, code := "") -> String:
+	if code == "":
+		code = currency_code()
+	var c: Dictionary = B.currency
+	var v: float = usd * float(c.usd_rates.get(code, 1.0))
+	var f: Array = c.format.get(code, ["$", 2])
+	var txt := ""
+	if int(f[1]) == 0:
+		txt = _group(str(int(round(v))))
+	else:
+		txt = "%.2f" % v
+		if code in ["BRL", "EUR"]:
+			txt = txt.replace(".", ",")
+	return str(f[0]) + txt
+
+
+static func _group(digits: String) -> String:
+	var out := ""
+	var n := digits.length()
+	for i in n:
+		out += digits[i]
+		if (n - i - 1) % 3 == 0 and i < n - 1:
+			out += ","
+	return out
+
+
 # kept for older callers/tests
 func recruit_hero(h: Dictionary) -> bool:
 	return buy_squad(h)
@@ -230,6 +334,7 @@ func unlock_tower(t: Dictionary) -> bool:
 ## Copy troop state into the battle (any time: troop upgrades apply at once).
 func setup_sim(sim: BattleSim) -> void:
 	sim.troop_levels = troop_levels
+	sim.troop_ranks = troop_ranks
 	sim.unlocked_troops = unlocked_troop_ids()
 	sim.hero_levels = hero_levels
 	sim.tower_levels = tower_levels
@@ -343,7 +448,7 @@ func save_game() -> void:
 		"gold": gold, "diamonds": diamonds, "map": map, "best_map": best_map,
 		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer,
 		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
-		"boost_until": boost_until, "bought_once": bought_once, "debug_lines": debug_lines, "hero_owned": hero_owned, "hero_levels": hero_levels,
+		"boost_until": boost_until, "bought_once": bought_once, "debug_lines": debug_lines, "points": points, "resets": resets, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
 		"tower_levels": tower_levels,
 		"gold_rate": gold_rate, "last_seen": last_seen, "tutorial_step": tutorial_step,
 	}
@@ -378,6 +483,9 @@ func load_game() -> void:
 	boost_until = float(d.get("boost_until", 0))
 	bought_once = d.get("bought_once", [])
 	debug_lines = bool(d.get("debug_lines", true))
+	points = int(d.get("points", 0))
+	resets = int(d.get("resets", 0))
+	troop_ranks = d.get("troop_ranks", {})
 	if d.has("owned_troops"):
 		owned_troops = d.owned_troops
 	else:
@@ -436,6 +544,9 @@ func _new_game() -> void:
 	tower_unlocked = []
 	hero_selected = []
 	tower_selected = []
+	points = 0
+	resets = 0
+	troop_ranks = {}
 	boost_until = 0.0
 	bought_once = []
 	gold_rate = 0.0

@@ -30,6 +30,7 @@ var unlocked_troops: Array = []
 var heroes: Array = []       # hero defs owned
 var hero_levels: Dictionary = {}
 var tower_levels: Dictionary = {}
+var troop_ranks: Dictionary = {}  # diamond ranks per troop (0..50), see gem_bonus
 var gold_mult := 1.0
 
 var _grid: Dictionary = {}
@@ -96,18 +97,23 @@ func level_of_map(m: int) -> int:
 ## Orc stats multiplier; progress 0..1 through the map makes later orcs a bit stronger.
 func orc_strength(m: int, progress: float = 0.0) -> float:
 	var s: Dictionary = B.scaling
-	return pow(s.level_strength, level_of_map(m) - 1) * pow(s.map_strength, (m - 1) % 10) * (1.0 + float(s.progress_strength) * progress)
+	return pow(float(s.map_strength), m - 1) * (1.0 + float(s.progress_strength) * progress)
 
 
 func orc_gold_mult(m: int) -> float:
 	var s: Dictionary = B.scaling
-	return pow(s.level_gold, level_of_map(m) - 1) * pow(s.map_gold, (m - 1) % 10)
+	return pow(float(s.map_gold), m - 1)
 
 
 ## Orcs to defeat on map m.
 func kill_target_for(m: int) -> int:
 	var o: Dictionary = B.map_orcs
 	return int(o.base + o.per_map * ((m - 1) % 10) + o.per_level * (level_of_map(m) - 1))
+
+
+## Hero / tower stat multiplier from reset-point levels.
+static func squad_mult(B_: Dictionary, lv: int) -> float:
+	return 1.0 + float(B_.prestige.squad_per_level) * lv
 
 
 ## Seconds between orcs: gentle on the first maps, denser from map 8 on.
@@ -184,7 +190,7 @@ func _make_unit(def: Dictionary, team: int, x: float, y: float, mult: float) -> 
 		"hp": def.hp * mult, "maxhp": def.hp * mult, "atk": def.atk * mult,
 		"cd": float(def.cd), "t": _rng.randf() * float(def.cd),
 		"spd": float(def.speed), "r": float(def.r), "range": float(def.range),
-		"hero": false, "tg": null, "haste": 0.0, "slow": 0.0, "shield": 0.0,
+		"hero": false, "tg": null, "haste": 0.0, "slow": 0.0, "shield": 0.0, "area": 0.0,
 	}
 
 
@@ -197,14 +203,33 @@ func _spawn_troop(id: String) -> void:
 	var def: Dictionary = _troop_def(id)
 	var sy := H - 4.5 + _rng.randf() * 1.5
 	var r := row(sy)
-	units.append(_make_unit(def, 1, r[0] + 0.5 + _rng.randf() * (r[1] - r[0] - 1), sy, troop_mult(def.id)))
+	var u := _make_unit(def, 1, r[0] + 0.5 + _rng.randf() * (r[1] - r[0] - 1), sy, troop_mult(def.id))
+	var g := gem_bonus(B, int(troop_ranks.get(id, 0)))
+	u.atk *= 1.0 + g.atk
+	u.hp *= 1.0 + g.hp
+	u.maxhp = u.hp
+	u.spd *= 1.0 + g.speed
+	u.cd /= 1.0 + g.atk_speed
+	u.area = g.area
+	units.append(u)
+
+
+## Bonuses from diamond ranks: rank k raises stats[(k-1) % n] by its step
+## (damage, life, move speed, attack speed, damage area in S).
+static func gem_bonus(B_: Dictionary, rank: int) -> Dictionary:
+	var out := {"atk": 0.0, "hp": 0.0, "speed": 0.0, "atk_speed": 0.0, "area": 0.0}
+	var st: Array = B_.gem_upgrade.stats
+	for k in rank:
+		var e: Array = st[k % st.size()]
+		out[e[0]] += float(e[1])
+	return out
 
 
 func _spawn_hero(def: Dictionary) -> void:
 	var lv := float(hero_levels.get(def.id, 0))
-	var u := _make_unit(def, 1, W / 2 + _rng.randf_range(-2, 2), float(B.lane.hero_row), 1.0 + B.upgrade.stat_per_level * lv)
+	var u := _make_unit(def, 1, W / 2 + _rng.randf_range(-2, 2), float(B.lane.hero_row), squad_mult(B, int(lv)))
 	u.hero = true
-	u.share = def.share * (1.0 + 0.1 * lv)
+	u.share = def.share * (1.0 + float(B.prestige.share_per_level) * lv)
 	u.spd = max(u.spd, float(B.get("hero_min_speed", 2.4)))  # heroes walk at the head of the army
 	units.append(u)
 
@@ -382,7 +407,7 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 			var dmg: float = u.atk
 			if u.hero:
 				dmg += u.share * army
-			_hit(tg, dmg, float(def.get("splash", 0.0)), u.team, int(def.get("chain", 0)))
+			_hit(tg, dmg, max(float(def.get("splash", 0.0)), float(u.get("area", 0.0))), u.team, int(def.get("chain", 0)))
 	else:
 		u.y -= u.team * u.spd * dt * (1.0 - u.slow)
 
@@ -477,7 +502,7 @@ func _towers(dt: float, army: float) -> void:
 		if t.t <= 0:
 			t.t = def.cd
 			var lv := float(tower_levels.get(def.id, 0))
-			var dmg: float = def.atk * (1.0 + B.upgrade.stat_per_level * lv) + def.share * army
+			var dmg: float = def.atk * squad_mult(B, int(lv)) + def.share * (1.0 + float(B.prestige.share_per_level) * lv) * army
 			_hit(tg, dmg, float(def.get("splash", 0.0)), 1, int(def.get("chain", 0)))
 
 
