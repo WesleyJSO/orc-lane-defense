@@ -31,6 +31,7 @@ var tower_levels: Dictionary = {}
 var gold_mult := 1.0
 
 var _grid: Dictionary = {}
+var _next_id := 0
 var _spawn_acc: Dictionary = {}
 var _hero_dead: Dictionary = {}  # id -> respawn time left
 var _rng := RandomNumberGenerator.new()
@@ -135,12 +136,13 @@ func take_gold() -> float:
 
 
 func _make_unit(def: Dictionary, team: int, x: float, y: float, mult: float) -> Dictionary:
+	_next_id += 1
 	return {
-		"def": def, "team": team, "x": x, "y": y,
+		"id": _next_id, "def": def, "team": team, "x": x, "y": y,
 		"hp": def.hp * mult, "maxhp": def.hp * mult, "atk": def.atk * mult,
 		"cd": float(def.cd), "t": _rng.randf() * float(def.cd),
 		"spd": float(def.speed), "r": float(def.r), "range": float(def.range),
-		"hero": false, "tg": null, "haste": 0.0,
+		"hero": false, "tg": null, "haste": 0.0, "slow": 0.0, "shield": 0.0,
 	}
 
 
@@ -234,6 +236,7 @@ func step(dt: float) -> void:
 					_spawn_hero(h)
 	_build_grid()
 	var army := army_attack()
+	_auras()
 	_towers(dt, army)
 	for u in units:
 		_act(u, dt, army)
@@ -250,7 +253,7 @@ func _waves(dt: float) -> void:
 		if spawn_timer <= 0:
 			_spawn_orc()
 			wave_left -= 1
-			spawn_timer = 0.25
+			spawn_timer = float(B.get("orc_spawn_interval", 0.25))
 		return
 	if orcs_alive() > 0 and wave > 0:
 		return
@@ -314,10 +317,9 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 			var dmg: float = u.atk
 			if u.hero:
 				dmg += u.share * army
-			_hit(tg, dmg, float(def.get("splash", 0.0)), u.team)
+			_hit(tg, dmg, float(def.get("splash", 0.0)), u.team, int(def.get("chain", 0)))
 	else:
-		u.y -= u.team * u.spd * dt
-	u.haste = 0.0
+		u.y -= u.team * u.spd * dt * (1.0 - u.slow)
 
 
 ## Keep a unit inside the low ground of its current row.
@@ -330,9 +332,34 @@ func _clamp(u: Dictionary) -> void:
 func _front_ahead(u: Dictionary) -> bool:
 	# support heroes stop when an ally melee line is just ahead of them
 	for o in _near(u.x, u.y - 2.0, 2.0):
-		if o.team == 1 and o != u and o.y < u.y - 0.5:
+		if o.team == 1 and not is_same(o, u) and o.y < u.y - 0.5:
 			return true
 	return false
+
+
+## Aura powers, recomputed every step before anyone acts:
+## haste (allies attack faster), shield (allies take less damage), slow (orcs move slower).
+func _auras() -> void:
+	for u in units:
+		u.haste = 0.0
+		u.slow = 0.0
+		u.shield = 0.0
+	var sources: Array = []
+	for u in units:
+		if u.team == 1 and u.def.role == "s":
+			sources.append(u)
+	sources.append_array(towers)
+	for s in sources:
+		var def: Dictionary = s.def
+		var rad: float = float(def.range)
+		for o in _near(s.x, s.y, rad):
+			if Vector2(o.x - s.x, o.y - s.y).length() > rad:
+				continue
+			if o.team == 1:
+				o.haste = max(o.haste, float(def.get("haste", 0.0)))
+				o.shield = max(o.shield, float(def.get("shield", 0.0)))
+			else:
+				o.slow = max(o.slow, float(def.get("slow", 0.0)))
 
 
 func _support(u: Dictionary, dt: float) -> void:
@@ -345,23 +372,38 @@ func _support(u: Dictionary, dt: float) -> void:
 			o.hp = min(o.maxhp, o.hp + o.maxhp * float(u.def.get("heal", 0.0)))
 
 
-func _hit(tg: Dictionary, dmg: float, splash: float, team: int) -> void:
+func _hit(tg: Dictionary, dmg: float, splash: float, team: int, chain: int = 0) -> void:
 	if splash <= 0:
-		tg.hp -= dmg
-		return
-	for o in _near(tg.x, tg.y, splash):
-		if o.team != team and Vector2(o.x - tg.x, o.y - tg.y).length() <= splash + o.r:
-			o.hp -= dmg
+		tg.hp -= dmg * (1.0 - tg.shield)
+	else:
+		for o in _near(tg.x, tg.y, splash):
+			if o.team != team and Vector2(o.x - tg.x, o.y - tg.y).length() <= splash + o.r:
+				o.hp -= dmg * (1.0 - o.shield)
+	# chain: jump to the nearest other enemies within 2.5 S
+	var hit := {tg.id: true}
+	var cur: Dictionary = tg
+	for i in chain:
+		var best: Variant = null
+		var bd := 2.5
+		for o in _near(cur.x, cur.y, 2.5):
+			if o.team == team or hit.has(o.id) or o.hp <= 0:
+				continue
+			var d := Vector2(o.x - cur.x, o.y - cur.y).length()
+			if d < bd:
+				bd = d
+				best = o
+		if best == null:
+			break
+		best.hp -= dmg * 0.7
+		hit[best.id] = true
+		cur = best
 
 
 func _towers(dt: float, army: float) -> void:
 	for t in towers:
 		var def: Dictionary = t.def
-		if def.role == "s":
-			for o in _near(t.x, t.y, def.range):
-				if o.team == 1 and Vector2(o.x - t.x, o.y - t.y).length() <= def.range:
-					o.haste = max(o.haste, float(def.get("haste", 0.0)))
-			continue
+		if def.role == "s" and def.atk <= 0:
+			continue  # pure aura tower (handled in _auras)
 		var tg: Variant = _find_target(t.x, t.y, 1, 0.0, def.range)
 		t.tg = tg
 		if tg == null:
@@ -371,12 +413,12 @@ func _towers(dt: float, army: float) -> void:
 			t.t = def.cd
 			var lv := float(tower_levels.get(def.id, 0))
 			var dmg: float = def.atk * (1.0 + B.upgrade.stat_per_level * lv) + def.share * army
-			_hit(tg, dmg, float(def.get("splash", 0.0)), 1)
+			_hit(tg, dmg, float(def.get("splash", 0.0)), 1, int(def.get("chain", 0)))
 
 
 func _separate(e: Dictionary) -> void:
 	for o in _near(e.x, e.y, 1.5):
-		if o == e:
+		if is_same(o, e):
 			continue
 		var dx: float = o.x - e.x
 		var dy: float = o.y - e.y

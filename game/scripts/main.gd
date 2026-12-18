@@ -159,7 +159,7 @@ func _refresh() -> void:
 			for h in Game.B.heroes:
 				list.add_child(_hero_row(h))
 		"towers":
-			list.add_child(_label("Towers  %d / %d placed" % [Game.placed_towers.size(), int(Game.B.max_towers)], 30))
+			list.add_child(_label("Towers  %d / %d placed" % [Game.placed_towers.size(), Game.tower_slots()], 30))
 			for t in Game.B.towers:
 				list.add_child(_tower_row(t))
 			for i in Game.placed_towers.size():
@@ -219,7 +219,7 @@ func _hero_row(h: Dictionary) -> Control:
 	var owned: bool = Game.hero_owned.has(h.id)
 	var lv := int(Game.hero_levels.get(h.id, 0))
 	var role: String = {"m": "melee", "r": "ranged", "s": "support"}[h.role]
-	var sub := "Tier %d %s   %s" % [int(h.tier), role, ("Lv.%d" % lv) if owned else "Not recruited"]
+	var sub := "Tier %d %s   %s%s" % [int(h.tier), role, ("Lv.%d" % lv) if owned else "Not recruited", _power(h)]
 	var row := _row(h.name, sub)
 	var b := _button("", 26)
 	b.set_meta("cost", func(): return Game.hero_cost(h))
@@ -234,7 +234,7 @@ func _tower_row(t: Dictionary) -> Control:
 	if Game.best_map < int(t.unlock_map):
 		return _row("Locked: " + t.name, "Tier %d. Unlocks at map %d" % [int(t.tier), int(t.unlock_map)])
 	var lv := int(Game.tower_levels.get(t.id, 0))
-	var row := _row(t.name, "Tier %d   Lv.%d   Range %s S" % [int(t.tier), lv, str(t.range)])
+	var row := _row(t.name, "Tier %d   Lv.%d   Range %s S%s" % [int(t.tier), lv, str(t.range), _power(t)])
 	var place := _button("Place", 24)
 	place.pressed.connect(func():
 		if Game.can_place_tower(t):
@@ -246,6 +246,24 @@ func _tower_row(t: Dictionary) -> Control:
 	b.pressed.connect(func(): Game.buy_tower_level(t))
 	row.get_child(0).add_child(b)
 	return row
+
+
+## Short text for a hero's or tower's special power.
+func _power(d: Dictionary) -> String:
+	var parts: Array = []
+	if d.has("heal"):
+		parts.append("heals %d%%" % int(d.heal * 100))
+	if d.has("haste"):
+		parts.append("+%d%% troop attack speed" % int(d.haste * 100))
+	if d.has("shield"):
+		parts.append("-%d%% damage to troops" % int(d.shield * 100))
+	if d.has("slow"):
+		parts.append("slows orcs %d%%" % int(d.slow * 100))
+	if d.has("splash"):
+		parts.append("area damage")
+	if d.has("chain"):
+		parts.append("hits %d extra orcs" % int(d.chain))
+	return "" if parts.is_empty() else "\n" + ", ".join(parts)
 
 
 func _update_buttons() -> void:

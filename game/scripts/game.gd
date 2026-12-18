@@ -127,8 +127,13 @@ func tower_level_cost(t: Dictionary) -> float:
 	return float(t.cost) * pow(B.upgrade.cost_growth, int(tower_levels.get(t.id, 0)) + 1)
 
 
+## Tower slots grow by one per level: 3 at level 1, up to 9.
+func tower_slots() -> int:
+	return min(int(B.max_tower_slots), int(B.max_towers) + int(B.tower_slots_per_level) * (level() - 1))
+
+
 func can_place_tower(t: Dictionary) -> bool:
-	return placed_towers.size() < int(B.max_towers) and best_map >= int(t.unlock_map) and gold >= tower_place_cost(t)
+	return placed_towers.size() < tower_slots() and best_map >= int(t.unlock_map) and gold >= tower_place_cost(t)
 
 
 func place_tower(t: Dictionary, x: float, y: float) -> void:

@@ -12,6 +12,7 @@ var heroes: Array = []
 func _init() -> void:
 	B = JSON.parse_string(FileAccess.open("res://data/balance.json", FileAccess.READ).get_as_text())
 	var maps := 30
+	var fails := 0
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		maps = int(args[0])
@@ -40,7 +41,10 @@ func _init() -> void:
 		print("map %3d  %-7s %5.0fs  total %5.1f min  gold %s" % [m, s.state, t, total / 60.0, _fmt(gold)])
 		if s.state == "cleared":
 			m += 1
+		else:
+			fails += 1
 		_spend(m)
+	print("fails: %d   heroes: %d" % [fails, heroes.size()])
 	print("levels: ", levels)
 	quit()
 

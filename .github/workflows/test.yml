@@ -13,7 +13,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
       GODOT: 4.8
@@ -38,7 +38,7 @@ jobs:
           $G --headless --import || true
           $G --headless --script res://tests/run_tests.gd
           TEST=$?
-          timeout 600 $G --headless --script res://tools/sim.gd -- 30
+          timeout 1200 $G --headless --script res://tools/sim.gd -- 40
           # smoke run: start the real main scene for ~900 frames, fail on any script error
           timeout 120 $G --headless --quit-after 900 2>&1 | tee /tmp/run.log
           if grep -q "SCRIPT ERROR\|Parse Error" /tmp/run.log; then echo "SMOKE RUN FAILED"; TEST=1; else echo "smoke run ok"; fi

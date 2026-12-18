@@ -12,6 +12,7 @@ func _init() -> void:
 	test_balance(B)
 	test_terrain(B)
 	test_battle(B)
+	test_powers(B)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -60,3 +61,50 @@ func test_battle(B: Dictionary) -> void:
 	for u in s.units:
 		ok(not s.is_high(u.x, max(0.0, u.y)) or u.y < 0, "units stay on low ground")
 		break
+
+
+func _orc(s: BattleSim, x: float, y: float) -> Dictionary:
+	var u: Dictionary = s._make_unit(B_orc(s), -1, x, y, 1.0)
+	u.gold = 0.0
+	s.units.append(u)
+	return u
+
+
+func B_orc(s: BattleSim) -> Dictionary:
+	return s._orc_def("grunt")
+
+
+func test_powers(B: Dictionary) -> void:
+	ok(B.heroes.size() == 9, "9 heroes")
+	ok(B.towers.size() == 9, "9 towers")
+	var s := BattleSim.new(B, 3)
+	s.state = "running"
+	var a := _orc(s, 9, 10)
+	var b := _orc(s, 10, 10)
+	var c := _orc(s, 11, 10)
+	s._build_grid()
+	var hp: float = a.hp
+	s._hit(a, 5.0, 0.0, 1, 2)
+	ok(a.hp == hp - 5.0, "direct hit")
+	ok(b.hp < hp and c.hp < hp, "chain jumps to two more orcs")
+	# frost tower slows orcs in range, war drum hastes troops, oracle shields
+	var frost: Dictionary = {}
+	for t in B.towers:
+		if t.id == "frost":
+			frost = t
+	s.towers = [{"def": frost, "x": 9.0, "y": 12.0, "r": 1.2, "t": 0.0, "tg": null}]
+	s._auras()
+	ok(a.slow > 0.3, "frost slows nearby orcs")
+	var oracle: Dictionary = {}
+	for h in B.heroes:
+		if h.id == "oracle":
+			oracle = h
+	var me: Dictionary = s._make_unit(s._troop_def("militia"), 1, 9, 14, 1.0)
+	var o: Dictionary = s._make_unit(oracle, 1, 9.5, 14.5, 1.0)
+	s.units.append_array([me, o])
+	s._build_grid()
+	s._auras()
+	ok(me.shield > 0.2, "oracle shields nearby troops")
+	var before: float = me.hp
+	s._hit(me, 10.0, 0.0, -1)
+	ok(me.hp > before - 10.0, "shield reduces damage")
