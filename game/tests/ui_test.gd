@@ -1,0 +1,108 @@
+extends Node
+## UI flow test (CI, headless): opens every tab, popup and menu of the real main scene and
+## drives the new 0.3.0 flows. Any script error fails CI (the log is grepped for SCRIPT ERROR).
+##   godot --headless res://tests/ui_test.tscn
+
+var fails := 0
+
+
+func ok(cond: bool, what: String) -> void:
+	if not cond:
+		fails += 1
+		print("FAIL: ", what)
+	else:
+		print("ok: ", what)
+
+
+func _ready() -> void:
+	Game.reset()
+	Game.pending_offline = 0.0
+	var main: Control = load("res://scenes/main.tscn").instantiate()
+	get_tree().root.add_child.call_deferred(main)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ok(Game.owned_troops.size() == 2, "new game starts with 2 troops")
+	ok(Game.diamonds == int(Game.B.diamonds.start), "start diamonds")
+	# buy buttons disabled without gold
+	Game.gold = 0
+	main._update_dynamic()
+	var disabled := 0
+	for b in _buttons(main.list):
+		if b.text.begins_with("$") and b.disabled:
+			disabled += 1
+	ok(disabled >= 2, "gold buttons disabled without gold (%d)" % disabled)
+	# hold to buy: gold, press and hold
+	Game.gold = 1e6
+	main._update_dynamic()
+	var buy: Button = null
+	for b in _buttons(main.list):
+		if b.text.begins_with("$"):
+			buy = b
+			break
+	var before := Game.troop_level("militia") + Game.troop_level("archer")
+	main._on_hold_start(buy, func(): return Game.buy_troop_level(Game.troop_def(Game.owned_troops[0])))
+	# headless has no real touch: drive the hold timer directly
+	for i in 40:
+		main._hold_tick(0.1)
+	main._on_hold_end()
+	ok(Game.troop_level("militia") + Game.troop_level("archer") > before + 10, "holding buys many levels")
+	ok(main._hold_gap <= 0.051, "hold speeds up to the limit")
+	# new troop slot: pick 1 of 3
+	Game.diamonds = 1000
+	ok(Game.buy_troop_slot(), "buy troop slot with diamonds")
+	ok(Game.troop_offer.size() == 3, "3 troop choices")
+	main._troop_choice_popup()
+	await get_tree().process_frame
+	ok(Game.pick_troop(Game.troop_offer[0]), "pick a troop")
+	ok(Game.owned_troops.size() == 3, "army has 3 troops")
+	main._close_popup()
+	# heroes and towers with diamonds
+	ok(Game.recruit_hero(Game.B.heroes[0]), "recruit hero with diamonds")
+	ok(Game.unlock_tower(Game.B.towers[0]), "unlock tower with diamonds")
+	ok(Game.buy_tower_slot() and Game.tower_slots() == int(Game.B.start_tower_slots) + 1, "buy tower slot")
+	for t in ["army", "heroes", "towers", "shop"]:
+		main._on_tab(t)
+		await get_tree().process_frame
+		ok(main.list.get_child_count() > 1, "tab %s has rows" % t)
+	ok(main.tab_btns.keys()[-1] == "shop", "shop is the rightmost tab")
+	# shop: mock purchase
+	var gems := Game.diamonds
+	ok(Game.shop_buy(Game.B.shop[1]) and Game.diamonds > gems, "shop pack adds diamonds")
+	# boost
+	main._boost_popup()
+	await get_tree().process_frame
+	Game.add_boost(3600)
+	ok(Game.boost_left() > 3500 and Game.gold_mult() == 2.0, "boost lasts 1 hour, gold x2")
+	main._boost_popup()
+	main._close_popup()
+	# menu
+	main._menu_popup()
+	await get_tree().process_frame
+	ok(main.popup != null, "menu opens")
+	I18n.set_volume(0.3)
+	ok(is_equal_approx(I18n.volume, 0.3), "volume saved")
+	ok(not PlayGames.sign_in() or PlayGames.available(), "play games sign-in without plugin is a no-op")
+	main._close_popup()
+	# languages: every language builds the UI
+	for l in I18n.LANGS:
+		I18n.set_choice(l)
+		ok(tr("Army") != "" and (l == "en" or tr("Army") != "Army"), "translated: " + l)
+	I18n.set_choice("auto")
+	# map end by kill target
+	main.battle.sim.kills = main.battle.sim.kill_target
+	for i in 5:
+		await get_tree().process_frame
+	ok(Game.map == 2, "map cleared by kill target")
+	await get_tree().create_timer(1.5).timeout
+	Game.reset()
+	print("UI TEST %s (%d failed)" % ["PASSED" if fails == 0 else "FAILED", fails])
+	get_tree().quit(1 if fails > 0 else 0)
+
+
+func _buttons(n: Node) -> Array:
+	var out: Array = []
+	for c in n.get_children():
+		if c is Button:
+			out.append(c)
+		out.append_array(_buttons(c))
+	return out

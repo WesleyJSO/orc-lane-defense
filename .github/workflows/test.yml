@@ -42,6 +42,9 @@ jobs:
           # smoke run: start the real main scene for ~900 frames, fail on any script error
           timeout 120 $G --headless --quit-after 900 2>&1 | tee /tmp/run.log
           if grep -q "SCRIPT ERROR\|Parse Error" /tmp/run.log; then echo "SMOKE RUN FAILED"; TEST=1; else echo "smoke run ok"; fi
+          # UI flow test: tabs, popups, menu, hold-to-buy, diamond unlocks, languages
+          timeout 120 $G --headless res://tests/ui_test.tscn 2>&1 | tee /tmp/ui.log
+          if grep -q "SCRIPT ERROR\|Parse Error\|UI TEST FAILED" /tmp/ui.log || ! grep -q "UI TEST PASSED" /tmp/ui.log; then echo "UI TEST FAILED"; TEST=1; else echo "ui test ok"; fi
           exit $TEST
       - name: Publish log
         if: always()

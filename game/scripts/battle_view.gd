@@ -34,6 +34,7 @@ func start() -> void:
 
 
 func _process(delta: float) -> void:
+	sim.gold_mult = Game.gold_mult()
 	if not paused and sim.state == "running":
 		# fixed sub-steps keep collisions stable on slow frames
 		var steps := clampi(int(ceil(delta / 0.034)), 1, 3)
@@ -45,7 +46,7 @@ func _process(delta: float) -> void:
 			Analytics.event("level_complete", {"map": Game.map})
 			map_ended.emit(true)
 		elif sim.state == "failed":
-			Analytics.event("level_fail", {"map": Game.map, "wave": sim.wave})
+			Analytics.event("level_fail", {"map": Game.map, "kills": sim.kills})
 			map_ended.emit(false)
 	queue_redraw()
 

@@ -1,0 +1,801 @@
+{
+ "_comment": "Key = English text shown in the game. Fill every language. Check: python3 tools/i18n_check.py. Native speakers should review before launch.",
+ "$ %s (about %d minutes of income)": {
+  "pt": "$ %s (cerca de %d minutos de renda)",
+  "es": "$ %s (unos %d minutos de ingresos)",
+  "ja": "$ %s（収入 約%d分）",
+  "ko": "$ %s (약 %d분 수입)",
+  "zh_TW": "$ %s（約 %d 分鐘收入）"
+ },
+ "%s joined your army!": {
+  "pt": "%s entrou no seu exército!",
+  "es": "¡%s se unió a tu ejército!",
+  "ja": "%sが軍隊に加わった！",
+  "ko": "%s 이(가) 군대에 합류했습니다!",
+  "zh_TW": "%s 加入了你的軍隊！"
+ },
+ "+%d%% troop attack speed": {
+  "pt": "+%d%% velocidade de ataque das tropas",
+  "es": "+%d%% velocidad de ataque de las tropas",
+  "ja": "部隊の攻撃速度 +%d%%",
+  "ko": "부대 공격 속도 +%d%%",
+  "zh_TW": "部隊攻擊速度 +%d%%"
+ },
+ "-%d%% damage to troops": {
+  "pt": "-%d%% dano nas tropas",
+  "es": "-%d%% daño a las tropas",
+  "ja": "部隊への被ダメージ -%d%%",
+  "ko": "부대가 받는 피해 -%d%%",
+  "zh_TW": "部隊受到傷害 -%d%%"
+ },
+ "A troop reached the top! Map cleared!": {
+  "pt": "Uma tropa chegou ao topo! Mapa concluído!",
+  "es": "¡Una tropa llegó a la cima! ¡Mapa superado!",
+  "ja": "部隊が頂上に到達！マップクリア！",
+  "ko": "부대가 정상에 도달! 맵 클리어!",
+  "zh_TW": "部隊抵達頂端！地圖通關！"
+ },
+ "Account": {
+  "pt": "Conta",
+  "es": "Cuenta",
+  "ja": "アカウント",
+  "ko": "계정",
+  "zh_TW": "帳號"
+ },
+ "Archer": {
+  "pt": "Arqueiro",
+  "es": "Arquero",
+  "ja": "弓兵",
+  "ko": "궁수",
+  "zh_TW": "弓箭手"
+ },
+ "Army": {
+  "pt": "Exército",
+  "es": "Ejército",
+  "ja": "軍隊",
+  "ko": "군대",
+  "zh_TW": "軍隊"
+ },
+ "Army  %.1f units/s": {
+  "pt": "Exército  %.1f unid/s",
+  "es": "Ejército  %.1f unid/s",
+  "ja": "軍隊  %.1f 体/秒",
+  "ko": "군대  %.1f 유닛/초",
+  "zh_TW": "軍隊  %.1f 單位/秒"
+ },
+ "Arrow tower": {
+  "pt": "Torre de flechas",
+  "es": "Torre de flechas",
+  "ja": "矢の塔",
+  "ko": "화살 타워",
+  "zh_TW": "箭塔"
+ },
+ "Bag of diamonds": {
+  "pt": "Saco de diamantes",
+  "es": "Bolsa de diamantes",
+  "ja": "ダイヤの袋",
+  "ko": "다이아몬드 자루",
+  "zh_TW": "一袋鑽石"
+ },
+ "Ballista": {
+  "pt": "Balista",
+  "es": "Balista",
+  "ja": "バリスタ",
+  "ko": "발리스타",
+  "zh_TW": "弩砲"
+ },
+ "Base %d / %d": {
+  "pt": "Base %d / %d",
+  "es": "Base %d / %d",
+  "ja": "拠点 %d / %d",
+  "ko": "기지 %d / %d",
+  "zh_TW": "基地 %d / %d"
+ },
+ "Berserker": {
+  "pt": "Berserker",
+  "es": "Berserker",
+  "ja": "狂戦士",
+  "ko": "광전사",
+  "zh_TW": "狂戰士"
+ },
+ "Boost": {
+  "pt": "Bônus",
+  "es": "Impulso",
+  "ja": "ブースト",
+  "ko": "부스트",
+  "zh_TW": "加成"
+ },
+ "Boost active: gold x2 for %s more.": {
+  "pt": "Bônus ativo: ouro x2 por mais %s.",
+  "es": "Impulso activo: oro x2 durante %s más.",
+  "ja": "ブースト中：ゴールド2倍 残り%s",
+  "ko": "부스트 중: 골드 x2, 남은 시간 %s",
+  "zh_TW": "加成中：金幣 x2，剩餘 %s"
+ },
+ "Boost is already at the maximum": {
+  "pt": "O bônus já está no máximo",
+  "es": "El impulso ya está al máximo",
+  "ja": "ブーストはすでに最大です",
+  "ko": "부스트가 이미 최대입니다",
+  "zh_TW": "加成已達上限"
+ },
+ "Boost x2 for %d hours": {
+  "pt": "Bônus x2 por %d horas",
+  "es": "Impulso x2 durante %d horas",
+  "ja": "ブースト2倍 %d時間",
+  "ko": "부스트 x2 %d시간",
+  "zh_TW": "加成 x2 %d 小時"
+ },
+ "Boost: gold x2": {
+  "pt": "Bônus: ouro x2",
+  "es": "Impulso: oro x2",
+  "ja": "ブースト：ゴールド2倍",
+  "ko": "부스트: 골드 x2",
+  "zh_TW": "加成：金幣 x2"
+ },
+ "Cannon": {
+  "pt": "Canhão",
+  "es": "Cañón",
+  "ja": "大砲",
+  "ko": "대포",
+  "zh_TW": "大砲"
+ },
+ "Captain": {
+  "pt": "Capitão",
+  "es": "Capitán",
+  "ja": "隊長",
+  "ko": "대장",
+  "zh_TW": "隊長"
+ },
+ "Catapult": {
+  "pt": "Catapulta",
+  "es": "Catapulta",
+  "ja": "投石機",
+  "ko": "투석기",
+  "zh_TW": "投石機"
+ },
+ "Champion": {
+  "pt": "Campeão",
+  "es": "Campeón",
+  "ja": "チャンピオン",
+  "ko": "챔피언",
+  "zh_TW": "冠軍勇士"
+ },
+ "Chaplain": {
+  "pt": "Capelão",
+  "es": "Capellán",
+  "ja": "従軍司祭",
+  "ko": "사제",
+  "zh_TW": "隨軍牧師"
+ },
+ "Chest of diamonds": {
+  "pt": "Baú de diamantes",
+  "es": "Cofre de diamantes",
+  "ja": "ダイヤの宝箱",
+  "ko": "다이아몬드 상자",
+  "zh_TW": "一箱鑽石"
+ },
+ "Choose": {
+  "pt": "Escolher",
+  "es": "Elegir",
+  "ja": "選ぶ",
+  "ko": "선택",
+  "zh_TW": "選擇"
+ },
+ "Choose a new troop": {
+  "pt": "Escolha uma nova tropa",
+  "es": "Elige una nueva tropa",
+  "ja": "新しい部隊を選ぶ",
+  "ko": "새 부대 선택",
+  "zh_TW": "選擇新部隊"
+ },
+ "Choose your new troop": {
+  "pt": "Escolha sua nova tropa",
+  "es": "Elige tu nueva tropa",
+  "ja": "新しい部隊を選んでください",
+  "ko": "새 부대를 선택하세요",
+  "zh_TW": "選擇你的新部隊"
+ },
+ "Close": {
+  "pt": "Fechar",
+  "es": "Cerrar",
+  "ja": "閉じる",
+  "ko": "닫기",
+  "zh_TW": "關閉"
+ },
+ "Collect": {
+  "pt": "Coletar",
+  "es": "Recoger",
+  "ja": "受け取る",
+  "ko": "받기",
+  "zh_TW": "領取"
+ },
+ "Collect x2 (ad)": {
+  "pt": "Coletar x2 (anúncio)",
+  "es": "Recoger x2 (anuncio)",
+  "ja": "2倍で受け取る（広告）",
+  "ko": "2배 받기 (광고)",
+  "zh_TW": "領取 x2（廣告）"
+ },
+ "Crossbowman": {
+  "pt": "Besteiro",
+  "es": "Ballestero",
+  "ja": "弩兵",
+  "ko": "석궁병",
+  "zh_TW": "弩手"
+ },
+ "Diamonds unlock new troops, heroes and towers. You earn them by clearing new maps.": {
+  "pt": "Diamantes desbloqueiam novas tropas, heróis e torres. Você ganha diamantes ao concluir mapas novos.",
+  "es": "Los diamantes desbloquean nuevas tropas, héroes y torres. Los ganas al superar mapas nuevos.",
+  "ja": "ダイヤで新しい部隊・英雄・塔を解放できます。新しいマップをクリアすると手に入ります。",
+  "ko": "다이아몬드로 새 부대, 영웅, 타워를 해금합니다. 새 맵을 클리어하면 얻을 수 있습니다.",
+  "zh_TW": "鑽石可解鎖新部隊、英雄和塔。通關新地圖即可獲得。"
+ },
+ "Dmg": {
+  "pt": "Dano",
+  "es": "Daño",
+  "ja": "攻撃",
+  "ko": "공격력",
+  "zh_TW": "傷害"
+ },
+ "Fire brazier": {
+  "pt": "Braseiro de fogo",
+  "es": "Brasero de fuego",
+  "ja": "火の篝火",
+  "ko": "화염 화로",
+  "zh_TW": "火焰火盆"
+ },
+ "Frost spire": {
+  "pt": "Torre de gelo",
+  "es": "Aguja de escarcha",
+  "ja": "氷の尖塔",
+  "ko": "서리 첨탑",
+  "zh_TW": "冰霜尖塔"
+ },
+ "Gold added": {
+  "pt": "Ouro adicionado",
+  "es": "Oro añadido",
+  "ja": "ゴールドを追加しました",
+  "ko": "골드가 추가되었습니다",
+  "zh_TW": "已加入金幣"
+ },
+ "Gold chest": {
+  "pt": "Baú de ouro",
+  "es": "Cofre de oro",
+  "ja": "ゴールドの宝箱",
+  "ko": "골드 상자",
+  "zh_TW": "金幣寶箱"
+ },
+ "Gold x2 for 1 hour!": {
+  "pt": "Ouro x2 por 1 hora!",
+  "es": "¡Oro x2 durante 1 hora!",
+  "ja": "1時間ゴールド2倍！",
+  "ko": "1시간 동안 골드 x2!",
+  "zh_TW": "1 小時金幣 x2！"
+ },
+ "Google Play Games sign-in arrives when the game is set up on Google Play. Purchases use your phone's Google account and do not need it.": {
+  "pt": "O login com o Google Play Games chega quando o jogo estiver no Google Play. As compras usam a conta Google do celular e não precisam dele.",
+  "es": "El inicio de sesión con Google Play Juegos llegará cuando el juego esté en Google Play. Las compras usan la cuenta de Google del teléfono y no lo necesitan.",
+  "ja": "Google Play ゲームのログインは、ゲームが Google Play に公開されると使えます。購入はスマホの Google アカウントで行うため、ログインは不要です。",
+  "ko": "Google Play 게임즈 로그인은 게임이 Google Play에 출시되면 사용할 수 있습니다. 구매는 휴대폰의 Google 계정을 사용하므로 로그인이 필요 없습니다.",
+  "zh_TW": "Google Play 遊戲登入將在遊戲上架 Google Play 後開放。購買使用手機的 Google 帳號，不需要登入。"
+ },
+ "Heroes": {
+  "pt": "Heróis",
+  "es": "Héroes",
+  "ja": "英雄",
+  "ko": "영웅",
+  "zh_TW": "英雄"
+ },
+ "Heroes  (attack grows with your army)": {
+  "pt": "Heróis  (o ataque cresce com o exército)",
+  "es": "Héroes  (el ataque crece con tu ejército)",
+  "ja": "英雄（攻撃力は軍隊とともに成長）",
+  "ko": "영웅 (공격력은 군대와 함께 성장)",
+  "zh_TW": "英雄（攻擊力隨軍隊成長）"
+ },
+ "Knight": {
+  "pt": "Cavaleiro",
+  "es": "Caballero",
+  "ja": "騎士",
+  "ko": "기사",
+  "zh_TW": "騎士"
+ },
+ "Language": {
+  "pt": "Idioma",
+  "es": "Idioma",
+  "ja": "言語",
+  "ko": "언어",
+  "zh_TW": "語言"
+ },
+ "Level %d": {
+  "pt": "Nível %d",
+  "es": "Nivel %d",
+  "ja": "レベル %d",
+  "ko": "레벨 %d",
+  "zh_TW": "等級 %d"
+ },
+ "Lightning rod": {
+  "pt": "Para-raios",
+  "es": "Pararrayos",
+  "ja": "避雷塔",
+  "ko": "피뢰탑",
+  "zh_TW": "避雷塔"
+ },
+ "Lv.%d": {
+  "pt": "Nv.%d",
+  "es": "Nv.%d",
+  "ja": "Lv.%d",
+  "ko": "Lv.%d",
+  "zh_TW": "Lv.%d"
+ },
+ "Lv.%d %s   %.2f units/s   Dmg %s": {
+  "pt": "Nv.%d %s   %.2f unid/s   Dano %s",
+  "es": "Nv.%d %s   %.2f unid/s   Daño %s",
+  "ja": "Lv.%d %s   %.2f 体/秒   攻撃 %s",
+  "ko": "Lv.%d %s   %.2f 유닛/초   공격력 %s",
+  "zh_TW": "Lv.%d %s   %.2f 單位/秒   傷害 %s"
+ },
+ "Lv.%d: all stats +%d%%": {
+  "pt": "Nv.%d: todos os atributos +%d%%",
+  "es": "Nv.%d: todas las estadísticas +%d%%",
+  "ja": "Lv.%d：全ステータス +%d%%",
+  "ko": "Lv.%d: 모든 능력치 +%d%%",
+  "zh_TW": "Lv.%d：全屬性 +%d%%"
+ },
+ "Mage": {
+  "pt": "Mago",
+  "es": "Mago",
+  "ja": "魔術師",
+  "ko": "마법사",
+  "zh_TW": "法師"
+ },
+ "Map %d": {
+  "pt": "Mapa %d",
+  "es": "Mapa %d",
+  "ja": "マップ %d",
+  "ko": "맵 %d",
+  "zh_TW": "地圖 %d"
+ },
+ "Map cleared!": {
+  "pt": "Mapa concluído!",
+  "es": "¡Mapa superado!",
+  "ja": "マップクリア！",
+  "ko": "맵 클리어!",
+  "zh_TW": "地圖通關！"
+ },
+ "Menu": {
+  "pt": "Menu",
+  "es": "Menú",
+  "ja": "メニュー",
+  "ko": "메뉴",
+  "zh_TW": "選單"
+ },
+ "Militia": {
+  "pt": "Milícia",
+  "es": "Milicia",
+  "ja": "民兵",
+  "ko": "민병",
+  "zh_TW": "民兵"
+ },
+ "New troop": {
+  "pt": "Nova tropa",
+  "es": "Nueva tropa",
+  "ja": "新しい部隊",
+  "ko": "새 부대",
+  "zh_TW": "新部隊"
+ },
+ "New troop slot": {
+  "pt": "Novo espaço de tropa",
+  "es": "Nueva plaza de tropa",
+  "ja": "新しい部隊枠",
+  "ko": "새 부대 슬롯",
+  "zh_TW": "新部隊欄位"
+ },
+ "Not recruited": {
+  "pt": "Não recrutado",
+  "es": "No reclutado",
+  "ja": "未加入",
+  "ko": "미영입",
+  "zh_TW": "未招募"
+ },
+ "Not signed in. Sign in to keep your progress on a new phone.": {
+  "pt": "Sem login. Entre para manter seu progresso em um novo celular.",
+  "es": "Sin sesión. Inicia sesión para conservar tu progreso en un teléfono nuevo.",
+  "ja": "未ログイン。ログインすると新しいスマホでも進行状況を引き継げます。",
+  "ko": "로그인하지 않음. 로그인하면 새 휴대폰에서도 진행 상황을 유지할 수 있습니다.",
+  "zh_TW": "尚未登入。登入後換新手機也能保留進度。"
+ },
+ "On the map. Remove frees the slot (no refund).": {
+  "pt": "No mapa. Remover libera o espaço (sem reembolso).",
+  "es": "En el mapa. Quitarla libera la plaza (sin reembolso).",
+  "ja": "マップ上。撤去すると枠が空きます（返金なし）。",
+  "ko": "맵에 배치됨. 제거하면 슬롯이 비워집니다 (환불 없음).",
+  "zh_TW": "在地圖上。移除會空出欄位（不退款）。"
+ },
+ "One more tower on the map": {
+  "pt": "Mais uma torre no mapa",
+  "es": "Una torre más en el mapa",
+  "ja": "マップに置ける塔 +1",
+  "ko": "맵에 타워 1개 추가",
+  "zh_TW": "地圖上可多放一座塔"
+ },
+ "One time offer": {
+  "pt": "Oferta única",
+  "es": "Oferta única",
+  "ja": "一度限りのオファー",
+  "ko": "1회 한정 상품",
+  "zh_TW": "限購一次"
+ },
+ "Oracle": {
+  "pt": "Oráculo",
+  "es": "Oráculo",
+  "ja": "預言者",
+  "ko": "예언자",
+  "zh_TW": "神諭者"
+ },
+ "Orcs %d / %d": {
+  "pt": "Orcs %d / %d",
+  "es": "Orcos %d / %d",
+  "ja": "オーク %d / %d",
+  "ko": "오크 %d / %d",
+  "zh_TW": "獸人 %d / %d"
+ },
+ "Phone language": {
+  "pt": "Idioma do celular",
+  "es": "Idioma del teléfono",
+  "ja": "端末の言語",
+  "ko": "휴대폰 언어",
+  "zh_TW": "手機語言"
+ },
+ "Pick 1 of 3 random troops for your army": {
+  "pt": "Escolha 1 de 3 tropas aleatórias para o seu exército",
+  "es": "Elige 1 de 3 tropas al azar para tu ejército",
+  "ja": "ランダムな3部隊から1つを選んで軍隊に加える",
+  "ko": "무작위 부대 3개 중 1개를 골라 군대에 추가",
+  "zh_TW": "從隨機 3 支部隊中選 1 支加入軍隊"
+ },
+ "Pick one. It joins your army right away.": {
+  "pt": "Escolha uma. Ela entra no seu exército na hora.",
+  "es": "Elige una. Se une a tu ejército al instante.",
+  "ja": "1つ選んでください。すぐに軍隊に加わります。",
+  "ko": "하나를 고르세요. 바로 군대에 합류합니다.",
+  "zh_TW": "選一支，立即加入你的軍隊。"
+ },
+ "Place": {
+  "pt": "Colocar",
+  "es": "Colocar",
+  "ja": "設置",
+  "ko": "배치",
+  "zh_TW": "放置"
+ },
+ "Pouch of diamonds": {
+  "pt": "Bolsinha de diamantes",
+  "es": "Saquito de diamantes",
+  "ja": "ダイヤの小袋",
+  "ko": "다이아몬드 주머니",
+  "zh_TW": "一小袋鑽石"
+ },
+ "Range %s S": {
+  "pt": "Alcance %s S",
+  "es": "Alcance %s S",
+  "ja": "射程 %s S",
+  "ko": "사거리 %s S",
+  "zh_TW": "射程 %s S"
+ },
+ "Ranger": {
+  "pt": "Patrulheiro",
+  "es": "Explorador",
+  "ja": "レンジャー",
+  "ko": "레인저",
+  "zh_TW": "遊俠"
+ },
+ "Remove": {
+  "pt": "Remover",
+  "es": "Quitar",
+  "ja": "撤去",
+  "ko": "제거",
+  "zh_TW": "移除"
+ },
+ "Retry": {
+  "pt": "Tentar de novo",
+  "es": "Reintentar",
+  "ja": "やり直す",
+  "ko": "다시 하기",
+  "zh_TW": "重試"
+ },
+ "Revive (ad)": {
+  "pt": "Reviver (anúncio)",
+  "es": "Revivir (anuncio)",
+  "ja": "復活（広告）",
+  "ko": "부활 (광고)",
+  "zh_TW": "復活（廣告）"
+ },
+ "Sage": {
+  "pt": "Sábio",
+  "es": "Sabio",
+  "ja": "賢者",
+  "ko": "현자",
+  "zh_TW": "賢者"
+ },
+ "Sharpshooter": {
+  "pt": "Atirador de elite",
+  "es": "Tirador de élite",
+  "ja": "狙撃手",
+  "ko": "명사수",
+  "zh_TW": "神射手"
+ },
+ "Shield bearer": {
+  "pt": "Escudeiro",
+  "es": "Escudero",
+  "ja": "盾兵",
+  "ko": "방패병",
+  "zh_TW": "盾兵"
+ },
+ "Shop": {
+  "pt": "Loja",
+  "es": "Tienda",
+  "ja": "ショップ",
+  "ko": "상점",
+  "zh_TW": "商店"
+ },
+ "Sign in with Google Play Games": {
+  "pt": "Entrar com Google Play Games",
+  "es": "Iniciar sesión con Google Play Juegos",
+  "ja": "Google Play ゲームでログイン",
+  "ko": "Google Play 게임즈로 로그인",
+  "zh_TW": "使用 Google Play 遊戲登入"
+ },
+ "Signed in with Google Play Games": {
+  "pt": "Conectado com Google Play Games",
+  "es": "Sesión iniciada con Google Play Juegos",
+  "ja": "Google Play ゲームでログイン中",
+  "ko": "Google Play 게임즈로 로그인됨",
+  "zh_TW": "已使用 Google Play 遊戲登入"
+ },
+ "Slinger": {
+  "pt": "Fundibulário",
+  "es": "Hondero",
+  "ja": "投石兵",
+  "ko": "투석병",
+  "zh_TW": "投石兵"
+ },
+ "Sound volume": {
+  "pt": "Volume do som",
+  "es": "Volumen del sonido",
+  "ja": "音量",
+  "ko": "음량",
+  "zh_TW": "音量"
+ },
+ "Spearman": {
+  "pt": "Lanceiro",
+  "es": "Lancero",
+  "ja": "槍兵",
+  "ko": "창병",
+  "zh_TW": "長槍兵"
+ },
+ "Spend gold in the Army tab. Upgrades raise damage and how many units spawn per second. Hold the button to buy fast.": {
+  "pt": "Gaste ouro na aba Exército. Melhorias aumentam o dano e quantas unidades surgem por segundo. Segure o botão para comprar rápido.",
+  "es": "Gasta oro en la pestaña Ejército. Las mejoras suben el daño y cuántas unidades aparecen por segundo. Mantén pulsado el botón para comprar rápido.",
+  "ja": "軍隊タブでゴールドを使いましょう。強化で攻撃力と毎秒の出撃数が上がります。ボタン長押しで素早く購入できます。",
+  "ko": "군대 탭에서 골드를 사용하세요. 강화하면 공격력과 초당 출격 수가 올라갑니다. 버튼을 길게 누르면 빠르게 구매합니다.",
+  "zh_TW": "在軍隊分頁花費金幣。升級會提高傷害和每秒出兵數。長按按鈕可快速購買。"
+ },
+ "Spike post": {
+  "pt": "Poste de espinhos",
+  "es": "Poste de púas",
+  "ja": "トゲの杭",
+  "ko": "가시 기둥",
+  "zh_TW": "尖刺樁"
+ },
+ "Starter pack": {
+  "pt": "Pacote inicial",
+  "es": "Paquete de inicio",
+  "ja": "スターターパック",
+  "ko": "스타터 팩",
+  "zh_TW": "新手禮包"
+ },
+ "Stormcaller": {
+  "pt": "Invocador da tempestade",
+  "es": "Invocatormentas",
+  "ja": "嵐の呼び手",
+  "ko": "폭풍 소환사",
+  "zh_TW": "喚雷者"
+ },
+ "Swordsman": {
+  "pt": "Espadachim",
+  "es": "Espadachín",
+  "ja": "剣士",
+  "ko": "검사",
+  "zh_TW": "劍士"
+ },
+ "Tap a highlighted spot on the high ground": {
+  "pt": "Toque em um ponto destacado no terreno alto",
+  "es": "Toca un punto marcado en el terreno alto",
+  "ja": "高台の光っている場所をタップ",
+  "ko": "높은 지대의 표시된 곳을 탭하세요",
+  "zh_TW": "點擊高地上標示的位置"
+ },
+ "Test build: purchases are free.": {
+  "pt": "Versão de teste: compras são grátis.",
+  "es": "Versión de prueba: las compras son gratis.",
+  "ja": "テスト版：購入は無料です。",
+  "ko": "테스트 버전: 구매가 무료입니다.",
+  "zh_TW": "測試版：購買免費。"
+ },
+ "Thank you! Diamonds added": {
+  "pt": "Obrigado! Diamantes adicionados",
+  "es": "¡Gracias! Diamantes añadidos",
+  "ja": "ありがとうございます！ダイヤを追加しました",
+  "ko": "감사합니다! 다이아몬드가 추가되었습니다",
+  "zh_TW": "謝謝！已加入鑽石"
+ },
+ "The orcs broke through": {
+  "pt": "Os orcs invadiram",
+  "es": "Los orcos atravesaron",
+  "ja": "オークに突破された",
+  "ko": "오크가 돌파했습니다",
+  "zh_TW": "獸人突破了防線"
+ },
+ "Tier %d": {
+  "pt": "Tier %d",
+  "es": "Rango %d",
+  "ja": "ティア %d",
+  "ko": "티어 %d",
+  "zh_TW": "階級 %d"
+ },
+ "Tier %d %s": {
+  "pt": "Tier %d %s",
+  "es": "Rango %d %s",
+  "ja": "ティア %d %s",
+  "ko": "티어 %d %s",
+  "zh_TW": "階級 %d %s"
+ },
+ "Tower slot": {
+  "pt": "Espaço de torre",
+  "es": "Plaza de torre",
+  "ja": "塔の枠",
+  "ko": "타워 슬롯",
+  "zh_TW": "塔欄位"
+ },
+ "Towers": {
+  "pt": "Torres",
+  "es": "Torres",
+  "ja": "塔",
+  "ko": "타워",
+  "zh_TW": "塔"
+ },
+ "Towers  %d / %d placed": {
+  "pt": "Torres  %d / %d colocadas",
+  "es": "Torres  %d / %d colocadas",
+  "ja": "塔  %d / %d 設置済み",
+  "ko": "타워  %d / %d 배치됨",
+  "zh_TW": "塔  已放置 %d / %d"
+ },
+ "Towers only fit on free high ground": {
+  "pt": "Torres só cabem em terreno alto livre",
+  "es": "Las torres solo caben en terreno alto libre",
+  "ja": "塔は空いている高台にのみ置けます",
+  "ko": "타워는 빈 높은 지대에만 놓을 수 있습니다",
+  "zh_TW": "塔只能放在空的高地上"
+ },
+ "War drum": {
+  "pt": "Tambor de guerra",
+  "es": "Tambor de guerra",
+  "ja": "戦太鼓",
+  "ko": "전쟁 북",
+  "zh_TW": "戰鼓"
+ },
+ "Warlord": {
+  "pt": "Senhor da guerra",
+  "es": "Señor de la guerra",
+  "ja": "将軍",
+  "ko": "군주",
+  "zh_TW": "軍閥"
+ },
+ "Watch ad": {
+  "pt": "Ver anúncio",
+  "es": "Ver anuncio",
+  "ja": "広告を見る",
+  "ko": "광고 보기",
+  "zh_TW": "觀看廣告"
+ },
+ "Watch ad: +1 hour": {
+  "pt": "Ver anúncio: +1 hora",
+  "es": "Ver anuncio: +1 hora",
+  "ja": "広告を見る：+1時間",
+  "ko": "광고 보기: +1시간",
+  "zh_TW": "觀看廣告：+1 小時"
+ },
+ "Watch an ad to double all gold for 1 hour.": {
+  "pt": "Veja um anúncio para dobrar todo o ouro por 1 hora.",
+  "es": "Mira un anuncio para duplicar todo el oro durante 1 hora.",
+  "ja": "広告を見ると1時間すべてのゴールドが2倍になります。",
+  "ko": "광고를 보면 1시간 동안 모든 골드가 2배가 됩니다.",
+  "zh_TW": "觀看廣告，所有金幣 1 小時內加倍。"
+ },
+ "Watch an ad to revive with a full base, or retry the map.": {
+  "pt": "Veja um anúncio para reviver com a base cheia, ou tente o mapa de novo.",
+  "es": "Mira un anuncio para revivir con la base llena, o reintenta el mapa.",
+  "ja": "広告を見て拠点を全回復して復活するか、マップをやり直します。",
+  "ko": "광고를 보고 기지를 완전히 회복해 부활하거나, 맵을 다시 하세요.",
+  "zh_TW": "觀看廣告以滿血基地復活，或重試此地圖。"
+ },
+ "Watch an ad: all gold x2 for 1 hour": {
+  "pt": "Veja um anúncio: todo o ouro x2 por 1 hora",
+  "es": "Mira un anuncio: todo el oro x2 durante 1 hora",
+  "ja": "広告を見る：1時間すべてのゴールド2倍",
+  "ko": "광고 보기: 1시간 동안 모든 골드 x2",
+  "zh_TW": "觀看廣告：1 小時內所有金幣 x2"
+ },
+ "Welcome back": {
+  "pt": "Bem-vindo de volta",
+  "es": "Bienvenido de nuevo",
+  "ja": "おかえりなさい",
+  "ko": "돌아오신 것을 환영합니다",
+  "zh_TW": "歡迎回來"
+ },
+ "Your army earned $ %s while you were away.": {
+  "pt": "Seu exército ganhou $ %s enquanto você estava fora.",
+  "es": "Tu ejército ganó $ %s mientras no estabas.",
+  "ja": "留守中に軍隊が $ %s を稼ぎました。",
+  "ko": "자리를 비운 동안 군대가 $ %s 를 벌었습니다.",
+  "zh_TW": "你不在時，軍隊賺了 $ %s。"
+ },
+ "Your army marches up on its own. Defeat the orcs counted at the top, or reach the top of the lane, to clear the map.": {
+  "pt": "Seu exército marcha sozinho. Derrote os orcs contados no topo, ou chegue ao topo do caminho, para concluir o mapa.",
+  "es": "Tu ejército avanza solo. Derrota a los orcos indicados arriba, o llega a la cima del camino, para superar el mapa.",
+  "ja": "軍隊は自動で進みます。上部に表示された数のオークを倒すか、道の頂上に到達するとマップクリアです。",
+  "ko": "군대는 자동으로 전진합니다. 위에 표시된 수의 오크를 물리치거나 길의 정상에 도달하면 맵 클리어입니다.",
+  "zh_TW": "軍隊會自動前進。擊敗上方顯示數量的獸人，或抵達道路頂端，即可通關。"
+ },
+ "area damage": {
+  "pt": "dano em área",
+  "es": "daño en área",
+  "ja": "範囲ダメージ",
+  "ko": "범위 피해",
+  "zh_TW": "範圍傷害"
+ },
+ "heals %d%%": {
+  "pt": "cura %d%%",
+  "es": "cura %d%%",
+  "ja": "%d%% 回復",
+  "ko": "%d%% 치유",
+  "zh_TW": "治療 %d%%"
+ },
+ "hits %d extra orcs": {
+  "pt": "atinge mais %d orcs",
+  "es": "golpea a %d orcos más",
+  "ja": "さらに%d体のオークに命中",
+  "ko": "오크 %d마리를 추가로 공격",
+  "zh_TW": "額外擊中 %d 個獸人"
+ },
+ "melee": {
+  "pt": "corpo a corpo",
+  "es": "cuerpo a cuerpo",
+  "ja": "近接",
+  "ko": "근접",
+  "zh_TW": "近戰"
+ },
+ "ranged": {
+  "pt": "à distância",
+  "es": "a distancia",
+  "ja": "遠距離",
+  "ko": "원거리",
+  "zh_TW": "遠程"
+ },
+ "slows orcs %d%%": {
+  "pt": "deixa orcs %d%% mais lentos",
+  "es": "ralentiza orcos %d%%",
+  "ja": "オークを%d%%減速",
+  "ko": "오크 %d%% 감속",
+  "zh_TW": "獸人減速 %d%%"
+ },
+ "support": {
+  "pt": "suporte",
+  "es": "apoyo",
+  "ja": "支援",
+  "ko": "지원",
+  "zh_TW": "輔助"
+ }
+}

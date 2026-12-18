@@ -13,10 +13,11 @@ var rows: Array = []         # per row [lo, hi): low ground (walkable) span
 var units: Array = []        # Dictionaries, see _make_unit
 var towers: Array = []       # placed towers
 var map_index := 1           # 1-based map number
-var wave := 0                # current wave, 1-based once started
-var wave_left := 0           # orcs still to spawn this wave
-var wave_timer := 0.0
+var kill_target := 100       # orcs to defeat to clear the map
+var spawned := 0             # orcs spawned so far this map
+var escaped := 0             # orcs that reached the base (they are replaced)
 var spawn_timer := 0.0
+var end_reason := ""         # "kills" or "top" when cleared
 var base_hp := 20
 var state := "idle"          # idle, running, cleared, failed
 var gold_earned := 0.0       # gold produced since last take_gold()
@@ -91,18 +92,32 @@ func level_of_map(m: int) -> int:
 	return int((m - 1) / 10) + 1
 
 
-func orc_strength(m: int, w: int) -> float:
+## Orc stats multiplier; progress 0..1 through the map makes later orcs a bit stronger.
+func orc_strength(m: int, progress: float = 0.0) -> float:
 	var s: Dictionary = B.scaling
-	return pow(s.level_strength, level_of_map(m) - 1) * pow(s.map_strength, (m - 1) % 10) * pow(s.wave_strength, w - 1)
+	return pow(s.level_strength, level_of_map(m) - 1) * pow(s.map_strength, (m - 1) % 10) * (1.0 + float(s.progress_strength) * progress)
 
 
-func orc_gold_mult(m: int, w: int) -> float:
+func orc_gold_mult(m: int) -> float:
 	var s: Dictionary = B.scaling
-	return pow(s.level_gold, level_of_map(m) - 1) * pow(s.map_gold, (m - 1) % 10) * pow(s.wave_gold, w - 1)
+	return pow(s.level_gold, level_of_map(m) - 1) * pow(s.map_gold, (m - 1) % 10)
+
+
+## Orcs to defeat on map m.
+func kill_target_for(m: int) -> int:
+	var o: Dictionary = B.map_orcs
+	return int(o.base + o.per_map * ((m - 1) % 10) + o.per_level * (level_of_map(m) - 1))
+
+
+## Troop stats multiplier: +stat_per_level each level, and every milestone_every levels
+## a fixed +milestone_bonus jump (compounding) to keep up with stronger orcs.
+static func troop_mult_for(B_: Dictionary, lvl: int) -> float:
+	var u: Dictionary = B_.upgrade
+	return (1.0 + u.stat_per_level * lvl) * pow(1.0 + float(u.milestone_bonus), int(lvl / int(u.milestone_every)))
 
 
 func troop_mult(id: String) -> float:
-	return 1.0 + B.upgrade.stat_per_level * float(troop_levels.get(id, 0))
+	return troop_mult_for(B, int(troop_levels.get(id, 0)))
 
 
 ## Sum of attack per second of all troops on the lane; heroes and towers take a share of it.
@@ -120,9 +135,12 @@ func start_map(m: int) -> void:
 	map_index = m
 	units.clear()
 	_hero_dead.clear()
-	wave = 0
-	wave_left = 0
-	wave_timer = 1.5
+	kills = 0
+	spawned = 0
+	escaped = 0
+	spawn_timer = 1.5
+	end_reason = ""
+	kill_target = kill_target_for(m)
 	base_hp = int(B.base_hp)
 	state = "running"
 	for h in heroes:
@@ -168,7 +186,7 @@ func _spawn_hero(def: Dictionary) -> void:
 
 func _spawn_orc() -> void:
 	var def: Dictionary
-	if wave == int(B.waves_per_map) and wave_left == 1 and map_index % 10 == 0:
+	if map_index % 10 == 0 and spawned - escaped == kill_target - 1:
 		def = _orc_def("warboss")
 	else:
 		var pool: Array = []
@@ -186,8 +204,8 @@ func _spawn_orc() -> void:
 				break
 	var sy := -_rng.randf() * 1.5
 	var r := row(0)
-	var u := _make_unit(def, -1, r[0] + 0.5 + _rng.randf() * (r[1] - r[0] - 1), sy, orc_strength(map_index, max(1, wave)))
-	u.gold = def.gold * orc_gold_mult(map_index, max(1, wave))
+	var u := _make_unit(def, -1, r[0] + 0.5 + _rng.randf() * (r[1] - r[0] - 1), sy, orc_strength(map_index, progress()))
+	u.gold = def.gold * orc_gold_mult(map_index)
 	units.append(u)
 
 
@@ -205,6 +223,11 @@ func _orc_def(id: String) -> Dictionary:
 	return B.orcs[0]
 
 
+## 0..1 share of the kill target defeated.
+func progress() -> float:
+	return clampf(float(kills) / max(1, kill_target), 0.0, 1.0)
+
+
 func orcs_alive() -> int:
 	var n := 0
 	for u in units:
@@ -218,7 +241,7 @@ func orcs_alive() -> int:
 func step(dt: float) -> void:
 	if state != "running":
 		return
-	_waves(dt)
+	_spawn_orcs(dt)
 	var troops := units.size() - orcs_alive()
 	for id in unlocked_troops:
 		_spawn_acc[id] = float(_spawn_acc.get(id, 0.0)) + troop_rate(id) * dt
@@ -247,26 +270,21 @@ func step(dt: float) -> void:
 	_cleanup()
 
 
-func _waves(dt: float) -> void:
-	if wave_left > 0:
-		spawn_timer -= dt
-		if spawn_timer <= 0:
-			_spawn_orc()
-			wave_left -= 1
-			spawn_timer = float(B.get("orc_spawn_interval", 0.25))
+## Orcs keep coming until the kill target is reached (escaped orcs are replaced).
+func _spawn_orcs(dt: float) -> void:
+	spawn_timer -= dt
+	if spawn_timer > 0:
 		return
-	if orcs_alive() > 0 and wave > 0:
-		return
-	if wave >= int(B.waves_per_map):
-		state = "cleared"
-		gold_earned += B.map_clear_gold * orc_gold_mult(map_index, 1) * gold_mult
-		return
-	wave_timer -= dt
-	if wave_timer <= 0:
-		wave += 1
-		var o: Dictionary = B.orcs_per_wave
-		wave_left = int(o.base + o.per_wave * (wave - 1) + o.per_map * ((map_index - 1) % 10))
-		wave_timer = float(B.wave_gap)
+	spawn_timer = float(B.orc_spawn_interval)
+	if spawned - escaped < kill_target and orcs_alive() < int(B.map_orcs.max_alive):
+		_spawn_orc()
+		spawned += 1
+
+
+func _clear(reason: String) -> void:
+	state = "cleared"
+	end_reason = reason
+	gold_earned += B.map_clear_gold * orc_gold_mult(map_index) * gold_mult
 
 
 func _build_grid() -> void:
@@ -448,10 +466,13 @@ func _cleanup() -> void:
 			continue
 		if u.team < 0 and u.y > H - 1.0:
 			base_hp -= 1
+			escaped += 1
 			continue
-		if u.team > 0 and u.y < -2.0:
-			continue
+		if u.team > 0 and not u.hero and u.y < 0.5 and state == "running":
+			_clear("top")  # a troop reached the top of the lane
 		keep.append(u)
 	units = keep
 	if base_hp <= 0:
 		state = "failed"
+	elif state == "running" and kills >= kill_target:
+		_clear("kills")

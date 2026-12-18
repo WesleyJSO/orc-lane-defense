@@ -7,20 +7,12 @@
  },
  "base_hp": 20,
  "max_troops": 160,
- "waves_per_map": 8,
- "wave_gap": 2.0,
- "orcs_per_wave": {
-  "base": 16,
-  "per_wave": 4,
-  "per_map": 2
- },
  "scaling": {
   "level_strength": 1.8,
   "level_gold": 1.6,
   "map_strength": 1.12,
   "map_gold": 1.1,
-  "wave_strength": 1.05,
-  "wave_gold": 1.05
+  "progress_strength": 0.3
  },
  "upgrade": {
   "stat_per_level": 0.08,
@@ -30,7 +22,9 @@
    25,
    50
   ],
-  "rate_per_level": 0.03
+  "rate_per_level": 0.03,
+  "milestone_every": 10,
+  "milestone_bonus": 0.5
  },
  "map_clear_gold": 40,
  "offline": {
@@ -49,7 +43,6 @@
    "hp": 10,
    "atk": 2,
    "cd": 0.9,
-   "unlock_map": 1,
    "cost": 10,
    "rate": 1.2
   },
@@ -64,7 +57,6 @@
    "hp": 6,
    "atk": 1.6,
    "cd": 1.1,
-   "unlock_map": 1,
    "cost": 12,
    "rate": 0.8
   },
@@ -79,7 +71,6 @@
    "hp": 11,
    "atk": 2.4,
    "cd": 1.0,
-   "unlock_map": 3,
    "cost": 25,
    "rate": 0.7
   },
@@ -94,7 +85,6 @@
    "hp": 6,
    "atk": 1.8,
    "cd": 0.9,
-   "unlock_map": 5,
    "cost": 40,
    "rate": 0.6
   },
@@ -109,7 +99,6 @@
    "hp": 14,
    "atk": 3.2,
    "cd": 0.9,
-   "unlock_map": 8,
    "cost": 80,
    "rate": 0.6
   },
@@ -124,7 +113,6 @@
    "hp": 30,
    "atk": 1.5,
    "cd": 1.2,
-   "unlock_map": 12,
    "cost": 150,
    "rate": 0.35
   },
@@ -139,7 +127,6 @@
    "hp": 8,
    "atk": 4,
    "cd": 1.4,
-   "unlock_map": 16,
    "cost": 300,
    "rate": 0.4
   },
@@ -154,7 +141,6 @@
    "hp": 16,
    "atk": 3.0,
    "cd": 0.5,
-   "unlock_map": 21,
    "cost": 600,
    "rate": 0.4
   },
@@ -170,7 +156,6 @@
    "atk": 3.0,
    "cd": 1.3,
    "splash": 1.0,
-   "unlock_map": 26,
    "cost": 1200,
    "rate": 0.3
   },
@@ -185,7 +170,6 @@
    "hp": 45,
    "atk": 6,
    "cd": 1.0,
-   "unlock_map": 31,
    "cost": 2500,
    "rate": 0.2
   }
@@ -204,9 +188,9 @@
    "atk": 8,
    "cd": 0.8,
    "share": 0.05,
-   "unlock_map": 2,
    "cost": 60,
-   "respawn": 10
+   "respawn": 10,
+   "diamonds": 15
   },
   {
    "id": "ranger",
@@ -221,9 +205,9 @@
    "atk": 6,
    "cd": 0.7,
    "share": 0.04,
-   "unlock_map": 4,
    "cost": 120,
-   "respawn": 10
+   "respawn": 10,
+   "diamonds": 25
   },
   {
    "id": "chaplain",
@@ -238,10 +222,10 @@
    "atk": 0,
    "cd": 1.5,
    "share": 0.0,
-   "unlock_map": 7,
    "cost": 250,
    "respawn": 10,
-   "heal": 0.08
+   "heal": 0.08,
+   "diamonds": 40
   },
   {
    "id": "warlord",
@@ -256,10 +240,10 @@
    "atk": 40,
    "cd": 0.8,
    "share": 0.08,
-   "unlock_map": 21,
    "cost": 1500,
    "respawn": 15,
-   "splash": 0.8
+   "splash": 0.8,
+   "diamonds": 80
   },
   {
    "id": "sharpshooter",
@@ -274,9 +258,9 @@
    "atk": 35,
    "cd": 0.6,
    "share": 0.07,
-   "unlock_map": 24,
    "cost": 3000,
-   "respawn": 15
+   "respawn": 15,
+   "diamonds": 100
   },
   {
    "id": "sage",
@@ -291,10 +275,10 @@
    "atk": 0,
    "cd": 1.2,
    "share": 0.0,
-   "unlock_map": 27,
    "cost": 6000,
    "respawn": 15,
-   "haste": 0.3
+   "haste": 0.3,
+   "diamonds": 120
   },
   {
    "id": "champion",
@@ -309,10 +293,10 @@
    "atk": 300,
    "cd": 0.7,
    "share": 0.12,
-   "unlock_map": 51,
    "cost": 30000.0,
    "respawn": 20,
-   "splash": 1.2
+   "splash": 1.2,
+   "diamonds": 200
   },
   {
    "id": "stormcaller",
@@ -327,10 +311,10 @@
    "atk": 260,
    "cd": 0.9,
    "share": 0.1,
-   "unlock_map": 54,
    "cost": 60000.0,
    "respawn": 20,
-   "chain": 4
+   "chain": 4,
+   "diamonds": 250
   },
   {
    "id": "oracle",
@@ -345,11 +329,11 @@
    "atk": 0,
    "cd": 1.0,
    "share": 0.0,
-   "unlock_map": 57,
    "cost": 120000.0,
    "respawn": 20,
    "shield": 0.3,
-   "heal": 0.05
+   "heal": 0.05,
+   "diamonds": 300
   }
  ],
  "towers": [
@@ -364,8 +348,8 @@
    "atk": 4,
    "cd": 1.0,
    "share": 0.03,
-   "unlock_map": 3,
-   "cost": 100
+   "cost": 100,
+   "diamonds": 10
   },
   {
    "id": "spike",
@@ -378,9 +362,9 @@
    "atk": 6,
    "cd": 1.4,
    "share": 0.03,
-   "unlock_map": 6,
    "cost": 200,
-   "splash": 1.5
+   "splash": 1.5,
+   "diamonds": 25
   },
   {
    "id": "drum",
@@ -393,9 +377,9 @@
    "atk": 0,
    "cd": 1.0,
    "share": 0.0,
-   "unlock_map": 9,
    "cost": 350,
-   "haste": 0.25
+   "haste": 0.25,
+   "diamonds": 40
   },
   {
    "id": "ballista",
@@ -408,8 +392,8 @@
    "atk": 40,
    "cd": 1.6,
    "share": 0.06,
-   "unlock_map": 23,
-   "cost": 2000
+   "cost": 2000,
+   "diamonds": 80
   },
   {
    "id": "catapult",
@@ -422,9 +406,9 @@
    "atk": 30,
    "cd": 2.2,
    "share": 0.05,
-   "unlock_map": 26,
    "cost": 4000,
-   "splash": 2.0
+   "splash": 2.0,
+   "diamonds": 100
   },
   {
    "id": "frost",
@@ -437,9 +421,9 @@
    "atk": 0,
    "cd": 1.0,
    "share": 0.0,
-   "unlock_map": 29,
    "cost": 8000,
-   "slow": 0.4
+   "slow": 0.4,
+   "diamonds": 120
   },
   {
    "id": "cannon",
@@ -452,9 +436,9 @@
    "atk": 300,
    "cd": 2.0,
    "share": 0.1,
-   "unlock_map": 53,
    "cost": 40000.0,
-   "splash": 1.6
+   "splash": 1.6,
+   "diamonds": 200
   },
   {
    "id": "fire",
@@ -467,9 +451,9 @@
    "atk": 120,
    "cd": 0.5,
    "share": 0.08,
-   "unlock_map": 56,
    "cost": 80000.0,
-   "splash": 1.0
+   "splash": 1.0,
+   "diamonds": 250
   },
   {
    "id": "lightning",
@@ -482,12 +466,11 @@
    "atk": 200,
    "cd": 1.2,
    "share": 0.09,
-   "unlock_map": 59,
    "cost": 160000.0,
-   "chain": 5
+   "chain": 5,
+   "diamonds": 300
   }
  ],
- "max_towers": 3,
  "orcs": [
   {
    "id": "grunt",
@@ -550,7 +533,80 @@
    "from_map": 10
   }
  ],
- "tower_slots_per_level": 1,
- "max_tower_slots": 9,
- "orc_spawn_interval": 0.18
+ "orc_spawn_interval": 0.3,
+ "map_orcs": {
+  "base": 120,
+  "per_map": 10,
+  "per_level": 20,
+  "max_alive": 70
+ },
+ "diamonds": {
+  "start": 20,
+  "first_clear": 5,
+  "level_up": 25,
+  "troop_slots": [
+   10,
+   20,
+   30,
+   45,
+   60,
+   80,
+   100,
+   125
+  ],
+  "tower_slots": [
+   20,
+   40,
+   60,
+   80,
+   110,
+   140,
+   180
+  ],
+  "troop_choices": 3
+ },
+ "start_troops": [
+  "militia",
+  "archer"
+ ],
+ "start_tower_slots": 2,
+ "boost": {
+  "seconds": 3600,
+  "max_seconds": 14400,
+  "mult": 2.0
+ },
+ "shop": [
+  {
+   "id": "starter",
+   "name": "Starter pack",
+   "diamonds": 300,
+   "boost_hours": 2,
+   "price": "$1.99",
+   "once": true
+  },
+  {
+   "id": "d_small",
+   "name": "Pouch of diamonds",
+   "diamonds": 100,
+   "price": "$0.99"
+  },
+  {
+   "id": "d_medium",
+   "name": "Bag of diamonds",
+   "diamonds": 550,
+   "price": "$4.99"
+  },
+  {
+   "id": "d_large",
+   "name": "Chest of diamonds",
+   "diamonds": 1200,
+   "price": "$9.99"
+  },
+  {
+   "id": "gold_chest",
+   "name": "Gold chest",
+   "gold_minutes": 120,
+   "cost_diamonds": 20
+  }
+ ]
 }
