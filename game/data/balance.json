@@ -533,7 +533,7 @@
    "from_map": 10
   }
  ],
- "orc_spawn_interval": 0.3,
+ "orc_spawn_interval": 0.2,
  "map_orcs": {
   "base": 120,
   "per_map": 10,
