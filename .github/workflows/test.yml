@@ -38,13 +38,8 @@ jobs:
           $G --headless --import || true
           $G --headless --script res://tests/run_tests.gd
           TEST=$?
-          # balance sim (with resets) + TEMP sweep of orc growth per map, in parallel
-          for cfg in "" "prestige.army_per_level=0.05" "scaling.map_strength=1.075" "prestige.army_per_level=0.02"; do
-            (timeout 2400 $G --headless --script res://tools/sim.gd -- 60 $cfg > "/tmp/sim_$(echo "x$cfg" | tr ' =.' '___').log" 2>&1) &
-          done
-          wait
-          for f in /tmp/sim_*.log; do echo "== $f"; grep -E "RESET|SUMMARY|ranks|SCRIPT ERROR|Parse Error" $f; done
-          cat /tmp/sim_x.log | tail -60
+          # balance sim with resets (DT 0.08, up to 2.5 game hours); see docs/STATUS.md
+          timeout 2400 $G --headless --script res://tools/sim.gd -- 60 2>&1 | grep -E "^map|RESET|SUMMARY|ranks|SCRIPT ERROR|Parse Error"
           # smoke run: start the real main scene for ~900 frames, fail on any script error
           timeout 120 $G --headless --quit-after 900 2>&1 | tee /tmp/run.log
           if grep -q "SCRIPT ERROR\|Parse Error" /tmp/run.log; then echo "SMOKE RUN FAILED"; TEST=1; else echo "smoke run ok"; fi
