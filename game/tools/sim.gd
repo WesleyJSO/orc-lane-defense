@@ -24,6 +24,16 @@ func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		maps = int(args[0])
+	# optional overrides for tuning sweeps: key=value (top-level or map_orcs.*)
+	for a in args.slice(1):
+		var kv: PackedStringArray = a.split("=")
+		if kv.size() != 2:
+			continue
+		if kv[0].begins_with("map_orcs."):
+			B.map_orcs[kv[0].trim_prefix("map_orcs.")] = float(kv[1])
+		else:
+			B[kv[0]] = float(kv[1])
+		print("override ", a)
 	var total := 0.0
 	var m := 1
 	var best := 1
@@ -58,6 +68,7 @@ func _init() -> void:
 		else:
 			fails += 1
 		_spend(m)
+	print("SUMMARY %s maps %d  time %.1f min  fails %d  top %d" % [" ".join(args), maps, total / 60.0, fails, tops])
 	print("fails: %d   cleared by reaching the top: %d   troops: %s   heroes: %d" % [fails, tops, owned, heroes.size()])
 	print("levels: ", levels)
 	quit()

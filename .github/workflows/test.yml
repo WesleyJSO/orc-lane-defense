@@ -39,6 +39,12 @@ jobs:
           $G --headless --script res://tests/run_tests.gd
           TEST=$?
           timeout 1200 $G --headless --script res://tools/sim.gd -- 40
+          # TEMP tuning sweep (spawn pressure)
+          for cfg in "map_orcs.min_alive=0 orc_spawn_interval=0.3" "map_orcs.min_alive=6 orc_spawn_interval=0.3" "map_orcs.min_alive=8 orc_spawn_interval=0.35" "map_orcs.min_alive=10 orc_spawn_interval=0.4" "map_orcs.min_alive=6 orc_spawn_interval=0.45" "map_orcs.min_alive=12 orc_spawn_interval=0.3"; do
+            (timeout 900 $G --headless --script res://tools/sim.gd -- 40 $cfg > "/tmp/sweep_$(echo $cfg | tr ' =' '__').log" 2>&1) &
+          done
+          wait
+          for f in /tmp/sweep_*.log; do echo "== $f"; grep -E "^map +(1|2|3|5|10|20|30|40) |SUMMARY" $f; done
           # smoke run: start the real main scene for ~900 frames, fail on any script error
           timeout 120 $G --headless --quit-after 900 2>&1 | tee /tmp/run.log
           if grep -q "SCRIPT ERROR\|Parse Error" /tmp/run.log; then echo "SMOKE RUN FAILED"; TEST=1; else echo "smoke run ok"; fi

@@ -539,7 +539,7 @@
   "per_map": 10,
   "per_level": 20,
   "max_alive": 70,
-  "min_alive": 15
+  "min_alive": 6
  },
  "diamonds": {
   "start": 20,
