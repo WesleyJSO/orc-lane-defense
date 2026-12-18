@@ -8,7 +8,7 @@
  "base_hp": 100,
  "max_troops": 160,
  "scaling": {
-  "map_strength": 1.075,
+  "map_strength": 1.07,
   "map_gold": 1.07,
   "progress_strength": 0.3
  },
@@ -638,7 +638,8 @@
   "points_div": 2,
   "squad_per_level": 0.5,
   "share_per_level": 0.3,
-  "cost_per_tier": 1
+  "cost_per_tier": 1,
+  "army_per_level": 0.03
  },
  "currency": {
   "_source": "currencyrate.live reference rates, 2026-12-18. Real store prices come from Google Play at launch.",

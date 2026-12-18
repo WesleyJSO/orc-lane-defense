@@ -294,6 +294,13 @@
   "ko": "공격력 %s + 군대 공격력의 %d%%",
   "zh_TW": "傷害 %s + 軍隊攻擊力的 %d%%"
  },
+ "Each level in battle: army +%d%% damage and life": {
+  "pt": "Cada nível na batalha: exército +%d%% de dano e vida",
+  "es": "Cada nivel en batalla: ejército +%d%% de daño y vida",
+  "ja": "出撃中のレベルごとに：軍隊の攻撃力と体力 +%d%%",
+  "ko": "전투 중 레벨당: 군대 공격력과 체력 +%d%%",
+  "zh_TW": "出戰時每級：軍隊傷害與生命 +%d%%"
+ },
  "Fire brazier": {
   "pt": "Braseiro de fogo",
   "es": "Brasero de fuego",

@@ -39,7 +39,7 @@ jobs:
           $G --headless --script res://tests/run_tests.gd
           TEST=$?
           # balance sim (with resets) + TEMP sweep of orc growth per map, in parallel
-          for cfg in "" "scaling.map_strength=1.07" "prestige.squad_per_level=1.0 prestige.share_per_level=0.5" "scaling.map_gold=1.075"; do
+          for cfg in "" "prestige.army_per_level=0.05" "scaling.map_strength=1.075" "prestige.army_per_level=0.02"; do
             (timeout 2400 $G --headless --script res://tools/sim.gd -- 60 $cfg > "/tmp/sim_$(echo "x$cfg" | tr ' =.' '___').log" 2>&1) &
           done
           wait

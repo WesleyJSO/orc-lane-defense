@@ -61,6 +61,10 @@ func _init() -> void:
 		s.hero_levels = squad_lv
 		s.tower_levels = squad_lv
 		s.tower_defs = towers
+		var tl := 0
+		for d in heroes + towers:
+			tl += int(squad_lv.get(d.id, 0))
+		s.army_bonus = BattleSim.army_bonus_for(B, tl)
 		s.start_map(m)
 		var t := 0.0
 		while s.state == "running" and t < 900.0:

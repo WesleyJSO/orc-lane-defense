@@ -353,6 +353,17 @@ func setup_map(sim: BattleSim) -> void:
 		var t := tower_def(id)
 		if not t.is_empty():
 			sim.tower_defs.append(t)
+	sim.army_bonus = BattleSim.army_bonus_for(B, squad_levels_in_battle())
+
+
+## Summed levels of the heroes and towers in battle (each gives the army +3% damage and life).
+func squad_levels_in_battle() -> int:
+	var n := 0
+	for id in hero_selected:
+		n += int(hero_levels.get(id, 0))
+	for id in tower_selected:
+		n += int(tower_levels.get(id, 0))
+	return n
 
 
 func boost_left() -> float:

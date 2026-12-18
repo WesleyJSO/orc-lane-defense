@@ -525,6 +525,7 @@ func _squad_stats(d: Dictionary) -> String:
 		var share := int(float(d.share) * 100.0 * (1.0 + float(Game.B.prestige.share_per_level) * lv))
 		lines.append(tr("Dmg %s + %d%% of army attack") % [Game.fmt(float(d.atk) * mult), share])
 	lines.append(tr("Range %s S") % str(d.range))
+	lines.append(tr("Each level in battle: army +%d%% damage and life") % int(round(float(Game.B.prestige.army_per_level) * 100)))
 	return "\n".join(lines) + _power(d)
 
 

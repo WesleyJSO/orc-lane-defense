@@ -30,7 +30,8 @@ var unlocked_troops: Array = []
 var heroes: Array = []       # hero defs owned
 var hero_levels: Dictionary = {}
 var tower_levels: Dictionary = {}
-var troop_ranks: Dictionary = {}  # diamond ranks per troop (0..50), see gem_bonus
+var troop_ranks: Dictionary = {}
+var army_bonus := 0.0  # +damage/+life for all troops from levels of heroes/towers in battle  # diamond ranks per troop (0..50), see gem_bonus
 var gold_mult := 1.0
 
 var _grid: Dictionary = {}
@@ -109,6 +110,11 @@ func orc_gold_mult(m: int) -> float:
 func kill_target_for(m: int) -> int:
 	var o: Dictionary = B.map_orcs
 	return int(o.base + o.per_map * ((m - 1) % 10) + o.per_level * (level_of_map(m) - 1))
+
+
+## Army bonus from the summed levels of the heroes and towers in battle.
+static func army_bonus_for(B_: Dictionary, total_levels: int) -> float:
+	return float(B_.prestige.army_per_level) * total_levels
 
 
 ## Hero / tower stat multiplier from reset-point levels.
@@ -205,8 +211,8 @@ func _spawn_troop(id: String) -> void:
 	var r := row(sy)
 	var u := _make_unit(def, 1, r[0] + 0.5 + _rng.randf() * (r[1] - r[0] - 1), sy, troop_mult(def.id))
 	var g := gem_bonus(B, int(troop_ranks.get(id, 0)))
-	u.atk *= 1.0 + g.atk
-	u.hp *= 1.0 + g.hp
+	u.atk *= (1.0 + g.atk) * (1.0 + army_bonus)
+	u.hp *= (1.0 + g.hp) * (1.0 + army_bonus)
 	u.maxhp = u.hp
 	u.spd *= 1.0 + g.speed
 	u.cd /= 1.0 + g.atk_speed
