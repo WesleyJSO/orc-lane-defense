@@ -104,9 +104,9 @@ func _init() -> void:
 			owned = []
 			for k in n:
 				var pool: Array = []
-				for t in B.troops:
-					if not owned.has(t.id):
-						pool.append(t.id)
+				for td in B.troops:
+					if not owned.has(td.id):
+						pool.append(td.id)
 				pool.shuffle()
 				owned.append(pool[0])
 			_spend_points()
