@@ -109,7 +109,11 @@ func _ready() -> void:
 	ok(main.tab_btns.keys()[-1] == "shop", "shop is the rightmost tab")
 	# shop: mock purchase
 	var gems := Game.diamonds
-	ok(Game.shop_buy(Game.B.shop[1]) and Game.diamonds > gems, "shop pack adds diamonds")
+	var pack: Dictionary = {}
+	for it in Game.B.shop:
+		if it.id == "d_small":
+			pack = it
+	ok(Game.shop_buy(pack) and Game.diamonds > gems, "shop pack adds diamonds")
 	# boost
 	main._boost_popup()
 	await get_tree().process_frame
