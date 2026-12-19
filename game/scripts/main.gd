@@ -33,6 +33,8 @@ var troops_lbl: Label
 var _top_hud: Array = []        # top HUD controls, moved below the camera notch / status bar
 var _boost_offer_until := 0.0   # boost button shows for a minute after opening/returning to the app
 var boost_btn: Button
+var banner: ColorRect
+var daily_dot: Control
 var boost_lbl: Label
 var hp_bar: ProgressBar
 var hp_lbl: Label
@@ -110,6 +112,21 @@ func _ready() -> void:
 		tabs.add_child(b)
 		tab_btns[t[0]] = b
 
+	# fixed banner ad at the bottom (test build: grey placeholder; AdMob banner at launch)
+	banner = ColorRect.new()
+	banner.color = Color(0.12, 0.12, 0.13)
+	banner.custom_minimum_size = Vector2(0, float(Game.B.ads.banner_px))
+	banner.visible = not Game.no_ads()
+	root.add_child(banner)
+	var ad_l := _label(tr("Ad banner (test)"), 20)
+	ad_l.modulate = DIM
+	ad_l.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ad_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ad_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	banner.add_child(ad_l)
+	if banner.visible:
+		Ads.show_banner()
+
 	_boost_offer_until = _now() + float(Game.B.boost.offer_seconds)
 	Game.changed.connect(_update_dynamic)
 	_refresh()
@@ -117,6 +134,8 @@ func _ready() -> void:
 		_offline_popup()
 	elif not Game.troop_offer.is_empty():
 		_troop_choice_popup()
+	elif Game.daily_ready():
+		_daily_popup()
 	if Game.tutorial_step < TIPS.size():
 		_show_tip()
 
@@ -177,6 +196,27 @@ func _build_hud() -> void:
 	menu.pressed.connect(_menu_popup)
 	battle.add_child(menu)
 
+	# daily rewards: gift icon below the gear, red dot when a reward is waiting
+	var daily := _button("", 20)
+	daily.custom_minimum_size = Vector2(72, 72)
+	daily.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	daily.position = Vector2(-88, 172)
+	daily.size = Vector2(72, 72)
+	daily.add_theme_stylebox_override("normal", _box(Color(0.2, 0.21, 0.23, 0.85), 36))
+	var gift := Gift.new()
+	gift.position = Vector2(14, 12)
+	gift.size = Vector2(44, 46)
+	gift.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	daily.add_child(gift)
+	daily_dot = Panel.new()
+	daily_dot.add_theme_stylebox_override("panel", _box(Color(0.9, 0.2, 0.15), 9))
+	daily_dot.position = Vector2(52, 2)
+	daily_dot.size = Vector2(18, 18)
+	daily_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	daily.add_child(daily_dot)
+	daily.pressed.connect(_daily_popup)
+	battle.add_child(daily)
+
 	# quick purchases (left side of the lane)
 	# round gold button with a lightning bolt; shows the time left while a boost runs
 	boost_btn = Button.new()
@@ -232,6 +272,8 @@ func _process(delta: float) -> void:
 	boost_lbl.text = _clock(left) if left > 0 else tr("Boost")
 	# offer for a minute after opening/returning to the app; always while a boost runs
 	boost_btn.visible = left > 0 or _now() < _boost_offer_until
+	daily_dot.visible = Game.daily_ready()
+	banner.visible = not Game.no_ads()
 	_process_hold(delta)
 	_refresh_t += delta
 	if _refresh_t > 0.25:
@@ -284,6 +326,19 @@ class Gear extends Control:
 			draw_line(c + d * r * 0.8, c + d * r * 1.45, col, r * 0.5)
 		draw_circle(c, r, col)
 		draw_circle(c, r * 0.45, Color(0.2, 0.21, 0.23))
+
+
+class Gift extends Control:
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var red := Color(0.85, 0.25, 0.2)
+		var gold := Color(0.95, 0.8, 0.3)
+		draw_rect(Rect2(w * 0.1, h * 0.42, w * 0.8, h * 0.56), red)
+		draw_rect(Rect2(0, h * 0.26, w, h * 0.2), red.lightened(0.15))
+		draw_rect(Rect2(w * 0.43, h * 0.26, w * 0.14, h * 0.72), gold)
+		draw_circle(Vector2(w * 0.34, h * 0.16), w * 0.14, gold)
+		draw_circle(Vector2(w * 0.66, h * 0.16), w * 0.14, gold)
 
 
 static func _clock(sec: float) -> String:
@@ -702,6 +757,8 @@ func _build_shop() -> void:
 				if Game.shop_buy(item):
 					_toast(tr("Gold added"))))
 		else:
+			if item.get("no_ads", false):
+				sub = tr("No banner. Ad rewards come at once.") + "\n" + tr("Bonus") + " " + sub
 			if item.get("once", false):
 				sub += "\n" + tr("One time offer")
 			row = _row(tr(item.name), sub)
@@ -813,6 +870,91 @@ func _offline_popup() -> void:
 		[tr("Collect"), func(): Game.collect_offline(1.0)],
 		[tr("Collect x2 (ad)"), func(): Ads.show_rewarded("offline_x2", func(ok): Game.collect_offline(2.0 if ok else 1.0))],
 	])
+
+
+## Daily rewards: 7-day streak. One day asks for 3 rewarded ads.
+func _daily_popup() -> void:
+	var v := _popup_box(tr("Daily rewards"))
+	var note := _label(tr("Come back every day. Missing a day starts over at day 1."), 20)
+	note.modulate = DIM
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(note)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	v.add_child(grid)
+	var idx := Game.daily_index()
+	var can_claim := Game.daily_ready()
+	for i in Game.B.daily.size():
+		var r: Dictionary = Game.B.daily[i]
+		var claimed := i < idx
+		var today := i == idx and can_claim
+		var cell := PanelContainer.new()
+		cell.custom_minimum_size = Vector2(136, 130)
+		cell.add_theme_stylebox_override("panel", _box(CARD, 10, GOLD if today else Color(0, 0, 0, 0)))
+		var cv := VBoxContainer.new()
+		cv.alignment = BoxContainer.ALIGNMENT_CENTER
+		cell.add_child(cv)
+		var d := _label(tr("Day %d") % (i + 1), 20)
+		d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cv.add_child(d)
+		var t := _label("✓" if claimed else _daily_text(r), 20)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if r.has("diamonds") and not claimed:
+			t.add_theme_color_override("font_color", GEM)
+		cv.add_child(t)
+		if claimed:
+			cell.modulate = Color(1, 1, 1, 0.45)
+		grid.add_child(cell)
+	if can_claim:
+		var need := Game.daily_ads_needed()
+		if Game.daily_ads < need:
+			var ad := _button(tr("Watch ad (%d/%d)") % [Game.daily_ads, need], 26)
+			ad.size_flags_horizontal = Control.SIZE_FILL
+			var watch := func():
+				Ads.show_rewarded("daily", func(ok):
+					if ok:
+						Game.daily_ad_watched()
+					_daily_popup())
+			ad.pressed.connect(watch)
+			v.add_child(ad)
+		else:
+			var claim := _button(tr("Claim"), 26)
+			claim.size_flags_horizontal = Control.SIZE_FILL
+			claim.add_theme_stylebox_override("normal", _box(Color(0.3, 0.55, 0.25), 8))
+			var do_claim := func():
+				var day := Game.daily_index() + 1
+				var txt := _daily_text(Game.B.daily[day - 1])
+				if Game.claim_daily():
+					_toast(tr("Day %d reward: %s") % [day, txt.replace("\n", "  ")])
+					_daily_popup()
+			claim.pressed.connect(do_claim)
+			v.add_child(claim)
+	else:
+		var back := _label(tr("Come back tomorrow for day %d.") % (idx + 1), 22)
+		back.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(back)
+	var close := _button(tr("Close"), 26)
+	close.size_flags_horizontal = Control.SIZE_FILL
+	close.pressed.connect(func():
+		_close_popup()
+		_update_dynamic())
+	v.add_child(close)
+
+
+func _daily_text(r: Dictionary) -> String:
+	var parts: Array = []
+	if r.has("ads") and not Game.no_ads():
+		parts.append(tr("Watch %d ads") % int(r.ads))
+	if r.has("gold_minutes"):
+		parts.append("$ " + Game.fmt(Game.gold_chest_amount(r)))
+	if r.has("diamonds"):
+		parts.append("◆ %d" % int(r.diamonds))
+	if r.has("boost_seconds"):
+		parts.append(tr("Boost %d h") % int(float(r.boost_seconds) / 3600.0))
+	return "\n".join(parts)
 
 
 func _boost_popup() -> void:

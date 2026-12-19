@@ -122,7 +122,7 @@ func _spend_points() -> void:
 		var best: Dictionary = {}
 		var bc := 1 << 30
 		for d in heroes + towers:
-			var c: int = int(d.tier) * int(B.prestige.cost_per_tier) * (int(squad_lv.get(d.id, 0)) + 1)
+			var c: int = BattleSim.squad_level_price(B, int(d.tier), int(squad_lv.get(d.id, 0)))
 			if c < bc:
 				bc = c
 				best = d
@@ -146,7 +146,7 @@ func _spend_gems() -> void:
 			for id in owned:
 				var r := int(ranks.get(id, 0))
 				if r < int(B.gem_upgrade.max):
-					opts.append([int(ceil(float(B.gem_upgrade.cost_base) * pow(float(B.gem_upgrade.cost_growth), r))), "rank", id])
+					opts.append([BattleSim.rank_price(B, r), "rank", id])
 		if opts.is_empty():
 			return
 		opts.sort_custom(func(a, b): return a[0] < b[0])

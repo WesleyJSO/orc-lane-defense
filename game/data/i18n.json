@@ -1049,5 +1049,96 @@
   "ja": "レベルアップ（ゴールド）",
   "ko": "레벨 업 (골드)",
   "zh_TW": "升級（金幣）"
+ },
+ "Ad banner (test)": {
+  "pt": "Banner de anúncio (teste)",
+  "es": "Banner de anuncio (prueba)",
+  "ja": "広告バナー（テスト）",
+  "ko": "광고 배너 (테스트)",
+  "zh_TW": "廣告橫幅（測試）"
+ },
+ "Daily rewards": {
+  "pt": "Recompensas diárias",
+  "es": "Recompensas diarias",
+  "ja": "デイリー報酬",
+  "ko": "일일 보상",
+  "zh_TW": "每日獎勵"
+ },
+ "Come back every day. Missing a day starts over at day 1.": {
+  "pt": "Volte todo dia. Se perder um dia, recomeça no dia 1.",
+  "es": "Vuelve cada día. Si faltas un día, empiezas de nuevo en el día 1.",
+  "ja": "毎日戻ってきましょう。1日休むと1日目からやり直しです。",
+  "ko": "매일 돌아오세요. 하루를 놓치면 1일차부터 다시 시작합니다.",
+  "zh_TW": "每天回來。錯過一天就從第1天重新開始。"
+ },
+ "Day %d": {
+  "pt": "Dia %d",
+  "es": "Día %d",
+  "ja": "%d日目",
+  "ko": "%d일차",
+  "zh_TW": "第%d天"
+ },
+ "Watch ad (%d/%d)": {
+  "pt": "Ver anúncio (%d/%d)",
+  "es": "Ver anuncio (%d/%d)",
+  "ja": "広告を見る (%d/%d)",
+  "ko": "광고 보기 (%d/%d)",
+  "zh_TW": "觀看廣告 (%d/%d)"
+ },
+ "Claim": {
+  "pt": "Resgatar",
+  "es": "Reclamar",
+  "ja": "受け取る",
+  "ko": "받기",
+  "zh_TW": "領取"
+ },
+ "Day %d reward: %s": {
+  "pt": "Prêmio do dia %d: %s",
+  "es": "Premio del día %d: %s",
+  "ja": "%d日目の報酬：%s",
+  "ko": "%d일차 보상: %s",
+  "zh_TW": "第%d天獎勵：%s"
+ },
+ "Come back tomorrow for day %d.": {
+  "pt": "Volte amanhã para o dia %d.",
+  "es": "Vuelve mañana para el día %d.",
+  "ja": "明日また来て%d日目を受け取りましょう。",
+  "ko": "내일 돌아와서 %d일차를 받으세요.",
+  "zh_TW": "明天回來領取第%d天。"
+ },
+ "Watch %d ads": {
+  "pt": "Veja %d anúncios",
+  "es": "Mira %d anuncios",
+  "ja": "広告を%d回見る",
+  "ko": "광고 %d회 보기",
+  "zh_TW": "觀看%d則廣告"
+ },
+ "Boost %d h": {
+  "pt": "Boost %d h",
+  "es": "Boost %d h",
+  "ja": "ブースト %d時間",
+  "ko": "부스트 %d시간",
+  "zh_TW": "加速 %d小時"
+ },
+ "No banner. Ad rewards come at once.": {
+  "pt": "Sem banner. Prêmios de anúncio vêm na hora.",
+  "es": "Sin banner. Los premios de anuncios llegan al instante.",
+  "ja": "バナーなし。広告の報酬がすぐもらえます。",
+  "ko": "배너 없음. 광고 보상을 바로 받습니다.",
+  "zh_TW": "沒有橫幅。廣告獎勵立即領取。"
+ },
+ "Bonus": {
+  "pt": "Bônus",
+  "es": "Bono",
+  "ja": "ボーナス",
+  "ko": "보너스",
+  "zh_TW": "獎勵"
+ },
+ "Remove ads": {
+  "pt": "Remover anúncios",
+  "es": "Quitar anuncios",
+  "ja": "広告を削除",
+  "ko": "광고 제거",
+  "zh_TW": "移除廣告"
  }
 }

@@ -148,6 +148,23 @@ func test_map_end(B: Dictionary) -> void:
 func test_unlocks(B: Dictionary) -> void:
 	ok(B.start_troops.size() == 2, "army starts with 2 troops")
 	ok(B.diamonds.troop_slots.size() == B.troops.size() - B.start_troops.size(), "a diamond slot price for every other troop")
+	# max-out ceiling: all ranks + unlocks + slots ~ US$ 500 at the best pack rate
+	var total := 0
+	for r in int(B.gem_upgrade.max):
+		total += BattleSim.rank_price(B, r) * B.troops.size()
+	for h in B.heroes + B.towers:
+		total += int(h.diamonds)
+	for c in B.diamonds.troop_slots:
+		total += int(c)
+	var best_rate := 0.0
+	for it in B.shop:
+		if it.has("usd") and not it.get("once", false):
+			best_rate = max(best_rate, float(it.diamonds) / float(it.usd))
+	var usd := total / best_rate
+	print("max-out: %d diamonds = US$ %.0f" % [total, usd])
+	ok(usd > 400 and usd < 650, "max-out costs about US$ 500")
+	ok(BattleSim.squad_level_price(B, 1, 0) >= 2 and BattleSim.squad_level_price(B, 3, 9) > BattleSim.squad_level_price(B, 3, 8), "reset upgrades get more expensive")
+	ok(B.daily.size() == 7, "7 daily rewards")
 	for h in B.heroes:
 		ok(h.has("diamonds") and not h.has("unlock_map"), "hero %s unlocks with diamonds" % h.id)
 	for t in B.towers:

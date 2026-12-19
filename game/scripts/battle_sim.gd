@@ -222,6 +222,17 @@ func _spawn_troop(id: String) -> void:
 
 ## Bonuses from diamond ranks: rank k raises stats[(k-1) % n] by its step
 ## (damage, life, move speed, attack speed, damage area in S).
+## Diamond price of the next troop rank (rank r -> r+1).
+static func rank_price(B_: Dictionary, r: int) -> int:
+	return int(ceil(float(B_.gem_upgrade.cost_base) * pow(float(B_.gem_upgrade.cost_growth), r)))
+
+
+## Reset-point price of a hero/tower level (lvl -> lvl+1): tier * cost_per_tier * (lvl+1)^level_pow.
+static func squad_level_price(B_: Dictionary, tier: int, lvl: int) -> int:
+	var p: Dictionary = B_.prestige
+	return int(ceil(tier * float(p.cost_per_tier) * pow(lvl + 1, float(p.get("level_pow", 1.0)))))
+
+
 static func gem_bonus(B_: Dictionary, rank: int) -> Dictionary:
 	var out := {"atk": 0.0, "hp": 0.0, "speed": 0.0, "atk_speed": 0.0, "area": 0.0}
 	var st: Array = B_.gem_upgrade.stats

@@ -188,7 +188,7 @@
    "share": 0.05,
    "cost": 60,
    "respawn": 10,
-   "diamonds": 15
+   "diamonds": 45
   },
   {
    "id": "ranger",
@@ -205,7 +205,7 @@
    "share": 0.04,
    "cost": 120,
    "respawn": 10,
-   "diamonds": 25
+   "diamonds": 75
   },
   {
    "id": "chaplain",
@@ -223,7 +223,7 @@
    "cost": 250,
    "respawn": 10,
    "heal": 0.08,
-   "diamonds": 40
+   "diamonds": 120
   },
   {
    "id": "warlord",
@@ -241,7 +241,7 @@
    "cost": 1500,
    "respawn": 15,
    "splash": 0.8,
-   "diamonds": 80
+   "diamonds": 480
   },
   {
    "id": "sharpshooter",
@@ -258,7 +258,7 @@
    "share": 0.07,
    "cost": 3000,
    "respawn": 15,
-   "diamonds": 100
+   "diamonds": 600
   },
   {
    "id": "sage",
@@ -276,7 +276,7 @@
    "cost": 6000,
    "respawn": 15,
    "haste": 0.3,
-   "diamonds": 120
+   "diamonds": 720
   },
   {
    "id": "champion",
@@ -294,7 +294,7 @@
    "cost": 30000.0,
    "respawn": 20,
    "splash": 1.2,
-   "diamonds": 200
+   "diamonds": 2000
   },
   {
    "id": "stormcaller",
@@ -312,7 +312,7 @@
    "cost": 60000.0,
    "respawn": 20,
    "chain": 4,
-   "diamonds": 250
+   "diamonds": 2500
   },
   {
    "id": "oracle",
@@ -331,7 +331,7 @@
    "respawn": 20,
    "shield": 0.3,
    "heal": 0.05,
-   "diamonds": 300
+   "diamonds": 3000
   }
  ],
  "towers": [
@@ -347,7 +347,7 @@
    "cd": 1.0,
    "share": 0.03,
    "cost": 100,
-   "diamonds": 10
+   "diamonds": 30
   },
   {
    "id": "spike",
@@ -362,7 +362,7 @@
    "share": 0.03,
    "cost": 200,
    "splash": 1.5,
-   "diamonds": 25
+   "diamonds": 75
   },
   {
    "id": "drum",
@@ -377,7 +377,7 @@
    "share": 0.0,
    "cost": 350,
    "haste": 0.25,
-   "diamonds": 40
+   "diamonds": 120
   },
   {
    "id": "ballista",
@@ -391,7 +391,7 @@
    "cd": 1.6,
    "share": 0.06,
    "cost": 2000,
-   "diamonds": 80
+   "diamonds": 480
   },
   {
    "id": "catapult",
@@ -406,7 +406,7 @@
    "share": 0.05,
    "cost": 4000,
    "splash": 2.0,
-   "diamonds": 100
+   "diamonds": 600
   },
   {
    "id": "frost",
@@ -421,7 +421,7 @@
    "share": 0.0,
    "cost": 8000,
    "slow": 0.4,
-   "diamonds": 120
+   "diamonds": 720
   },
   {
    "id": "cannon",
@@ -436,7 +436,7 @@
    "share": 0.1,
    "cost": 40000.0,
    "splash": 1.6,
-   "diamonds": 200
+   "diamonds": 2000
   },
   {
    "id": "fire",
@@ -451,7 +451,7 @@
    "share": 0.08,
    "cost": 80000.0,
    "splash": 1.0,
-   "diamonds": 250
+   "diamonds": 2500
   },
   {
    "id": "lightning",
@@ -466,7 +466,7 @@
    "share": 0.09,
    "cost": 160000.0,
    "chain": 5,
-   "diamonds": 300
+   "diamonds": 3000
   }
  ],
  "orcs": [
@@ -544,13 +544,13 @@
   "level_up": 25,
   "troop_slots": [
    10,
-   20,
-   30,
-   45,
-   60,
-   80,
+   25,
+   50,
    100,
-   125
+   200,
+   300,
+   450,
+   600
   ],
   "troop_choices": 3
  },
@@ -572,6 +572,14 @@
    "boost_hours": 2,
    "once": true,
    "usd": 1.99
+  },
+  {
+   "id": "no_ads",
+   "name": "Remove ads",
+   "diamonds": 500,
+   "no_ads": true,
+   "once": true,
+   "usd": 4.99
   },
   {
    "id": "d_small",
@@ -607,8 +615,8 @@
  "hero_min_speed": 2.4,
  "gem_upgrade": {
   "max": 50,
-  "cost_base": 2,
-  "cost_growth": 1.06,
+  "cost_base": 3.5,
+  "cost_growth": 1.1,
   "stats": [
    [
     "atk",
@@ -638,8 +646,9 @@
   "points_div": 2,
   "squad_per_level": 0.5,
   "share_per_level": 0.3,
-  "cost_per_tier": 1,
-  "army_per_level": 0.03
+  "cost_per_tier": 2,
+  "army_per_level": 0.03,
+  "level_pow": 1.5
  },
  "currency": {
   "_source": "currencyrate.live reference rates, 2026-12-18. Real store prices come from Google Play at launch.",
@@ -731,5 +740,33 @@
     0
    ]
   }
+ },
+ "daily": [
+  {
+   "gold_minutes": 30
+  },
+  {
+   "diamonds": 10
+  },
+  {
+   "boost_seconds": 3600
+  },
+  {
+   "diamonds": 40,
+   "ads": 3
+  },
+  {
+   "gold_minutes": 60
+  },
+  {
+   "diamonds": 20
+  },
+  {
+   "diamonds": 60,
+   "boost_seconds": 7200
+  }
+ ],
+ "ads": {
+  "banner_px": 100
  }
 }

@@ -135,6 +135,47 @@ func _ready() -> void:
 	ok(Game.buy_rank(id) and Game.troop_rank(id) == 1, "troop rank bought with diamonds")
 	ok(BattleSim.gem_bonus(Game.B, 1).atk > 0.0, "rank 1 raises damage")
 	ok(BattleSim.gem_bonus(Game.B, 5).area > 0.0, "rank 5 raises damage area")
+	# daily rewards: one claim a day, streak, 3-ad day, reset after a missed day
+	Game.daily_next = 0
+	Game.daily_last_day = -1
+	Game.day_shift = 0
+	ok(Game.daily_ready() and Game.daily_index() == 0, "daily reward ready on day 1")
+	main._daily_popup()
+	await get_tree().process_frame
+	var g0 := Game.diamonds
+	ok(Game.claim_daily() and not Game.daily_ready(), "claim day 1, then wait for tomorrow")
+	ok(not Game.claim_daily(), "no second claim the same day")
+	Game.day_shift = 1
+	ok(Game.daily_ready() and Game.daily_index() == 1 and Game.claim_daily() and Game.diamonds == g0 + 10, "day 2 gives diamonds")
+	Game.day_shift = 2
+	ok(Game.claim_daily(), "day 3 claim")
+	Game.day_shift = 3
+	ok(Game.daily_ads_needed() == 3 and not Game.claim_daily(), "day 4 needs 3 ads")
+	for k in 3:
+		Game.daily_ad_watched()
+	ok(Game.claim_daily(), "day 4 claimed after 3 ads")
+	main._daily_popup()
+	await get_tree().process_frame
+	Game.day_shift = 6
+	ok(Game.daily_index() == 0, "missed a day: back to day 1")
+	main._close_popup()
+	# remove ads: rewards at once, no banner, bonus diamonds
+	var g1 := Game.diamonds
+	var no_ads: Dictionary = {}
+	for it in Game.B.shop:
+		if it.id == "no_ads":
+			no_ads = it
+	ok(Game.shop_buy(no_ads) and Game.no_ads() and Game.diamonds == g1 + int(no_ads.diamonds), "remove ads bought with bonus")
+	var got := [false]
+	Ads.show_rewarded("test", func(okk): got[0] = okk)
+	ok(got[0], "no ads: reward comes at once")
+	Game.day_shift = 7
+	ok(Game.daily_ads_needed() == 0, "no ads: ad day needs no ads")
+	await get_tree().process_frame
+	main._process(0.3)
+	ok(not main.banner.visible, "no ads: banner hidden")
+	Game.bought_once.erase("no_ads")
+	Game.day_shift = 0
 	# local prices
 	ok(Game.local_price(0.99, "USD") == "$0.99", "USD price")
 	ok(Game.local_price(0.99, "BRL").begins_with("R$ 5,"), "BRL price " + Game.local_price(0.99, "BRL"))

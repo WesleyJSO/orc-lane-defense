@@ -3,7 +3,16 @@ extends Node
 ## The real AdMob backend goes in at launch, behind this same interface.
 
 ## Shows a rewarded ad for `placement`. on_done(rewarded: bool) is always called once.
+## With "Remove ads" bought, the reward comes at once, without an ad.
 func show_rewarded(placement: String, on_done: Callable) -> void:
+	if Game.no_ads():
+		on_done.call(true)
+		return
 	Analytics.event("ad_rewarded_shown", {"placement": placement})
 	await get_tree().create_timer(2.0).timeout
 	on_done.call(true)
+
+
+## Fixed banner at the bottom of the screen (main.gd keeps room for it). Stub until launch.
+func show_banner() -> void:
+	Analytics.event("ad_banner_shown")

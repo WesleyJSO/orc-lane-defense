@@ -24,6 +24,10 @@ var bought_once: Array = []     # one-time shop items already bought
 var points := 0                 # reset points: level up heroes and towers
 var resets := 0                 # how many resets the player did
 var troop_ranks: Dictionary = {}  # diamond ranks per troop, 0..50 (kept on reset)
+var daily_next := 0                # daily reward streak: index of the next reward (0..6)
+var daily_last_day := -1           # local day number of the last claim
+var daily_ads := 0                 # ads watched toward today's "watch 3 ads" reward
+var day_shift := 0                 # tests: pretend it is N days later
 var debug_lines := true         # draw target and movement lines on the lane (menu toggle)
 var gold_rate := 0.0            # smoothed gold per second, used for offline earnings
 var last_seen := 0.0
@@ -169,7 +173,7 @@ func squad_level(d: Dictionary) -> int:
 
 ## Reset points for the next level of a hero or tower (tier x next level).
 func level_cost(d: Dictionary) -> int:
-	return int(d.tier) * int(B.prestige.cost_per_tier) * (squad_level(d) + 1)
+	return BattleSim.squad_level_price(B, int(d.tier), squad_level(d))
 
 
 func buy_squad(d: Dictionary) -> bool:
@@ -231,7 +235,7 @@ func rank_cost(id: String) -> int:
 	var r := troop_rank(id)
 	if r >= int(g.max):
 		return -1
-	return int(ceil(float(g.cost_base) * pow(float(g.cost_growth), r)))
+	return BattleSim.rank_price(B, r)
 
 
 ## [stat id, step] that the next rank improves.
@@ -402,6 +406,62 @@ func shop_buy(item: Dictionary) -> bool:
 	return true
 
 
+func no_ads() -> bool:
+	return bought_once.has("no_ads")
+
+
+# ---------- daily rewards ----------
+# A 7-day streak. One claim per local day; missing a day starts over at day 1.
+
+func today() -> int:
+	var bias := int(Time.get_time_zone_from_system().get("bias", 0))
+	return int(floor((now() + bias * 60.0) / 86400.0)) + day_shift
+
+
+func daily_ready() -> bool:
+	return daily_last_day != today()
+
+
+## Index (0..6) of the reward that can be claimed today, or would be next.
+func daily_index() -> int:
+	if daily_last_day >= 0 and daily_last_day < today() - 1:
+		return 0
+	return daily_next % B.daily.size()
+
+
+func daily_ads_needed() -> int:
+	if no_ads():
+		return 0
+	return int(B.daily[daily_index()].get("ads", 0))
+
+
+func daily_ad_watched() -> void:
+	if daily_ready() and daily_ads < daily_ads_needed():
+		daily_ads += 1
+		save_game()
+		changed.emit()
+
+
+func claim_daily() -> bool:
+	if not daily_ready() or daily_ads < daily_ads_needed():
+		return false
+	var i := daily_index()
+	var r: Dictionary = B.daily[i]
+	if r.has("gold_minutes"):
+		gold += gold_chest_amount(r)
+	diamonds += int(r.get("diamonds", 0))
+	daily_next = (i + 1) % B.daily.size()
+	daily_last_day = today()
+	daily_ads = 0
+	Analytics.event("daily_claim", {"day": i + 1})
+	if r.has("boost_seconds"):
+		add_boost(float(r.boost_seconds))  # saves and emits
+	else:
+		save_game()
+		changed.emit()
+	return true
+
+
 func gold_chest_amount(item: Dictionary) -> float:
 	return max(500.0, gold_rate * 60.0 * float(item.gold_minutes))
 
@@ -460,7 +520,7 @@ func save_game() -> void:
 		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer,
 		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
 		"boost_until": boost_until, "bought_once": bought_once, "debug_lines": debug_lines, "points": points, "resets": resets, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
-		"tower_levels": tower_levels,
+		"tower_levels": tower_levels, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
 		"gold_rate": gold_rate, "last_seen": last_seen, "tutorial_step": tutorial_step,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -497,6 +557,9 @@ func load_game() -> void:
 	points = int(d.get("points", 0))
 	resets = int(d.get("resets", 0))
 	troop_ranks = d.get("troop_ranks", {})
+	daily_next = int(d.get("daily_next", 0))
+	daily_last_day = int(d.get("daily_last_day", -1))
+	daily_ads = int(d.get("daily_ads", 0))
 	if d.has("owned_troops"):
 		owned_troops = d.owned_troops
 	else:
@@ -558,6 +621,9 @@ func _new_game() -> void:
 	points = 0
 	resets = 0
 	troop_ranks = {}
+	daily_next = 0
+	daily_last_day = -1
+	daily_ads = 0
 	boost_until = 0.0
 	bought_once = []
 	gold_rate = 0.0
