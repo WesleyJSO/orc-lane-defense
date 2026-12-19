@@ -23,32 +23,32 @@ func _ready() -> void:
 	await get_tree().process_frame
 	ok(Game.owned_troops.size() == 2, "new game starts with 2 troops")
 	ok(Game.diamonds == int(Game.B.diamonds.start), "start diamonds")
-	# army rows hold no buy buttons: tapping a troop opens its card
-	var row_buys := 0
-	for b in _buttons(main.list):
-		if b.text.begins_with("$") or b.text.contains("◆ -"):
-			row_buys += 1
-	ok(row_buys == 0, "army rows have no upgrade buttons")
-	main._troop_popup(Game.troop_def(Game.owned_troops[0]))
-	await get_tree().process_frame
-	ok(main.popup != null, "troop card opens")
-	# buy button disabled without gold
+	# gold level-up buttons on the army rows: disabled without gold
 	Game.gold = 0
 	main._update_dynamic()
 	var disabled := 0
-	for b in _buttons(main.popup):
+	for b in _buttons(main.list):
 		if b.text.begins_with("$") and b.disabled:
 			disabled += 1
-	ok(disabled == 1, "gold button in the card disabled without gold")
+	ok(disabled >= 2, "gold buttons on the rows disabled without gold (%d)" % disabled)
 	# hold to buy: gold, press and hold
 	Game.gold = 1e6
 	main._update_dynamic()
 	var buy: Button = null
-	for b in _buttons(main.popup):
+	for b in _buttons(main.list):
 		if b.text.begins_with("$"):
 			buy = b
 			break
-	ok(buy != null and not buy.disabled, "gold button in the card")
+	ok(buy != null and not buy.disabled, "gold button on the row")
+	# troop card: ranks and every stat
+	main._troop_popup(Game.troop_def(Game.owned_troops[0]))
+	await get_tree().process_frame
+	ok(main.popup != null, "troop card opens")
+	var gold_in_card := 0
+	for b in _buttons(main.popup):
+		if b.text.begins_with("$"):
+			gold_in_card += 1
+	ok(gold_in_card == 0, "no gold button in the card")
 	var before := Game.troop_level("militia") + Game.troop_level("archer")
 	main._on_hold_start(buy, func(): return Game.buy_troop_level(Game.troop_def(Game.owned_troops[0])))
 	# headless has no real touch: drive the hold timer directly

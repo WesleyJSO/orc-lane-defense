@@ -501,10 +501,16 @@ func _troop_row(t: Dictionary) -> Control:
 	var sub := _label("", 22)
 	sub.modulate = DIM
 	v.add_child(sub)
-	var more := _label("›", 44)
-	more.modulate = DIM
-	more.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(more)
+	# gold level up stays on the row (hold to buy fast); tap the rest of the row for ranks and stats
+	var level_up := func():
+		if Game.buy_troop_level(t):
+			Game.setup_sim(battle.sim)
+			_advance_tip(1)
+			return true
+		return false
+	var up := _gold_button(func(): return Game.troop_cost(t), level_up)
+	up.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(up)
 	_dyn.append(func():
 		lv.text = tr("Lv.%d") % Game.troop_level(t.id)
 		sub.text = tr("%.2f units/s   Dmg %s") % [battle.sim.troop_rate(t.id), Game.fmt(_troop_dmg(t))])
@@ -535,25 +541,19 @@ func _troop_popup(t: Dictionary) -> void:
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(info)
 	_pop_dyn.append(func():
+		var g := BattleSim.gem_bonus(Game.B, Game.troop_rank(t.id))
+		var area: float = max(float(t.get("splash", 0.0)), float(g.area))
 		var lines: Array = [
-			tr("Lv.%d") % Game.troop_level(t.id) + "   " + _role(t),
+			tr("Lv.%d") % Game.troop_level(t.id) + "   " + _role(t) + "   " + tr("Rank %d / %d") % [Game.troop_rank(t.id), int(Game.B.gem_upgrade.max)],
 			tr("%.2f units/s") % battle.sim.troop_rate(t.id),
 			tr("Dmg %s") % Game.fmt(_troop_dmg(t)),
 			tr("HP %s") % Game.fmt(_troop_hp(t)),
+			tr("Attack speed %.2f per s") % ((1.0 + float(g.atk_speed)) / float(t.cd)),
+			tr("Move speed %.1f S/s") % (float(t.speed) * (1.0 + float(g.speed))),
+			tr("Range %s S") % str(t.range),
+			tr("Damage area %.2f S") % area if area > 0.0 else tr("Damage area: single target"),
 		]
 		info.text = "\n".join(lines))
-	var up_l := _label(tr("Level up (gold)"), 22)
-	up_l.modulate = DIM
-	v.add_child(up_l)
-	var level_up := func():
-		if Game.buy_troop_level(t):
-			Game.setup_sim(battle.sim)
-			_advance_tip(1)
-			return true
-		return false
-	var up := _gold_button(func(): return Game.troop_cost(t), level_up, _pop_dyn)
-	up.size_flags_horizontal = Control.SIZE_FILL
-	v.add_child(up)
 	var rank_l := _label("", 22)
 	rank_l.modulate = DIM
 	rank_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
