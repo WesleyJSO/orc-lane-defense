@@ -1106,13 +1106,6 @@
   "ko": "맵 %d부터: 맵 1에서 새 원정을 시작하고 영웅과 탑을 강화할 영광(★)을 얻습니다.",
   "zh_TW": "從第%d關起：從第1關開始新戰役，獲得用來升級英雄和塔的榮耀（★）。"
  },
- "Go back to map 1. Troop gold levels and gold go to 0. You keep diamonds, troops, ranks, heroes and towers, and get %d glory (★) to level up heroes and towers.": {
-  "pt": "Volte ao mapa 1. Os níveis de ouro das tropas e o ouro voltam a 0. Você mantém diamantes, tropas, ranks, heróis e torres, e ganha %d de glória (★) para subir heróis e torres de nível.",
-  "es": "Vuelve al mapa 1. Los niveles de oro de las tropas y el oro vuelven a 0. Conservas diamantes, tropas, rangos, héroes y torres, y ganas %d de gloria (★) para subir de nivel héroes y torres.",
-  "ja": "マップ1に戻ります。部隊のゴールドレベルとゴールドは0になります。ダイヤ、部隊、ランク、英雄、塔はそのままで、英雄と塔を強化する栄光（★）を%d獲得します。",
-  "ko": "맵 1로 돌아갑니다. 부대의 골드 레벨과 골드는 0이 됩니다. 다이아, 부대, 랭크, 영웅, 탑은 유지되며 영웅과 탑을 강화할 영광(★) %d을 얻습니다.",
-  "zh_TW": "回到第1關。部隊的金幣等級和金幣歸零。保留鑽石、部隊、階級、英雄和塔，並獲得%d榮耀（★）來升級英雄和塔。"
- },
  "Glory (★) comes from New Campaign in the Army tab. You have %d.": {
   "pt": "A glória (★) vem da Nova Campanha na aba Exército. Você tem %d.",
   "es": "La gloria (★) viene de Nueva campaña en la pestaña Ejército. Tienes %d.",
@@ -1203,5 +1196,12 @@
   "ja": "全ミッション達成",
   "ko": "모든 미션",
   "zh_TW": "全部任務"
+ },
+ "Go back to map 1 with gold at 0. You choose your troops again, 1 of 3 for each slot, at level 0. You keep diamonds, slots, ranks, heroes and towers, and get %d glory (★) to level up heroes and towers.": {
+  "pt": "Volte ao mapa 1 com o ouro em 0. Você escolhe suas tropas de novo, 1 de 3 para cada vaga, no nível 0. Você mantém diamantes, vagas, ranks, heróis e torres, e ganha %d de glória (★) para subir heróis e torres de nível.",
+  "es": "Vuelve al mapa 1 con el oro en 0. Eliges tus tropas de nuevo, 1 de 3 para cada espacio, en nivel 0. Conservas diamantes, espacios, rangos, héroes y torres, y ganas %d de gloria (★) para subir de nivel héroes y torres.",
+  "ja": "ゴールド0でマップ1に戻ります。部隊は枠ごとに3つから1つを選び直し、レベル0から始まります。ダイヤ、枠、ランク、英雄、塔はそのままで、英雄と塔を強化する栄光（★）を%d獲得します。",
+  "ko": "골드 0으로 맵 1로 돌아갑니다. 부대는 칸마다 3개 중 1개를 다시 골라 레벨 0부터 시작합니다. 다이아, 칸, 랭크, 영웅, 탑은 유지되며 영웅과 탑을 강화할 영광(★) %d을 얻습니다.",
+  "zh_TW": "金幣歸零並回到第1關。每個欄位從3支部隊中重新選1支，等級從0開始。保留鑽石、欄位、階級、英雄和塔，並獲得%d榮耀（★）來升級英雄和塔。"
  }
 }

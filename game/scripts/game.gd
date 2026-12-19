@@ -11,7 +11,8 @@ var diamonds := 0
 var map := 1
 var best_map := 1
 var troop_levels: Dictionary = {}
-var owned_troops: Array = []    # troop ids in the army (slots are bought with diamonds)
+var owned_troops: Array = []    # troop ids in the army this campaign
+var troop_slots := 2              # army size; slots are bought with diamonds and kept on New Campaign
 var troop_offer: Array = []     # 3 troop ids to pick from after buying a slot (empty = none)
 var hero_owned: Array = []
 var hero_levels: Dictionary = {}
@@ -78,8 +79,8 @@ func unlocked_troop_ids() -> Array:
 ## Diamond cost of the next army slot, or -1 when every troop is owned.
 func troop_slot_cost() -> int:
 	var costs: Array = B.diamonds.troop_slots
-	var i: int = owned_troops.size() - B.start_troops.size()
-	if i < 0 or i >= costs.size() or owned_troops.size() >= B.troops.size():
+	var i: int = troop_slots - B.start_troops.size()
+	if i < 0 or i >= costs.size() or troop_slots >= B.troops.size():
 		return -1
 	return int(costs[i])
 
@@ -90,6 +91,7 @@ func buy_troop_slot() -> bool:
 	if c < 0 or diamonds < c or not troop_offer.is_empty():
 		return false
 	diamonds -= c
+	troop_slots += 1
 	troop_offer = roll_troop_offer()
 	save_game()
 	changed.emit()
@@ -110,6 +112,8 @@ func pick_troop(id: String) -> bool:
 		return false
 	owned_troops.append(id)
 	troop_offer = []
+	if owned_troops.size() < troop_slots:
+		troop_offer = roll_troop_offer()  # New Campaign: fill the next empty slot
 	save_game()
 	changed.emit()
 	return true
@@ -282,6 +286,9 @@ func do_reset() -> bool:
 	map = 1
 	troop_levels = {}
 	gold_rate = 0.0
+	# the army starts empty: pick each slot again from 3 random troops (ranks stay per troop type)
+	owned_troops = []
+	troop_offer = roll_troop_offer()
 	Analytics.event("reset", {"points": g, "resets": resets})
 	save_game()
 	changed.emit()
@@ -596,7 +603,7 @@ func save_game() -> void:
 	last_seen = now()
 	var d := {
 		"gold": gold, "diamonds": diamonds, "map": map, "best_map": best_map,
-		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer,
+		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer, "troop_slots": troop_slots,
 		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
 		"boost_until": boost_until, "bought_once": bought_once, "debug_lines": debug_lines, "points": points, "resets": resets, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
 		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
@@ -648,6 +655,7 @@ func load_game() -> void:
 		_migrate_v02(placed)
 	if not d.has("hero_selected"):
 		_migrate_v03(placed)
+	troop_slots = int(d.get("troop_slots", owned_troops.size() + (1 if not troop_offer.is_empty() else 0)))
 	_apply_offline()
 
 
@@ -693,6 +701,7 @@ func _new_game() -> void:
 	best_map = 1
 	troop_levels = {}
 	owned_troops = B.start_troops.duplicate()
+	troop_slots = owned_troops.size()
 	troop_offer = []
 	hero_owned = []
 	hero_levels = {}

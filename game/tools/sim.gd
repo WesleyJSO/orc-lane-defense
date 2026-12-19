@@ -99,6 +99,16 @@ func _init() -> void:
 			gold = 20.0
 			levels = {}
 			fails_row = 0
+			# New Campaign: re-pick every slot from 3 random troops
+			var n := owned.size()
+			owned = []
+			for k in n:
+				var pool: Array = []
+				for t in B.troops:
+					if not owned.has(t.id):
+						pool.append(t.id)
+				pool.shuffle()
+				owned.append(pool[0])
 			_spend_points()
 	var keys := reached.keys()
 	keys.sort()

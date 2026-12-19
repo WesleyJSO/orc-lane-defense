@@ -215,6 +215,17 @@ func _ready() -> void:
 	var gain := Game.reset_gain()
 	ok(gain > 0 and Game.do_reset() and Game.map == 1 and Game.troop_levels.is_empty() and Game.points == pts + gain, "new campaign gives glory, map 1, troop levels 0")
 	ok(Game.troop_rank(id) == 1 and Game.hero_owned.size() == 4, "reset keeps ranks and heroes")
+	var slots := Game.troop_slots
+	ok(Game.owned_troops.is_empty() and Game.troop_offer.size() == 3, "new campaign: army empty, 1 of 3 offered")
+	main._troop_choice_popup()
+	await get_tree().process_frame
+	var picks := 0
+	while not Game.troop_offer.is_empty() and picks < 20:
+		ok(Game.pick_troop(Game.troop_offer[0]), "pick troop for slot %d" % (picks + 1))
+		picks += 1
+	ok(Game.owned_troops.size() == slots and Game.troop_slots == slots, "new campaign: every slot filled again")
+	ok(Game.troop_level(Game.owned_troops[0]) == 0, "new campaign troops start at level 0")
+	main._close_popup()
 	main.battle.start()
 	main._on_tab("army")
 	await get_tree().process_frame

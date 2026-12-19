@@ -602,12 +602,13 @@ func _reset_row() -> Control:
 
 func _reset_popup() -> void:
 	var g := Game.reset_gain()
-	_popup(tr("New Campaign"), tr("Go back to map 1. Troop gold levels and gold go to 0. You keep diamonds, troops, ranks, heroes and towers, and get %d glory (★) to level up heroes and towers.") % g, [
+	_popup(tr("New Campaign"), tr("Go back to map 1 with gold at 0. You choose your troops again, 1 of 3 for each slot, at level 0. You keep diamonds, slots, ranks, heroes and towers, and get %d glory (★) to level up heroes and towers.") % g, [
 		[tr("Start for %d glory") % g, func():
 			if Game.do_reset():
 				battle.start()
 				_refresh()
-				_toast(tr("+%d glory") % g)],
+				_toast(tr("+%d glory") % g)
+				_troop_choice_popup()],
 		[tr("Cancel"), func(): pass],
 	])
 
@@ -1096,8 +1097,12 @@ func _troop_choice_popup() -> void:
 			Game.pick_troop(id)
 			Game.setup_sim(battle.sim)
 			_toast(tr("%s joined your army!") % tr(t.name))
-			_refresh()])
-	_popup(tr("Choose a new troop"), tr("Pick one. It joins your army right away."), btns)
+			_refresh()
+			_troop_choice_popup()])  # New Campaign: next slot, if any
+	var title := tr("Choose a new troop")
+	if Game.troop_slots > 1:
+		title += "  %d / %d" % [Game.owned_troops.size() + 1, Game.troop_slots]
+	_popup(title, tr("Pick one. It joins your army right away."), btns)
 
 
 # ---------- menu ----------
