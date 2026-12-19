@@ -888,8 +888,8 @@ func _daily_popup() -> void:
 	var can_claim := Game.daily_ready()
 	for i in Game.B.daily.size():
 		var r: Dictionary = Game.B.daily[i]
-		var claimed := i < idx
-		var today := i == idx and can_claim
+		var claimed: bool = i < idx
+		var today: bool = i == idx and can_claim
 		var cell := PanelContainer.new()
 		cell.custom_minimum_size = Vector2(136, 130)
 		cell.add_theme_stylebox_override("panel", _box(CARD, 10, GOLD if today else Color(0, 0, 0, 0)))
