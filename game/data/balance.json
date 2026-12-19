@@ -768,5 +768,48 @@
  ],
  "ads": {
   "banner_px": 100
+ },
+ "missions": {
+  "per_day": 5,
+  "reward": 5,
+  "bonus": 25,
+  "fixed": {
+   "id": "ads",
+   "goal": 3
+  },
+  "pool": [
+   {
+    "id": "clear_maps",
+    "goal": 5
+   },
+   {
+    "id": "kill_orcs",
+    "goal": 400
+   },
+   {
+    "id": "buy_levels",
+    "goal": 20
+   },
+   {
+    "id": "buy_rank",
+    "goal": 1
+   },
+   {
+    "id": "boost",
+    "goal": 1
+   },
+   {
+    "id": "daily",
+    "goal": 1
+   },
+   {
+    "id": "clear_maps",
+    "goal": 10
+   },
+   {
+    "id": "kill_orcs",
+    "goal": 1000
+   }
+  ]
  }
 }

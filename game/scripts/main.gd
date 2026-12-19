@@ -29,7 +29,6 @@ var gem_lbl: Label
 var map_lbl: Label
 var kill_bar: ProgressBar
 var kill_lbl: Label
-var troops_lbl: Label
 var _top_hud: Array = []        # top HUD controls, moved below the camera notch / status bar
 var _boost_offer_until := 0.0   # boost button shows for a minute after opening/returning to the app
 var boost_btn: Button
@@ -47,6 +46,8 @@ var tip_lbl: Label
 var _pop_dyn: Array = []        # same, for the open popup (cleared when it closes)
 var _dyn: Array = []            # Callables that refresh texts and buttons in the list
 var _refresh_t := 0.0
+var _last_kills := 0             # orcs counted toward the "defeat orcs" mission
+var missions_dot: Control
 var _hold_btn: Button = null
 var _hold_action: Callable
 var _hold_t := 0.0
@@ -174,12 +175,6 @@ func _build_hud() -> void:
 	kill_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	kill_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	kw.add_child(kill_lbl)
-	troops_lbl = _label("", 20)
-	troops_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	troops_lbl.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	troops_lbl.position = Vector2(-140, 52)
-	troops_lbl.size = Vector2(280, 30)
-	battle.add_child(troops_lbl)
 
 	# settings: gear icon below level and map (top right)
 	var menu := _button("", 20)
@@ -217,6 +212,28 @@ func _build_hud() -> void:
 	daily.pressed.connect(_daily_popup)
 	battle.add_child(daily)
 
+	# daily missions: checklist icon below the gift
+	var mis := _button("", 20)
+	mis.custom_minimum_size = Vector2(72, 72)
+	mis.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	mis.position = Vector2(-88, 254)
+	mis.size = Vector2(72, 72)
+	mis.add_theme_stylebox_override("normal", _box(Color(0.2, 0.21, 0.23, 0.85), 36))
+	var chk := Checklist.new()
+	chk.position = Vector2(16, 12)
+	chk.size = Vector2(40, 48)
+	chk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mis.add_child(chk)
+	missions_dot = Panel.new()
+	missions_dot.add_theme_stylebox_override("panel", _box(Color(0.9, 0.2, 0.15), 9))
+	missions_dot.position = Vector2(52, 2)
+	missions_dot.size = Vector2(18, 18)
+	missions_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	missions_dot.visible = false
+	mis.add_child(missions_dot)
+	mis.pressed.connect(_missions_popup)
+	battle.add_child(mis)
+
 	# quick purchases (left side of the lane)
 	# round gold button with a lightning bolt; shows the time left while a boost runs
 	boost_btn = Button.new()
@@ -242,7 +259,7 @@ func _build_hud() -> void:
 	boost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boost_btn.add_child(boost_lbl)
 
-	for c in [gold_lbl, gem_lbl, map_lbl, kw, troops_lbl, menu]:
+	for c in [gold_lbl, gem_lbl, map_lbl, kw, menu]:
 		c.set_meta("base_y", c.position.y)
 		_top_hud.append(c)
 	_apply_safe_area.call_deferred()
@@ -264,7 +281,6 @@ func _process(delta: float) -> void:
 	kill_bar.max_value = s.kill_target
 	kill_bar.value = s.kills
 	kill_lbl.text = tr("Orcs %d / %d") % [s.kills, s.kill_target]
-	troops_lbl.text = tr("Troops alive %d") % s.troops_alive()
 	hp_bar.max_value = float(Game.B.base_hp)
 	hp_bar.value = s.base_hp
 	hp_lbl.text = tr("Base %d / %d") % [s.base_hp, int(Game.B.base_hp)]
@@ -278,6 +294,12 @@ func _process(delta: float) -> void:
 	_refresh_t += delta
 	if _refresh_t > 0.25:
 		_refresh_t = 0.0
+		if s.kills < _last_kills:
+			_last_kills = 0
+		if s.kills > _last_kills:
+			Game.mission_add("kill_orcs", s.kills - _last_kills)
+			_last_kills = s.kills
+		missions_dot.visible = Game.missions_ready()
 		_update_dynamic()
 
 
@@ -328,6 +350,19 @@ class Gear extends Control:
 		draw_circle(c, r * 0.45, Color(0.2, 0.21, 0.23))
 
 
+class Checklist extends Control:
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		draw_rect(Rect2(0, 0, w, h), Color(0.92, 0.88, 0.75))
+		for i in 3:
+			var y: float = h * (0.22 + 0.28 * i)
+			var c := Vector2(w * 0.2, y)
+			draw_line(c + Vector2(-4, 0), c + Vector2(-1, 4), Color(0.25, 0.6, 0.25), 3)
+			draw_line(c + Vector2(-1, 4), c + Vector2(5, -5), Color(0.25, 0.6, 0.25), 3)
+			draw_line(Vector2(w * 0.38, y), Vector2(w * 0.85, y), Color(0.4, 0.38, 0.33), 3)
+
+
 class Gift extends Control:
 	func _draw() -> void:
 		var w := size.x
@@ -365,9 +400,18 @@ func _refresh() -> void:
 	_dyn.clear()
 	match tab:
 		"army":
+			# header: army rate on the left, troops alive on the right
+			var hh := HBoxContainer.new()
 			var head := _label("", 34)
-			_dyn.append(func(): head.text = tr("Army  %.1f units/s") % _army_rate())
-			list.add_child(head)
+			head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hh.add_child(head)
+			var alive := _label("", 30)
+			alive.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			hh.add_child(alive)
+			_dyn.append(func():
+				head.text = tr("Army  %.1f units/s") % _army_rate()
+				alive.text = tr("Troops %d") % battle.sim.troops_alive())
+			list.add_child(hh)
 			list.add_child(_reset_row())
 			for id in Game.owned_troops:
 				list.add_child(_troop_row(Game.troop_def(id)))
@@ -543,12 +587,12 @@ func _rank_text(id: String) -> String:
 
 ## Reset (prestige): start again from map 1 with troop levels at 0, for points that level heroes and towers.
 func _reset_row() -> Control:
-	var row := _row(tr("Reset"), func():
+	var row := _row(tr("New Campaign"), func():
 		var g := Game.reset_gain()
 		if g <= 0:
-			return tr("From map %d: start over at map 1 for points that level up heroes and towers.") % int(Game.B.prestige.min_map)
-		return tr("Start over at map 1 (troop levels to 0) for %d points. You have %d.") % [g, Game.points])
-	var b := _button(tr("Reset"), 24)
+			return tr("From map %d: start a new campaign at map 1 for glory (★) that levels up heroes and towers.") % int(Game.B.prestige.min_map)
+		return tr("Start over at map 1 (troop levels to 0) for %d glory. You have %d.") % [g, Game.points])
+	var b := _button(tr("New Campaign"), 24)
 	b.add_theme_stylebox_override("normal", _box(Color(0.6, 0.3, 0.2), 8))
 	b.pressed.connect(_reset_popup)
 	_dyn.append(func(): b.disabled = Game.reset_gain() <= 0)
@@ -558,12 +602,12 @@ func _reset_row() -> Control:
 
 func _reset_popup() -> void:
 	var g := Game.reset_gain()
-	_popup(tr("Reset"), tr("Go back to map 1. Troop gold levels and gold go to 0. You keep diamonds, troops, ranks, heroes and towers, and get %d points to level up heroes and towers.") % g, [
-		[tr("Reset for %d points") % g, func():
+	_popup(tr("New Campaign"), tr("Go back to map 1. Troop gold levels and gold go to 0. You keep diamonds, troops, ranks, heroes and towers, and get %d glory (★) to level up heroes and towers.") % g, [
+		[tr("Start for %d glory") % g, func():
 			if Game.do_reset():
 				battle.start()
 				_refresh()
-				_toast(tr("+%d points") % g)],
+				_toast(tr("+%d glory") % g)],
 		[tr("Cancel"), func(): pass],
 	])
 
@@ -685,7 +729,7 @@ func _squad_popup(d: Dictionary) -> void:
 		var up := _button(tr("Level up") + "  ★ %d" % Game.level_cost(d), 26)
 		up.add_theme_stylebox_override("normal", _box(Color(0.6, 0.3, 0.2), 8))
 		up.disabled = Game.points < Game.level_cost(d)
-		var hint := _label(tr("Points (★) come from Reset in the Army tab. You have %d.") % Game.points, 20)
+		var hint := _label(tr("Glory (★) comes from New Campaign in the Army tab. You have %d.") % Game.points, 20)
 		hint.modulate = DIM
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(hint)
@@ -936,6 +980,68 @@ func _daily_popup() -> void:
 		var back := _label(tr("Come back tomorrow for day %d.") % (idx + 1), 22)
 		back.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(back)
+	var close := _button(tr("Close"), 26)
+	close.size_flags_horizontal = Control.SIZE_FILL
+	close.pressed.connect(func():
+		_close_popup()
+		_update_dynamic())
+	v.add_child(close)
+
+
+const MISSION_TEXT := {
+	"ads": "Watch %d ads",
+	"clear_maps": "Clear %d maps",
+	"kill_orcs": "Defeat %d orcs",
+	"buy_levels": "Buy %d troop levels",
+	"buy_rank": "Buy a troop rank",
+	"boost": "Start a Boost",
+	"daily": "Claim the daily reward",
+}
+
+
+## Daily missions: 5 a day (the ad one is always there), ◆5 each, bonus for all.
+func _missions_popup() -> void:
+	var v := _popup_box(tr("Daily missions"))
+	var note := _label(tr("New missions every day."), 20)
+	note.modulate = DIM
+	v.add_child(note)
+	var list_m := Game.daily_missions()
+	for i in list_m.size():
+		var ms: Dictionary = list_m[i]
+		var row := PanelContainer.new()
+		row.add_theme_stylebox_override("panel", _box(CARD, 10))
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		row.add_child(h)
+		var txt: String = tr(MISSION_TEXT.get(ms.id, ms.id))
+		if txt.contains("%d"):
+			txt = txt % int(ms.goal)
+		var l := _label(txt + "\n" + "%d / %d" % [int(ms.done), int(ms.goal)], 22)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		h.add_child(l)
+		var b := _button("✓" if ms.claimed else "◆ %d" % int(Game.B.missions.reward), 24)
+		b.custom_minimum_size = Vector2(130, 64)
+		b.add_theme_stylebox_override("normal", _box(BTN_GEM, 8))
+		b.disabled = ms.claimed or int(ms.done) < int(ms.goal)
+		var idx: int = i
+		b.pressed.connect(func():
+			if Game.claim_mission(idx):
+				_toast("+◆ %d" % int(Game.B.missions.reward))
+				_missions_popup())
+		h.add_child(b)
+		v.add_child(row)
+	var bonus := _button(tr("All missions") + "  ◆ %d" % int(Game.B.missions.bonus), 26)
+	bonus.size_flags_horizontal = Control.SIZE_FILL
+	bonus.add_theme_stylebox_override("normal", _box(Color(0.3, 0.55, 0.25), 8))
+	bonus.disabled = Game.missions_bonus or not Game.missions_all_claimed()
+	if Game.missions_bonus:
+		bonus.text = tr("All missions") + "  ✓"
+	bonus.pressed.connect(func():
+		if Game.claim_missions_bonus():
+			_toast("+◆ %d" % int(Game.B.missions.bonus))
+			_missions_popup())
+	v.add_child(bonus)
 	var close := _button(tr("Close"), 26)
 	close.size_flags_horizontal = Control.SIZE_FILL
 	close.pressed.connect(func():

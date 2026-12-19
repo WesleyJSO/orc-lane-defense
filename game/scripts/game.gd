@@ -28,6 +28,9 @@ var daily_next := 0                # daily reward streak: index of the next rewa
 var daily_last_day := -1           # local day number of the last claim
 var daily_ads := 0                 # ads watched toward today's "watch 3 ads" reward
 var day_shift := 0                 # tests: pretend it is N days later
+var missions_day := -1             # local day the missions below belong to
+var missions: Array = []           # [{id, goal, done, claimed}], 5 a day; "ads" is always first
+var missions_bonus := false        # bonus for claiming all missions taken today
 var debug_lines := true         # draw target and movement lines on the lane (menu toggle)
 var gold_rate := 0.0            # smoothed gold per second, used for offline earnings
 var last_seen := 0.0
@@ -126,6 +129,7 @@ func buy_troop_level(t: Dictionary) -> bool:
 		return false
 	gold -= c
 	troop_levels[t.id] = troop_level(t.id) + 1
+	mission_add("buy_levels")
 	changed.emit()
 	return true
 
@@ -250,6 +254,7 @@ func buy_rank(id: String) -> bool:
 		return false
 	diamonds -= c
 	troop_ranks[id] = troop_rank(id) + 1
+	mission_add("buy_rank")
 	save_game()
 	changed.emit()
 	return true
@@ -380,6 +385,7 @@ func gold_mult() -> float:
 
 ## Add boost time (rewarded ad: 1 hour), capped at boost.max_seconds.
 func add_boost(seconds: float) -> void:
+	mission_add("boost")
 	boost_until = min(max(now(), boost_until) + seconds, now() + float(B.boost.max_seconds))
 	save_game()
 	changed.emit()
@@ -453,6 +459,7 @@ func claim_daily() -> bool:
 	daily_next = (i + 1) % B.daily.size()
 	daily_last_day = today()
 	daily_ads = 0
+	mission_add("daily")
 	Analytics.event("daily_claim", {"day": i + 1})
 	if r.has("boost_seconds"):
 		add_boost(float(r.boost_seconds))  # saves and emits
@@ -460,6 +467,77 @@ func claim_daily() -> bool:
 		save_game()
 		changed.emit()
 	return true
+
+
+# ---------- daily missions ----------
+# 5 a day: "watch 3 ads" is always there, the other 4 change every day (picked by the date).
+
+## Today's missions; makes a new set when the day changed.
+func daily_missions() -> Array:
+	var day := today()
+	if missions_day != day or missions.is_empty():
+		var m: Dictionary = B.missions
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(day)
+		var pool: Array = m.pool.duplicate()
+		missions = [{"id": m.fixed.id, "goal": int(m.fixed.goal), "done": 0, "claimed": false}]
+		var used := {}
+		while missions.size() < int(m.per_day) and not pool.is_empty():
+			var p: Dictionary = pool.pop_at(rng.randi() % pool.size())
+			if used.has(p.id):
+				continue
+			used[p.id] = true
+			missions.append({"id": p.id, "goal": int(p.goal), "done": 0, "claimed": false})
+		missions_day = day
+		missions_bonus = false
+	return missions
+
+
+func mission_add(id: String, n: int = 1) -> void:
+	for ms in daily_missions():
+		if ms.id == id and int(ms.done) < int(ms.goal):
+			ms.done = min(int(ms.goal), int(ms.done) + n)
+			changed.emit()
+
+
+func claim_mission(i: int) -> bool:
+	var list := daily_missions()
+	if i < 0 or i >= list.size():
+		return false
+	var ms: Dictionary = list[i]
+	if ms.claimed or int(ms.done) < int(ms.goal):
+		return false
+	ms.claimed = true
+	diamonds += int(B.missions.reward)
+	Analytics.event("mission_claim", {"id": ms.id})
+	save_game()
+	changed.emit()
+	return true
+
+
+func missions_all_claimed() -> bool:
+	for ms in daily_missions():
+		if not ms.claimed:
+			return false
+	return true
+
+
+func claim_missions_bonus() -> bool:
+	if missions_bonus or not missions_all_claimed():
+		return false
+	missions_bonus = true
+	diamonds += int(B.missions.bonus)
+	save_game()
+	changed.emit()
+	return true
+
+
+## Something to collect in the missions popup (red dot).
+func missions_ready() -> bool:
+	for ms in daily_missions():
+		if not ms.claimed and int(ms.done) >= int(ms.goal):
+			return true
+	return missions_all_claimed() and not missions_bonus
 
 
 func gold_chest_amount(item: Dictionary) -> float:
@@ -473,6 +551,7 @@ func earn(amount: float, dt: float) -> void:
 
 
 func map_cleared() -> void:
+	mission_add("clear_maps")
 	map += 1
 	if map > best_map:
 		best_map = map
@@ -520,7 +599,7 @@ func save_game() -> void:
 		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer,
 		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
 		"boost_until": boost_until, "bought_once": bought_once, "debug_lines": debug_lines, "points": points, "resets": resets, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
-		"tower_levels": tower_levels, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
+		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
 		"gold_rate": gold_rate, "last_seen": last_seen, "tutorial_step": tutorial_step,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -560,6 +639,9 @@ func load_game() -> void:
 	daily_next = int(d.get("daily_next", 0))
 	daily_last_day = int(d.get("daily_last_day", -1))
 	daily_ads = int(d.get("daily_ads", 0))
+	missions_day = int(d.get("missions_day", -1))
+	missions = d.get("missions", [])
+	missions_bonus = bool(d.get("missions_bonus", false))
 	if d.has("owned_troops"):
 		owned_troops = d.owned_troops
 	else:
@@ -624,6 +706,9 @@ func _new_game() -> void:
 	daily_next = 0
 	daily_last_day = -1
 	daily_ads = 0
+	missions_day = -1
+	missions = []
+	missions_bonus = false
 	boost_until = 0.0
 	bought_once = []
 	gold_rate = 0.0

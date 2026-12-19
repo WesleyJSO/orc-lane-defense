@@ -6,10 +6,12 @@ extends Node
 ## With "Remove ads" bought, the reward comes at once, without an ad.
 func show_rewarded(placement: String, on_done: Callable) -> void:
 	if Game.no_ads():
+		Game.mission_add("ads")
 		on_done.call(true)
 		return
 	Analytics.event("ad_rewarded_shown", {"placement": placement})
 	await get_tree().create_timer(2.0).timeout
+	Game.mission_add("ads")
 	on_done.call(true)
 
 

@@ -180,6 +180,31 @@ func _ready() -> void:
 	ok(not main.banner.visible, "no ads: banner hidden")
 	Game.bought_once.erase("no_ads")
 	Game.day_shift = 0
+	# daily missions: 5, ad one first, claim each, then the bonus
+	Game.day_shift = 10
+	var ms := Game.daily_missions()
+	ok(ms.size() == 5 and ms[0].id == "ads", "5 daily missions, watch ads first")
+	var ids := {}
+	for m in ms:
+		ids[m.id] = true
+	ok(ids.size() == 5, "missions are all different")
+	main._missions_popup()
+	await get_tree().process_frame
+	var g2 := Game.diamonds
+	for m in ms:
+		Game.mission_add(m.id, int(m.goal))
+	ok(Game.missions_ready(), "missions ready to claim")
+	for k in 5:
+		ok(Game.claim_mission(k), "claim mission %d" % k)
+	ok(not Game.claim_mission(0), "no double claim")
+	ok(Game.claim_missions_bonus() and Game.diamonds == g2 + 5 * 5 + int(Game.B.missions.bonus), "all missions bonus")
+	main._missions_popup()
+	await get_tree().process_frame
+	main._close_popup()
+	Game.day_shift = 11
+	var ms2 := Game.daily_missions()
+	ok(ms2[0].id == "ads" and int(ms2[0].done) == 0 and not Game.missions_bonus, "missions reset the next day")
+	Game.day_shift = 0
 	# local prices
 	ok(Game.local_price(0.99, "USD") == "$0.99", "USD price")
 	ok(Game.local_price(0.99, "BRL").begins_with("R$ 5,"), "BRL price " + Game.local_price(0.99, "BRL"))
@@ -188,7 +213,7 @@ func _ready() -> void:
 	Game.map = 21
 	var pts := Game.points
 	var gain := Game.reset_gain()
-	ok(gain > 0 and Game.do_reset() and Game.map == 1 and Game.troop_levels.is_empty() and Game.points == pts + gain, "reset gives points, map 1, troop levels 0")
+	ok(gain > 0 and Game.do_reset() and Game.map == 1 and Game.troop_levels.is_empty() and Game.points == pts + gain, "new campaign gives glory, map 1, troop levels 0")
 	ok(Game.troop_rank(id) == 1 and Game.hero_owned.size() == 4, "reset keeps ranks and heroes")
 	main.battle.start()
 	main._on_tab("army")
