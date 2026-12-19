@@ -19,7 +19,7 @@ const HOLD_GAP_MIN := 0.05      # fastest repeat
 const HOLD_SPEEDUP := 0.85      # each repeat the gap shrinks by this factor
 const TIPS := [
 	"Your army marches up on its own. Defeat the orcs counted at the top, or reach the top of the lane, to clear the map.",
-	"Spend gold in the Army tab. Upgrades raise damage and how many units spawn per second. Hold the button to buy fast.",
+	"Tap a troop in the Army tab to upgrade it with gold. Upgrades raise damage and units per second. Hold the button to buy fast.",
 	"Diamonds unlock new troops, heroes and towers. You earn them by clearing new maps.",
 ]
 
@@ -42,6 +42,7 @@ var tab := "army"
 var tab_btns: Dictionary = {}
 var popup: Control
 var tip_lbl: Label
+var _pop_dyn: Array = []        # same, for the open popup (cleared when it closes)
 var _dyn: Array = []            # Callables that refresh texts and buttons in the list
 var _refresh_t := 0.0
 var _hold_btn: Button = null
@@ -368,27 +369,111 @@ func _role(d: Dictionary) -> String:
 	return tr({"m": "melee", "r": "ranged", "s": "support"}[d.role])
 
 
+## Army row: tap it to open the troop card (details and upgrades).
 func _troop_row(t: Dictionary) -> Control:
-	var row := _row(tr(t.name), func(): return _troop_sub(t), UnitIcon.make(t, 84))
-	var col := VBoxContainer.new()
-	col.add_child(_gold_button(func(): return Game.troop_cost(t), func():
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(0, 130)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	b.add_theme_stylebox_override("normal", _box(CARD, 10))
+	b.add_theme_stylebox_override("hover", _box(CARD.lightened(0.08), 10))
+	b.add_theme_stylebox_override("pressed", _box(CARD.darkened(0.1), 10))
+	var h := HBoxContainer.new()
+	h.set_anchors_preset(Control.PRESET_FULL_RECT)
+	h.offset_left = 12
+	h.offset_right = -12
+	h.add_theme_constant_override("separation", 14)
+	b.add_child(h)
+	var ic := VBoxContainer.new()
+	ic.alignment = BoxContainer.ALIGNMENT_CENTER
+	ic.add_theme_constant_override("separation", 0)
+	h.add_child(ic)
+	var icon := UnitIcon.make(t, 84)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ic.add_child(icon)
+	var lv := _label("", 20)
+	lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ic.add_child(lv)
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	v.add_child(_label(tr(t.name), 28))
+	var sub := _label("", 22)
+	sub.modulate = DIM
+	v.add_child(sub)
+	var more := _label("›", 44)
+	more.modulate = DIM
+	more.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(more)
+	_dyn.append(func():
+		lv.text = tr("Lv.%d") % Game.troop_level(t.id)
+		sub.text = tr("%.2f units/s   Dmg %s") % [battle.sim.troop_rate(t.id), Game.fmt(_troop_dmg(t))])
+	b.pressed.connect(_troop_popup.bind(t))
+	return b
+
+
+func _troop_dmg(t: Dictionary) -> float:
+	var g := BattleSim.gem_bonus(Game.B, Game.troop_rank(t.id))
+	return float(t.atk) * battle.sim.troop_mult(t.id) * (1.0 + g.atk) * (1.0 + battle.sim.army_bonus)
+
+
+func _troop_hp(t: Dictionary) -> float:
+	var g := BattleSim.gem_bonus(Game.B, Game.troop_rank(t.id))
+	return float(t.hp) * battle.sim.troop_mult(t.id) * (1.0 + g.hp) * (1.0 + battle.sim.army_bonus)
+
+
+const RANK_STAT := {"atk": "damage", "hp": "life", "speed": "move speed", "atk_speed": "attack speed", "area": "damage area"}
+
+
+## Troop card: stats, gold level up (hold to buy fast) and diamond rank.
+func _troop_popup(t: Dictionary) -> void:
+	var v := _popup_box(tr(t.name))
+	var icon := UnitIcon.make(t, 180)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(icon)
+	var info := _label("", 24)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(info)
+	_pop_dyn.append(func():
+		var lines: Array = [
+			tr("Lv.%d") % Game.troop_level(t.id) + "   " + _role(t),
+			tr("%.2f units/s") % battle.sim.troop_rate(t.id),
+			tr("Dmg %s") % Game.fmt(_troop_dmg(t)),
+			tr("HP %s") % Game.fmt(_troop_hp(t)),
+		]
+		info.text = "\n".join(lines))
+	var up_l := _label(tr("Level up (gold)"), 22)
+	up_l.modulate = DIM
+	v.add_child(up_l)
+	var level_up := func():
 		if Game.buy_troop_level(t):
 			Game.setup_sim(battle.sim)
 			_advance_tip(1)
 			return true
-		return false))
+		return false
+	var up := _gold_button(func(): return Game.troop_cost(t), level_up, _pop_dyn)
+	up.size_flags_horizontal = Control.SIZE_FILL
+	v.add_child(up)
+	var rank_l := _label("", 22)
+	rank_l.modulate = DIM
+	rank_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(rank_l)
+	_pop_dyn.append(func(): rank_l.text = _rank_text(t.id))
 	var buy_rank := func():
 		if Game.buy_rank(t.id):
 			Game.setup_sim(battle.sim)
-	var rank := _gem_button(func(): return Game.rank_cost(t.id), buy_rank, tr("Rank"))
-	rank.custom_minimum_size = Vector2(170, 56)
-	rank.add_theme_font_size_override("font_size", 20)
-	col.add_child(rank)
-	_add_btn(row, col)
-	return row
-
-
-const RANK_STAT := {"atk": "damage", "hp": "life", "speed": "move speed", "atk_speed": "attack speed", "area": "damage area"}
+			_update_dynamic()
+	var rank := _gem_button(func(): return Game.rank_cost(t.id), buy_rank, tr("Rank"), _pop_dyn)
+	rank.size_flags_horizontal = Control.SIZE_FILL
+	v.add_child(rank)
+	var close := _button(tr("Close"), 26)
+	close.size_flags_horizontal = Control.SIZE_FILL
+	close.pressed.connect(func():
+		_close_popup()
+		_update_dynamic())
+	v.add_child(close)
+	_update_dynamic()
 
 
 func _rank_text(id: String) -> String:
@@ -426,12 +511,6 @@ func _reset_popup() -> void:
 				_toast(tr("+%d points") % g)],
 		[tr("Cancel"), func(): pass],
 	])
-
-
-func _troop_sub(t: Dictionary) -> String:
-	var lv := Game.troop_level(t.id)
-	var g := BattleSim.gem_bonus(Game.B, Game.troop_rank(t.id))
-	return tr("Lv.%d %s   %.2f units/s   Dmg %s") % [lv, _role(t), battle.sim.troop_rate(t.id), Game.fmt(t.atk * battle.sim.troop_mult(t.id) * (1.0 + g.atk))] + "\n" + _rank_text(t.id)
 
 
 func _troop_slot_row() -> Control:
@@ -639,12 +718,12 @@ func _build_shop() -> void:
 
 ## Gold buy button: disabled without enough gold; hold it to buy faster and faster.
 ## action returns true when something was bought.
-func _gold_button(cost: Callable, action: Callable) -> Button:
+func _gold_button(cost: Callable, action: Callable, into: Variant = null) -> Button:
 	var b := _button("", 26)
 	b.pressed.connect(func(): action.call())
 	b.button_down.connect(_on_hold_start.bind(b, action))
 	b.button_up.connect(_on_hold_end)
-	_dyn.append(func():
+	(_dyn if into == null else into).append(func():
 		var c: float = cost.call()
 		b.text = "$ " + Game.fmt(c)
 		b.disabled = Game.gold < c)
@@ -652,14 +731,15 @@ func _gold_button(cost: Callable, action: Callable) -> Button:
 
 
 ## Diamond button for unlocks: disabled without enough diamonds.
-func _gem_button(cost: Callable, action: Callable, prefix := "") -> Button:
+func _gem_button(cost: Callable, action: Callable, prefix := "", into: Variant = null) -> Button:
 	var b := _button("", 26)
 	b.add_theme_stylebox_override("normal", _box(BTN_GEM, 8))
 	b.add_theme_stylebox_override("hover", _box(BTN_GEM.lightened(0.1), 8))
 	b.pressed.connect(func(): action.call())
-	_dyn.append(func():
+	(_dyn if into == null else into).append(func():
 		var c: int = cost.call()
-		b.text = (prefix + "  " if prefix != "" else "") + "◆ %d" % c
+		var pre := (prefix + "  ") if prefix != "" else ""
+		b.text = pre + (tr("Max") if c < 0 else "◆ %d" % c)
 		b.disabled = c < 0 or Game.diamonds < c)
 	return b
 
@@ -698,6 +778,8 @@ func _hold_tick(delta: float) -> void:
 
 func _update_dynamic() -> void:
 	for f in _dyn:
+		f.call()
+	for f in _pop_dyn:
 		f.call()
 
 
@@ -857,6 +939,7 @@ func _popup_box(title: String) -> VBoxContainer:
 
 
 func _close_popup() -> void:
+	_pop_dyn.clear()
 	if popup:
 		popup.queue_free()
 		popup = null

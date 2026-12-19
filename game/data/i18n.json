@@ -427,13 +427,6 @@
   "ko": "Lv.%d",
   "zh_TW": "Lv.%d"
  },
- "Lv.%d %s   %.2f units/s   Dmg %s": {
-  "pt": "Nv.%d %s   %.2f unid/s   Dano %s",
-  "es": "Nv.%d %s   %.2f unid/s   Daño %s",
-  "ja": "Lv.%d %s   %.2f 体/秒   攻撃 %s",
-  "ko": "Lv.%d %s   %.2f 유닛/초   공격력 %s",
-  "zh_TW": "Lv.%d %s   %.2f 單位/秒   傷害 %s"
- },
  "Lv.%d: all stats +%d%%": {
   "pt": "Nv.%d: todos os atributos +%d%%",
   "es": "Nv.%d: todas las estadísticas +%d%%",
@@ -735,13 +728,6 @@
   "ko": "창병",
   "zh_TW": "長槍兵"
  },
- "Spend gold in the Army tab. Upgrades raise damage and how many units spawn per second. Hold the button to buy fast.": {
-  "pt": "Gaste ouro na aba Exército. Melhorias aumentam o dano e quantas unidades surgem por segundo. Segure o botão para comprar rápido.",
-  "es": "Gasta oro en la pestaña Ejército. Las mejoras suben el daño y cuántas unidades aparecen por segundo. Mantén pulsado el botón para comprar rápido.",
-  "ja": "軍隊タブでゴールドを使いましょう。強化で攻撃力と毎秒の出撃数が上がります。ボタン長押しで素早く購入できます。",
-  "ko": "군대 탭에서 골드를 사용하세요. 강화하면 공격력과 초당 출격 수가 올라갑니다. 버튼을 길게 누르면 빠르게 구매합니다.",
-  "zh_TW": "在軍隊分頁花費金幣。升級會提高傷害和每秒出兵數。長按按鈕可快速購買。"
- },
  "Spike post": {
   "pt": "Poste de espinhos",
   "es": "Poste de púas",
@@ -1021,5 +1007,47 @@
   "ja": "支援",
   "ko": "지원",
   "zh_TW": "輔助"
+ },
+ "Tap a troop in the Army tab to upgrade it with gold. Upgrades raise damage and units per second. Hold the button to buy fast.": {
+  "pt": "Toque numa tropa na aba Exército para melhorá-la com ouro. Melhorias aumentam o dano e as unidades por segundo. Segure o botão para comprar rápido.",
+  "es": "Toca una tropa en la pestaña Ejército para mejorarla con oro. Las mejoras suben el daño y las unidades por segundo. Mantén pulsado el botón para comprar rápido.",
+  "ja": "軍隊タブで部隊をタップしてゴールドで強化しましょう。強化で攻撃力と毎秒の出撃数が上がります。ボタン長押しで素早く購入できます。",
+  "ko": "군대 탭에서 부대를 눌러 골드로 강화하세요. 강화하면 공격력과 초당 출격 수가 올라갑니다. 버튼을 길게 누르면 빠르게 구매합니다.",
+  "zh_TW": "在軍隊分頁點選部隊，用金幣升級。升級會提高傷害和每秒出兵數。長按按鈕可快速購買。"
+ },
+ "%.2f units/s   Dmg %s": {
+  "pt": "%.2f unid/s   Dano %s",
+  "es": "%.2f unid/s   Daño %s",
+  "ja": "%.2f 体/秒   攻撃 %s",
+  "ko": "%.2f 유닛/초   공격력 %s",
+  "zh_TW": "%.2f 單位/秒   傷害 %s"
+ },
+ "%.2f units/s": {
+  "pt": "%.2f unid/s",
+  "es": "%.2f unid/s",
+  "ja": "%.2f 体/秒",
+  "ko": "%.2f 유닛/초",
+  "zh_TW": "%.2f 單位/秒"
+ },
+ "Dmg %s": {
+  "pt": "Dano %s",
+  "es": "Daño %s",
+  "ja": "攻撃 %s",
+  "ko": "공격력 %s",
+  "zh_TW": "傷害 %s"
+ },
+ "Max": {
+  "pt": "Máx",
+  "es": "Máx",
+  "ja": "最大",
+  "ko": "최대",
+  "zh_TW": "最大"
+ },
+ "Level up (gold)": {
+  "pt": "Subir de nível (ouro)",
+  "es": "Subir de nivel (oro)",
+  "ja": "レベルアップ（ゴールド）",
+  "ko": "레벨 업 (골드)",
+  "zh_TW": "升級（金幣）"
  }
 }

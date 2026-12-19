@@ -23,22 +23,32 @@ func _ready() -> void:
 	await get_tree().process_frame
 	ok(Game.owned_troops.size() == 2, "new game starts with 2 troops")
 	ok(Game.diamonds == int(Game.B.diamonds.start), "start diamonds")
-	# buy buttons disabled without gold
+	# army rows hold no buy buttons: tapping a troop opens its card
+	var row_buys := 0
+	for b in _buttons(main.list):
+		if b.text.begins_with("$") or b.text.contains("◆ -"):
+			row_buys += 1
+	ok(row_buys == 0, "army rows have no upgrade buttons")
+	main._troop_popup(Game.troop_def(Game.owned_troops[0]))
+	await get_tree().process_frame
+	ok(main.popup != null, "troop card opens")
+	# buy button disabled without gold
 	Game.gold = 0
 	main._update_dynamic()
 	var disabled := 0
-	for b in _buttons(main.list):
+	for b in _buttons(main.popup):
 		if b.text.begins_with("$") and b.disabled:
 			disabled += 1
-	ok(disabled >= 2, "gold buttons disabled without gold (%d)" % disabled)
+	ok(disabled == 1, "gold button in the card disabled without gold")
 	# hold to buy: gold, press and hold
 	Game.gold = 1e6
 	main._update_dynamic()
 	var buy: Button = null
-	for b in _buttons(main.list):
+	for b in _buttons(main.popup):
 		if b.text.begins_with("$"):
 			buy = b
 			break
+	ok(buy != null and not buy.disabled, "gold button in the card")
 	var before := Game.troop_level("militia") + Game.troop_level("archer")
 	main._on_hold_start(buy, func(): return Game.buy_troop_level(Game.troop_def(Game.owned_troops[0])))
 	# headless has no real touch: drive the hold timer directly
@@ -47,6 +57,18 @@ func _ready() -> void:
 	main._on_hold_end()
 	ok(Game.troop_level("militia") + Game.troop_level("archer") > before + 10, "holding buys many levels")
 	ok(main._hold_gap <= 0.051, "hold speeds up to the limit")
+	# maxed rank shows Max, never a negative price
+	Game.troop_ranks[Game.owned_troops[0]] = int(Game.B.gem_upgrade.max)
+	main._update_dynamic()
+	var maxed := false
+	for b in _buttons(main.popup):
+		ok(not b.text.contains("-1"), "no -1 price: " + b.text)
+		if b.text.ends_with(tr("Max")) and b.disabled:
+			maxed = true
+	ok(maxed, "maxed rank shows Max")
+	Game.troop_ranks.erase(Game.owned_troops[0])
+	main._close_popup()
+	main._update_dynamic()
 	# new troop slot: pick 1 of 3
 	Game.diamonds = 1000
 	ok(Game.buy_troop_slot(), "buy troop slot with diamonds")
