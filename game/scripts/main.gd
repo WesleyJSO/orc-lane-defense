@@ -48,6 +48,9 @@ var _dyn: Array = []            # Callables that refresh texts and buttons in th
 var _refresh_t := 0.0
 var _last_kills := 0             # orcs counted toward the "defeat orcs" mission
 var missions_dot: Control
+var event_btn: Button
+var event_lbl: Label
+var event_dot: Control
 var _hold_btn: Button = null
 var _hold_action: Callable
 var _hold_t := 0.0
@@ -260,6 +263,34 @@ func _build_hud() -> void:
 	boost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boost_btn.add_child(boost_lbl)
 
+	# 3-day event (Friday to Sunday): red round button below Boost, only while the event runs
+	event_btn = Button.new()
+	event_btn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	event_btn.custom_minimum_size = Vector2(104, 104)
+	event_btn.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	event_btn.position = Vector2(10, 50)
+	event_btn.size = Vector2(104, 104)
+	var ev_c := Color(0.62, 0.16, 0.12)
+	for st in ["normal", "hover", "focus"]:
+		event_btn.add_theme_stylebox_override(st, _box(ev_c, 52, Color(1, 0.6, 0.45)))
+	event_btn.add_theme_stylebox_override("pressed", _box(ev_c.darkened(0.25), 52, Color(1, 0.6, 0.45)))
+	event_btn.pressed.connect(_event_popup)
+	battle.add_child(event_btn)
+	event_lbl = _label("", 18)
+	event_lbl.position = Vector2(0, 14)
+	event_lbl.size = Vector2(104, 76)
+	event_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	event_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	event_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	event_btn.add_child(event_lbl)
+	event_dot = Panel.new()
+	event_dot.add_theme_stylebox_override("panel", _box(Color(0.9, 0.2, 0.15), 9, Color(1, 1, 1)))
+	event_dot.position = Vector2(80, 4)
+	event_dot.size = Vector2(20, 20)
+	event_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	event_btn.add_child(event_dot)
+	event_btn.visible = false
+
 	for c in [gold_lbl, gem_lbl, map_lbl, kw, menu, daily, mis]:
 		c.set_meta("base_y", c.position.y)
 		_top_hud.append(c)
@@ -299,8 +330,13 @@ func _process(delta: float) -> void:
 			_last_kills = 0
 		if s.kills > _last_kills:
 			Game.mission_add("kill_orcs", s.kills - _last_kills)
+			Game.event_add_kills(s.kills - _last_kills)
 			_last_kills = s.kills
-		missions_dot.visible = Game.missions_ready()
+		missions_dot.visible = Game.missions_ready() or Game.weekly_ready()
+		event_btn.visible = Game.event_active()
+		if event_btn.visible:
+			event_lbl.text = tr("Orc Rush") + "\n" + _days_clock(Game.event_seconds_left())
+			event_dot.visible = Game.event_ready()
 		_update_dynamic()
 
 
@@ -375,6 +411,13 @@ class Gift extends Control:
 		draw_rect(Rect2(w * 0.43, h * 0.26, w * 0.14, h * 0.72), gold)
 		draw_circle(Vector2(w * 0.34, h * 0.16), w * 0.14, gold)
 		draw_circle(Vector2(w * 0.66, h * 0.16), w * 0.14, gold)
+
+
+## "2d 5h" for long times, else the clock.
+func _days_clock(sec: float) -> String:
+	if sec >= 86400.0:
+		return tr("%dd %dh") % [int(sec / 86400.0), int(fmod(sec, 86400.0) / 3600.0)]
+	return _clock(sec)
 
 
 static func _clock(sec: float) -> String:
@@ -1044,16 +1087,43 @@ const MISSION_TEXT := {
 	"buy_rank": "Buy a troop rank",
 	"boost": "Start a Boost",
 	"daily": "Claim the daily reward",
+	"new_campaign": "Start a New Campaign",
+	"event_points": "Earn %d Orc Rush points",
+}
+## Weekly missions can ask for several of these.
+const MISSION_TEXT_MANY := {
+	"buy_rank": "Buy %d troop ranks",
+	"boost": "Start %d Boosts",
+	"daily": "Claim the daily reward %d times",
 }
 
 
+func _mission_text(ms: Dictionary) -> String:
+	var key: String = MISSION_TEXT.get(ms.id, ms.id)
+	if int(ms.goal) > 1 and MISSION_TEXT_MANY.has(ms.id):
+		key = MISSION_TEXT_MANY[ms.id]
+	var txt: String = tr(key)
+	return txt % int(ms.goal) if txt.contains("%d") else txt
+
+
 ## Daily missions: 5 a day (the ad one is always there), ◆5 each, bonus for all.
-func _missions_popup() -> void:
-	var v := _popup_box(tr("Daily missions"))
-	var note := _label(tr("New missions every day."), 20)
+func _missions_popup(show_weekly := false) -> void:
+	var v := _popup_box(tr("Weekly missions") if show_weekly else tr("Daily missions"))
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	for spec in [[tr("Daily"), false, Game.missions_ready()], [tr("Weekly"), true, Game.weekly_ready()]]:
+		var tb := _button(spec[0] + (" •" if spec[2] else ""), 24)
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.add_theme_stylebox_override("normal", _box(BTN if spec[1] == show_weekly else CARD, 8))
+		var wk: bool = spec[1]
+		tb.pressed.connect(func(): _missions_popup(wk))
+		tabs.add_child(tb)
+	v.add_child(tabs)
+	var note := _label(tr("New missions every Monday. %d days left.") % Game.week_days_left() if show_weekly else tr("New missions every day."), 20)
 	note.modulate = DIM
 	v.add_child(note)
-	var list_m := Game.daily_missions()
+	var list_m := Game.weekly_missions() if show_weekly else Game.daily_missions()
+	var cfg: Dictionary = Game.B.weekly if show_weekly else Game.B.missions
 	for i in list_m.size():
 		var ms: Dictionary = list_m[i]
 		var row := PanelContainer.new()
@@ -1061,35 +1131,75 @@ func _missions_popup() -> void:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 10)
 		row.add_child(h)
-		var txt: String = tr(MISSION_TEXT.get(ms.id, ms.id))
-		if txt.contains("%d"):
-			txt = txt % int(ms.goal)
-		var l := _label(txt + "\n" + "%d / %d" % [int(ms.done), int(ms.goal)], 22)
+		var l := _label(_mission_text(ms) + "\n" + "%d / %d" % [int(ms.done), int(ms.goal)], 22)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		h.add_child(l)
-		var b := _button("✓" if ms.claimed else "◆ %d" % int(Game.B.missions.reward), 24)
+		var b := _button("✓" if ms.claimed else "◆ %d" % int(cfg.reward), 24)
 		b.custom_minimum_size = Vector2(130, 64)
 		b.add_theme_stylebox_override("normal", _box(BTN_GEM, 8))
 		b.disabled = ms.claimed or int(ms.done) < int(ms.goal)
 		var idx: int = i
 		b.pressed.connect(func():
-			if Game.claim_mission(idx):
-				_toast("+◆ %d" % int(Game.B.missions.reward))
-				_missions_popup())
+			if (Game.claim_weekly(idx) if show_weekly else Game.claim_mission(idx)):
+				_toast("+◆ %d" % int(cfg.reward))
+				_missions_popup(show_weekly))
 		h.add_child(b)
 		v.add_child(row)
-	var bonus := _button(tr("All missions") + "  ◆ %d" % int(Game.B.missions.bonus), 26)
+	var got := Game.weekly_bonus if show_weekly else Game.missions_bonus
+	var all_done := Game.weekly_all_claimed() if show_weekly else Game.missions_all_claimed()
+	var bonus := _button(tr("All missions") + "  ◆ %d" % int(cfg.bonus), 26)
 	bonus.size_flags_horizontal = Control.SIZE_FILL
 	bonus.add_theme_stylebox_override("normal", _box(Color(0.3, 0.55, 0.25), 8))
-	bonus.disabled = Game.missions_bonus or not Game.missions_all_claimed()
-	if Game.missions_bonus:
+	bonus.disabled = got or not all_done
+	if got:
 		bonus.text = tr("All missions") + "  ✓"
 	bonus.pressed.connect(func():
-		if Game.claim_missions_bonus():
-			_toast("+◆ %d" % int(Game.B.missions.bonus))
-			_missions_popup())
+		if (Game.claim_weekly_bonus() if show_weekly else Game.claim_missions_bonus()):
+			_toast("+◆ %d" % int(cfg.bonus))
+			_missions_popup(show_weekly))
 	v.add_child(bonus)
+	var close := _button(tr("Close"), 26)
+	close.size_flags_horizontal = Control.SIZE_FILL
+	close.pressed.connect(func():
+		_close_popup()
+		_update_dynamic())
+	v.add_child(close)
+
+
+## Orc Rush (Friday to Sunday): points from every orc defeated, reward tiers.
+func _event_popup() -> void:
+	var e: Dictionary = Game.B.event
+	var v := _popup_box(tr("Orc Rush"))
+	var desc := _label(tr("Friday to Sunday: orcs carry %d%% more gold and every orc defeated gives 1 point. Points start over at the next Orc Rush.") % int(round((float(e.gold_mult) - 1.0) * 100.0)), 22)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.modulate = DIM
+	v.add_child(desc)
+	var left := tr("Ends in %s") % _days_clock(Game.event_seconds_left()) if Game.event_active() else tr("Starts in %s") % _days_clock(Game.event_seconds_left())
+	v.add_child(_label(tr("Points: %d") % (Game.event_points if Game.event_week == Game.week() else 0) + "   ·   " + left, 24))
+	for i in e.tiers.size():
+		var r: Dictionary = e.tiers[i]
+		var row := PanelContainer.new()
+		row.add_theme_stylebox_override("panel", _box(CARD, 10))
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		row.add_child(h)
+		var l := _label(tr("%d points") % int(r.points) + "\n" + _daily_text(r), 22)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		h.add_child(l)
+		var claimed: bool = Game.event_week == Game.week() and Game.event_claimed.has(i)
+		var b := _button("✓" if claimed else tr("Claim"), 24)
+		b.custom_minimum_size = Vector2(130, 64)
+		b.add_theme_stylebox_override("normal", _box(BTN_GEM, 8))
+		b.disabled = not Game.event_tier_ready(i)
+		var idx: int = i
+		b.pressed.connect(func():
+			if Game.claim_event_tier(idx):
+				_toast(tr("Reward claimed"))
+				_event_popup())
+		h.add_child(b)
+		v.add_child(row)
 	var close := _button(tr("Close"), 26)
 	close.size_flags_horizontal = Control.SIZE_FILL
 	close.pressed.connect(func():

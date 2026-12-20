@@ -1280,5 +1280,124 @@
   "ja": "はい、送信する",
   "ko": "네, 보낼게요",
   "zh_TW": "好，傳送"
+ },
+ "Daily": {
+  "pt": "Diárias",
+  "es": "Diarias",
+  "ja": "デイリー",
+  "ko": "일일",
+  "zh_TW": "每日"
+ },
+ "Weekly": {
+  "pt": "Semanais",
+  "es": "Semanales",
+  "ja": "ウィークリー",
+  "ko": "주간",
+  "zh_TW": "每週"
+ },
+ "Weekly missions": {
+  "pt": "Missões semanais",
+  "es": "Misiones semanales",
+  "ja": "ウィークリーミッション",
+  "ko": "주간 미션",
+  "zh_TW": "每週任務"
+ },
+ "New missions every Monday. %d days left.": {
+  "pt": "Novas missões toda segunda-feira. Faltam %d dias.",
+  "es": "Nuevas misiones cada lunes. Quedan %d días.",
+  "ja": "毎週月曜日に新しいミッション。残り%d日。",
+  "ko": "매주 월요일 새 미션. %d일 남음.",
+  "zh_TW": "每週一更新任務。剩餘 %d 天。"
+ },
+ "Orc Rush": {
+  "pt": "Fúria Orc",
+  "es": "Furia Orca",
+  "ja": "オークラッシュ",
+  "ko": "오크 러시",
+  "zh_TW": "獸人狂潮"
+ },
+ "Friday to Sunday: orcs carry %d%% more gold and every orc defeated gives 1 point. Points start over at the next Orc Rush.": {
+  "pt": "De sexta a domingo: os orcs carregam %d%% mais ouro e cada orc derrotado vale 1 ponto. Os pontos recomeçam na próxima Fúria Orc.",
+  "es": "De viernes a domingo: los orcos llevan %d%% más oro y cada orco derrotado da 1 punto. Los puntos empiezan de cero en la próxima Furia Orca.",
+  "ja": "金曜日から日曜日まで：オークの所持ゴールドが%d%%増え、オークを1体倒すごとに1ポイント。ポイントは次のオークラッシュでリセットされます。",
+  "ko": "금요일부터 일요일까지: 오크가 골드를 %d%% 더 가지고 있고, 오크를 처치할 때마다 1점. 점수는 다음 오크 러시에서 초기화됩니다.",
+  "zh_TW": "週五至週日：獸人攜帶的金幣增加 %d%%，每擊敗一個獸人得 1 分。點數在下次獸人狂潮時重新計算。"
+ },
+ "Ends in %s": {
+  "pt": "Termina em %s",
+  "es": "Termina en %s",
+  "ja": "残り %s",
+  "ko": "%s 후 종료",
+  "zh_TW": "%s 後結束"
+ },
+ "Starts in %s": {
+  "pt": "Começa em %s",
+  "es": "Empieza en %s",
+  "ja": "開始まで %s",
+  "ko": "%s 후 시작",
+  "zh_TW": "%s 後開始"
+ },
+ "Points: %d": {
+  "pt": "Pontos: %d",
+  "es": "Puntos: %d",
+  "ja": "ポイント: %d",
+  "ko": "점수: %d",
+  "zh_TW": "點數：%d"
+ },
+ "%d points": {
+  "pt": "%d pontos",
+  "es": "%d puntos",
+  "ja": "%dポイント",
+  "ko": "%d점",
+  "zh_TW": "%d 點"
+ },
+ "Reward claimed": {
+  "pt": "Recompensa resgatada",
+  "es": "Recompensa recibida",
+  "ja": "報酬を受け取りました",
+  "ko": "보상을 받았습니다",
+  "zh_TW": "已領取獎勵"
+ },
+ "%dd %dh": {
+  "pt": "%dd %dh",
+  "es": "%dd %dh",
+  "ja": "%d日%d時間",
+  "ko": "%d일 %d시간",
+  "zh_TW": "%d天%d小時"
+ },
+ "Start a New Campaign": {
+  "pt": "Comece uma Nova Campanha",
+  "es": "Empieza una nueva campaña",
+  "ja": "新たな遠征を始める",
+  "ko": "새 원정 시작",
+  "zh_TW": "開始新戰役"
+ },
+ "Earn %d Orc Rush points": {
+  "pt": "Ganhe %d pontos na Fúria Orc",
+  "es": "Gana %d puntos en la Furia Orca",
+  "ja": "オークラッシュで%dポイント獲得",
+  "ko": "오크 러시 점수 %d점 획득",
+  "zh_TW": "在獸人狂潮中獲得 %d 點"
+ },
+ "Buy %d troop ranks": {
+  "pt": "Compre %d ranks de tropa",
+  "es": "Compra %d rangos de tropa",
+  "ja": "部隊ランクを%d回購入",
+  "ko": "부대 랭크 %d회 구매",
+  "zh_TW": "購買 %d 次部隊階級"
+ },
+ "Start %d Boosts": {
+  "pt": "Ative %d Bônus",
+  "es": "Activa %d Impulsos",
+  "ja": "ブーストを%d回開始",
+  "ko": "부스트 %d회 시작",
+  "zh_TW": "啟動 %d 次加成"
+ },
+ "Claim the daily reward %d times": {
+  "pt": "Resgate a recompensa diária %d vezes",
+  "es": "Recibe la recompensa diaria %d veces",
+  "ja": "デイリー報酬を%d回受け取る",
+  "ko": "일일 보상 %d회 받기",
+  "zh_TW": "領取每日獎勵 %d 次"
  }
 }

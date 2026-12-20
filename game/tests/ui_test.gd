@@ -132,7 +132,7 @@ func _ready() -> void:
 	main._boost_popup()
 	await get_tree().process_frame
 	Game.add_boost(3600)
-	ok(Game.boost_left() > 3500 and Game.gold_mult() == 2.0, "boost lasts 1 hour, gold x2")
+	ok(Game.boost_left() > 3500 and Game.gold_mult() == 2.0 * (float(Game.B.event.gold_mult) if Game.event_active() else 1.0), "boost lasts 1 hour, gold x2")
 	main._boost_popup()
 	main._close_popup()
 	# menu
@@ -236,6 +236,53 @@ func _ready() -> void:
 	ok(Game.parse_http_date("Sun, 20 Dec 2026 19:11:30 GMT") == float(Time.get_unix_time_from_datetime_string("2026-12-20T19:11:30")), "server Date header parsed")
 	ok(Game.parse_http_date("garbage") < 0.0, "bad Date header ignored")
 	Game.time_offset = 0.0
+	# weekly missions: 4, new set only on a later Monday
+	var wk := Game.weekly_missions()
+	ok(wk.size() == 4, "4 weekly missions")
+	var gw := Game.diamonds
+	for m in wk:
+		Game.mission_add(m.id, int(m.goal))
+	for k in 4:
+		ok(Game.claim_weekly(k), "claim weekly %d" % k)
+	ok(not Game.claim_weekly(0) and Game.claim_weekly_bonus() and Game.diamonds == gw + 4 * int(Game.B.weekly.reward) + int(Game.B.weekly.bonus), "weekly rewards and bonus")
+	main._missions_popup(true)
+	await get_tree().process_frame
+	main._close_popup()
+	var w0 := Game.week()
+	Game.day_shift = 7
+	ok(Game.week() == w0 + 1 and not Game.weekly_missions()[0].claimed and not Game.weekly_bonus, "new weekly missions next week")
+	Game.day_shift = 0
+	ok(Game.weekly_week == w0 + 1, "clock set back: weekly missions are not renewed")
+	# Orc Rush: Friday to Sunday, kills give points, tiers give rewards
+	var shift := posmod(4 - posmod(Game.today() + 3, 7), 7)   # days to the next Friday (0 if today)
+	Game.day_shift = shift + 7
+	ok(Game.event_active(), "Orc Rush runs on Friday")
+	Game.day_shift = shift + 7 + 3
+	ok(not Game.event_active() and Game.event_seconds_left() > 3 * 86400.0, "no Orc Rush on Monday; next one in 4 days")
+	Game.day_shift = shift + 7 + 1
+	ok(Game.event_seconds_left() > 86400.0 and Game.event_seconds_left() <= 2 * 86400.0, "Saturday: event ends in 1-2 days")
+	var t0: Dictionary = Game.B.event.tiers[0]
+	ok(not Game.event_tier_ready(0), "no event points yet")
+	Game.event_add_kills(int(t0.points))
+	var g3 := Game.diamonds
+	ok(Game.event_tier_ready(0) and Game.claim_event_tier(0) and Game.diamonds == g3 + int(t0.get("diamonds", 0)), "event tier 1 claimed")
+	ok(not Game.claim_event_tier(0) and not Game.claim_event_tier(1), "no double claim, tier 2 needs more points")
+	main._event_popup()
+	await get_tree().process_frame
+	main._process(0.3)
+	ok(main.event_btn.visible, "event button shown during Orc Rush")
+	main._close_popup()
+	Game.day_shift = shift + 14
+	ok(Game.event_active() and not Game.event_tier_ready(0) and Game.event_points == 0, "next Orc Rush: old points do not count")
+	Game.event_add_kills(1)
+	ok(Game.event_points == 1, "points start over at the next Orc Rush")
+	Game.day_shift = 0
+	Game.weekly_week = -1
+	Game.event_week = -1
+	# Remote Config overrides: only known keys with the same kind of value
+	var bb := {"boost": {"mult": 2.0, "seconds": 3600}, "troops": [{"id": "militia", "cost": 10}], "name": "x"}
+	var n := Game.merge_overrides(bb, {"boost": {"mult": 3, "nope": 1}, "troops": [{"id": "militia", "cost": 12}, {"id": "ghost", "cost": 1}], "name": 5})
+	ok(n == 2 and bb.boost.mult == 3.0 and not bb.boost.has("nope") and bb.troops[0].cost == 12.0 and bb.name == "x", "remote overrides merged safely (%d)" % n)
 	Game.day_shift = 0
 	# local prices
 	ok(Game.local_price(0.99, "USD") == "$0.99", "USD price")
