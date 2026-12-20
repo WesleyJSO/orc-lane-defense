@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "901556800402",
+    "project_id": "orc-lane-defense",
+    "storage_bucket": "orc-lane-defense.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:901556800402:android:803d3ec7125df20c6bcf4b",
+        "android_client_info": {
+          "package_name": "com.wesleyjso.orclane"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBM1H9x-tN55F2t3Wz0R-uGNoXYtLp8MlA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

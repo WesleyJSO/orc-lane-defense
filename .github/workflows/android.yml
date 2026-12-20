@@ -51,8 +51,14 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME_17_X64"
           EOT
           sed -i 's/^ *//' ~/.config/godot/editor_settings-$GODOT.tres
+          # Firebase Analytics plugin + Gradle build template (google-services plugin added)
+          tools/fetch_firebase_plugin.sh
           cd game
           $G --headless --import || true
+          rm -rf android/build
+          $G --headless --install-android-build-template
+          python3 ../tools/patch_android_gradle.py android/build/build.gradle
+          head -40 android/build/build.gradle
           $G --headless --script res://tests/run_tests.gd
           VERSION=$(grep -oP 'version/name="\K[^"]+' export_presets.cfg)
           mkdir -p ../out
