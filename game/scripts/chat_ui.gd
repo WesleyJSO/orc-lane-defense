@@ -175,7 +175,7 @@ func _notification(what: int) -> void:
 
 func _process(_delta: float) -> void:
 	# keep the post box above the phone keyboard
-	var kb := DisplayServer.virtual_keyboard_get_height()
+	var kb := DisplayServer.virtual_keyboard_get_height() if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) else 0
 	var win := DisplayServer.window_get_size()
 	var px := 0.0
 	if kb > 0 and win.y > 0:
@@ -610,7 +610,7 @@ func ticket_sheet() -> void:
 	var no := _card_button(tr("Not now"))
 	no.pressed.connect(_close_sheet)
 	row.add_child(no)
-	var buy: Button = m._button(tr("Buy") + " " + Game.local_price(float(it.get("usd", 1.99))), 24)
+	var buy: Button = m._button(tr("Buy") + " " + Game.local_price(float(it.get("usd", 4.99))), 24)
 	buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buy.add_theme_stylebox_override("normal", m._box(m.BTN_GEM, 12))
 	buy.pressed.connect(func():
