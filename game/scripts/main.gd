@@ -470,29 +470,34 @@ func _role(d: Dictionary) -> String:
 
 ## Army row: tap it to open the troop card (details and upgrades).
 func _troop_row(t: Dictionary) -> Control:
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(0, 130)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	b.add_theme_stylebox_override("normal", _box(CARD, 10))
-	b.add_theme_stylebox_override("hover", _box(CARD.lightened(0.08), 10))
-	b.add_theme_stylebox_override("pressed", _box(CARD.darkened(0.1), 10))
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(0, 130)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel", _box(CARD, 10))
 	var h := HBoxContainer.new()
-	h.set_anchors_preset(Control.PRESET_FULL_RECT)
-	h.offset_left = 12
-	h.offset_right = -12
 	h.add_theme_constant_override("separation", 14)
-	b.add_child(h)
+	card.add_child(h)
+	# only the troop icon opens the troop card (ranks and stats)
+	var ib := Button.new()
+	ib.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	ib.custom_minimum_size = Vector2(108, 120)
+	ib.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ib.add_theme_stylebox_override("normal", _box(CARD.lightened(0.06), 10))
+	ib.add_theme_stylebox_override("hover", _box(CARD.lightened(0.12), 10))
+	ib.add_theme_stylebox_override("pressed", _box(CARD.darkened(0.1), 10))
+	h.add_child(ib)
 	var ic := VBoxContainer.new()
+	ic.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ic.alignment = BoxContainer.ALIGNMENT_CENTER
 	ic.add_theme_constant_override("separation", 0)
-	h.add_child(ic)
+	ib.add_child(ic)
 	var icon := UnitIcon.make(t, 84)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ic.add_child(icon)
 	var lv := _label("", 20)
 	lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ic.add_child(lv)
+	ib.pressed.connect(_troop_popup.bind(t))
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -501,7 +506,7 @@ func _troop_row(t: Dictionary) -> Control:
 	var sub := _label("", 22)
 	sub.modulate = DIM
 	v.add_child(sub)
-	# gold level up stays on the row (hold to buy fast); tap the rest of the row for ranks and stats
+	# gold level up: only buys (hold to buy fast)
 	var level_up := func():
 		if Game.buy_troop_level(t):
 			Game.setup_sim(battle.sim)
@@ -514,8 +519,7 @@ func _troop_row(t: Dictionary) -> Control:
 	_dyn.append(func():
 		lv.text = tr("Lv.%d") % Game.troop_level(t.id)
 		sub.text = tr("%.2f units/s   Dmg %s") % [battle.sim.troop_rate(t.id), Game.fmt(_troop_dmg(t))])
-	b.pressed.connect(_troop_popup.bind(t))
-	return b
+	return card
 
 
 func _troop_dmg(t: Dictionary) -> float:

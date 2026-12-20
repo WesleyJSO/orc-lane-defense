@@ -40,6 +40,11 @@ func _ready() -> void:
 			buy = b
 			break
 	ok(buy != null and not buy.disabled, "gold button on the row")
+	# pressing the level button buys, never opens the troop card
+	main._close_popup()
+	buy.emit_signal("pressed")
+	await get_tree().process_frame
+	ok(main.popup == null, "level button does not open the troop card")
 	# troop card: ranks and every stat
 	main._troop_popup(Game.troop_def(Game.owned_troops[0]))
 	await get_tree().process_frame
