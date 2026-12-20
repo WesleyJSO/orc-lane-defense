@@ -4,3 +4,4 @@ out/
 *.keystore
 *.jks
 game/addons/
+game/android/
