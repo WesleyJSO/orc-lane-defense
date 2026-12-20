@@ -413,8 +413,8 @@ func _refresh() -> void:
 			list.add_child(_reset_row())
 			for id in Game.owned_troops:
 				list.add_child(_troop_row(Game.troop_def(id)))
-			for k in Game.empty_slots():
-				list.add_child(_empty_slot_row())
+			if Game.empty_slots() > 0:
+				list.add_child(_empty_slot_row())  # one card at a time; the next appears after a pick
 			if Game.troop_slot_cost() >= 0 and Game.empty_slots() == 0:
 				list.add_child(_troop_slot_row())
 		"heroes":
@@ -614,7 +614,7 @@ func _reset_popup() -> void:
 
 ## Empty army slot: "Add" offers 1 of 3 random troops.
 func _empty_slot_row() -> Control:
-	var r := _row(tr("Empty slot"), tr("Add a troop: choose 1 of 3"))
+	var r := _row(tr("Add"), tr("Add a troop: choose 1 of 3"))
 	var b := _button(tr("Add"), 24)
 	b.pressed.connect(func():
 		if Game.open_slot_offer():

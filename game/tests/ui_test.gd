@@ -223,7 +223,7 @@ func _ready() -> void:
 	for b in _buttons(main.list):
 		if b.text == tr("Add"):
 			adds += 1
-	ok(adds == slots, "one Add button per empty slot (%d)" % adds)
+	ok(adds == 1, "a single Add card for the empty slots (%d)" % adds)
 	var picks := 0
 	while Game.empty_slots() > 0 and picks < 20:
 		ok(Game.open_slot_offer() and Game.troop_offer.size() == 3, "Add offers 3 troops")
