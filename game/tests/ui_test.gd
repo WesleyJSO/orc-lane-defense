@@ -16,11 +16,20 @@ func ok(cond: bool, what: String) -> void:
 
 func _ready() -> void:
 	Game.reset()
+	Game.consent = -1
 	Game.pending_offline = 0.0
 	var main: Control = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(main)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	# first launch: ask about statistics before anything else
+	ok(Game.consent == -1 and main.popup != null, "first launch asks about statistics and crash reports")
+	Analytics.set_consent(true)
+	main._close_popup()
+	ok(Game.consent == 1, "consent saved")
+	main._menu_popup()
+	await get_tree().process_frame
+	main._close_popup()
 	ok(Game.owned_troops.size() == 2, "new game starts with 2 troops")
 	ok(Game.diamonds == int(Game.B.diamonds.start), "start diamonds")
 	# gold level-up buttons on the army rows: disabled without gold
@@ -209,6 +218,24 @@ func _ready() -> void:
 	Game.day_shift = 11
 	var ms2 := Game.daily_missions()
 	ok(ms2[0].id == "ads" and int(ms2[0].done) == 0 and not Game.missions_bonus, "missions reset the next day")
+	# phone clock set back: nothing comes back
+	Game.daily_last_day = Game.today()
+	Game.mission_add("ads", 1)
+	Game.day_shift = 10
+	ok(not Game.daily_ready() and not Game.claim_daily(), "clock set back: daily reward stays claimed")
+	ok(Game.daily_missions()[0].done == 1 and Game.missions_day == Game.today() + 1, "clock set back: missions are not renewed")
+	Game.day_shift = 0
+	Game.pending_offline = 0.0
+	Game.last_seen = Game.now() + 7200.0
+	Game._apply_offline()
+	ok(Game.pending_offline == 0.0 and Game.last_seen > Game.now() + 7000.0, "clock set back: no offline gold, time not counted twice")
+	Game.last_seen = Game.now() + 3 * 86400.0
+	Game.daily_last_day = Game.today() + 3
+	Game.set_trusted_time(Time.get_unix_time_from_system())
+	ok(Game.last_seen <= Game.now() + 1.0 and Game.daily_ready(), "server time fixes dates saved from a clock that ran ahead")
+	ok(Game.parse_http_date("Sun, 20 Dec 2026 19:11:30 GMT") == float(Time.get_unix_time_from_datetime_string("2026-12-20T19:11:30")), "server Date header parsed")
+	ok(Game.parse_http_date("garbage") < 0.0, "bad Date header ignored")
+	Game.time_offset = 0.0
 	Game.day_shift = 0
 	# local prices
 	ok(Game.local_price(0.99, "USD") == "$0.99", "USD price")

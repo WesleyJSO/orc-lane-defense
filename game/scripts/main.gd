@@ -130,8 +130,11 @@ func _ready() -> void:
 
 	_boost_offer_until = _now() + float(Game.B.boost.offer_seconds)
 	Game.changed.connect(_update_dynamic)
+	Game.offline_ready.connect(_on_offline_ready)
 	_refresh()
-	if Game.pending_offline > 1.0:
+	if Game.consent < 0:
+		_consent_popup()
+	elif Game.pending_offline > 1.0:
 		_offline_popup()
 	elif Game.daily_ready():
 		_daily_popup()
@@ -385,6 +388,9 @@ static func _clock(sec: float) -> String:
 
 func _on_tab(t: String) -> void:
 	tab = t
+	Game.ui_tab = t
+	Analytics.event("tab_open", {"tab": t, "map": Game.map})
+	Analytics.crash_log("tab " + t)
 	scroll.scroll_vertical = 0
 	_refresh()
 
@@ -787,6 +793,7 @@ func _power(d: Dictionary) -> String:
 # ---------- shop ----------
 
 func _build_shop() -> void:
+	Analytics.event("shop_view", {"map": Game.map, "diamonds": Game.diamonds})
 	list.add_child(_label(tr("Shop"), 34))
 	var note := _label(tr("Test build: purchases are free."), 20)
 	note.modulate = DIM
@@ -917,6 +924,37 @@ func _on_map_ended(cleared: bool) -> void:
 						battle.sim.state = "running")],
 			[tr("Retry"), func(): battle.start()],
 		])
+
+
+## Offline gold is worked out after the clock check (a moment after start or return on phones).
+func _on_offline_ready() -> void:
+	if popup == null and Game.consent >= 0 and Game.pending_offline > 1.0:
+		_offline_popup()
+
+
+## First launch: ask before any analytics or crash report leaves the phone.
+func _consent_popup() -> void:
+	var v := _popup_box(tr("Help improve the game?"))
+	var b := _label(tr("May we send anonymous gameplay statistics and crash reports (Google Firebase)? They help us fix bugs and balance the game. No name, email or location. You can change this any time in Settings."), 24)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(b)
+	var link := _button(tr("Privacy policy"), 22)
+	link.add_theme_stylebox_override("normal", _box(CARD, 8))
+	link.pressed.connect(func(): OS.shell_open(Analytics.PRIVACY_URL))
+	v.add_child(link)
+	for spec in [[tr("Yes, send"), true], [tr("No, thanks"), false]]:
+		var btn := _button(spec[0], 26)
+		var yes: bool = spec[1]
+		if yes:
+			btn.add_theme_stylebox_override("normal", _box(Color(0.1, 0.45, 0.3), 8))
+		btn.pressed.connect(func():
+			Analytics.set_consent(yes)
+			_close_popup()
+			if Game.pending_offline > 1.0:
+				_offline_popup()
+			elif Game.daily_ready():
+				_daily_popup())
+		v.add_child(btn)
 
 
 func _offline_popup() -> void:
@@ -1158,6 +1196,18 @@ func _menu_popup() -> void:
 			get_tree().reload_current_scene())
 		grid.add_child(b)
 
+	v.add_child(_label(tr("Privacy"), 26))
+	var stats := CheckButton.new()
+	stats.text = tr("Send anonymous statistics and crash reports")
+	stats.add_theme_font_size_override("font_size", 22)
+	stats.button_pressed = Game.consent == 1
+	stats.toggled.connect(func(on): Analytics.set_consent(on))
+	v.add_child(stats)
+	var pol := _button(tr("Privacy policy"), 22)
+	pol.add_theme_stylebox_override("normal", _box(CARD, 8))
+	pol.pressed.connect(func(): OS.shell_open(Analytics.PRIVACY_URL))
+	v.add_child(pol)
+
 	v.add_child(_label(tr("Account"), 26))
 	var status := _label(tr("Signed in with Google Play Games") if PlayGames.signed_in else tr("Not signed in. Sign in to keep your progress on a new phone."), 20)
 	status.modulate = DIM
@@ -1248,6 +1298,7 @@ func _advance_tip(done_step: int) -> void:
 	var next := 2 if done_step == 1 else 3
 	if Game.tutorial_step < next:
 		Game.tutorial_step = next
+		Analytics.event("tutorial_step", {"step": next, "map": Game.map})
 		if Game.tutorial_step < TIPS.size():
 			_show_tip()
 		else:

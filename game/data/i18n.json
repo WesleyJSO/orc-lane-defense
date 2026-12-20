@@ -1231,5 +1231,54 @@
   "ja": "部隊を追加：3つから1つ選ぶ",
   "ko": "부대 추가: 3개 중 1개 선택",
   "zh_TW": "新增部隊：3選1"
+ },
+ "Help improve the game?": {
+  "pt": "Ajudar a melhorar o jogo?",
+  "es": "¿Ayudar a mejorar el juego?",
+  "ja": "ゲームの改善に協力しますか？",
+  "ko": "게임 개선에 도움을 주시겠어요?",
+  "zh_TW": "協助改善遊戲？"
+ },
+ "May we send anonymous gameplay statistics and crash reports (Google Firebase)? They help us fix bugs and balance the game. No name, email or location. You can change this any time in Settings.": {
+  "pt": "Podemos enviar estatísticas de jogo anônimas e relatórios de erro (Google Firebase)? Eles nos ajudam a corrigir erros e equilibrar o jogo. Sem nome, e-mail ou localização. Você pode mudar isso a qualquer momento em Configurações.",
+  "es": "¿Podemos enviar estadísticas de juego anónimas e informes de errores (Google Firebase)? Nos ayudan a corregir fallos y equilibrar el juego. Sin nombre, correo ni ubicación. Puedes cambiarlo cuando quieras en Ajustes.",
+  "ja": "匿名のプレイ統計とクラッシュレポート（Google Firebase）を送信してもよいですか？バグ修正とゲームバランスの調整に役立ちます。名前、メール、位置情報は送りません。設定でいつでも変更できます。",
+  "ko": "익명 플레이 통계와 오류 보고서(Google Firebase)를 보내도 될까요? 버그 수정과 게임 밸런스 조정에 도움이 됩니다. 이름, 이메일, 위치는 보내지 않습니다. 설정에서 언제든지 바꿀 수 있습니다.",
+  "zh_TW": "可以傳送匿名遊戲統計和當機報告（Google Firebase）嗎？這能幫助我們修正錯誤並平衡遊戲。不含姓名、電子郵件或位置。你可以隨時在設定中更改。"
+ },
+ "No, thanks": {
+  "pt": "Não, obrigado",
+  "es": "No, gracias",
+  "ja": "送信しない",
+  "ko": "아니요, 괜찮아요",
+  "zh_TW": "不用了，謝謝"
+ },
+ "Privacy": {
+  "pt": "Privacidade",
+  "es": "Privacidad",
+  "ja": "プライバシー",
+  "ko": "개인정보",
+  "zh_TW": "隱私"
+ },
+ "Privacy policy": {
+  "pt": "Política de privacidade",
+  "es": "Política de privacidad",
+  "ja": "プライバシーポリシー",
+  "ko": "개인정보 처리방침",
+  "zh_TW": "隱私權政策"
+ },
+ "Send anonymous statistics and crash reports": {
+  "pt": "Enviar estatísticas anônimas e relatórios de erro",
+  "es": "Enviar estadísticas anónimas e informes de errores",
+  "ja": "匿名の統計とクラッシュレポートを送信",
+  "ko": "익명 통계와 오류 보고서 보내기",
+  "zh_TW": "傳送匿名統計和當機報告"
+ },
+ "Yes, send": {
+  "pt": "Sim, enviar",
+  "es": "Sí, enviar",
+  "ja": "はい、送信する",
+  "ko": "네, 보낼게요",
+  "zh_TW": "好，傳送"
  }
 }

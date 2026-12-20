@@ -2,8 +2,13 @@ extends Node
 ## Autoload "Game": player state, economy, save/load and offline earnings.
 
 signal changed
+signal offline_ready   # offline gold was worked out (after the clock check on Android)
 
 const SAVE_PATH := "user://save.json"
+## Trusted time: the Date header of this URL (Android only). Changing the phone's clock then gives
+## nothing: offline gold, daily rewards and missions use server time + the time since the check.
+const TIME_URL := "https://www.google.com/generate_204"
+const CLOCK_TIMEOUT := 6.0
 
 var B: Dictionary = {}
 var gold := 0.0
@@ -37,6 +42,12 @@ var gold_rate := 0.0            # smoothed gold per second, used for offline ear
 var last_seen := 0.0
 var tutorial_step := 0
 var pending_offline := 0.0      # offline gold waiting to be collected
+var consent := -1               # analytics + crash reports: -1 not asked, 0 no, 1 yes
+var time_offset := 0.0          # trusted time - phone time (0 until the clock check worked)
+var clock_trusted := false
+var ui_tab := "army"             # tab on screen (for analytics: where players stop)
+var clock_jumps := 0            # times the phone clock was found off (sent to analytics)
+var _clock_req: HTTPRequest = null
 
 var _save_timer := 0.0
 
@@ -52,7 +63,67 @@ static func load_balance() -> Dictionary:
 
 
 func now() -> float:
-	return Time.get_unix_time_from_system()
+	return Time.get_unix_time_from_system() + time_offset
+
+
+# ---------- trusted clock ----------
+# Only phones check the clock (tests and the editor use the computer's clock).
+
+func _check_clock() -> void:
+	if OS.get_name() != "Android" or _clock_req != null:
+		_apply_offline()
+		return
+	_clock_req = HTTPRequest.new()
+	_clock_req.timeout = CLOCK_TIMEOUT
+	add_child(_clock_req)
+	_clock_req.request_completed.connect(_on_clock, CONNECT_ONE_SHOT)
+	if _clock_req.request(TIME_URL, [], HTTPClient.METHOD_HEAD) != OK:
+		_on_clock(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray())
+
+
+func _on_clock(result: int, _code: int, headers: PackedStringArray, _body: PackedByteArray) -> void:
+	_clock_req.queue_free()
+	_clock_req = null
+	var t := -1.0
+	if result == HTTPRequest.RESULT_SUCCESS:
+		for h in headers:
+			if h.to_lower().begins_with("date:"):
+				t = parse_http_date(h.substr(5).strip_edges())
+	if t > 0.0:
+		set_trusted_time(t)
+	_apply_offline()
+
+
+## Server time `t` (unix seconds) is the truth from now on.
+func set_trusted_time(t: float) -> void:
+	var off := t - Time.get_unix_time_from_system()
+	if absf(off) > 300.0:
+		clock_jumps += 1
+		Analytics.event("clock_off", {"minutes": int(off / 60.0)})
+	time_offset = off if absf(off) > 60.0 else 0.0
+	clock_trusted = true
+	# A save from a phone clock that ran ahead would block offline gold and daily rewards for that
+	# long: bring those dates back to now (the player gets no gold for the skipped time).
+	if last_seen > now() + 300.0:
+		last_seen = now()
+	if daily_last_day > today():
+		daily_last_day = today() - 1
+	if missions_day > today():
+		missions_day = -1
+
+
+## "Sun, 20 Dec 2026 19:11:30 GMT" -> unix seconds, or -1.
+static func parse_http_date(s: String) -> float:
+	var p := s.replace(",", "").split(" ", false)
+	if p.size() < 5:
+		return -1.0
+	var months := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+	var m := months.find(p[2])
+	var hms := p[4].split(":")
+	if m < 0 or hms.size() != 3 or not p[1].is_valid_int() or not p[3].is_valid_int():
+		return -1.0
+	return float(Time.get_unix_time_from_datetime_dict({"year": int(p[3]), "month": m + 1, "day": int(p[1]),
+		"hour": int(hms[0]), "minute": int(hms[1]), "second": int(hms[2])}))
 
 
 func level() -> int:
@@ -445,7 +516,7 @@ func today() -> int:
 
 
 func daily_ready() -> bool:
-	return daily_last_day != today()
+	return today() > daily_last_day   # a clock set back never re-opens a claimed day
 
 
 ## Index (0..6) of the reward that can be claimed today, or would be next.
@@ -495,7 +566,7 @@ func claim_daily() -> bool:
 ## Today's missions; makes a new set when the day changed.
 func daily_missions() -> Array:
 	var day := today()
-	if missions_day != day or missions.is_empty():
+	if day > missions_day or missions.is_empty():   # only a later day makes new missions
 		var m: Dictionary = B.missions
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(day)
@@ -590,6 +661,7 @@ func compute_offline(elapsed: float) -> float:
 
 
 func collect_offline(mult: float) -> void:
+	Analytics.event("offline_collect", {"x2": mult > 1.0, "gold": int(pending_offline * mult)})
 	gold += pending_offline * mult
 	pending_offline = 0.0
 	save_game()
@@ -609,18 +681,18 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save_game()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
-		_apply_offline()
+		_check_clock()
 
 
 func save_game() -> void:
-	last_seen = now()
+	last_seen = maxf(last_seen, now())
 	var d := {
 		"gold": gold, "diamonds": diamonds, "map": map, "best_map": best_map,
 		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer, "troop_slots": troop_slots,
 		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
 		"boost_until": boost_until, "bought_once": bought_once, "debug_lines": debug_lines, "points": points, "resets": resets, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
 		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
-		"gold_rate": gold_rate, "last_seen": last_seen, "tutorial_step": tutorial_step,
+		"gold_rate": gold_rate, "last_seen": last_seen, "tutorial_step": tutorial_step, "consent": consent,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -646,6 +718,7 @@ func load_game() -> void:
 	gold_rate = float(d.get("gold_rate", 0))
 	last_seen = float(d.get("last_seen", now()))
 	tutorial_step = int(d.get("tutorial_step", 0))
+	consent = int(d.get("consent", -1))
 	troop_offer = d.get("troop_offer", [])
 	tower_unlocked = d.get("tower_unlocked", [])
 	hero_selected = d.get("hero_selected", [])
@@ -669,7 +742,7 @@ func load_game() -> void:
 	if not d.has("hero_selected"):
 		_migrate_v03(placed)
 	troop_slots = int(d.get("troop_slots", owned_troops.size() + (1 if not troop_offer.is_empty() else 0)))
-	_apply_offline()
+	_check_clock.call_deferred()
 
 
 ## Saves from 0.1/0.2 unlocked troops, heroes and towers by map: keep what the player had.
@@ -703,8 +776,13 @@ func _apply_offline() -> void:
 	var elapsed := now() - last_seen
 	if elapsed > 60.0:
 		pending_offline += compute_offline(elapsed)
-	last_seen = now()
+	elif elapsed < -300.0:
+		# clock went back: no gold, and the time already counted is not counted again
+		clock_jumps += 1
+		Analytics.event("clock_back", {"minutes": int(-elapsed / 60.0)})
+	last_seen = maxf(last_seen, now())
 	changed.emit()
+	offline_ready.emit()
 
 
 func _new_game() -> void:
