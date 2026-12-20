@@ -158,7 +158,7 @@ func test_unlocks(B: Dictionary) -> void:
 		total += int(c)
 	var best_rate := 0.0
 	for it in B.shop:
-		if it.has("usd") and not it.get("once", false):
+		if it.has("usd") and it.has("diamonds") and not it.get("once", false):
 			best_rate = max(best_rate, float(it.diamonds) / float(it.usd))
 	var usd := total / best_rate
 	print("max-out: %d diamonds = US$ %.0f" % [total, usd])

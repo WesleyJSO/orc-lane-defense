@@ -604,6 +604,12 @@
    "name": "Gold chest",
    "gold_minutes": 120,
    "cost_diamonds": 20
+  },
+  {
+   "id": "name_ticket",
+   "name": "Name change ticket",
+   "name_tickets": 1,
+   "usd": 1.99
   }
  ],
  "orc_burst_interval": 0.06,
@@ -883,5 +889,15 @@
     "diamonds": 80
    }
   ]
+ },
+ "chat": {
+  "min_level_post": 3,
+  "cooldown_s": 5,
+  "max_len": 120,
+  "history": 100,
+  "poll_open_s": 3,
+  "poll_bar_s": 15,
+  "hide_reports": 3,
+  "mute_hours": 24
  }
 }

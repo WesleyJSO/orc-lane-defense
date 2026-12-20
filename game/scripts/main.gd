@@ -55,6 +55,10 @@ var _hold_btn: Button = null
 var _hold_action: Callable
 var _hold_t := 0.0
 var _hold_gap := HOLD_GAP_START
+var chat_bar: Button
+var chat_bar_text: RichTextLabel
+var chat_badge: Label
+var chat_ui: ChatUI = null
 
 
 func _ready() -> void:
@@ -303,6 +307,7 @@ func _build_hud() -> void:
 	tip_lbl.visible = false
 	tip_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	battle.add_child(tip_lbl)
+	_build_chat_bar()
 
 
 func _process(delta: float) -> void:
@@ -322,6 +327,8 @@ func _process(delta: float) -> void:
 	boost_btn.visible = left > 0 or _now() < _boost_offer_until
 	daily_dot.visible = Game.daily_ready()
 	banner.visible = not Game.no_ads()
+	chat_bar.visible = Chat.show_chat
+	chat_badge.get_parent().visible = Chat.unread > 0
 	_process_hold(delta)
 	_refresh_t += delta
 	if _refresh_t > 0.25:
@@ -338,6 +345,82 @@ func _process(delta: float) -> void:
 			event_lbl.text = tr("Orc Rush") + "\n" + _days_clock(Game.event_seconds_left())
 			event_dot.visible = Game.event_ready()
 		_update_dynamic()
+
+
+# ---------- chat ----------
+
+## Live chat bar over the bottom of the lane: the last 2 messages and an unread count. Tap to open.
+func _build_chat_bar() -> void:
+	chat_bar = _button("", 20)
+	chat_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	chat_bar.offset_left = 12
+	chat_bar.offset_right = -12
+	chat_bar.offset_top = -104
+	chat_bar.offset_bottom = -10
+	for st in ["normal", "hover", "pressed", "focus"]:
+		chat_bar.add_theme_stylebox_override(st, _box(Color(0.08, 0.09, 0.1, 0.82), 18, Color(0.23, 0.24, 0.26)))
+	chat_bar.pressed.connect(open_chat)
+	battle.add_child(chat_bar)
+	var bubble := Bubble.new()
+	bubble.position = Vector2(16, 26)
+	bubble.size = Vector2(40, 40)
+	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chat_bar.add_child(bubble)
+	chat_bar_text = RichTextLabel.new()
+	chat_bar_text.bbcode_enabled = true
+	chat_bar_text.scroll_active = false
+	chat_bar_text.autowrap_mode = TextServer.AUTOWRAP_OFF
+	chat_bar_text.clip_contents = true
+	chat_bar_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chat_bar_text.add_theme_font_size_override("normal_font_size", 22)
+	chat_bar_text.add_theme_font_size_override("bold_font_size", 22)
+	chat_bar_text.set_anchors_preset(Control.PRESET_FULL_RECT)
+	chat_bar_text.offset_left = 70
+	chat_bar_text.offset_right = -64
+	chat_bar_text.offset_top = 14
+	chat_bar_text.offset_bottom = -8
+	chat_bar.add_child(chat_bar_text)
+	var dot := Panel.new()
+	dot.add_theme_stylebox_override("panel", _box(Color(0.85, 0.29, 0.23), 20))
+	dot.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	dot.position = Vector2(-56, -20)
+	dot.size = Vector2(44, 40)
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chat_bar.add_child(dot)
+	chat_badge = _label("", 20)
+	chat_badge.set_anchors_preset(Control.PRESET_FULL_RECT)
+	chat_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	chat_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dot.add_child(chat_badge)
+	Chat.messages_changed.connect(_update_chat_bar)
+	_update_chat_bar()
+
+
+func _update_chat_bar() -> void:
+	if chat_bar_text == null:
+		return
+	chat_badge.text = str(Chat.unread) if Chat.unread < 99 else "99+"
+	var shown := Chat.visible_msgs().filter(func(x): return not x.get("hidden", false))
+	var lines: Array = []
+	for msg in shown.slice(maxi(0, shown.size() - 2)):
+		lines.append("[b][color=%s]%s[/color][/b] %s" % [ChatUI.name_color(str(msg.u)), ChatUI.esc(str(msg.n)), ChatUI.esc(Chat.mask(str(msg.t)))])
+	if lines.is_empty():
+		lines.append(tr("Chat is offline") if not Chat.online else (tr("Connecting...") if not Chat.connected else tr("No messages yet. Say hello!")))
+		lines.append("[color=#9ea3aa]%s[/color]" % tr("Tap to open the chat"))
+	chat_bar_text.text = "\n".join(lines)
+
+
+func open_chat() -> void:
+	if chat_ui != null and is_instance_valid(chat_ui):
+		return
+	_close_popup()
+	chat_ui = ChatUI.new(self)
+	chat_ui.tree_exited.connect(func(): chat_ui = null)
+	add_child(chat_ui)
+
+
+func make_gear() -> Control:
+	return Gear.new()
 
 
 ## Push the top HUD below the phone's camera cutout (safe area), in canvas units.
@@ -372,6 +455,16 @@ class Bolt extends Control:
 		var h := size.y
 		draw_colored_polygon(PackedVector2Array([Vector2(w * 0.6, 0), Vector2(w * 0.1, h * 0.58), Vector2(w * 0.45, h * 0.58),
 			Vector2(w * 0.3, h), Vector2(w * 0.9, h * 0.38), Vector2(w * 0.55, h * 0.38)]), Color(1, 0.97, 0.75))
+
+
+## Chat icon (speech bubble).
+class Bubble extends Control:
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var col := Color(0.7, 0.72, 0.75)
+		draw_rect(Rect2(w * 0.05, h * 0.1, w * 0.9, h * 0.6), col, false, 3.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(w * 0.22, h * 0.68), Vector2(w * 0.22, h * 0.95), Vector2(w * 0.5, h * 0.68)]), col)
 
 
 ## Settings icon.
@@ -865,11 +958,13 @@ func _build_shop() -> void:
 				sub = tr("No banner. Ad rewards come at once.") + "\n" + tr("Bonus") + " " + sub
 			if item.get("once", false):
 				sub += "\n" + tr("One time offer")
+			if item.has("name_tickets"):
+				sub = tr("Pick a new chat name. You have %d.") % Game.name_tickets
 			row = _row(tr(item.name), sub)
 			var b := _button(Game.local_price(float(item.usd)), 26)
 			b.pressed.connect(func():
 				if Game.shop_buy(item):
-					_toast(tr("Thank you! Diamonds added"))
+					_toast(tr("Name change ticket added") if item.has("name_tickets") else tr("Thank you! Diamonds added"))
 					_refresh())
 			_add_btn(row, b)
 		list.add_child(row)
@@ -1306,6 +1401,20 @@ func _menu_popup() -> void:
 			get_tree().reload_current_scene())
 		grid.add_child(b)
 
+	v.add_child(_label(tr("Chat"), 26))
+	var chat_on := CheckButton.new()
+	chat_on.text = tr("Show chat (off hides the bar in battle)")
+	chat_on.add_theme_font_size_override("font_size", 22)
+	chat_on.button_pressed = Chat.show_chat
+	chat_on.toggled.connect(func(on): Chat.set_show(on))
+	v.add_child(chat_on)
+	var chat_set := _button(tr("Chat settings"), 22)
+	chat_set.add_theme_stylebox_override("normal", _box(CARD, 8))
+	chat_set.pressed.connect(func():
+		open_chat()
+		chat_ui.settings_sheet.call_deferred())
+	v.add_child(chat_set)
+
 	v.add_child(_label(tr("Privacy"), 26))
 	var stats := CheckButton.new()
 	stats.text = tr("Send anonymous statistics and crash reports")
@@ -1399,7 +1508,7 @@ func _toast(text: String) -> void:
 func _show_tip() -> void:
 	tip_lbl.text = tr(TIPS[Game.tutorial_step])
 	tip_lbl.visible = true
-	tip_lbl.position = Vector2(-320, -170)
+	tip_lbl.position = Vector2(-320, -290 if Chat.show_chat else -170)
 	tip_lbl.size = Vector2(640, 140)
 
 

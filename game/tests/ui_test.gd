@@ -325,9 +325,100 @@ func _ready() -> void:
 		await get_tree().process_frame
 	ok(Game.map == 2, "map cleared by kill target")
 	await get_tree().create_timer(1.5).timeout
+	await test_chat(main)
 	Game.reset()
 	print("UI TEST %s (%d failed)" % ["PASSED" if fails == 0 else "FAILED", fails])
 	get_tree().quit(1 if fails > 0 else 0)
+
+
+## Global chat (offline in headless runs): filter, names, rooms, rules, and every screen.
+func test_chat(main: Control) -> void:
+	Chat.reset_for_tests()
+	ok(not Chat.online, "chat makes no network calls in headless runs")
+	ok(Chat.mask("you are a shit player") == "you are a *** player", "bad word masked: " + Chat.mask("you are a shit player"))
+	ok(Chat.mask("sh1t happens") == "*** happens" and Chat.mask("shiiit") == "***", "l33t and stretched words masked")
+	ok(Chat.mask("great class, nice grape") == "great class, nice grape", "no false matches inside normal words")
+	ok(Chat.mask("[b]hi[/b] friends") == "[b]hi[/b] friends", "other text unchanged")
+	ok(Chat.name_error("GreyWolf_7341") == "", "random-style name ok")
+	ok(Chat.name_error("ab") != "" and Chat.name_error("way_too_long_name_x") != "" and Chat.name_error("bad name") != "", "name length and characters checked")
+	ok(Chat.name_error("FuckWolf") == "That name is not allowed" and Chat.name_error("B1tch_99") == "That name is not allowed", "bad names refused")
+	for i in 30:
+		var rn := Chat.random_name()
+		if rn.length() > 16 or Chat.name_error(rn) != "":
+			ok(false, "random name fits the rules: " + rn)
+			break
+	var id1 := Chat.push_id(1700000000000)
+	var id2 := Chat.push_id(1700000000001)
+	ok(id1.length() == 20 and id1 < id2, "push ids are 20 chars and sort by time")
+	I18n.set_choice("pt")
+	ok(Chat.room() == "pt-1", "room follows the game language")
+	I18n.set_choice("zh_TW")
+	ok(Chat.room() == "zh-1", "Chinese room")
+	Chat.set_room("ja")
+	ok(Chat.room() == "ja-1", "room picked by hand")
+	Chat.set_room("")
+	I18n.set_choice("auto")
+	# posting needs Level 3 (best map 21+)
+	Game.best_map = 1
+	ok(not Chat.can_post(), "below Level 3: read only")
+	Game.best_map = 21
+	ok(Chat.can_post(), "Level 3: can post")
+	Chat.uid = "me"
+	Chat.my_name = "OrcBreaker"
+	Chat.msgs = [{"id": "a", "u": "p1", "n": "IronTusk_482", "l": 12, "t": "anyone past map 9?", "ts": 1.7e12, "r": 0},
+		{"id": "b", "u": "p2", "n": "Spammer", "l": 3, "t": "buy gold", "ts": 1.7e12, "r": 3},
+		{"id": "c", "u": "me", "n": "OrcBreaker", "l": 3, "t": "hi [all]", "ts": 1.7e12, "r": 0},
+		{"id": "d", "u": "p3", "n": "Rude", "l": 3, "t": "shit", "ts": 1.7e12, "r": 0}]
+	ok(Chat.visible_msgs().size() == 4 and Chat.visible_msgs()[1].get("hidden", false), "message with 3 reports hidden")
+	Chat.block("p3", "Rude")
+	ok(Chat.visible_msgs().size() == 3, "blocked player hidden")
+	Chat.mute("p1", "IronTusk_482")
+	ok(Chat.visible_msgs().size() == 2 and Chat.muted_list().size() == 1, "muted player hidden")
+	Chat.unmute("p1")
+	Chat.unblock("p3")
+	ok(Chat.visible_msgs().size() == 4, "unmute and unblock")
+	var sent: String = await Chat.post("hello")
+	ok(sent == "Connecting...", "offline: nothing sent")
+	# screens
+	main._update_chat_bar()
+	ok(main.chat_bar.visible and main.chat_bar_text.text.contains("Rude"), "chat bar shows the last messages")
+	main.open_chat()
+	await get_tree().process_frame
+	ok(main.chat_ui != null and main.chat_ui.sheet != null, "chat opens with the chat name card the first time")
+	ok(Chat.intro_seen, "name card shown once")
+	main.chat_ui._close_sheet()
+	ok(main.chat_ui.list.get_child_count() >= 4, "messages listed")
+	main.chat_ui.player_sheet(Chat.msgs[0])
+	main.chat_ui.report_sheet(Chat.msgs[0])
+	main.chat_ui._room_sheet()
+	main.chat_ui.settings_sheet()
+	main.chat_ui.name_card()
+	main.chat_ui.ticket_sheet()
+	await get_tree().process_frame
+	ok(main.chat_ui.sheet != null, "chat sheets open")
+	# names: one free change, then tickets from the Shop
+	Chat.free_change_used = true
+	Game.name_tickets = 0
+	var changed: String = await Chat.change_name("NewName")
+	ok(changed == "need_ticket", "second change needs a ticket")
+	var tk: Dictionary = {}
+	for it in Game.B.shop:
+		if it.id == "name_ticket":
+			tk = it
+	ok(tk.has("usd") and not tk.has("cost_diamonds"), "name ticket is a real-money item")
+	ok(Game.shop_buy(tk) and Game.name_tickets == 1, "name ticket bought")
+	main.chat_ui.close()
+	main.chat_ui.close()
+	await get_tree().process_frame
+	ok(main.chat_ui == null, "chat closes")
+	Chat.set_show(false)
+	main._process(0.1)
+	ok(not main.chat_bar.visible, "hide chat setting hides the bar")
+	main._menu_popup()
+	await get_tree().process_frame
+	main._close_popup()
+	Chat.reset_for_tests()
+	Game.best_map = 1
 
 
 func _buttons(n: Node) -> Array:
