@@ -159,8 +159,8 @@ func _build_hud() -> void:
 
 	# orcs to defeat on this map, troops alive below
 	var kw := Control.new()
-	kw.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	kw.position = Vector2(-140, 18)
+	kw.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	kw.position = Vector2(-300, 86)  # below "Level / Map", right side
 	kw.size = Vector2(280, 30)
 	kw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	battle.add_child(kw)
@@ -178,7 +178,7 @@ func _build_hud() -> void:
 	var menu := _button("", 20)
 	menu.custom_minimum_size = Vector2(72, 72)
 	menu.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	menu.position = Vector2(-88, 90)
+	menu.position = Vector2(-88, 126)
 	menu.size = Vector2(72, 72)
 	menu.add_theme_stylebox_override("normal", _box(Color(0.2, 0.21, 0.23, 0.85), 36))
 	var gear := Gear.new()
@@ -193,7 +193,7 @@ func _build_hud() -> void:
 	var daily := _button("", 20)
 	daily.custom_minimum_size = Vector2(72, 72)
 	daily.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	daily.position = Vector2(-88, 172)
+	daily.position = Vector2(-88, 208)
 	daily.size = Vector2(72, 72)
 	daily.add_theme_stylebox_override("normal", _box(Color(0.2, 0.21, 0.23, 0.85), 36))
 	var gift := Gift.new()
@@ -214,7 +214,7 @@ func _build_hud() -> void:
 	var mis := _button("", 20)
 	mis.custom_minimum_size = Vector2(72, 72)
 	mis.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	mis.position = Vector2(-88, 254)
+	mis.position = Vector2(-88, 290)
 	mis.size = Vector2(72, 72)
 	mis.add_theme_stylebox_override("normal", _box(Color(0.2, 0.21, 0.23, 0.85), 36))
 	var chk := Checklist.new()
@@ -257,7 +257,7 @@ func _build_hud() -> void:
 	boost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boost_btn.add_child(boost_lbl)
 
-	for c in [gold_lbl, gem_lbl, map_lbl, kw, menu]:
+	for c in [gold_lbl, gem_lbl, map_lbl, kw, menu, daily, mis]:
 		c.set_meta("base_y", c.position.y)
 		_top_hud.append(c)
 	_apply_safe_area.call_deferred()
