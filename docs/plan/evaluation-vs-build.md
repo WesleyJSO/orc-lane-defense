@@ -1,6 +1,6 @@
 # Game plan vs. the idle game evaluation document
 
-Build checked: v0.8.1 (2026-12-19). Reference: [idle-game-evaluation.md](idle-game-evaluation.md).
+Build checked: v0.8.1 (2026-12-19); updated for v0.9.0 (Firebase Analytics, 2026-12-20). Reference: [idle-game-evaluation.md](idle-game-evaluation.md).
 Legend: **Done** = in the build · **Partial** = started, stub or missing a key part · **Missing** = not started · **Later** = deliberately deferred.
 
 ## Summary
@@ -21,7 +21,7 @@ The core loop, prestige (New Campaign / Glory), premium currency, starter pack, 
 | Limited-time offers | Missing | |
 | Cosmetics | Missing | Fits the grey stick-figure style well (skins, banners, lane themes). |
 | Premium progression package | Partial | Max-out ≈ US$514 in diamond ranks/unlocks is the whale ceiling; no bundles at R$199–499 yet. |
-| MAU/DAU/ARPU/LTV tracking | Missing | Analytics is a print stub. |
+| MAU/DAU/ARPU/LTV tracking | Partial | 0.9.0 sends events to Firebase Analytics; revenue events come with real billing. |
 | Subscription | Missing | Open question (e.g. monthly diamond card). |
 
 ### 2. Player retention
@@ -38,7 +38,7 @@ The core loop, prestige (New Campaign / Glory), premium currency, starter pack, 
 | Seasonal content | Missing | |
 | Leaderboards | Partial | Play Games sign-in scaffold only, plugin not in build. |
 | Achievements | Missing | Cheap win via Play Games achievements. |
-| D1/D7/D30, session metrics | Missing | Events fire (`session_start/end`, `level_*`, `shop_buy`…) but go nowhere. |
+| D1/D7/D30, session metrics | Partial | 0.9.0: Firebase Analytics gives retention and sessions automatically once Google Analytics is linked. |
 
 ### 3. Monetization & economy
 | Item | Status | Notes |
@@ -125,7 +125,7 @@ Current spend is near zero (Godot, GitHub Actions, Firebase free tier). Known up
 We match "small game, strong loop, no multiplayer" (multiplayer and global chat are already pushed to part 2). The gap is that nothing is measured yet.
 
 ## Recommended next priorities (in order)
-1. **Real analytics** (Firebase Analytics, free): wire the existing event calls; add retention/session dashboards. Without it, Phase 6 cannot happen.
+1. ~~**Real analytics**~~ Done in 0.9.0 (Firebase Analytics). Before a public release: consent prompt (LGPD/GDPR) and Play Data safety form.
 2. **Crash reporting** (Firebase Crashlytics, free).
 3. **Google Play internal/closed testing track** with real **Play Billing** (test purchases) and **AdMob** test ads, behind the current `Ads`/shop interfaces.
 4. **Cheap safety before outside players:** guard offline and daily rewards against clock changes (cap by last-seen time, ignore backward jumps), basic save checksum.
@@ -136,8 +136,11 @@ We match "small game, strong loop, no multiplayer" (multiplayer and global chat 
 
 Deliberately not next: equipment/rarity (decided against for now), skill trees, server backend, paid UA, multiplayer.
 
-## Decisions needed from Wesley
-- OK to add free Firebase Analytics + Crashlytics now?
-- Is there a Google Play developer account for a closed testing track?
+## Decisions
+- 2026-12-20: Wesley OK'd Firebase Analytics (built in 0.9.0). Crashlytics not yet asked.
+- 2026-12-20: no Google Play developer account yet; it will be an organization account under the CNPJ, waiting on the D-U-N-S number (US$25 one-time). Billing, AdMob and the closed test wait for it.
+
+## Still open for Wesley
+- Enable Google Analytics on the Firebase project (Console > Project settings > Integrations).
 - Should a permanent production multiplier (e.g. x2 gold forever) and a season pass enter the shop plan?
 - Budget and target audience for Phase 6–7.
