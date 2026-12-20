@@ -107,13 +107,26 @@ func roll_troop_offer() -> Array:
 	return pool.slice(0, int(B.diamonds.troop_choices))
 
 
+## Empty army slots (after a New Campaign, or a bought slot not chosen yet).
+func empty_slots() -> int:
+	return max(0, troop_slots - owned_troops.size())
+
+
+## "Add" on an empty slot: roll 3 troops to choose from (kept until one is picked).
+func open_slot_offer() -> bool:
+	if empty_slots() <= 0:
+		return false
+	if troop_offer.is_empty():
+		troop_offer = roll_troop_offer()
+		save_game()
+	return not troop_offer.is_empty()
+
+
 func pick_troop(id: String) -> bool:
 	if not troop_offer.has(id):
 		return false
 	owned_troops.append(id)
 	troop_offer = []
-	if owned_troops.size() < troop_slots:
-		troop_offer = roll_troop_offer()  # New Campaign: fill the next empty slot
 	save_game()
 	changed.emit()
 	return true
@@ -288,7 +301,7 @@ func do_reset() -> bool:
 	gold_rate = 0.0
 	# the army starts empty: pick each slot again from 3 random troops (ranks stay per troop type)
 	owned_troops = []
-	troop_offer = roll_troop_offer()
+	troop_offer = []
 	Analytics.event("reset", {"points": g, "resets": resets})
 	save_game()
 	changed.emit()

@@ -1224,5 +1224,19 @@
   "ja": "攻撃範囲：単体",
   "ko": "피해 범위: 단일 대상",
   "zh_TW": "傷害範圍：單一目標"
+ },
+ "Empty slot": {
+  "pt": "Vaga vazia",
+  "es": "Espacio vacío",
+  "ja": "空き枠",
+  "ko": "빈 칸",
+  "zh_TW": "空欄位"
+ },
+ "Add a troop: choose 1 of 3": {
+  "pt": "Adicione uma tropa: escolha 1 de 3",
+  "es": "Añade una tropa: elige 1 de 3",
+  "ja": "部隊を追加：3つから1つ選ぶ",
+  "ko": "부대 추가: 3개 중 1개 선택",
+  "zh_TW": "新增部隊：3選1"
  }
 }

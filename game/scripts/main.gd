@@ -133,8 +133,6 @@ func _ready() -> void:
 	_refresh()
 	if Game.pending_offline > 1.0:
 		_offline_popup()
-	elif not Game.troop_offer.is_empty():
-		_troop_choice_popup()
 	elif Game.daily_ready():
 		_daily_popup()
 	if Game.tutorial_step < TIPS.size():
@@ -415,7 +413,9 @@ func _refresh() -> void:
 			list.add_child(_reset_row())
 			for id in Game.owned_troops:
 				list.add_child(_troop_row(Game.troop_def(id)))
-			if Game.troop_slot_cost() >= 0 or not Game.troop_offer.is_empty():
+			for k in Game.empty_slots():
+				list.add_child(_empty_slot_row())
+			if Game.troop_slot_cost() >= 0 and Game.empty_slots() == 0:
 				list.add_child(_troop_slot_row())
 		"heroes":
 			_build_squad(Game.B.heroes, tr("Heroes"))
@@ -607,19 +607,24 @@ func _reset_popup() -> void:
 			if Game.do_reset():
 				battle.start()
 				_refresh()
-				_toast(tr("+%d glory") % g)
-				_troop_choice_popup()],
+				_toast(tr("+%d glory") % g)],
 		[tr("Cancel"), func(): pass],
 	])
 
 
+## Empty army slot: "Add" offers 1 of 3 random troops.
+func _empty_slot_row() -> Control:
+	var r := _row(tr("Empty slot"), tr("Add a troop: choose 1 of 3"))
+	var b := _button(tr("Add"), 24)
+	b.pressed.connect(func():
+		if Game.open_slot_offer():
+			_troop_choice_popup())
+	_add_btn(r, b)
+	return r
+
+
+## Buy a new army slot with diamonds.
 func _troop_slot_row() -> Control:
-	if not Game.troop_offer.is_empty():
-		var r := _row(tr("New troop"), tr("Choose your new troop"))
-		var b := _button(tr("Choose"), 24)
-		b.pressed.connect(_troop_choice_popup)
-		_add_btn(r, b)
-		return r
 	var row := _row(tr("New troop"), "")
 	var add := func():
 		if Game.buy_troop_slot():
@@ -1097,8 +1102,7 @@ func _troop_choice_popup() -> void:
 			Game.pick_troop(id)
 			Game.setup_sim(battle.sim)
 			_toast(tr("%s joined your army!") % tr(t.name))
-			_refresh()
-			_troop_choice_popup()])  # New Campaign: next slot, if any
+			_refresh()])
 	var title := tr("Choose a new troop")
 	if Game.troop_slots > 1:
 		title += "  %d / %d" % [Game.owned_troops.size() + 1, Game.troop_slots]

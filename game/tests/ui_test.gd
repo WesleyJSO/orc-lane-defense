@@ -216,12 +216,21 @@ func _ready() -> void:
 	ok(gain > 0 and Game.do_reset() and Game.map == 1 and Game.troop_levels.is_empty() and Game.points == pts + gain, "new campaign gives glory, map 1, troop levels 0")
 	ok(Game.troop_rank(id) == 1 and Game.hero_owned.size() == 4, "reset keeps ranks and heroes")
 	var slots := Game.troop_slots
-	ok(Game.owned_troops.is_empty() and Game.troop_offer.size() == 3, "new campaign: army empty, 1 of 3 offered")
-	main._troop_choice_popup()
+	ok(Game.owned_troops.is_empty() and Game.troop_offer.is_empty() and Game.empty_slots() == slots, "new campaign: army empty, no forced choice")
+	main._on_tab("army")
 	await get_tree().process_frame
+	var adds := 0
+	for b in _buttons(main.list):
+		if b.text == tr("Add"):
+			adds += 1
+	ok(adds == slots, "one Add button per empty slot (%d)" % adds)
 	var picks := 0
-	while not Game.troop_offer.is_empty() and picks < 20:
-		ok(Game.pick_troop(Game.troop_offer[0]), "pick troop for slot %d" % (picks + 1))
+	while Game.empty_slots() > 0 and picks < 20:
+		ok(Game.open_slot_offer() and Game.troop_offer.size() == 3, "Add offers 3 troops")
+		main._troop_choice_popup()
+		await get_tree().process_frame
+		ok(Game.pick_troop(Game.troop_offer[0]) and Game.troop_offer.is_empty(), "pick troop for slot %d, one at a time" % (picks + 1))
+		main._close_popup()
 		picks += 1
 	ok(Game.owned_troops.size() == slots and Game.troop_slots == slots, "new campaign: every slot filled again")
 	ok(Game.troop_level(Game.owned_troops[0]) == 0, "new campaign troops start at level 0")
