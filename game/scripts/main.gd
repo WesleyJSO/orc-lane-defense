@@ -1099,8 +1099,6 @@ func _daily_popup() -> void:
 		var t := _label("✓" if claimed else _daily_text(r), 20)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		if r.has("diamonds") and not claimed:
-			t.add_theme_color_override("font_color", GEM)
 		cv.add_child(t)
 		if claimed:
 			cell.modulate = Color(1, 1, 1, 0.45)
@@ -1641,7 +1639,20 @@ func _label(text: String, fs: int) -> Label:
 	l.add_theme_font_size_override("font_size", fs)
 	if fs >= 34 and title_font != null:
 		l.add_theme_font_override("font", title_font)
+	l.draw.connect(_draw_signs.bind(l))
 	return l
+
+
+## Paints the diamond and glory icons over the ◆ and ★ signs in a label's text.
+func _draw_signs(l: Label) -> void:
+	for k in ["◆", "★"]:
+		var at := l.text.find(k)
+		while at >= 0:
+			var r := l.get_character_bounds(at)
+			if r.size.x > 0.0:
+				var s := r.size.x * 1.25
+				l.draw_texture_rect(Art.icon("diamond" if k == "◆" else "glory"), Rect2(r.get_center() - Vector2(s, s) / 2.0, Vector2(s, s)), false)
+			at = l.text.find(k, at + 1)
 
 
 ## For text over the battle.
