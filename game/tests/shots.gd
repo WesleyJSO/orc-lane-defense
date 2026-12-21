@@ -37,11 +37,17 @@ func _ready() -> void:
 	for t in ["heroes", "towers", "shop"]:
 		main._on_tab(t)
 		await _shot(t)
+		await _bottom(t)
 	main._on_tab("army")
+	await _bottom("army")
 	main._troop_popup(Game.troop_def("knight"))
 	await _shot("troop_card")
 	main._squad_popup(Game.hero_def("champion"))
 	await _shot("hero_card")
+	main._squad_popup(Game.hero_def("chaplain"))
+	await _shot("hero_locked")
+	main._squad_popup(Game.B.towers.filter(func(d): return d.id == "fire")[0])
+	await _shot("tower_card")
 	main._menu_popup()
 	await _shot("settings")
 	Game.daily_last_day = -1
@@ -49,13 +55,30 @@ func _ready() -> void:
 	await _shot("daily")
 	main._missions_popup()
 	await _shot("missions")
+	main._missions_popup(true)
+	await _shot("missions_weekly")
+	Game.pending_offline = 84200.0
+	main._offline_popup()
+	await _shot("welcome_back")
+	Game.pending_offline = 0.0
+	main._boost_popup()
+	await _shot("boost")
+	main._consent_popup()
+	await _shot("consent")
+	main._reset_popup()
+	await _shot("new_campaign")
+	main._on_map_ended(false)
+	await _shot("defeat")
+	main._close_popup()
+	main._toast(tr("Map cleared!") + "  +◆ 5")
+	await _shot("map_cleared")
 	Game.troop_offer = ["mage", "knight", "shield"]
 	main._troop_choice_popup()
 	await _shot("choose")
 	main._close_popup()
 	main.open_chat()
-	await _shot("chat")
-	main.chat_ui.queue_free()
+	await _chat_shots()
+	main.chat_ui.close()
 	# castle events
 	for ty in ["siege", "hunt", "horde"]:
 		Events.test_event(ty)
@@ -63,7 +86,12 @@ func _ready() -> void:
 		await _frames(3)
 		Events.st.gold = 1e7
 		if ty == "siege":
-			for i in 3:
+			if Events.build("tower"):
+				main.event_ui._show_offer()
+				await _shot("event_choose")
+				Events.pick_offer(Events.st.offer.ids[0])
+				main._close_popup()
+			for i in 2:
 				if Events.build("tower"):
 					Events.pick_offer(Events.st.offer.ids[0])
 			if Events.build("hero"):
@@ -78,6 +106,12 @@ func _ready() -> void:
 				await _shot("event_" + t)
 		main.event_ui.close()
 		await _frames(2)
+	Events.results = [{"id": 1, "type": "siege", "score": 48, "room": "r1", "rank": 3, "claimed": false, "until": 4e9, "relaxed": false}]
+	var res := EventUI.results_popup(main, 0)
+	main.add_child(res)
+	await _shot("event_results")
+	res.queue_free()
+	Events.results = []
 	# every map, each in another look, then every look on the Fork
 	main.battle.paused = true
 	var n := 0
@@ -96,6 +130,53 @@ func _ready() -> void:
 	Game.reset()
 	print("SHOTS DONE")
 	get_tree().quit()
+
+
+## The open chat with sample messages, then its sheets.
+func _chat_shots() -> void:
+	var ui: Control = main.chat_ui
+	var now := Time.get_unix_time_from_system()
+	Chat.set_process(false)  # no polling: it would replace the sample messages
+	Chat.online = true
+	Chat.connected = true
+	Chat.uid = "me"
+	Chat.my_name = "GreyOwl42"
+	Chat.free_change_used = false
+	Chat.intro_seen = true
+	Chat.msgs = []
+	var lines := [["a", "IronBoar17", 9, "Map 40 with the ballista is so much easier"],
+		["b", "MossKnight", 5, "Which hero first, Captain or Ranger?"],
+		["c", "TorchFox88", 12, "Captain. He keeps the front line alive"],
+		["me", "GreyOwl42", 6, "Same here, then Ranger"],
+		["b", "MossKnight", 5, "Thanks! Saving diamonds now"],
+		["d", "CastleCrow", 7, "Horde Night starts tomorrow, who is ready?"],
+		["me", "GreyOwl42", 6, "Ready!"]]
+	for i in lines.size():
+		var ln: Array = lines[i]
+		Chat.msgs.append({"id": str(i), "u": ln[0], "n": ln[1], "l": ln[2], "t": ln[3], "ts": (now - 60.0 * (12 - i)) * 1000.0, "r": 0})
+	ui._close_sheet()
+	ui._rebuild()
+	await _shot("chat")
+	ui.player_sheet(Chat.msgs[1])
+	await _shot("chat_player")
+	ui.report_sheet(Chat.msgs[1])
+	await _shot("chat_report")
+	ui._room_sheet()
+	await _shot("chat_rooms")
+	ui.settings_sheet()
+	await _shot("chat_settings")
+	ui.name_card()
+	await _shot("chat_name")
+	ui.ticket_sheet()
+	await _shot("chat_ticket")
+	Chat.online = false
+
+
+## The open tab scrolled to its end.
+func _bottom(tab_name: String) -> void:
+	await _frames(2)
+	main.scroll.scroll_vertical = 99999
+	await _shot(tab_name + "_end")
 
 
 func _fight() -> void:
