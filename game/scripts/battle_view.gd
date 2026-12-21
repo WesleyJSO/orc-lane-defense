@@ -12,6 +12,12 @@ const GATE_TAKEN := Color(0.25, 0.44, 0.69)
 const TRAIL := Color(0.55, 0.57, 0.6, 0.55)
 const BASE := Color(0.4, 0.42, 0.44)
 
+## Ground colours per map theme. A theme only changes the look: any theme fits any layout.
+const THEMES := {
+	"grey": {"low": LOW, "high": HIGH, "edge": EDGE, "base": BASE, "trail": TRAIL},
+}
+
+var theme_id := "grey"
 var sim: BattleSim
 var sc := 20.0
 var origin := Vector2.ZERO
@@ -62,7 +68,8 @@ func to_screen(x: float, y: float) -> Vector2:
 
 func _draw() -> void:
 	_layout()
-	draw_rect(Rect2(Vector2.ZERO, size), HIGH)
+	var pal: Dictionary = THEMES[theme_id]
+	draw_rect(Rect2(Vector2.ZERO, size), pal.high)
 	if sim.routes.is_empty():
 		_draw_lane()
 	else:
@@ -83,16 +90,17 @@ func _draw() -> void:
 
 ## Maps with several paths: tiles, arrows along the paths, and the orc gates (blue once taken).
 func _draw_layout() -> void:
+	var pal: Dictionary = THEMES[theme_id]
 	for r in sim.runs:
-		draw_rect(Rect2(to_screen(r[1] - 0.2, r[0] - 0.2), Vector2(r[2] - r[1] + 0.4, 1.4) * sc), EDGE)
+		draw_rect(Rect2(to_screen(r[1] - 0.2, r[0] - 0.2), Vector2(r[2] - r[1] + 0.4, 1.4) * sc), pal.edge)
 	var base_row := int(Game.B.lane.base_row)
 	for r in sim.runs:
-		draw_rect(Rect2(to_screen(r[1], r[0]), Vector2((r[2] - r[1]) * sc, sc + 1)), BASE if r[0] >= base_row else LOW)
+		draw_rect(Rect2(to_screen(r[1], r[0]), Vector2((r[2] - r[1]) * sc, sc + 1)), pal.base if r[0] >= base_row else pal.low)
 	if _trail_id != sim.layout.id:
 		_trail_id = sim.layout.id
 		_build_trail()
 	for c in _trail:
-		draw_polyline(PackedVector2Array([to_screen(c[0].x, c[0].y), to_screen(c[1].x, c[1].y), to_screen(c[2].x, c[2].y)]), TRAIL, maxf(1.5, 0.14 * sc))
+		draw_polyline(PackedVector2Array([to_screen(c[0].x, c[0].y), to_screen(c[1].x, c[1].y), to_screen(c[2].x, c[2].y)]), pal.trail, maxf(1.5, 0.14 * sc))
 	for i in sim.gates_taken.size():
 		var g: Array = sim.layout.gates[i]
 		var taken: bool = sim.gates_taken[i]
@@ -105,7 +113,7 @@ func _draw_layout() -> void:
 		else:  # bars
 			var x := x0 + 0.5
 			while x < x0 + float(g[1]):
-				draw_line(to_screen(x, 0.1), to_screen(x, 1.2), EDGE, maxf(1.5, 0.12 * sc))
+				draw_line(to_screen(x, 0.1), to_screen(x, 1.2), pal.edge, maxf(1.5, 0.12 * sc))
 				x += 0.8
 
 
@@ -128,12 +136,13 @@ func _build_trail() -> void:
 
 
 func _draw_lane() -> void:
+	var pal: Dictionary = THEMES[theme_id]
 	for y in int(sim.H):
 		var r: Array = sim.row(y)
-		var col := BASE if y >= int(Game.B.lane.base_row) else LOW
+		var col: Color = pal.base if y >= int(Game.B.lane.base_row) else pal.low
 		draw_rect(Rect2(to_screen(r[0], y), Vector2((r[1] - r[0]) * sc, sc + 1)), col)
-		draw_rect(Rect2(to_screen(r[0] - 0.15, y), Vector2(0.15 * sc, sc + 1)), EDGE)
-		draw_rect(Rect2(to_screen(r[1], y), Vector2(0.15 * sc, sc + 1)), EDGE)
+		draw_rect(Rect2(to_screen(r[0] - 0.15, y), Vector2(0.15 * sc, sc + 1)), pal.edge)
+		draw_rect(Rect2(to_screen(r[1], y), Vector2(0.15 * sc, sc + 1)), pal.edge)
 	# orc spawn tint
 	draw_rect(Rect2(to_screen(0, 0), Vector2(sim.W * sc, 3 * sc)), Color(0.91, 0.15, 0.1, 0.12))
 
