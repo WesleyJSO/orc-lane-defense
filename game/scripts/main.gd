@@ -37,6 +37,7 @@ const TIPS := [
 
 var battle: BattleView
 var title_font: Font
+var label_font: Font
 var gold_lbl: Label
 var gem_lbl: Label
 var map_lbl: Label
@@ -81,7 +82,7 @@ func _ready() -> void:
 	theme = Theme.new()
 	theme.default_font = I18n.ui_font()
 	title_font = I18n.ui_font(true, true)
-	theme.set_font("font", "Label", I18n.ui_font(false, true))
+	label_font = I18n.ui_font(false, true)
 	theme.set_color("font_color", "Label", TEXT)
 	theme.set_color("default_color", "RichTextLabel", TEXT)
 	var bg := ColorRect.new()
@@ -1638,8 +1639,9 @@ func _label(text: String, fs: int) -> Label:
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	l.text = text
 	l.add_theme_font_size_override("font_size", fs)
-	if fs >= 34 and title_font != null:
-		l.add_theme_font_override("font", title_font)
+	var f := title_font if fs >= 34 else label_font
+	if f != null:
+		l.add_theme_font_override("font", f)
 	l.draw.connect(_draw_signs.bind(l))
 	return l
 
