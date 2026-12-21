@@ -20,7 +20,7 @@ const BTN_AD := Color("e9e4d6")
 const BTN_RED := Color("c9574a")
 const BTN_OFF := Color("363c44")
 const GOLD := Color("f0b03a")
-const GEM := Color("b3a0f2")
+const GEM := Color("f0596a")
 const GREEN := Color("8fc673")
 const DIM := Color(0.75, 0.77, 0.8)
 const RED := Color("d85a48")
@@ -511,6 +511,57 @@ func _role(d: Dictionary) -> String:
 	return tr({"m": "melee", "r": "ranged", "s": "support"}[d.role])
 
 
+func _role_icon(d: Dictionary) -> String:
+	return {"m": "melee", "r": "ranged", "s": "armybonus"}[d.role]
+
+
+## Stats as [[icon id, text], ...]: short ones in columns, long ones on a line of their own.
+## Call it again to update: the nodes stay while the icons stay the same.
+const STAT_SHORT := 18
+
+func _fill_stats(box: VBoxContainer, items: Array, fs: int, cols := 2, centered := false) -> void:
+	var key := ""
+	for it in items:
+		key += "%s%d|" % [it[0], int(str(it[1]).length() > STAT_SHORT)]
+	if str(box.get_meta("stats_key", "")) != key:
+		for c in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
+		box.add_theme_constant_override("separation", 6)
+		var grid := GridContainer.new()
+		grid.columns = cols
+		grid.add_theme_constant_override("h_separation", 14)
+		grid.add_theme_constant_override("v_separation", 6)
+		box.add_child(grid)
+		var labels: Array = []
+		for it in items:
+			var long: bool = str(it[1]).length() > STAT_SHORT
+			var h := HBoxContainer.new()
+			h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			h.add_theme_constant_override("separation", 8)
+			h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.add_child(_icon(it[0], fs * 1.4))
+			var l := _label("", fs)
+			l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(l)
+			if long:
+				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				box.add_child(h)
+			else:
+				if centered:
+					h.alignment = BoxContainer.ALIGNMENT_CENTER
+				grid.add_child(h)
+			labels.append(l)
+		grid.visible = grid.get_child_count() > 0
+		box.set_meta("stats_key", key)
+		box.set_meta("stats_labels", labels)
+	var ls: Array = box.get_meta("stats_labels")
+	for i in items.size():
+		if ls[i].text != str(items[i][1]):
+			ls[i].text = str(items[i][1])
+
+
 ## Army row: tap it to open the troop card (details and upgrades).
 func _troop_row(t: Dictionary) -> Control:
 	var card := PanelContainer.new()
@@ -546,8 +597,7 @@ func _troop_row(t: Dictionary) -> Control:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
 	v.add_child(_label(tr(t.name), 28))
-	var sub := _label("", 22)
-	sub.modulate = DIM
+	var sub := VBoxContainer.new()
 	v.add_child(sub)
 	# gold level up: only buys (hold to buy fast)
 	var level_up := func():
@@ -561,7 +611,7 @@ func _troop_row(t: Dictionary) -> Control:
 	h.add_child(up)
 	_dyn.append(func():
 		lv.text = tr("Lv.%d") % Game.troop_level(t.id)
-		sub.text = tr("%.2f units/s   Dmg %s") % [battle.sim.troop_rate(t.id), Game.fmt(_troop_dmg(t))])
+		_fill_stats(sub, [["rate", tr("%.2f units/s") % battle.sim.troop_rate(t.id)], ["damage", Game.fmt(_troop_dmg(t))]], 22))
 	return card
 
 
@@ -584,23 +634,23 @@ func _troop_popup(t: Dictionary) -> void:
 	var icon := UnitIcon.make(t, 180)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(icon)
-	var info := _label("", 24)
-	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var info := VBoxContainer.new()
 	v.add_child(info)
 	_pop_dyn.append(func():
 		var g := BattleSim.gem_bonus(Game.B, Game.troop_rank(t.id))
 		var area: float = max(float(t.get("splash", 0.0)), float(g.area))
-		var lines: Array = [
-			tr("Lv.%d") % Game.troop_level(t.id) + "   " + _role(t) + "   " + tr("Rank %d / %d") % [Game.troop_rank(t.id), int(Game.B.gem_upgrade.max)],
-			tr("%.2f units/s") % battle.sim.troop_rate(t.id),
-			tr("Dmg %s") % Game.fmt(_troop_dmg(t)),
-			tr("HP %s") % Game.fmt(_troop_hp(t)),
-			tr("Attack speed %.2f per s") % ((1.0 + float(g.atk_speed)) / float(t.cd)),
-			tr("Move speed %.1f S/s") % (float(t.speed) * (1.0 + float(g.speed))),
-			tr("Range %s S") % str(t.range),
-			tr("Damage area %.2f S") % area if area > 0.0 else tr("Damage area: single target"),
-		]
-		info.text = "\n".join(lines))
+		_fill_stats(info, [
+			["levelup", tr("Lv.%d") % Game.troop_level(t.id)],
+			["rank", tr("Rank %d / %d") % [Game.troop_rank(t.id), int(Game.B.gem_upgrade.max)]],
+			["life", Game.fmt(_troop_hp(t))],
+			["damage", Game.fmt(_troop_dmg(t))],
+			["attackspeed", "%.2f/s" % ((1.0 + float(g.atk_speed)) / float(t.cd))],
+			["rate", tr("%.2f units/s") % battle.sim.troop_rate(t.id)],
+			["movespeed", "%.1f S/s" % (float(t.speed) * (1.0 + float(g.speed)))],
+			["range", "%s S" % str(t.range)],
+			[_role_icon(t), _role(t)],
+			["area", "%.2f S" % area if area > 0.0 else tr("Single target")],
+		], 26))
 	var rank_l := _label("", 22)
 	rank_l.modulate = DIM
 	rank_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -739,19 +789,19 @@ func _squad_card(d: Dictionary) -> Control:
 	return b
 
 
-func _squad_stats(d: Dictionary) -> String:
+func _squad_stats(d: Dictionary) -> Array:
 	var tower := not Game.is_hero(d)
 	var lv := Game.squad_level(d)
 	var mult := BattleSim.squad_mult(Game.B, lv)
-	var lines: Array = [tr("Tier %d %s") % [int(d.tier), _role(d)] + "   " + tr("Lv.%d") % lv]
+	var items: Array = [["levelup", tr("Lv.%d") % lv], [_role_icon(d), tr("Tier %d %s") % [int(d.tier), _role(d)]]]
 	if not tower:
-		lines.append(tr("HP %s") % Game.fmt(float(d.hp) * mult))
+		items.append(["life", Game.fmt(float(d.hp) * mult)])
+	items.append(["range", "%s S" % str(d.range)])
 	if float(d.atk) > 0:
 		var share := int(float(d.share) * 100.0 * (1.0 + float(Game.B.prestige.share_per_level) * lv))
-		lines.append(tr("Dmg %s + %d%% of army attack") % [Game.fmt(float(d.atk) * mult), share])
-	lines.append(tr("Range %s S") % str(d.range))
-	lines.append(tr("Each level in battle: army +%d%% damage and life") % int(round(float(Game.B.prestige.army_per_level) * 100)))
-	return "\n".join(lines) + _power(d)
+		items.append(["damage", tr("Dmg %s + %d%% of army attack") % [Game.fmt(float(d.atk) * mult), share]])
+	items.append(["armybonus", tr("Each level in battle: army +%d%% damage and life") % int(round(float(Game.B.prestige.army_per_level) * 100))])
+	return items + _power(d)
 
 
 func _squad_popup(d: Dictionary) -> void:
@@ -760,9 +810,9 @@ func _squad_popup(d: Dictionary) -> void:
 	var icon := UnitIcon.make(d, 180, tower, not tower)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(icon)
-	var info := _label(_squad_stats(d), 24)
-	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var info := VBoxContainer.new()
 	v.add_child(info)
+	_fill_stats(info, _squad_stats(d), 26)
 	if not Game.owns(d):
 		var buy := _button(tr("Buy") + "  %d" % int(d.diamonds), 28)
 		_paint(buy, BTN_GEM)
@@ -801,22 +851,22 @@ func _squad_popup(d: Dictionary) -> void:
 		v.add_child(_close_button())
 
 
-## Short text for a hero's or tower's special power.
-func _power(d: Dictionary) -> String:
-	var parts: Array = []
+## A hero's or tower's special powers, for _fill_stats.
+func _power(d: Dictionary) -> Array:
+	var items: Array = []
 	if d.has("heal"):
-		parts.append(tr("heals %d%%") % int(d.heal * 100))
+		items.append(["heal", tr("heals %d%%") % int(d.heal * 100)])
 	if d.has("haste"):
-		parts.append(tr("+%d%% troop attack speed") % int(d.haste * 100))
+		items.append(["haste", tr("+%d%% troop attack speed") % int(d.haste * 100)])
 	if d.has("shield"):
-		parts.append(tr("-%d%% damage to troops") % int(d.shield * 100))
+		items.append(["guard", tr("-%d%% damage to troops") % int(d.shield * 100)])
 	if d.has("slow"):
-		parts.append(tr("slows orcs %d%%") % int(d.slow * 100))
+		items.append(["slow", tr("slows orcs %d%%") % int(d.slow * 100)])
 	if d.has("splash"):
-		parts.append(tr("area damage"))
+		items.append(["area", tr("area damage")])
 	if d.has("chain"):
-		parts.append(tr("hits %d extra orcs") % int(d.chain))
-	return "" if parts.is_empty() else "\n" + ", ".join(parts)
+		items.append(["chain", tr("hits %d extra orcs") % int(d.chain)])
+	return items
 
 
 # ---------- shop ----------
@@ -838,10 +888,8 @@ func _build_shop() -> void:
 		if item.get("once", false) and Game.bought_once.has(item.id):
 			continue
 		var sub := ""
-		if item.has("diamonds"):
-			sub = "◆ %d" % int(item.diamonds)
 		if item.has("boost_hours"):
-			sub += "  +  " + tr("Boost x2 for %d hours") % int(item.boost_hours)
+			sub = tr("Boost x2 for %d hours") % int(item.boost_hours)
 		var row: PanelContainer
 		if item.has("gold_minutes"):
 			row = _row(tr(item.name), func(): return tr("$ %s (about %d minutes of income)") % [Game.fmt(Game.gold_chest_amount(item)), int(item.gold_minutes)], _icon("goldchest", 72))
@@ -850,12 +898,19 @@ func _build_shop() -> void:
 					_toast(tr("Gold added"))))
 		else:
 			if item.get("no_ads", false):
-				sub = tr("No banner. Ad rewards come at once.") + "\n" + tr("Bonus") + " " + sub
+				sub = tr("No banner. Ad rewards come at once.")
 			if item.get("once", false):
-				sub += "\n" + tr("One time offer")
+				sub += ("\n" if sub != "" else "") + tr("One time offer")
 			if item.has("name_tickets"):
 				sub = tr("Pick a new chat name. You have %d.") % Game.name_tickets
 			row = _row(tr(item.name), sub, _icon(_shop_icon(item), 72))
+			var info: VBoxContainer = row.get_child(0).get_child(1)
+			info.get_child(1).visible = sub != ""
+			if item.has("diamonds"):
+				var gems := VBoxContainer.new()
+				_fill_stats(gems, [["diamond", str(int(item.diamonds))]], 24, 1)
+				info.add_child(gems)
+				info.move_child(gems, 1)
 			var b := _button(Game.local_price(float(item.usd)), 28)
 			_paint(b, BTN_MONEY)
 			b.pressed.connect(func():
@@ -1240,7 +1295,7 @@ func _troop_choice_popup() -> void:
 	var opts: Array = []
 	for id in Game.troop_offer:
 		var t := Game.troop_def(id)
-		var stats := tr("Dmg %s") % Game.fmt(float(t.atk)) + "\n" + tr("HP %s") % Game.fmt(float(t.hp)) + "\n" + tr("%.2f units/s") % float(t.rate)
+		var stats := [["damage", Game.fmt(float(t.atk))], ["life", Game.fmt(float(t.hp))], ["rate", tr("%.2f units/s") % float(t.rate)]]
 		opts.append([t, false, false, stats, func():
 			Game.pick_troop(id)
 			Game.setup_sim(battle.sim)
@@ -1253,7 +1308,7 @@ func _troop_choice_popup() -> void:
 
 
 ## Pick 1 of 3: the options side by side, each a card with its picture, role and stats.
-## opts: [[def, is_tower, is_hero, stats text, on_pick], ...]
+## opts: [[def, is_tower, is_hero, stats for _fill_stats, on_pick], ...]
 func _choice_cards(title: String, body: String, opts: Array) -> void:
 	var v := _popup_box(title)
 	v.get_parent().custom_minimum_size = Vector2(690, 0)
@@ -1285,9 +1340,8 @@ func _choice_cards(title: String, body: String, opts: Array) -> void:
 		r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		r.modulate = DIM
 		cv.add_child(r)
-		var st := _label(str(o[3]), 20)
-		st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var st := VBoxContainer.new()
+		_fill_stats(st, o[3], 22, 1, true)
 		st.custom_minimum_size = Vector2(170, 0)
 		st.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		cv.add_child(st)

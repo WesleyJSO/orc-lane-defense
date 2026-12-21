@@ -1218,6 +1218,13 @@
   "ko": "피해 범위 %.2f S",
   "zh_TW": "傷害範圍 %.2f S"
  },
+ "Single target": {
+  "pt": "Alvo único",
+  "es": "Un solo objetivo",
+  "ja": "単体",
+  "ko": "단일 대상",
+  "zh_TW": "單一目標"
+ },
  "Damage area: single target": {
   "pt": "Área de dano: alvo único",
   "es": "Área de daño: un solo objetivo",

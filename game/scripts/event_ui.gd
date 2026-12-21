@@ -314,6 +314,15 @@ func _build_units(kind: String) -> void:
 		var d := Events.def_of(id)
 		var c := _card("", 22)
 		var l: Label = c.get_child(0).get_child(0)
+		var tv := VBoxContainer.new()
+		tv.alignment = BoxContainer.ALIGNMENT_CENTER
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.get_child(0).remove_child(l)
+		c.get_child(0).add_child(tv)
+		l.text = tr(d.name)
+		tv.add_child(l)
+		var stats := VBoxContainer.new()
+		tv.add_child(stats)
 		var ib := VBoxContainer.new()
 		ib.alignment = BoxContainer.ALIGNMENT_CENTER
 		ib.add_theme_constant_override("separation", 0)
@@ -335,7 +344,7 @@ func _build_units(kind: String) -> void:
 		_btn_on(c, b)
 		_dyn.append(func():
 			lv_lbl.text = tr("Lv.%d") % Events.level(uid)
-			l.text = tr(d.name) + "\n" + _stat_text(d, kind)
+			m._fill_stats(stats, _stats(d, kind), 22)
 			var cost := Events.level_cost(uid)
 			b.text = tr("Lv +1") + "\n" + Game.fmt(cost)
 			b.disabled = float(Events.st.gold) < cost)
@@ -372,11 +381,12 @@ func _show_offer() -> void:
 	for id in offer.ids:
 		var d := Events.def_of(id)
 		var oid: String = id
-		opts.append([d, kind == "tower", kind == "hero", _stat_text(d, kind).replace(" · ", "\n"), func(): Events.pick_offer(oid)])
+		opts.append([d, kind == "tower", kind == "hero", _stats(d, kind), func(): Events.pick_offer(oid)])
 	m._choice_cards(tr("Choose a tower for the new pad") if kind == "tower" else tr("Choose a hero for the gate"), tr("Pick one. It starts at Lv %d.") % Events.head_start(), opts)
 
 
-func _stat_text(d: Dictionary, kind: String) -> String:
+## Stats of an event tower or hero, for main.gd's _fill_stats.
+func _stats(d: Dictionary, kind: String) -> Array:
 	var c := Events.castle_cfg()
 	var lv := Events.level(str(d.id))
 	var mult := BattleSim.castle_mult(c, lv)
@@ -385,18 +395,18 @@ func _stat_text(d: Dictionary, kind: String) -> String:
 		mult *= float(c.tower_atk) * (1.0 + Events.up_value("walls") + Events.veteran_bonus())
 	else:
 		mult *= 1.0 + Events.up_value("heroes") + Events.veteran_bonus()
-		parts.append(tr("HP %s") % Game.fmt(float(d.hp) * mult))
+		parts.append(["life", Game.fmt(float(d.hp) * mult)])
 	if float(d.atk) > 0:
-		parts.insert(0, tr("DPS %s") % Game.fmt(float(d.atk) * mult / float(d.cd)))
+		parts.insert(0, ["damage", tr("DPS %s") % Game.fmt(float(d.atk) * mult / float(d.cd))])
 	if d.has("heal"):
-		parts.append(tr("heals"))
+		parts.append(["heal", tr("heals")])
 	if d.has("haste"):
-		parts.append(tr("+%d%% attack speed nearby") % int(float(d.haste) * 100))
+		parts.append(["haste", tr("+%d%% attack speed nearby") % int(float(d.haste) * 100)])
 	if d.has("slow"):
-		parts.append(tr("slows orcs %d%%") % int(float(d.slow) * 100))
+		parts.append(["slow", tr("slows orcs %d%%") % int(float(d.slow) * 100)])
 	if d.has("shield"):
-		parts.append(tr("shield %d%%") % int(float(d.shield) * 100))
-	return " · ".join(parts)
+		parts.append(["guard", tr("shield %d%%") % int(float(d.shield) * 100)])
+	return parts
 
 
 func _build_rebuild() -> void:

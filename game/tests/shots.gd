@@ -76,6 +76,8 @@ func _ready() -> void:
 	Game.troop_offer = ["mage", "knight", "shield"]
 	main._troop_choice_popup()
 	await _shot("choose")
+	main._squad_popup(Game.hero_def("sage"))
+	await _shot("hero_powers")
 	main._close_popup()
 	main.open_chat()
 	await _chat_shots()
