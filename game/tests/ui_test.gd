@@ -261,50 +261,69 @@ func _ready() -> void:
 	Events.time_shift = tue * 86400.0 + 43200.0 - t_now + 7 * 86400.0
 	Events.tick()
 	ok(Events.info().phase == "play" and Events.playing() and not Events.st.is_empty(), "an event runs on Tuesday")
-	ok(Events.st.slots == ["militia"] and Events.level("militia") == 0, "event army starts from zero")
-	Events.st.supplies = 1e7
-	ok(Events.buy_level("militia") and Events.level("militia") == 1, "event level bought with Supplies")
-	ok(Events.buy_slot() and Events.st.offer.size() == 3, "new event slot offers 3 troops")
-	Events.pick_offer(Events.st.offer[0])
-	ok(Events.st.slots.size() == 2 and Events.st.offer.is_empty(), "troop picked for the slot")
-	for i in 40:
-		Events.buy_level(Events.st.slots[1])
-	ok(Events.start_battle() != null, "event battle starts")
-	for i in 300:
-		Events.battle_step(0.1)
-	ok(Events.sim_battle.state != "" and float(Events.st.secs) > 20.0, "event battle runs")
-	Events.st.score = 100000
+	var cc: Dictionary = Game.B.events.castle
+	ok(Events.st.pads == [cc.first_tower] and Events.st.heroes == [cc.first_hero] and Events.level(cc.first_tower) == 0, "castle starts with 1 tower and 1 hero at Lv 0")
+	for i in 20:
+		Events.castle_step(0.1)
+	ok(Events.sim != null and Events.sim.mode == "castle" and Events.sim.towers.size() == 1, "the castle runs")
+	Events.st.gold = 1e9
+	ok(Events.buy_level(cc.first_tower) and Events.level(cc.first_tower) == 1, "tower level bought with event gold")
+	ok(Events.build("tower") and Events.st.offer.ids.size() >= 1, "new pad offers towers")
+	Events.pick_offer(Events.st.offer.ids[0])
+	ok(Events.st.pads.size() == 2 and Events.st.offer.is_empty() and Events.sim.towers.size() == 2, "tower built on pad 2")
+	ok(Events.build("hero") and Events.st.offer.kind == "hero", "new hero spot offers heroes")
+	Events.pick_offer(Events.st.offer.ids[0])
+	ok(Events.st.heroes.size() == 2, "hero hired")
+	for id in Events.st.pads + Events.st.heroes:
+		for i in 40:
+			Events.buy_level(id)
+	for i in 600:
+		Events.castle_step(0.1)
+	ok(float(Events.st.secs) > 50.0 and int(Events.st.level) >= 2, "castle climbs levels (level %d)" % int(Events.st.level))
+	Events.st.best = 2500
+	Events.st.top = 25
 	var gm := Game.diamonds
 	ok(Events.milestone_ready(0) and Events.claim_milestone(0) and Game.diamonds == gm + int(Game.B.events.milestone_rewards[0].diamonds), "milestone 1 claimed")
 	ok(not Events.claim_milestone(0), "no double milestone claim")
-	ok(Events.regroup_gain() > 0 and Events.regroup() and Events.level(Events.st.slots[1]) == 0 and int(Events.st.banners) > 0, "Regroup gives Banners, score stays")
-	ok(Events.buy_perk("dmg") and Events.perk_level("dmg") == 1, "Banner perk bought")
+	var gain := Events.rebuild_gain()
+	ok(gain > 0 and Events.rebuild() and int(Events.st.keystones) == gain and int(Events.st.level) == 1 and Events.level(cc.first_tower) == 0 and Events.score() == 2500, "Rebuild gives Keystones, best score stays")
+	ok(Events.buy_up("walls") and Events.up_level("walls") == 1, "Keystone upgrade bought")
+	Events.st.keystones = 1000
+	for i in 5:
+		Events.buy_up("start")
+	ok(Events.head_start() == 5 * int(Events.up_def("start").step), "Head start bought")
+	Events.st.top = 30
+	ok(Events.rebuild() and Events.level(cc.first_tower) == Events.head_start(), "Rebuild with Head start levels")
 	Game.diamonds = 1000
 	var drums: Dictionary = {}
 	for it in Events.shop_items():
 		if it.id == "ev_drums":
 			drums = it
 	ok(Events.buy(drums) and Events.drums_left() > 3000 and Game.diamonds == 1000 - int(drums.cost_diamonds), "War Drums bought with diamonds")
+	var ks0 := int(Events.st.keystones)
+	ok(Events.buy(Events.shop_items()[1]) and int(Events.st.keystones) == ks0 + int(Events.shop_items()[1].keystones), "Keystones bought (mock store)")
 	main.open_events()
 	await get_tree().process_frame
-	ok(main.event_ui != null and main.battle.paused, "event screen opens and the main lane pauses")
-	for tname in ["army", "ranking", "shop", "rewards"]:
+	ok(main.event_ui != null and main.battle.paused and Events.viewing, "castle screen opens and the main lane pauses")
+	for tname in ["towers", "heroes", "rebuild", "shop", "ranking"]:
 		main.event_ui.tab = tname
 		main.event_ui.refresh()
 		await get_tree().process_frame
-	main.event_ui._start()
-	await get_tree().process_frame
 	main._process(0.3)
-	ok(main.event_btn.visible and Events.any_ready() == Events.any_ready(), "event button on the lane")
+	ok(main.event_btn.visible, "castle button on the lane")
 	main.event_ui.close()
 	await get_tree().process_frame
-	ok(main.event_ui == null and not main.battle.paused, "event screen closes, main lane runs again")
+	ok(main.event_ui == null and not main.battle.paused and not Events.viewing, "back to the main game, main lane runs again")
 	# Monday: rest day, the event ends and its result waits
-	var score0 := int(Events.st.score)
+	var score0 := Events.score()
 	Events.time_shift += 6 * 86400.0
 	Events.tick()
 	ok(Events.info().phase == "rest" and not Events.playing() and Events.st.archived, "Monday is a rest day")
 	ok(Events.results.size() == 1 and int(Events.results[0].score) == score0, "the result is kept")
+	main._process(0.3)
+	await get_tree().process_frame
+	ok(main.ev_result_popup != null, "results popup shows after the event")
+	main.ev_result_popup.queue_free()
 	ok(Events.claim_result(0) and Events.results[0].claimed, "result claimed (no room offline)")
 	main.open_events()
 	await get_tree().process_frame
@@ -312,12 +331,11 @@ func _ready() -> void:
 	await get_tree().process_frame
 	Events.time_shift += 86400.0
 	Events.tick()
-	ok(Events.playing() and Events.st.levels.is_empty() and Events.st.id != "", "next event: fresh army")
+	ok(Events.playing() and Events.st.levels.is_empty() and Events.st.pads.size() == 1 and int(Events.st.keystones) == 0, "next event: fresh castle")
 	Events.time_shift = 0.0
 	Events.reset_for_tests()
 	Game.day_shift = 0
 	Game.weekly_week = -1
-	Game.event_week = -1
 	# Remote Config overrides: only known keys with the same kind of value
 	var bb := {"boost": {"mult": 2.0, "seconds": 3600}, "troops": [{"id": "militia", "cost": 10}], "name": "x"}
 	var n := Game.merge_overrides(bb, {"boost": {"mult": 3, "nope": 1}, "troops": [{"id": "militia", "cost": 12}, {"id": "ghost", "cost": 1}], "name": 5})

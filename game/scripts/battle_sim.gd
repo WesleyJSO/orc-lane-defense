@@ -34,21 +34,16 @@ var troop_ranks: Dictionary = {}
 var army_bonus := 0.0  # +damage/+life for all troops from levels of heroes/towers in battle  # diamond ranks per troop (0..50), see gem_bonus
 var gold_mult := 1.0
 
-# Event modes (balance.events): "" = the main lane; "siege" = keep the camp alive through waves;
-# "hunt" = hurt the warlord for a set time; "run" = escort supply wagons to the top.
-var mode := ""
-var ev: Dictionary = {}      # the event type's settings
-var score := 0               # siege: waves cleared; hunt: warlord levels felled; run: wagons x100 + progress
-var wave := 1
-var camp_hp := 0
-var camp_y := 18.0
-var hunt_left := 0.0
-var boss_level := 1          # hunt: level of the warlord now on the lane
-var boss_hp_left := -1.0     # hunt: carried over between hunts (-1 = full)
-var felled := 0              # hunt: warlords felled this hunt
-var delivered := 0           # run: wagons delivered this run
-var _wagon_wait := 0.0
-var _guard_t := 0.0
+# Castle event (balance.events.castle + the event type's settings): no troops; event towers on the
+# wall pads and event heroes at the gate hold off endless orcs. Every orcs_per_level kills the castle
+# level goes up (stronger orcs, more gold). Orcs that reach the wall hit the gate; at 0 the level is lost.
+var mode := ""               # "" = main lane, "castle" = event
+var cc: Dictionary = {}      # castle settings merged with the event type's
+var gate_hp := 0.0
+var gate_max := 1.0
+var tower_bonus := 0.0       # castle: +damage for towers (Keystone upgrades, veteran bonus)
+var hero_bonus := 0.0        # castle: +damage and life for heroes
+var tower_pads: Array = []   # castle: pad index for each tower_defs entry
 
 var _grid: Dictionary = {}
 var _next_id := 0
@@ -113,17 +108,23 @@ func level_of_map(m: int) -> int:
 
 ## Orc stats multiplier; progress 0..1 through the map makes later orcs a bit stronger.
 func orc_strength(m: int, progress: float = 0.0) -> float:
+	if mode == "castle":
+		return pow(float(cc.strength_growth), m - 1) * float(cc.get("hp_mult", 1.0))
 	var s: Dictionary = B.scaling
 	return pow(float(s.map_strength), m - 1) * (1.0 + float(s.progress_strength) * progress)
 
 
 func orc_gold_mult(m: int) -> float:
+	if mode == "castle":
+		return pow(float(cc.gold_growth), m - 1) * float(cc.get("gold_mult", 1.0))
 	var s: Dictionary = B.scaling
 	return pow(float(s.map_gold), m - 1)
 
 
 ## Orcs to defeat on map m.
 func kill_target_for(m: int) -> int:
+	if mode == "castle":
+		return int(round(float(cc.orcs_per_level) * float(cc.get("count_mult", 1.0))))
 	var o: Dictionary = B.map_orcs
 	return int(o.base + o.per_map * ((m - 1) % 10) + o.per_level * (level_of_map(m) - 1))
 
@@ -140,6 +141,8 @@ static func squad_mult(B_: Dictionary, lv: int) -> float:
 
 ## Seconds between orcs: gentle on the first maps, denser from map 8 on.
 func spawn_interval_for(m: int) -> float:
+	if mode == "castle":
+		return float(cc.spawn_s) * float(cc.get("spawn_mult", 1.0))
 	var o: Dictionary = B.orc_spawn
 	return max(float(o.min), float(o.start) - float(o.per_map) * (m - 1))
 
@@ -183,100 +186,63 @@ func start_map(m: int) -> void:
 	place_towers()
 
 
-## Start an event battle. Troop levels, unlocked troops and army_bonus are set by the caller.
-func start_event(m: String, cfg: Dictionary, from_level := 1) -> void:
-	mode = m
-	ev = cfg
-	score = 0
-	felled = 0
-	delivered = 0
-	wave = 1
-	heroes = []
-	tower_defs = []
-	start_map(1)
-	if mode == "siege":
-		camp_y = float(ev.camp_row)
-		camp_hp = int(ev.camp_hp)
-		_set_wave(1)
-	elif mode == "hunt":
-		hunt_left = float(ev.seconds)
-		boss_level = max(1, from_level)
-		kill_target = 1000000000
-		map_index = boss_level
-		_spawn_boss()
-	elif mode == "run":
-		kill_target = 1000000000
-		map_index = 1
-		_spawn_wagon()
+## Castle stat multiplier for an event tower or hero level: linear per level, and a fixed jump
+## every milestone_every levels (like troops).
+static func castle_mult(c: Dictionary, lv: int) -> float:
+	return (1.0 + float(c.stat_per_level) * lv) * pow(1.0 + float(c.milestone_bonus), int(lv / int(c.milestone_every)))
 
 
-func _set_wave(w: int) -> void:
-	wave = w
-	map_index = w
+## Start (or restart) the castle at `level`. Set heroes, tower_defs, tower_pads, the levels and
+## the bonuses first.
+func start_castle(cfg: Dictionary, level: int) -> void:
+	mode = "castle"
+	cc = cfg
+	unlocked_troops = []
+	start_map(maxi(1, level))
+	gate_max = float(cc.gate_hp) * pow(float(cc.gate_growth), map_index - 1) * (1.0 + float(cc.get("gate_bonus", 0.0)))
+	gate_hp = gate_max
+
+
+## Castle: towers built or levels bought while it runs.
+func castle_refresh() -> void:
+	place_towers()
+	for u in units:
+		if u.team == 1 and u.hero:
+			var m := castle_mult(cc, int(hero_levels.get(u.def.id, 0))) * (1.0 + hero_bonus)
+			var frac: float = u.hp / maxf(1.0, u.maxhp)
+			u.maxhp = float(u.def.hp) * m
+			u.hp = u.maxhp * frac
+			u.atk = float(u.def.atk) * m
+	var have := {}
+	for u in units:
+		if u.team == 1 and u.hero:
+			have[u.def.id] = true
+	for h in heroes:
+		if not have.has(h.id) and not _hero_dead.has(h.id):
+			_spawn_hero(h)
+
+
+func _castle_level_up() -> void:
+	gold_earned += float(B.map_clear_gold) * float(cc.level_gold) * orc_gold_mult(map_index) * gold_mult
+	map_index += 1
 	kills = 0
 	spawned = 0
-	escaped = 0
-	kill_target = int(ev.wave_kills) + int(ev.wave_kills_per) * (w - 1)
+	kill_target = kill_target_for(map_index)
+	var old := gate_max
+	gate_max = float(cc.gate_hp) * pow(float(cc.gate_growth), map_index - 1) * (1.0 + float(cc.get("gate_bonus", 0.0)))
+	gate_hp = minf(gate_max, gate_hp * gate_max / old + gate_max * float(cc.gate_heal))
 
 
-func _event_def(kind: String, id: String) -> Dictionary:
-	var d: Dictionary = ev[kind].duplicate()
-	d["id"] = id
-	return d
-
-
-func _spawn_boss() -> void:
-	var def := _event_def("boss", "warboss")
-	var u := _make_unit(def, -1, W / 2.0, 0.5, 1.0)
-	u.maxhp = float(def.hp) * pow(float(ev.boss_hp_growth), boss_level - 1)
-	u.hp = u.maxhp if boss_hp_left <= 0.0 else min(u.maxhp, boss_hp_left)
-	u.atk = float(def.atk) * orc_strength(boss_level)
-	u.boss = true
-	u.gold = float(def.gold) * orc_gold_mult(boss_level)
-	units.append(u)
-
-
-func _spawn_wagon() -> void:
-	var def := _event_def("wagon", "wagon")
-	var u := _make_unit(def, 1, W / 2.0, H - 4.0, orc_strength(map_index))
-	u.hero = true
-	u.wagon = true
-	u.share = 0.0
-	units.append(u)
-
-
-func boss() -> Variant:
-	for u in units:
-		if u.get("boss", false):
-			return u
-	return null
-
-
-func wagon() -> Variant:
-	for u in units:
-		if u.get("wagon", false):
-			return u
-	return null
-
-
-## Run: how far the current wagon is, 0..1.
-func wagon_progress() -> float:
-	var w: Variant = wagon()
-	if w == null:
-		return 0.0
-	return clampf((H - 4.0 - float(w.y)) / (H - 5.0), 0.0, 1.0)
-
-
-func _event_score() -> void:
-	if mode == "siege":
-		score = wave - 1
-	elif mode == "run":
-		score = delivered * 100 + int(wagon_progress() * 99.0)
-
-
-## Put the selected towers on random free high-ground spots of the battle zone.
+## Put the selected towers on random free high-ground spots of the battle zone
+## (castle: on their wall pads).
 func place_towers() -> void:
 	towers.clear()
+	if mode == "castle":
+		for i in tower_defs.size():
+			var d: Dictionary = tower_defs[i]
+			var pad: Array = cc.pads[int(tower_pads[i]) if i < tower_pads.size() else i]
+			towers.append({"def": d, "x": float(pad[0]), "y": float(pad[1]), "r": float(d.r) * 0.8, "t": 0.0, "tg": null})
+		return
 	for d in tower_defs:
 		var rad := float(d.r) * 0.9
 		var spots: Array = []
@@ -351,6 +317,14 @@ static func gem_bonus(B_: Dictionary, rank: int) -> Dictionary:
 
 func _spawn_hero(def: Dictionary) -> void:
 	var lv := float(hero_levels.get(def.id, 0))
+	if mode == "castle":
+		var hm := castle_mult(cc, int(lv)) * (1.0 + hero_bonus)
+		var hu := _make_unit(def, 1, W / 2 + _rng.randf_range(-2, 2), float(cc.hero_row), hm)
+		hu.hero = true
+		hu.share = 0.0
+		hu.home_x = hu.x
+		units.append(hu)
+		return
 	var u := _make_unit(def, 1, W / 2 + _rng.randf_range(-2, 2), float(B.lane.hero_row), squad_mult(B, int(lv)))
 	u.hero = true
 	u.share = def.share * (1.0 + float(B.prestige.share_per_level) * lv)
@@ -360,13 +334,17 @@ func _spawn_hero(def: Dictionary) -> void:
 
 func _spawn_orc() -> void:
 	var def: Dictionary
-	if map_index % 10 == 0 and spawned - escaped == kill_target - 1:
+	var boss_now := spawned - escaped == kill_target - 1
+	if mode == "castle" and cc.get("boss", false) and boss_now:
+		def = _orc_def("warboss").duplicate()
+		def["hp"] = float(def.hp) * float(cc.boss_hp)
+	elif mode != "castle" and map_index % 10 == 0 and boss_now:
 		def = _orc_def("warboss")
 	else:
 		var pool: Array = []
 		var total := 0.0
 		for o in B.orcs:
-			if o.weight > 0 and map_index >= o.from_map:
+			if o.weight > 0 and map_index >= o.from_map and (mode != "castle" or o.id != "warboss"):
 				pool.append(o)
 				total += o.weight
 		var pick := _rng.randf() * total
@@ -424,16 +402,7 @@ func orcs_alive() -> int:
 func step(dt: float) -> void:
 	if state != "running":
 		return
-	if mode == "hunt":
-		_hunt_tick(dt)
-		if state != "running":
-			return
-	else:
-		_spawn_orcs(dt)
-	if mode == "run" and wagon() == null:
-		_wagon_wait -= dt
-		if _wagon_wait <= 0.0:
-			_spawn_wagon()
+	_spawn_orcs(dt)
 	var troops := units.size() - orcs_alive()
 	for id in unlocked_troops:
 		_spawn_acc[id] = float(_spawn_acc.get(id, 0.0)) + troop_rate(id) * dt
@@ -466,24 +435,6 @@ func step(dt: float) -> void:
 			u.vx = (u.x - u.px) / dt
 			u.vy = (u.y - u.py) / dt
 	_cleanup()
-	_event_score()
-
-
-## Hunt: the clock runs down and guards come in small groups around the warlord.
-func _hunt_tick(dt: float) -> void:
-	hunt_left -= dt
-	if hunt_left <= 0.0:
-		var b: Variant = boss()
-		boss_hp_left = float(b.hp) if b != null else -1.0
-		state = "cleared"
-		end_reason = "time"
-		return
-	_guard_t -= dt
-	if _guard_t <= 0.0 and orcs_alive() < int(B.map_orcs.max_alive):
-		_guard_t = float(ev.guard_s)
-		for i in int(ev.guards):
-			_spawn_orc()
-			spawned += 1
 
 
 ## Orcs keep coming until the kill target is reached (escaped orcs are replaced).
@@ -495,8 +446,9 @@ func _spawn_orcs(dt: float) -> void:
 		return
 	var alive := orcs_alive()
 	# keep a wall of orcs: spawn in a fast burst while few are alive
-	spawn_timer = float(B.orc_burst_interval) if alive < int(B.map_orcs.min_alive) else spawn_interval_for(map_index)
-	if spawned - escaped < kill_target and alive < int(B.map_orcs.max_alive):
+	spawn_timer = float(B.orc_burst_interval) if alive < int(B.map_orcs.min_alive) and mode == "" else spawn_interval_for(map_index)
+	var cap := int(cc.max_alive) if mode == "castle" else int(B.map_orcs.max_alive)
+	if spawned - escaped < kill_target and alive < cap:
 		_spawn_orc()
 		spawned += 1
 
@@ -541,12 +493,8 @@ func _find_target(x: float, y: float, team: int, reach_extra: float, rng_: float
 
 func _act(u: Dictionary, dt: float, army: float) -> void:
 	var def: Dictionary = u.def
-	if u.get("wagon", false):
-		# the wagon rolls on only while a troop walks next to it
-		for o in _near(u.x, u.y, float(ev.escort_range)):
-			if o.team == 1 and not o.hero and Vector2(o.x - u.x, o.y - u.y).length() <= float(ev.escort_range):
-				u.y -= u.spd * dt * (1.0 - u.slow)
-				break
+	if mode == "castle":
+		_castle_act(u, dt)
 		return
 	if def.role == "s":
 		_support(u, dt)
@@ -610,11 +558,54 @@ func _auras() -> void:
 				o.slow = max(o.slow, float(def.get("slow", 0.0)))
 
 
+## Castle: heroes guard the gate (chase orcs that come near, then walk back); orcs march down
+## and hit heroes in reach, or the gate once they reach the wall.
+func _castle_act(u: Dictionary, dt: float) -> void:
+	var def: Dictionary = u.def
+	if u.team == 1 and def.role == "s":
+		_support(u, dt)
+		_walk_to(u, float(u.home_x), float(cc.hero_row) + 0.8, dt)
+		return
+	var tg: Variant = _find_target(u.x, u.y, u.team, u.r, u.range)
+	u.tg = tg
+	if tg != null:
+		u.t -= dt * (1.0 + u.haste)
+		if u.t <= 0:
+			u.t = u.cd
+			_hit(tg, u.atk, max(float(def.get("splash", 0.0)), float(u.get("area", 0.0))), u.team, int(def.get("chain", 0)))
+		return
+	if u.team == 1:
+		var near: Variant = _find_target(u.x, u.y, u.team, u.r, float(cc.guard_range))
+		if near != null and float(near.y) > float(cc.hero_row) - float(cc.guard_range):
+			_walk_to(u, float(near.x), float(near.y), dt)
+		else:
+			_walk_to(u, float(u.home_x), float(cc.hero_row), dt)
+		return
+	if u.y >= float(cc.gate_y) - float(u.range):
+		u.t -= dt
+		if u.t <= 0:
+			u.t = u.cd
+			gate_hp -= u.atk
+		return
+	u.y += u.spd * dt * (1.0 - u.slow)
+
+
+func _walk_to(u: Dictionary, x: float, y: float, dt: float) -> void:
+	var d := Vector2(x - u.x, y - u.y)
+	if d.length() < 0.2:
+		return
+	var v := d.normalized() * minf(d.length(), u.spd * dt)
+	u.x += v.x
+	u.y += v.y
+
+
 func _support(u: Dictionary, dt: float) -> void:
 	u.t -= dt
 	if u.t > 0:
 		return
 	u.t = u.cd
+	if mode == "castle":
+		gate_hp = minf(gate_max, gate_hp + gate_max * float(u.def.get("heal", 0.0)) * float(cc.gate_heal_share))
 	for o in _near(u.x, u.y, u.range):
 		if o.team == u.team and Vector2(o.x - u.x, o.y - u.y).length() <= u.range:
 			o.hp = min(o.maxhp, o.hp + o.maxhp * float(u.def.get("heal", 0.0)))
@@ -661,6 +652,8 @@ func _towers(dt: float, army: float) -> void:
 			t.t = def.cd
 			var lv := float(tower_levels.get(def.id, 0))
 			var dmg: float = def.atk * squad_mult(B, int(lv)) + def.share * (1.0 + float(B.prestige.share_per_level) * lv) * army
+			if mode == "castle":
+				dmg = float(def.atk) * float(cc.tower_atk) * castle_mult(cc, int(lv)) * (1.0 + tower_bonus)
 			_hit(tg, dmg, float(def.get("splash", 0.0)), 1, int(def.get("chain", 0)))
 
 
@@ -692,60 +685,32 @@ func _separate(e: Dictionary) -> void:
 
 func _cleanup() -> void:
 	var keep: Array = []
-	var new_boss := false
 	for u in units:
 		if u.hp <= 0:
 			if u.team < 0:
 				kills += 1
 				gold_earned += u.gold * gold_mult
-				if u.get("boss", false):
-					felled += 1
-					score += 1
-					boss_level += 1
-					boss_hp_left = -1.0
-					new_boss = true
-			elif u.get("wagon", false):
-				_wagon_wait = float(ev.wagon_respawn)
 			elif u.hero:
 				_hero_dead[u.def.id] = float(u.def.respawn)
 			continue
-		if u.team < 0 and mode == "siege" and u.y > camp_y:
-			camp_hp -= 1  # an orc broke into the camp
-			escaped += 1
+		if mode == "castle":
+			keep.append(u)
 			continue
 		if u.team < 0 and u.y > H - 1.0:
+			base_hp -= 1
 			escaped += 1
-			if mode == "hunt" and u.get("boss", false):
-				boss_hp_left = float(u.hp)  # the warlord walked through: the hunt ends
-				state = "cleared"
-				end_reason = "boss"
-			elif mode == "":
-				base_hp -= 1
 			continue
-		if u.get("wagon", false) and u.y < 1.0:
-			delivered += 1
-			gold_earned += float(ev.wagon_gold) * orc_gold_mult(map_index) * gold_mult
-			map_index = 1 + delivered * int(ev.maps_per_wagon)
-			_wagon_wait = 0.5
-			continue
-		if mode != "" and u.team > 0 and not u.hero and u.y < 0.3:
-			continue  # event troops that reach the top march off the lane
-		if mode == "" and u.team > 0 and not u.hero and u.y < 0.5 and state == "running":
+		if u.team > 0 and not u.hero and u.y < 0.5 and state == "running":
 			_clear("top")  # a troop reached the top of the lane
 		keep.append(u)
 	units = keep
-	if new_boss and state == "running":
-		map_index = boss_level
-		_spawn_boss()
-	if mode == "siege":
-		if camp_hp <= 0:
+	if mode == "castle":
+		if gate_hp <= 0.0:
 			state = "failed"
 		elif kills >= kill_target:
-			gold_earned += float(B.map_clear_gold) * float(ev.wave_gold) * orc_gold_mult(wave) * gold_mult
-			_set_wave(wave + 1)
-	elif mode != "":
-		pass
-	elif base_hp <= 0:
+			_castle_level_up()
+		return
+	if base_hp <= 0:
 		state = "failed"
 	elif state == "running" and kills >= kill_target:
 		_clear("kills")

@@ -60,6 +60,8 @@ var chat_bar_text: RichTextLabel
 var chat_badge: Label
 var chat_ui: ChatUI = null
 var event_ui: EventUI = null
+var ev_result_popup: Control = null
+var _shown_results: Dictionary = {}
 
 
 func _ready() -> void:
@@ -269,22 +271,23 @@ func _build_hud() -> void:
 	boost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boost_btn.add_child(boost_lbl)
 
-	# 3-day events (Tue-Thu, Fri-Sun): red round button below Boost with the event and its time left
+	# 3-day castle events (Tue-Thu, Fri-Sun): green castle button below Boost with the time left
+	# and the room rank; it switches the whole screen to the castle
 	event_btn = Button.new()
 	event_btn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	event_btn.custom_minimum_size = Vector2(104, 104)
 	event_btn.set_anchors_preset(Control.PRESET_CENTER_LEFT)
 	event_btn.position = Vector2(10, 50)
 	event_btn.size = Vector2(104, 104)
-	var ev_c := Color(0.62, 0.16, 0.12)
+	var ev_c := Color(0.24, 0.35, 0.25)
 	for st in ["normal", "hover", "focus"]:
-		event_btn.add_theme_stylebox_override(st, _box(ev_c, 52, Color(1, 0.6, 0.45)))
-	event_btn.add_theme_stylebox_override("pressed", _box(ev_c.darkened(0.25), 52, Color(1, 0.6, 0.45)))
+		event_btn.add_theme_stylebox_override(st, _box(ev_c, 18, Color(0.5, 0.85, 0.56)))
+	event_btn.add_theme_stylebox_override("pressed", _box(ev_c.darkened(0.25), 18, Color(0.5, 0.85, 0.56)))
 	event_btn.pressed.connect(open_events)
 	battle.add_child(event_btn)
 	event_lbl = _label("", 18)
-	event_lbl.position = Vector2(0, 14)
-	event_lbl.size = Vector2(104, 76)
+	event_lbl.position = Vector2(0, 4)
+	event_lbl.size = Vector2(104, 96)
 	event_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	event_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	event_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -345,9 +348,10 @@ func _process(delta: float) -> void:
 		event_btn.visible = not ei.is_empty()
 		if event_btn.visible:
 			var live := Events.playing()
-			var left: float = (float(Events.st.play_end) if live else (float(ei.start) if ei.phase == "rest" else float(ei.end))) - Events.now()
-			event_lbl.text = (_event_short(Events.st.type) if live else tr("Next")) + "\n" + _days_clock(maxf(0.0, left))
+			var ev_left: float = (float(Events.st.play_end) if live else (float(ei.start) if ei.phase == "rest" else float(ei.end))) - Events.now()
+			event_lbl.text = (tr("Castle") if live else tr("Next")) + "\n" + _days_clock(maxf(0.0, ev_left)) + ("\n#%d" % Events.my_rank if live and Events.my_rank > 0 else "")
 			event_dot.visible = Events.any_ready()
+		_check_event_result()
 		_update_dynamic()
 
 
@@ -1266,19 +1270,18 @@ func _missions_popup(show_weekly := false) -> void:
 	v.add_child(close)
 
 
-## Orc Rush (Friday to Sunday): points from every orc defeated, reward tiers.
-func _event_short(t: String) -> String:
-	match t:
-		"siege":
-			return tr("Siege")
-		"hunt":
-			return tr("Hunt")
-		"run":
-			return tr("Run")
-	return ""
+## After an event ends and its final rank is known: the results popup with CLAIM (once per start).
+func _check_event_result() -> void:
+	var i := Events.first_result()
+	if i < 0 or (ev_result_popup != null and is_instance_valid(ev_result_popup)) or _shown_results.has(str(Events.results[i].id)):
+		return
+	_shown_results[str(Events.results[i].id)] = true
+	ev_result_popup = EventUI.results_popup(self, i)
+	add_child(ev_result_popup)
 
 
-## The event screen. The main lane pauses while it is open and pays offline gold when it closes.
+## The castle event: switches the whole screen to the castle ("Main game" comes back).
+## The main lane pauses while it is open and pays offline gold when it closes.
 func open_events() -> void:
 	if event_ui != null and is_instance_valid(event_ui):
 		return

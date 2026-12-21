@@ -1,126 +1,175 @@
 extends SceneTree
-## Event balance sim: a greedy player in one event type, for some minutes of play.
-##   godot --headless --script res://tools/event_sim.gd -- [type] [minutes] [supply_mult ...]
-## Buys the cheapest event level, a new slot when it costs less than 3 levels, and Regroups when
-## a run fails and Regroup gives Banners (spent on +damage, then +Supplies).
-## Prints the score reached for each Supplies multiplier (1 = free, 1.5 = Event Pass, 3+ = spending).
+## Castle event balance sim: a greedy player in one event type, for some minutes of castle time.
+##   godot --headless --script res://tools/event_sim.gd -- [type] [minutes] [spend ...]
+## spend: 1 = free, 1.5 = Castle Pass (+50% event gold), 3 = Pass + 180 bought Keystones.
+## Every 5 s it builds the next pad / hero when that costs less than 4 levels, else buys the
+## cheapest level; it Rebuilds when the gate keeps falling on the same level, and spends Keystones
+## on the cheapest upgrade. Same formulas as scripts/events.gd. Prints the level over time.
 
-const DT := 0.08
+const DT := 0.1
 
 var B: Dictionary
+var C: Dictionary
 
 
 func _init() -> void:
 	B = JSON.parse_string(FileAccess.open("res://data/balance.json", FileAccess.READ).get_as_text())
 	var args := OS.get_cmdline_user_args()
 	var type := args[0] if args.size() > 0 else "siege"
-	var minutes := float(args[1]) if args.size() > 1 else 30.0
-	var mults: Array = []
+	var minutes := float(args[1]) if args.size() > 1 else 60.0
+	var spends: Array = []
 	for a in args.slice(2):
-		mults.append(float(a))
-	if mults.is_empty():
-		mults = [1.0, 1.5, 3.0]
-	for m in mults:
-		var r := _play(type, minutes, m)
-		print("EVENT %s %.0f min x%.1f supplies: score %d, levels %d, slots %d, regroups %d, banners %d" % [type, minutes, m, r.score, r.levels, r.slots, r.regroups, r.banners])
+		spends.append(float(a))
+	if spends.is_empty():
+		spends = [1.0, 1.5, 3.0]
+	for sp in spends:
+		var r := _play(type, minutes, sp)
+		print("EVENT %s %.0f min spend x%.1f: best level %d (%s), rebuilds %d, falls %d, keystones %d, pads %d, heroes %d" % [type, minutes, sp, r.best / 100, r.marks, r.rebuilds, r.falls, r.ks_total, r.pads, r.heroes])
 	quit(0)
 
 
-func _play(type: String, minutes: float, mult: float) -> Dictionary:
-	var c: Dictionary = B.events
-	var supplies := float(c.start_supplies)
-	var slots: Array = ["militia"]
+func _def(arr: Array, id: String) -> Dictionary:
+	for d in arr:
+		if d.id == id:
+			return d
+	return {}
+
+
+func _cost(id: String, lv: int) -> float:
+	var d := _def(B.towers, id)
+	if d.is_empty():
+		d = _def(B.heroes, id)
+	return float(C.tier_cost[int(d.tier) - 1]) * pow(float(C.cost_growth), lv)
+
+
+func _up_cost(u: Dictionary, lv: int) -> int:
+	return -1 if lv >= int(u.max) else int(ceil(float(u.cost) * pow(float(u.growth), lv)))
+
+
+func _play(type: String, minutes: float, spend: float) -> Dictionary:
+	C = B.events.castle.duplicate()
+	C.merge(B.events[type], true)
+	var pads: Array = [C.first_tower]
+	var heroes: Array = [C.first_hero]
 	var levels := {}
-	var banners := 0
-	var dmg := 0
-	var sup := 0
-	var regroups := 0
-	var score := 0
-	var total := 0
-	var boss_level := 1
-	var boss_hp := -1.0
-	var t := 0.0
+	var ups := {}
+	var gold := float(C.start_gold)
+	var ks := 180 if spend >= 3.0 else 0
+	var ks_total := 0
+	var gmult := 1.5 if spend >= 1.5 else 1.0
+	var rebuilds := 0
+	var falls := 0
+	var falls_here := 0
+	var best := 100
+	var top := 1
+	var marks: Array = []
+	var next_mark := 30.0
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	var hunts := 0
+	rng.seed = 7
+	var s := BattleSim.new(B, 42)
+	var setup := func(level: int, restart: bool) -> void:
+		var cc := C.duplicate()
+		cc["gate_bonus"] = 0.2 * int(ups.get("gate", 0))
+		s.cc = cc
+		s.tower_defs = pads.map(func(id): return _def(B.towers, id))
+		s.tower_pads = range(pads.size())
+		s.heroes = heroes.map(func(id): return _def(B.heroes, id))
+		s.tower_levels = levels
+		s.hero_levels = levels
+		s.tower_bonus = 0.1 * int(ups.get("walls", 0))
+		s.hero_bonus = 0.1 * int(ups.get("heroes", 0))
+		s.gold_mult = gmult * (1.0 + 0.15 * int(ups.get("chest", 0)))
+		if restart:
+			s.start_castle(cc, level)
+		else:
+			s.castle_refresh()
+	setup.call(1, true)
+	var t := 0.0
+	var shop_t := 0.0
 	while t < minutes * 60.0:
-		if type == "hunt" and hunts >= int(c.hunt.free_per_day) * 3:
-			break  # 3 days of free hunts
-		var s := BattleSim.new(B, 100 + int(t))
-		s.troop_levels = levels
-		s.unlocked_troops = slots
-		s.army_bonus = float(c.perks[0].step) * dmg
-		s.boss_hp_left = boss_hp
-		s.start_event(type, c[type], boss_level)
-		s.gold_mult = mult * (1.0 + float(c.perks[1].step) * sup)
-		hunts += 1
-		var run_t := 0.0
-		while s.state == "running" and t < minutes * 60.0 and run_t < 1800.0:
-			s.step(DT)
-			t += DT
-			run_t += DT
-			supplies += s.take_gold()
-			# spend
-			for k in 20:
-				var best := ""
-				var bc := 1e30
-				for id in slots:
-					var cost := float(_troop(id).cost) * pow(float(B.upgrade.cost_growth), int(levels.get(id, 0)))
-					if cost < bc:
-						bc = cost
-						best = id
-				var sc := int(c.slot_costs[slots.size()]) if slots.size() < c.slot_costs.size() - 1 else -1
-				if sc >= 0 and sc < bc * 3.0 and supplies >= sc:
-					supplies -= sc
-					var pool: Array = []
-					for tr_ in B.troops:
-						if not slots.has(tr_.id):
-							pool.append(tr_.id)
-					slots.append(pool[rng.randi() % pool.size()])
-				elif supplies >= bc:
-					supplies -= bc
-					levels[best] = int(levels.get(best, 0)) + 1
-				else:
-					break
-		match type:
-			"siege":
-				score = maxi(score, s.score)
-			"hunt":
-				total += s.felled
-				boss_level = s.boss_level
-				boss_hp = s.boss_hp_left
-				score = total
-			"run":
-				total += s.delivered
-				score = maxi(score, total * 100)
-		# Regroup when allowed and worth at least 3 Banners
-		var lv := 0
-		for id in levels:
-			lv += int(levels[id])
-		var g := int(pow(lv / float(c.regroup_div), float(c.regroup_pow)))
-		if score >= int(c.regroup_min[type]) and g >= 3 and type == "siege":
-			banners += g
-			levels = {}
-			regroups += 1
-			while true:
-				var pc := int(c.perks[0].cost) * (dmg + 1)
-				var qc := int(c.perks[1].cost) * (sup + 1)
-				if dmg <= sup and banners >= pc and dmg < int(c.perks[0].max):
-					banners -= pc
-					dmg += 1
-				elif banners >= qc and sup < int(c.perks[1].max):
-					banners -= qc
-					sup += 1
-				else:
-					break
-	var tl := 0
-	for id in levels:
-		tl += int(levels[id])
-	return {"score": score, "levels": tl, "slots": slots.size(), "regroups": regroups, "banners": banners}
-
-
-func _troop(id: String) -> Dictionary:
-	for t in B.troops:
-		if t.id == id:
-			return t
-	return B.troops[0]
+		s.step(DT)
+		gold += s.take_gold()
+		t += DT
+		if s.state == "failed":
+			falls += 1
+			falls_here += 1
+			s.start_castle(s.cc, s.map_index)
+		top = maxi(top, s.map_index)
+		best = maxi(best, s.map_index * 100 + int(floor(s.progress() * 99.0)))
+		if t >= next_mark * 60.0:
+			marks.append("%dm:L%d" % [int(next_mark), best / 100])
+			next_mark *= 2.0
+		shop_t += DT
+		if shop_t < 5.0:
+			continue
+		shop_t = 0.0
+		var changed := false
+		# Rebuild when stuck: the gate fell 3 times on this level
+		if falls_here >= 3 and top >= int(C.rebuild_min):
+			var g := int(float(C.rebuild_base) * pow(top - int(C.rebuild_min) + 1, float(C.rebuild_pow)))
+			ks += g
+			ks_total += g
+			rebuilds += 1
+			falls_here = 0
+			top = 1
+			gold = float(C.start_gold)
+			var hs := 5 * int(ups.get("start", 0))
+			for id in pads + heroes:
+				levels[id] = hs
+			# spend Keystones on the cheapest upgrades
+			var bought := true
+			while bought:
+				bought = false
+				var best_u: Dictionary = {}
+				var best_c := 1 << 30
+				for u in C.upgrades:
+					var c := _up_cost(u, int(ups.get(u.id, 0)))
+					if c >= 0 and c < best_c and (u.id != "start" or rebuilds >= 2):
+						best_c = c
+						best_u = u
+				if not best_u.is_empty() and ks >= best_c:
+					ks -= best_c
+					ups[best_u.id] = int(ups.get(best_u.id, 0)) + 1
+					bought = true
+			setup.call(1, true)
+			continue
+		var cheapest := ""
+		var cheap_c := INF
+		for id in pads + heroes:
+			var c := _cost(id, int(levels.get(id, 0)))
+			if c < cheap_c:
+				cheap_c = c
+				cheapest = id
+		for kind in ["tower", "hero"]:
+			var costs: Array = C.pad_costs if kind == "tower" else C.hero_costs
+			var have: Array = pads if kind == "tower" else heroes
+			if have.size() < costs.size() and float(costs[have.size()]) <= gold and float(costs[have.size()]) < cheap_c * 4.0:
+				var tier := int((C.pad_tiers if kind == "tower" else C.hero_tiers)[have.size()])
+				var pool: Array = []
+				for d in (B.towers if kind == "tower" else B.heroes):
+					if int(d.tier) == tier and not pads.has(d.id) and not heroes.has(d.id) and d.get("atk", 0) > 0:
+						pool.append(d.id)
+				if not pool.is_empty():
+					gold -= float(costs[have.size()])
+					var pick: String = pool[rng.randi() % pool.size()]
+					have.append(pick)
+					levels[pick] = 5 * int(ups.get("start", 0))
+					changed = true
+		while true:
+			cheapest = ""
+			cheap_c = INF
+			for id in pads + heroes:
+				var c := _cost(id, int(levels.get(id, 0)))
+				if c < cheap_c:
+					cheap_c = c
+					cheapest = id
+			if cheapest == "" or cheap_c > gold:
+				break
+			gold -= cheap_c
+			levels[cheapest] = int(levels.get(cheapest, 0)) + 1
+			changed = true
+			falls_here = 0
+		if changed:
+			setup.call(s.map_index, false)
+	marks.append("end:L%d" % (best / 100))
+	return {"best": best, "marks": " ".join(marks), "rebuilds": rebuilds, "falls": falls, "ks_total": ks_total, "pads": pads.size(), "heroes": heroes.size()}

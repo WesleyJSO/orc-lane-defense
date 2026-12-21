@@ -1,11 +1,11 @@
-# 3-day competitive events (0.11.0)
+# 3-day competitive castle events (0.11.0)
 
-Design doc (approved by Wesley 2026-12-21 with changes): https://claude.ai/artifact/KHi2UozHKjvNiBEX447zqy . UI mocks: https://claude.ai/artifact/PNbcquDhGert3dMVP9FV3S .
+Design doc (approved by Wesley 2026-12-21 with changes): https://claude.ai/artifact/KHi2UozHKjvNiBEX447zqy . First UI mocks: https://claude.ai/artifact/PNbcquDhGert3dMVP9FV3S . **Castle redesign (Wesley 2026-12-21, approved as mocked): https://claude.ai/artifact/Y67fX34k2MeRMjq68BKmz6** - the event is its own place (castle button on the lane, "Main game" button back), defended only by event towers (6 wall pads) and event heroes (3 gate spots) that start at Lv 0; event gold levels them; Rebuild (event prestige) gives Keystones for upgrades kept until the event ends; score = best castle level x 100 + %.
 
-- Schedule (UTC, `balance.events.slots`): Monday rest; event A Tue 00:00 - Thu 24:00, event B Fri 00:00 - Sun 24:00; the last hour of each is the results hour (no play). Types rotate siege -> hunt -> run (`types`, `rotation_offset`). Event id = `ev<n>`, n = week * 2 + slot.
-- Code: `scripts/event_schedule.gd` (pure schedule + ranking sort), `scripts/events.gd` (autoload `Events`: state, army, Supplies, Regroup, perks, milestones, shop, results, rooms), `scripts/event_ui.gd` + `scripts/event_view.gd` (screen), `BattleSim.start_event` (modes siege / hunt / run).
+- Schedule (UTC, `balance.events.slots`): Monday rest; event A Tue 00:00 - Thu 24:00, event B Fri 00:00 - Sun 24:00; the last hour of each is the results hour (no play). Types rotate siege -> hunt -> horde (`types`, `rotation_offset`). Event id = `ev<n>`, n = week * 2 + slot.
+- Code: `scripts/event_schedule.gd` (pure schedule + ranking sort), `scripts/events.gd` (autoload `Events`: state, castle sim stepped every frame while the event plays, event gold, pads/heroes, Rebuild/Keystones, milestones, shop, results, rooms), `scripts/event_ui.gd` (screen + results popup) + `scripts/event_view.gd` (castle drawing), `BattleSim.start_castle` (mode "castle"; settings `balance.events.castle` + the type's overrides).
 - Rooms: Realtime Database `ev/<id>/seats/<L?group>` counter (ETag write) -> room `L?[hr]<seat / quota>`; rows `ev/<id>/rooms/<room>/<uid>` = {n, s, g, t}. Rules (`tools/database.rules.json`) only take scores before `meta/play_end` and cap growth by `meta/rate` per second + `meta/burst`.
 - **Every event needs its meta**: `tools/event_admin.py schedule 26` (written 2026-12-21 up to mid 2027). Rerun after changing the schedule, types or rates (also in Remote Config).
 - Rewards per rank and milestones in `balance.events` (from grinding: rank 1 = 120 diamonds ~ 1.5 days of a free player's diamonds). Hero Sigils are stored (`Game.sigils`) for the new hero system (design pending with Wesley).
 - Not built yet: alerts (local notifications, needs a plugin), ghost rivals for empty rooms, report button on ranking rows, the Warden / Sigil spending.
-- Balance check: `godot --headless --script res://tools/event_sim.gd -- siege 20 1 1.5 3` (CI runs siege, run, hunt).
+- Balance check: `godot --headless --script res://tools/event_sim.gd -- siege 180 1 1.5 3` (CI runs siege, horde, hunt): level reached over time for free / Pass / Pass + Keystones.

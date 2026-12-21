@@ -194,36 +194,61 @@ func test_events(B: Dictionary) -> void:
 	ok(seen.size() == 3, "3 event types rotate")
 	var b := EventSchedule.sort_board({"a": {"n": "A", "s": 5, "t": 20}, "b": {"n": "B", "s": 9, "t": 30}, "c": {"n": "C", "s": 5, "t": 10}}, "a")
 	ok(b[0].u == "b" and b[1].u == "c" and b[2].u == "a" and b[2].me, "ranking: score, then who got there first")
-	# battles in the three modes
-	for mode in ["siege", "hunt", "run"]:
+	# the castle: a fresh castle holds the first levels; strong towers and heroes go far
+	var cas: Dictionary = c.castle
+	for kind in ["siege", "hunt", "horde"]:
+		var cc: Dictionary = cas.duplicate()
+		cc.merge(c[kind], true)
 		var s := BattleSim.new(B, 11)
-		s.unlocked_troops = ["militia", "archer", "swordsman"]
-		s.troop_levels = {"militia": 25, "archer": 25, "swordsman": 25}
-		s.start_event(mode, c[mode])
+		s.cc = cc
+		s.tower_defs = [_def(B.towers, "arrow"), _def(B.towers, "spike"), _def(B.towers, "ballista")]
+		s.tower_pads = [0, 1, 2]
+		s.heroes = [_def(B.heroes, "captain"), _def(B.heroes, "chaplain")]
+		s.tower_levels = {"arrow": 30, "spike": 30, "ballista": 30}
+		s.hero_levels = {"captain": 30, "chaplain": 30}
+		s.start_castle(cc, 1)
 		var t := 0.0
 		var gold := 0.0
-		while s.state == "running" and t < 240.0:
+		while s.state == "running" and t < 300.0:
 			s.step(0.05)
 			gold += s.take_gold()
 			t += 0.05
-		print("event %s: %s after %.0fs, score %d, wave %d, felled %d, wagons %d, supplies %.0f" % [mode, s.state, t, s.score, s.wave, s.felled, s.delivered, gold])
-		ok(gold > 0.0, "%s gives Supplies" % mode)
-		match mode:
-			"siege":
-				ok(s.score >= 1, "siege: waves cleared")
-			"hunt":
-				ok(s.state == "cleared" and t <= float(c.hunt.seconds) + 0.1, "hunt ends on time")
-				ok(s.felled >= 1, "hunt: a strong army fells a warlord")
-			"run":
-				ok(s.delivered >= 1, "run: a wagon reaches the top")
+		print("castle %s: %s, level %d after %.0fs, gate %.0f/%.0f, gold %.0f" % [kind, s.state, s.map_index, t, s.gate_hp, s.gate_max, gold])
+		ok(s.map_index >= 4 and s.state == "running", "castle %s: strong defenders climb levels" % kind)
+		ok(gold > 0.0, "castle %s gives event gold" % kind)
+		ok(s.towers.size() == 3 and is_equal_approx(s.towers[0].x, float(cas.pads[0][0])), "towers stand on their wall pads")
 	var weak := BattleSim.new(B, 3)
-	weak.unlocked_troops = ["militia"]
-	weak.start_event("siege", c.siege)
+	var wc: Dictionary = cas.duplicate()
+	weak.cc = wc
+	weak.tower_defs = [_def(B.towers, "arrow")]
+	weak.tower_pads = [0]
+	weak.heroes = [_def(B.heroes, "captain")]
+	weak.start_castle(wc, 30)
 	var tw := 0.0
-	while weak.state == "running" and tw < 900.0:
+	while weak.state == "running" and tw < 600.0:
 		weak.step(0.05)
 		tw += 0.05
-	ok(weak.state == "failed" and weak.camp_hp <= 0, "siege: a weak army loses the camp")
+	ok(weak.state == "failed" and weak.gate_hp <= 0.0, "castle: Lv 0 defenders lose the gate at level 30")
+	var fresh := BattleSim.new(B, 5)
+	fresh.cc = wc
+	fresh.tower_defs = [_def(B.towers, "arrow")]
+	fresh.tower_pads = [0]
+	fresh.heroes = [_def(B.heroes, "captain")]
+	fresh.start_castle(wc, 1)
+	var tf := 0.0
+	while fresh.state == "running" and tf < 120.0:
+		fresh.step(0.05)
+		tf += 0.05
+	print("castle fresh: %s, level %d, gate %.0f/%.0f" % [fresh.state, fresh.map_index, fresh.gate_hp, fresh.gate_max])
+	ok(fresh.state == "running" and fresh.map_index >= 2, "castle: a fresh castle clears level 1")
+	ok(BattleSim.castle_mult(cas, 10) > BattleSim.castle_mult(cas, 9) * 1.5, "castle stats jump every 10 levels")
+
+
+func _def(arr: Array, id: String) -> Dictionary:
+	for d in arr:
+		if d.id == id:
+			return d
+	return {}
 
 
 func test_i18n() -> void:

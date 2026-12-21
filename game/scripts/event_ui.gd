@@ -1,24 +1,32 @@
 class_name EventUI
 extends Control
-## The event screen, full screen over the game (built in code with main.gd's widgets):
-## header (back, event, time left), the event battle, and 4 tabs: Army (slots, levels, Regroup,
-## perks), Ranking (the room of 50 and its prizes), Shop (event-only items), Rewards (milestones,
-## results of past events). The main lane pauses while this is open (main.gd pays it as offline gold).
+## The castle event screen, full screen over the game (built in code with main.gd's widgets):
+## header ("Main game" back button, event, time left, room rank), event gold / Keystones / diamonds,
+## the castle level bar, the castle (EventView) and 5 tabs: Towers, Heroes, Rebuild (event prestige
+## and Keystone upgrades), Shop (event-only items), Ranking (milestones, the room of 50, results).
+## The main lane pauses while this is open (main.gd pays it as offline gold); the castle runs in Events.
+
+const GREEN := Color(0.5, 0.85, 0.56)
 
 var m: Control                 # main.gd
 var view: EventView
 var title_lbl: Label
 var time_lbl: Label
-var info_lbl: Label
-var score_lbl: Label
-var start_btn: Button
+var rank_btn: Button
+var gold_lbl: Label
+var ks_lbl: Label
+var gem_lbl: Label
+var lvl_lbl: Label
+var lvl_bar: ProgressBar
+var pct_lbl: Label
 var list: VBoxContainer
 var scroll: ScrollContainer
-var tab := "army"
+var tab := "towers"
 var tab_btns: Dictionary = {}
 var _dyn: Array = []
 var _t := 0.0
 var _shown_id := ""
+var _shown_offer := false
 
 
 func _init(main: Control) -> void:
@@ -34,50 +42,78 @@ func _ready() -> void:
 	add_child(bg)
 	var root := VBoxContainer.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_theme_constant_override("separation", 6)
+	root.add_theme_constant_override("separation", 4)
 	add_child(root)
 
 	var head := HBoxContainer.new()
 	head.custom_minimum_size = Vector2(0, 96)
-	head.add_theme_constant_override("separation", 12)
+	head.add_theme_constant_override("separation", 10)
 	root.add_child(head)
-	var back: Button = m._button("‹ " + tr("Back"), 26)
-	back.custom_minimum_size = Vector2(150, 80)
+	var back: Button = m._button("‹ " + tr("Main game"), 24)
+	back.custom_minimum_size = Vector2(200, 76)
 	back.pressed.connect(close)
 	head.add_child(back)
 	var tv := VBoxContainer.new()
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.add_theme_constant_override("separation", 0)
 	head.add_child(tv)
-	title_lbl = m._label("", 32)
+	title_lbl = m._label("", 28)
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_color_override("font_color", m.GOLD)
 	tv.add_child(title_lbl)
-	time_lbl = m._label("", 22)
+	time_lbl = m._label("", 20)
+	time_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	time_lbl.modulate = m.DIM
 	tv.add_child(time_lbl)
-	info_lbl = m._label("", 22)
-	info_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	info_lbl.custom_minimum_size = Vector2(220, 0)
-	head.add_child(info_lbl)
+	rank_btn = m._button("", 22)
+	rank_btn.custom_minimum_size = Vector2(150, 64)
+	rank_btn.add_theme_stylebox_override("normal", m._box(m.PANEL, 32, m.GOLD))
+	rank_btn.add_theme_color_override("font_color", m.GOLD)
+	rank_btn.pressed.connect(func():
+		tab = "ranking"
+		refresh())
+	head.add_child(rank_btn)
+
+	var res := HBoxContainer.new()
+	res.add_theme_constant_override("separation", 10)
+	root.add_child(res)
+	gold_lbl = m._label("", 22)
+	gold_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	res.add_child(gold_lbl)
+	ks_lbl = m._label("", 22)
+	ks_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ks_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ks_lbl.add_theme_color_override("font_color", GREEN)
+	res.add_child(ks_lbl)
+	gem_lbl = m._label("", 22)
+	gem_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gem_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	gem_lbl.add_theme_color_override("font_color", m.GEM)
+	res.add_child(gem_lbl)
+
+	var lv := HBoxContainer.new()
+	lv.add_theme_constant_override("separation", 10)
+	root.add_child(lv)
+	lvl_lbl = m._label("", 24)
+	lv.add_child(lvl_lbl)
+	lvl_bar = m._bar(m.GOLD, m.PANEL)
+	lvl_bar.custom_minimum_size = Vector2(0, 18)
+	lvl_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lvl_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lvl_bar.max_value = 1.0
+	lv.add_child(lvl_bar)
+	pct_lbl = m._label("", 20)
+	pct_lbl.modulate = m.DIM
+	lv.add_child(pct_lbl)
 
 	view = EventView.new()
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	view.size_flags_stretch_ratio = 1.1
+	view.size_flags_stretch_ratio = 1.0
 	root.add_child(view)
-	score_lbl = m._label("", 26)
-	score_lbl.position = Vector2(16, 10)
-	score_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	view.add_child(score_lbl)
-	start_btn = m._button("", 30)
-	start_btn.set_anchors_preset(Control.PRESET_CENTER)
-	start_btn.custom_minimum_size = Vector2(440, 96)
-	start_btn.position = Vector2(-220, -48)
-	start_btn.size = Vector2(440, 96)
-	start_btn.add_theme_stylebox_override("normal", m._box(m.GOLD.darkened(0.35), 10))
-	start_btn.pressed.connect(_start)
-	view.add_child(start_btn)
 
 	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_stretch_ratio = 1.0
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.scroll_deadzone = m.SCROLL_DEADZONE
 	root.add_child(scroll)
@@ -87,12 +123,12 @@ func _ready() -> void:
 	scroll.add_child(list)
 
 	var tabs := HBoxContainer.new()
-	tabs.custom_minimum_size = Vector2(0, 92)
+	tabs.custom_minimum_size = Vector2(0, 88)
 	tabs.add_theme_constant_override("separation", 4)
 	root.add_child(tabs)
-	for t in [["army", tr("Army")], ["ranking", tr("Ranking")], ["shop", tr("Shop")], ["rewards", tr("Rewards")]]:
-		var b: Button = m._button(t[1], 24)
-		b.custom_minimum_size = Vector2(0, 84)
+	for t in [["towers", tr("Towers")], ["heroes", tr("Heroes")], ["rebuild", tr("Rebuild")], ["shop", tr("Shop")], ["ranking", tr("Ranking")]]:
+		var b: Button = m._button(t[1], 22)
+		b.custom_minimum_size = Vector2(0, 80)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func():
 			tab = t[0]
@@ -100,25 +136,42 @@ func _ready() -> void:
 		tabs.add_child(b)
 		tab_btns[t[0]] = b
 
+	Events.viewing = true
 	Events.changed.connect(_on_changed)
+	Events.toast.connect(_toast)
 	Events.tick()
 	var off := Events.apply_offline()
 	if off >= 1.0:
-		m._toast(tr("+%s Supplies while you were away") % Game.fmt(off))
+		_toast(tr("+%s event gold while you were away") % Game.fmt(off))
 	Analytics.event("event_open", {"event": str(Events.st.get("type", "")), "phase": str(Events.info().get("phase", ""))})
 	refresh()
 
 
 func close() -> void:
-	Events.sim_battle = null
+	Events.viewing = false
 	Events.save()
 	queue_free()
+
+
+func _toast(text: String) -> void:
+	var l: Label = m._label(text, 26)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.position = Vector2(40, 60)
+	l.size = Vector2(maxf(200.0, view.size.x - 80.0), 40)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	view.add_child(l)
+	var tw := create_tween()
+	tw.tween_interval(1.6)
+	tw.tween_property(l, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(l.queue_free)
 
 
 func _on_changed() -> void:
 	if not is_inside_tree():
 		return
-	if tab == "ranking" or tab == "rewards" or Events.st.get("id", "") != _shown_id:
+	var offer := not Events.st.get("offer", {}).is_empty()
+	if tab == "ranking" or Events.st.get("id", "") != _shown_id or offer != _shown_offer:
 		refresh()
 	else:
 		_update()
@@ -134,67 +187,41 @@ func _process(delta: float) -> void:
 func _update() -> void:
 	var i := Events.info()
 	var st: Dictionary = Events.st
-	title_lbl.text = Events.type_name(st.type) if Events.playing() else tr("Events")
-	if Events.playing():
+	var live := Events.playing()
+	title_lbl.text = Events.type_name(st.type) if live else tr("Events")
+	if live:
 		time_lbl.text = tr("Ends in %s") % m._days_clock(float(st.play_end) - Events.now())
 	elif not i.is_empty():
 		var nxt: float = float(i.start) if i.phase == "rest" else float(i.end)
 		time_lbl.text = tr("Next event in %s") % m._days_clock(maxf(0.0, nxt - Events.now()))
-	if st.is_empty():
-		info_lbl.text = ""
-	else:
-		var rk := ("#%d" % Events.my_rank) if Events.my_rank > 0 else ""
-		info_lbl.text = tr("Supplies %s") % Game.fmt(float(st.supplies)) + "\n" + tr("Banners %d") % int(st.banners) + ("   " + rk if rk != "" else "")
-	var s := Events.sim_battle
-	var running := s != null and s.state == "running"
-	start_btn.visible = Events.playing() and not running
-	start_btn.disabled = false
-	if start_btn.visible:
-		match str(st.type):
-			"siege":
-				start_btn.text = tr("Defend the outpost")
-			"hunt":
-				start_btn.text = tr("Start a hunt (%d left today)") % Events.hunts_left()
-				start_btn.disabled = Events.hunts_left() <= 0
-			"run":
-				start_btn.text = tr("Start the supply run")
-	score_lbl.text = _score_text()
+	rank_btn.visible = live
+	rank_btn.text = tr("#%d of %d") % [Events.my_rank, Events.board.size()] if Events.my_rank > 0 else tr("Ranking")
+	gem_lbl.text = "◆ %d" % Game.diamonds
+	for c in [gold_lbl, ks_lbl, lvl_lbl, lvl_bar, pct_lbl, view]:
+		c.visible = live
+	if live:
+		gold_lbl.text = tr("Event gold %s") % Game.fmt(float(st.gold))
+		ks_lbl.text = tr("%d Keystones") % int(st.keystones)
+		var s := Events.sim
+		var lv := int(st.level) if s == null else s.map_index
+		var p := 0.0 if s == null else s.progress()
+		lvl_lbl.text = tr("Level %d") % lv
+		lvl_bar.value = p
+		var extra := ""
+		if s != null:
+			extra = "   " + tr("orcs %d/%d") % [s.kills, s.kill_target] + "   " + tr("gate %d%%") % int(100.0 * clampf(s.gate_hp / maxf(1.0, s.gate_max), 0.0, 1.0))
+		if Events.drums_left() > 0:
+			extra += "   x2 " + m._clock(Events.drums_left())
+		pct_lbl.text = "%d%%" % int(floor(p * 100.0)) + extra
 	for f in _dyn:
 		f.call()
-
-
-func _score_text() -> String:
-	var st: Dictionary = Events.st
-	if st.is_empty():
-		return ""
-	var s := Events.sim_battle
-	var lines: Array = []
-	match str(st.type):
-		"siege":
-			lines.append(tr("Best: wave %d") % int(st.score))
-			if s != null:
-				lines.append(tr("Wave %d  ·  Camp %d / %d") % [s.wave, maxi(0, s.camp_hp), int(Events.type_cfg().camp_hp)])
-		"hunt":
-			lines.append(tr("Warlords felled: %d") % int(st.score))
-			if s != null and s.state == "running":
-				lines.append(tr("Warlord level %d  ·  %ds left") % [s.boss_level, int(ceil(s.hunt_left))])
-		"run":
-			lines.append(tr("Score %d  ·  Wagons %d") % [int(st.score), int(st.total)])
-	if Events.drums_left() > 0:
-		lines.append(tr("War Drums %s") % m._clock(Events.drums_left()))
-	return "\n".join(lines)
-
-
-func _start() -> void:
-	if Events.start_battle() == null:
-		m._toast(tr("No hunts left today"))
-	_update()
 
 
 # ---------- tabs ----------
 
 func refresh() -> void:
 	_shown_id = str(Events.st.get("id", ""))
+	_shown_offer = not Events.st.get("offer", {}).is_empty()
 	_dyn.clear()
 	for c in list.get_children():
 		c.queue_free()
@@ -204,19 +231,21 @@ func refresh() -> void:
 		_build_rest()
 	else:
 		match tab:
-			"army":
-				_build_army()
-			"ranking":
-				_build_ranking()
+			"towers":
+				_build_units("tower")
+			"heroes":
+				_build_units("hero")
+			"rebuild":
+				_build_rebuild()
 			"shop":
 				_build_shop()
-			"rewards":
-				_build_rewards()
+			"ranking":
+				_build_ranking()
 	m._let_touches_scroll(list)
 	_update()
 
 
-func _card(text: String, fs := 24) -> PanelContainer:
+func _card(text: String, fs := 22) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", m._box(m.CARD, 10))
 	var h := HBoxContainer.new()
@@ -231,13 +260,20 @@ func _card(text: String, fs := 24) -> PanelContainer:
 
 
 func _btn_on(card: PanelContainer, b: Button) -> void:
-	b.custom_minimum_size = Vector2(190, 72)
+	b.custom_minimum_size = Vector2(180, 72)
 	card.get_child(0).add_child(b)
 
 
 func _note(text: String) -> void:
 	var l: Label = m._label(text, 20)
 	l.modulate = m.DIM
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(l)
+
+
+func _head(text: String) -> void:
+	var l: Label = m._label(text, 22)
+	l.add_theme_color_override("font_color", m.GOLD)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(l)
 
@@ -253,157 +289,156 @@ func _build_rest() -> void:
 func _goal_text(t: String) -> String:
 	match t:
 		"siege":
-			return tr("Keep the camp alive. Your best wave counts.")
+			return tr("Hold the castle against endless orcs. Your best castle level counts.")
 		"hunt":
-			return tr("Hurt the giant warlord. Every warlord felled counts. %d hunts a day.") % int(Events.cfg().hunt.free_per_day)
-		"run":
-			return tr("Escort supply wagons to the top. Every wagon delivered counts.")
+			return tr("Every level ends with a giant warlord. Your best castle level counts.")
+		"horde":
+			return tr("Twice the orcs, half as tough. Your best castle level counts.")
 	return ""
 
 
-func _build_army() -> void:
+## Towers or heroes tab: owned ones with hold-to-buy levels, then the next pad / spot to build.
+func _build_units(kind: String) -> void:
 	var st: Dictionary = Events.st
-	_note(_goal_text(st.type) + " " + tr("This army is only for this event and starts from zero."))
-	for id in st.slots:
-		var t := Game.troop_def(id)
-		var c := _card("", 24)
+	var ids: Array = st.pads if kind == "tower" else st.heroes
+	var total: int = Events.cfg().castle.pad_costs.size() if kind == "tower" else Events.cfg().castle.hero_costs.size()
+	_head((tr("Wall towers (%d of %d pads)") if kind == "tower" else tr("Gate heroes (%d of %d)")) % [ids.size(), total])
+	for id in ids:
+		var d := Events.def_of(id)
+		var c := _card("", 22)
 		var l: Label = c.get_child(0).get_child(0)
-		var b: Button = m._button("", 24)
-		var tid: String = id
-		b.pressed.connect(func(): Events.buy_level(tid))
-		b.button_down.connect(Callable(m, "_on_hold_start").bind(b, func(): return Events.buy_level(tid)))
+		var b: Button = m._button("", 22)
+		var uid: String = id
+		b.pressed.connect(func(): Events.buy_level(uid))
+		b.button_down.connect(Callable(m, "_on_hold_start").bind(b, func(): return Events.buy_level(uid)))
 		b.button_up.connect(Callable(m, "_on_hold_end"))
 		_btn_on(c, b)
 		_dyn.append(func():
-			l.text = tr(t.name) + "   " + tr("Lv %d") % Events.level(tid)
-			var cost := Events.level_cost(tid)
-			b.text = Game.fmt(cost)
-			b.disabled = float(Events.st.supplies) < cost)
-	if not st.offer.is_empty():
-		var c := _card(tr("Choose a troop for the new slot"), 24)
-		for id in st.offer:
-			var ob: Button = m._button(tr(Game.troop_def(id).name), 22)
-			ob.custom_minimum_size = Vector2(150, 72)
+			l.text = tr(d.name) + "   " + tr("Lv %d") % Events.level(uid) + "\n" + _stat_text(d, kind)
+			var cost := Events.level_cost(uid)
+			b.text = tr("Lv +1") + "\n" + Game.fmt(cost)
+			b.disabled = float(Events.st.gold) < cost)
+	var offer: Dictionary = st.offer
+	if not offer.is_empty() and offer.kind == kind:
+		var c := _card(tr("Choose a tower for the new pad") if kind == "tower" else tr("Choose a hero for the gate"), 22)
+		c.get_child(0).get_child(0).custom_minimum_size = Vector2(150, 0)
+		for id in offer.ids:
+			var ob: Button = m._button(tr(Events.def_of(id).name), 20)
+			ob.custom_minimum_size = Vector2(140, 80)
+			ob.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			var oid: String = id
 			ob.pressed.connect(func(): Events.pick_offer(oid))
 			c.get_child(0).add_child(ob)
-	elif Events.slot_cost() >= 0:
-		var c := _card(tr("New troop slot (choose 1 of 3)"), 24)
-		var b: Button = m._button("", 24)
-		b.pressed.connect(func():
-			Events.buy_slot()
-			refresh())
+	elif Events.build_cost(kind) >= 0:
+		var c := _card((tr("Build on pad %d (choose 1 of 3)") if kind == "tower" else tr("Hire hero %d (choose 1 of 3)")) % (ids.size() + 1), 22)
+		var b: Button = m._button("", 22)
+		b.pressed.connect(func(): Events.build(kind))
 		_btn_on(c, b)
 		_dyn.append(func():
-			b.text = Game.fmt(Events.slot_cost())
-			b.disabled = float(Events.st.supplies) < Events.slot_cost())
+			var cost := Events.build_cost(kind)
+			b.text = Game.fmt(cost)
+			b.disabled = cost < 0 or float(Events.st.gold) < cost or not Events.st.offer.is_empty())
+	_note(tr("Hold to buy faster. Levels go back to 0 on Rebuild and when the event ends. Event towers and heroes are apart from your main game."))
+
+
+func _stat_text(d: Dictionary, kind: String) -> String:
+	var c := Events.castle_cfg()
+	var lv := Events.level(str(d.id))
+	var mult := BattleSim.castle_mult(c, lv)
+	var parts: Array = []
+	if kind == "tower":
+		mult *= float(c.tower_atk) * (1.0 + Events.up_value("walls") + Events.veteran_bonus())
+	else:
+		mult *= 1.0 + Events.up_value("heroes") + Events.veteran_bonus()
+		parts.append(tr("HP %s") % Game.fmt(float(d.hp) * mult))
+	if float(d.atk) > 0:
+		parts.insert(0, tr("DPS %s") % Game.fmt(float(d.atk) * mult / float(d.cd)))
+	if d.has("heal"):
+		parts.append(tr("heals"))
+	if d.has("haste"):
+		parts.append(tr("+%d%% attack speed nearby") % int(float(d.haste) * 100))
+	if d.has("slow"):
+		parts.append(tr("slows orcs %d%%") % int(float(d.slow) * 100))
+	if d.has("shield"):
+		parts.append(tr("shield %d%%") % int(float(d.shield) * 100))
+	return " · ".join(parts)
+
+
+func _build_rebuild() -> void:
 	var rc := _card("", 22)
+	rc.add_theme_stylebox_override("panel", m._box(m.PANEL, 10, GREEN))
 	var rl: Label = rc.get_child(0).get_child(0)
-	var rb: Button = m._button(tr("Regroup"), 24)
+	var rb: Button = m._button("", 22)
+	rb.add_theme_stylebox_override("normal", m._box(GREEN.darkened(0.35), 8))
 	rb.pressed.connect(func():
-		if Events.regroup():
-			m._toast(tr("Regrouped: Banners added"))
+		if Events.rebuild():
+			_toast(tr("Castle rebuilt"))
 			refresh())
 	_btn_on(rc, rb)
 	_dyn.append(func():
-		var g := Events.regroup_gain()
-		rl.text = tr("Regroup: event troop levels back to 0 for %d Banners. Your score stays.") % g if g > 0 else tr("Regroup unlocks at score %d.") % int(Events.cfg().regroup_min[Events.st.type])
+		var g := Events.rebuild_gain()
+		rl.text = tr("Rebuild the castle: back to Level 1, towers and heroes to Lv %d, event gold to 0. Your best level stays for the ranking.") % Events.head_start()
+		if g > 0:
+			rb.text = tr("Rebuild") + "\n+%d" % g
+		else:
+			rb.text = tr("Level %d") % int(Events.cfg().castle.rebuild_min)
 		rb.disabled = g <= 0)
-	for p in Events.cfg().perks:
+	_note(tr("More Keystones the higher you got this run (from Level %d)." ) % int(Events.cfg().castle.rebuild_min))
+	_head(tr("Keystone upgrades (kept until the event ends)"))
+	for u in Events.cfg().castle.upgrades:
 		var pc := _card("", 22)
 		var pl: Label = pc.get_child(0).get_child(0)
-		var pb: Button = m._button("", 24)
-		var pid: String = p.id
-		pb.pressed.connect(func(): Events.buy_perk(pid))
+		var pb: Button = m._button("", 22)
+		var pid: String = u.id
+		pb.pressed.connect(func(): Events.buy_up(pid))
 		_btn_on(pc, pb)
 		_dyn.append(func():
-			pl.text = _perk_text(pid) + "  (" + tr("Lv %d") % Events.perk_level(pid) + ")"
-			var cost := Events.perk_cost(pid)
-			pb.text = tr("Max") if cost < 0 else tr("%d Banners") % cost
-			pb.disabled = cost < 0 or int(Events.st.banners) < cost)
-	var vb := Events.veteran_bonus()
-	if vb > 0:
-		_note(tr("Veteran bonus: +%d%% damage and life from your main level.") % int(round(vb * 100)))
-	var rel := CheckButton.new()
-	rel.text = tr("Relaxed: hide my ranking, milestones only")
-	rel.add_theme_font_size_override("font_size", 22)
-	rel.button_pressed = bool(st.get("relaxed", false))
-	rel.toggled.connect(func(on: bool): Events.set_relaxed(on))
-	list.add_child(rel)
+			pl.text = _up_text(pid) + "   " + "%d/%d" % [Events.up_level(pid), int(Events.up_def(pid).max)]
+			var cost := Events.up_cost(pid)
+			pb.text = tr("Max") if cost < 0 else tr("%d Keystones") % cost
+			pb.disabled = cost < 0 or int(Events.st.keystones) < cost)
 
 
-func _perk_text(id: String) -> String:
+func _up_text(id: String) -> String:
+	var step := float(Events.up_def(id).step)
 	match id:
-		"dmg":
-			return tr("+10% damage and life")
-		"sup":
-			return tr("+10% Supplies")
-		"spd":
-			return tr("+5% attack speed")
-		"slot6":
-			return tr("6th troop slot")
+		"walls":
+			return tr("Stronger walls: +%d%% tower damage") % int(round(step * 100))
+		"heroes":
+			return tr("Hero training: +%d%% hero damage and life") % int(round(step * 100))
+		"chest":
+			return tr("War chest: +%d%% event gold") % int(round(step * 100))
+		"gate":
+			return tr("Iron gate: +%d%% gate health") % int(round(step * 100))
+		"start":
+			return tr("Head start: Rebuild with +%d levels on every tower and hero") % int(step)
 	return id
-
-
-func _build_ranking() -> void:
-	var st: Dictionary = Events.st
-	if st.get("relaxed", false):
-		_note(tr("Relaxed mode: your ranking is hidden. Turn it off in the Army tab to compete."))
-		return
-	if not Events.online:
-		_note(tr("Ranking needs an internet connection."))
-	elif st.room == "":
-		_note(tr("Joining a room..."))
-	var b: Array = Events.board
-	var bands: Array = Events.cfg().ranks
-	var from := 1
-	for r in bands:
-		var to := int(r.to)
-		var head: Label = m._label(_band_title(from, to, r), 20)
-		head.add_theme_color_override("font_color", m.GOLD)
-		list.add_child(head)
-		for k in range(from - 1, mini(to, b.size())):
-			var e: Dictionary = b[k]
-			var row := _card("%d · %s" % [k + 1, e.n], 22)
-			var sl: Label = m._label(_fmt_score(int(e.s)), 22)
-			row.get_child(0).add_child(sl)
-			if e.me:
-				row.add_theme_stylebox_override("panel", m._box(m.CARD.lightened(0.15), 10, m.GOLD))
-		from = to + 1
-	_note(tr("Room %s · %d players. Ties: whoever got there first. Updated every minute.") % [str(st.room), b.size()])
-
-
-func _band_title(from: int, to: int, r: Dictionary) -> String:
-	var who := tr("Rank %d") % from if from == to else tr("Ranks %d-%d") % [from, to]
-	var parts: Array = ["◆%d" % int(r.get("diamonds", 0)), "★%d" % int(r.get("glory", 0))]
-	if int(r.get("sigils", 0)) > 0:
-		parts.append(tr("%d Sigils") % int(r.sigils))
-	return who + "  ·  " + "  ".join(parts)
-
-
-func _fmt_score(s: int) -> String:
-	match str(Events.st.get("type", "")):
-		"siege":
-			return tr("wave %d") % s
-		"hunt":
-			return tr("%d felled") % s
-	return str(s)
 
 
 func _build_shop() -> void:
 	_note(tr("Event items are gone when the event ends. Fixed contents, no random boxes."))
 	for it in Events.shop_items():
 		var c := _card(_item_text(it), 22)
-		var b: Button = m._button("", 24)
+		var b: Button = m._button("", 22)
+		var item: Dictionary = it
+		if it.get("pass", false):
+			c.add_theme_stylebox_override("panel", m._box(m.PANEL, 10, m.GOLD))
 		if it.has("usd"):
 			b.text = Game.local_price(float(it.usd))
+		elif it.get("ad", false):
+			b.text = tr("Watch ad")
+			b.add_theme_stylebox_override("normal", m._box(GREEN.darkened(0.35), 8))
 		else:
 			b.text = "◆ %d" % int(it.cost_diamonds)
 			b.add_theme_stylebox_override("normal", m._box(m.BTN_GEM, 8))
-		var item: Dictionary = it
 		b.pressed.connect(func():
-			if Events.buy(item):
-				m._toast(tr("Bought"))
+			if item.get("ad", false):
+				if Events.can_buy(item):
+					Ads.show_rewarded("event_speed", func(ok: bool):
+						if ok and Events.buy(item):
+							_toast(tr("x2 speed on")))
+			elif Events.buy(item):
+				_toast(tr("Bought"))
 				refresh())
 		_btn_on(c, b)
 		_dyn.append(func(): b.disabled = not Events.can_buy(item))
@@ -413,39 +448,73 @@ func _item_text(it: Dictionary) -> String:
 	var t := ""
 	match str(it.id):
 		"ev_pass":
-			t = tr("Event Pass: +50% Supplies all event, plus extra milestone rewards (+◆30, +3 Sigils)")
-		"ev_crate_s", "ev_crate_m", "ev_crate_l":
-			t = tr("Supply crate: %s Supplies (%d minutes of your income)") % [Game.fmt(Events.supply_amount(it)), int(it.supply_minutes)]
+			t = tr("Castle Pass: +50% event gold all event, plus extra milestone rewards (+◆30, +3 Sigils)")
+		"ev_ks_s", "ev_ks_l":
+			t = tr("%d Keystones") % int(it.keystones)
+		"ev_gold":
+			t = tr("Gold chest: %s event gold (%d minutes of your income)") % [Game.fmt(Events.gold_amount(it)), int(it.gold_minutes)]
 		"ev_drums":
-			t = tr("War Drums: 2x Supplies and 2x battle speed for 1 hour")
-		"ev_banners":
-			t = tr("Banner bundle: +%d Banners") % int(it.banners)
-		"ev_hunt":
-			t = tr("One more hunt today")
+			t = tr("War Drums: the castle fights at x2 speed for %d hours") % int(float(it.drums_s) / 3600.0)
+		"ev_ad":
+			t = tr("x2 speed for %d minutes (%d left today)") % [int(float(it.drums_s) / 60.0), Events.ads_left(it)]
 	if it.has("limit"):
 		t += "\n" + tr("%d of %d left") % [int(it.limit) - Events.bought(it.id), int(it.limit)]
 	return t
 
 
-func _build_rewards() -> void:
+func _build_ranking() -> void:
+	var st: Dictionary = Events.st
+	_head(tr("Milestones"))
 	var ms: Array = Events.milestones()
 	var rw: Array = Events.cfg().milestone_rewards
 	for i in ms.size():
-		var c := _card(tr("Score %d: %s") % [int(ms[i]), _reward_text(rw[i])], 22)
-		var b: Button = m._button("", 24)
+		var c := _card(tr("Level %d: %s") % [int(ms[i]), _reward_text(rw[i])], 22)
+		var b: Button = m._button("", 22)
 		var idx: int = i
 		b.pressed.connect(func():
 			if Events.claim_milestone(idx):
-				m._toast(tr("Reward claimed"))
-				refresh())
+				_toast(tr("Reward claimed")))
 		_btn_on(c, b)
 		_dyn.append(func():
 			var done: bool = Events.st.claimed.has(idx)
 			b.text = "✓" if done else tr("Claim")
 			b.disabled = not Events.milestone_ready(idx))
-	if not Events.st.get("pass_on", false):
-		_note(tr("Event Pass adds +◆30 and +3 Sigils to these milestones."))
+	if not st.get("pass_on", false):
+		_note(tr("Castle Pass adds +◆30 and +3 Sigils to these milestones."))
+	var rel := CheckButton.new()
+	rel.text = tr("Relaxed: hide my ranking, milestones only")
+	rel.add_theme_font_size_override("font_size", 22)
+	rel.button_pressed = bool(st.get("relaxed", false))
+	rel.toggled.connect(func(on: bool): Events.set_relaxed(on))
+	list.add_child(rel)
+	if st.get("relaxed", false):
+		_note(tr("Relaxed mode: your ranking is hidden."))
+		_build_results()
+		return
+	if not Events.online:
+		_note(tr("Ranking needs an internet connection."))
+	elif st.room == "":
+		_note(tr("Joining a room..."))
+	var b: Array = Events.board
+	var from := 1
+	for r in Events.cfg().ranks:
+		var to := int(r.to)
+		_head(_band_title(from, to, r))
+		for k in range(from - 1, mini(to, b.size())):
+			var e: Dictionary = b[k]
+			var row := _card("%d · %s" % [k + 1, e.n], 22)
+			var sl: Label = m._label(Events.score_text(int(e.s)), 22)
+			row.get_child(0).add_child(sl)
+			if e.me:
+				row.add_theme_stylebox_override("panel", m._box(m.CARD.lightened(0.15), 10, m.GOLD))
+		from = to + 1
+	_note(tr("Room %s · %d players. Score = your best castle level. Ties: whoever got there first. Updated every minute.") % [str(st.room), b.size()])
 	_build_results()
+
+
+func _band_title(from: int, to: int, r: Dictionary) -> String:
+	var who := tr("Rank %d") % from if from == to else tr("Ranks %d-%d") % [from, to]
+	return who + "  ·  " + _reward_text(r)
 
 
 func _build_results() -> void:
@@ -455,30 +524,93 @@ func _build_results() -> void:
 		if int(r.rank) < 0:
 			txt += tr("Waiting for the final ranking...")
 		elif int(r.rank) == 0:
-			txt += tr("Score %d (no room)") % int(r.score)
+			txt += Events.score_text(int(r.score)) + " " + tr("(no room)")
 		else:
 			txt += tr("Rank #%d") % int(r.rank) + "  ·  " + _reward_text(Events.rank_reward(int(r.rank), int(r.score)))
-			if int(r.rank) > 20 and int(r.rank) <= 21:
-				txt += "\n" + tr("1 rank from a bigger prize!")
 		var c := _card(txt, 22)
 		if int(r.rank) >= 0 and not r.claimed:
-			var b: Button = m._button(tr("Claim"), 24)
+			var b: Button = m._button(tr("Claim"), 22)
 			var idx: int = i
 			b.pressed.connect(func():
 				if Events.claim_result(idx):
-					m._toast(tr("Reward claimed"))
+					_toast(tr("Reward claimed"))
 					refresh())
 			_btn_on(c, b)
 
 
-func _reward_text(r: Dictionary) -> String:
+static func _reward_text(r: Dictionary) -> String:
 	var parts: Array = []
 	if int(r.get("diamonds", 0)) > 0:
 		parts.append("◆%d" % int(r.diamonds))
 	if int(r.get("glory", 0)) > 0:
 		parts.append("★%d" % int(r.glory))
 	if int(r.get("sigils", 0)) > 0:
-		parts.append(tr("%d Sigils") % int(r.sigils))
-	if r.has("supply_minutes"):
-		parts.append(tr("Supply crate"))
+		parts.append(str(TranslationServer.translate("%d Sigils")) % int(r.sigils))
+	if r.has("gold_minutes"):
+		parts.append(str(TranslationServer.translate("Gold chest")))
 	return "  ".join(parts) if not parts.is_empty() else "-"
+
+
+## The results popup for Events.results[i] (main.gd shows it after an event ends): final rank,
+## score, the rewards and CLAIM.
+static func results_popup(main: Control, i: int) -> Control:
+	var r: Dictionary = Events.results[i]
+	var tr_ := func(t: String) -> String: return str(TranslationServer.translate(t))
+	var o := Control.new()
+	o.set_anchors_preset(Control.PRESET_FULL_RECT)
+	o.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.65)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	o.add_child(dim)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", main._box(main.PANEL, 16, main.GOLD))
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.position = Vector2(-300, -380)
+	p.size = Vector2(600, 0)
+	p.custom_minimum_size = Vector2(600, 0)
+	o.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	p.add_child(v)
+	var lines: Array = [
+		[tr_.call("RESULTS"), 36, main.GOLD],
+		[Events.type_name(r.type), 22, main.DIM],
+		[tr_.call("FINAL RANK"), 22, main.DIM],
+		["#%d" % int(r.rank) if int(r.rank) > 0 else "-", 72, Color.WHITE],
+		[Events.score_text(int(r.score)), 28, Color.WHITE],
+		[tr_.call("REWARDS"), 22, main.DIM],
+	]
+	for ln in lines:
+		var l: Label = main._label(ln[0], ln[1])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_color_override("font_color", ln[2])
+		v.add_child(l)
+	var rw: Dictionary = {} if r.get("relaxed", false) else Events.rank_reward(int(r.rank), int(r.score))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	v.add_child(row)
+	for it in [["◆", int(rw.get("diamonds", 0)), main.GEM], ["★", int(rw.get("glory", 0)), main.GOLD], [tr_.call("Sigils"), int(rw.get("sigils", 0)), Color(0.71, 0.61, 0.88)]]:
+		var box := PanelContainer.new()
+		box.custom_minimum_size = Vector2(150, 140)
+		box.add_theme_stylebox_override("panel", main._box(main.BG, 12))
+		var bv := VBoxContainer.new()
+		bv.alignment = BoxContainer.ALIGNMENT_CENTER
+		box.add_child(bv)
+		var ic: Label = main._label(it[0], 34)
+		ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ic.add_theme_color_override("font_color", it[2])
+		bv.add_child(ic)
+		var n: Label = main._label(str(it[1]), 32)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bv.add_child(n)
+		row.add_child(box)
+	var b: Button = main._button(tr_.call("CLAIM"), 32)
+	b.custom_minimum_size = Vector2(0, 96)
+	b.add_theme_stylebox_override("normal", main._box(GREEN.darkened(0.3), 10))
+	b.pressed.connect(func():
+		Events.claim_result(i)
+		o.queue_free())
+	v.add_child(b)
+	return o

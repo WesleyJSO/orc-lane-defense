@@ -1,10 +1,13 @@
 extends Node
-## 3-day competitive events (balance.events, design: docs/plan/events.md).
+## 3-day competitive castle events (balance.events, design: docs/plan/events.md).
 ## Schedule (UTC): Monday rest, one event Tuesday-Thursday, one Friday-Sunday; the last hour of
-## each is the results hour. Types rotate: Outpost Siege, Warlord Hunt, Supply Run.
-## Each event gives a fresh event army (slots, levels), Supplies to level it, Regroup for Banners
-## and Banner perks; all of it is wiped when the event ends. Players are put in rooms of 50 on the
-## Realtime Database (same sign-in as the chat); the room's top 20 win diamonds, Glory and Sigils.
+## each is the results hour. Types rotate: Castle Siege, Warlord Hunt, Horde Night.
+## The event is its own place: a castle held by event towers (wall pads) and event heroes (gate)
+## that start at Lv 0 and level up with event gold from kills. Rebuild (event prestige) resets the
+## castle for Keystones, which buy upgrades kept until the event ends. The castle keeps fighting
+## while the player is in the main game. Score = best castle level x 100 + % of that level.
+## Players are put in rooms of 50 on the Realtime Database (same sign-in as the chat); the
+## room's top 20 win diamonds, Glory and Sigils.
 
 signal changed
 signal toast(text: String)
@@ -18,7 +21,8 @@ var results: Array = []       # past events: {id, type, score, room, rank (-1 = 
 var history: Array = []       # last events played: {id, rank, secs} (for the competitive group)
 var board: Array = []         # the room: [{u, n, s, me}], best first
 var my_rank := -1
-var sim_battle: BattleSim = null   # the event battle while the event screen is open
+var sim: BattleSim = null      # the castle, running while the event plays (also in the main game)
+var viewing := false           # the event screen is open
 var _up_t := 0.0
 var _poll_t := 0.0
 var _save_t := 0.0
@@ -26,7 +30,8 @@ var _tick_t := 0.0
 var _busy := false
 var _last_up := -1
 var _last_toast := 0.0
-var _rate_acc := 0.0           # Supplies earned in the last minute of play (offline rate)
+var _up_ms := 0
+var _rate_acc := 0.0           # event gold earned in the last minute (offline rate)
 var _rate_t := 0.0
 
 
@@ -56,33 +61,38 @@ func playing() -> bool:
 	return not st.is_empty() and now() >= float(st.start) and now() < float(st.play_end)
 
 
-func type_cfg() -> Dictionary:
-	return cfg()[st.type] if not st.is_empty() else {}
+## The castle settings with this event type's changes on top.
+func castle_cfg() -> Dictionary:
+	var c: Dictionary = cfg().castle.duplicate()
+	if not st.is_empty() and cfg().has(st.type):
+		c.merge(cfg()[st.type], true)
+	return c
 
 
 func type_name(t: String) -> String:
 	match t:
 		"siege":
-			return tr("Outpost Siege")
+			return tr("Castle Siege")
 		"hunt":
 			return tr("Warlord Hunt")
-		"run":
-			return tr("Supply Run")
+		"horde":
+			return tr("Horde Night")
 	return t
 
 
 # ---------- state ----------
 
 func _new_state(i: Dictionary) -> Dictionary:
+	var c: Dictionary = cfg().castle
 	return {"id": i.id, "type": i.type, "start": i.start, "play_end": i.play_end, "end": i.end,
-		"slots": ["militia"], "levels": {}, "offer": [], "supplies": float(cfg().start_supplies), "banners": 0,
-		"perks": {}, "score": 0, "best": 0, "total": 0, "regroups": 0, "claimed": [], "pass_on": false,
-		"bought": {}, "drums_until": 0.0, "hunt_day": -1, "hunts": 0, "hunt_extra": 0, "boss_level": 1,
-		"boss_hp": -1.0, "secs": 0.0, "rate": 0.0, "last": now(), "room": "", "group": "", "relaxed": false,
-		"archived": false}
+		"level": 1, "kills": 0, "top": 1, "best": 100, "gold": float(c.start_gold), "keystones": 0,
+		"ups": {}, "pads": [c.first_tower], "heroes": [c.first_hero], "levels": {}, "offer": {},
+		"rebuilds": 0, "falls": 0, "claimed": [], "pass_on": false, "bought": {}, "drums_until": 0.0,
+		"ad_day": -1, "ads": 0, "secs": 0.0, "rate": 0.0, "last": now(), "room": "", "group": "",
+		"relaxed": false, "archived": false}
 
 
-## Called every second or so: starts a new event, archives the one that ended, applies offline Supplies.
+## Called every second or so: starts a new event, archives the one that ended.
 func tick() -> void:
 	var i := info()
 	if i.is_empty():
@@ -91,23 +101,36 @@ func tick() -> void:
 		_archive()
 	if i.phase != "rest" and (st.is_empty() or st.id != i.id):
 		st = _new_state(i)
+		sim = null
 		board = []
 		my_rank = -1
 		_last_up = -1
 		save()
 		changed.emit()
+	if sim != null and not playing():
+		sim = null
 	_expire_results()
+
+
+func score() -> int:
+	return 0 if st.is_empty() else int(st.best)
+
+
+## "Level 21 (21%)" for a score.
+func score_text(s: int) -> String:
+	return tr("Level %d (%d%%)") % [s / 100, s % 100]
 
 
 func _archive() -> void:
 	st.archived = true
-	if st.room != "" or int(st.score) > 0:
-		results.append({"id": st.id, "type": st.type, "score": int(st.score), "room": st.room, "rank": -1 if st.room != "" else 0,
+	sim = null
+	if st.room != "" or score() > 100:
+		results.append({"id": st.id, "type": st.type, "score": score(), "room": st.room, "rank": -1 if st.room != "" else 0,
 			"claimed": false, "until": float(st.end) + float(cfg().reward_days) * 86400.0, "relaxed": st.relaxed})
 		history.append({"id": st.id, "rank": -1, "secs": float(st.secs)})
 		while history.size() > 4:
 			history.pop_front()
-	Analytics.event("event_end", {"event": str(st.type), "score": int(st.score), "secs": int(st.secs)})
+	Analytics.event("event_end", {"event": str(st.type), "score": score(), "secs": int(st.secs)})
 	save()
 	changed.emit()
 
@@ -122,57 +145,31 @@ func _expire_results() -> void:
 		save()
 
 
-## Supplies earned while away: offline_eff of the last play rate, up to offline_cap_h hours.
+## Event gold earned while the game was closed: offline_eff of the last rate, up to offline_cap_h.
 func apply_offline() -> float:
 	if st.is_empty() or not playing():
 		return 0.0
 	var away := clampf(now() - float(st.last), 0.0, float(cfg().offline_cap_h) * 3600.0)
 	st.last = now()
+	if away < 60.0:
+		return 0.0
 	var got := float(st.rate) * float(cfg().offline_eff) * away
 	if got >= 1.0:
-		st.supplies = float(st.supplies) + got
+		st.gold = float(st.gold) + got
 		save()
 	return got
 
 
-# ---------- army ----------
+# ---------- towers and heroes ----------
 
-func slot_count() -> int:
-	return cfg().slot_costs.size() - 1 + int(perk_level("slot6"))
-
-
-func slot_cost() -> int:
-	var n: int = st.slots.size()
-	var costs: Array = cfg().slot_costs
-	if n >= slot_count() or n >= costs.size():
-		return -1
-	return int(costs[n])
-
-
-## Pay Supplies for a new slot and roll 1 of 3 troops to choose from.
-func buy_slot() -> bool:
-	var c := slot_cost()
-	if c < 0 or float(st.supplies) < c or not st.offer.is_empty():
-		return false
-	st.supplies = float(st.supplies) - c
-	var pool: Array = []
-	for t in Game.B.troops:
-		if not st.slots.has(t.id):
-			pool.append(t.id)
-	pool.shuffle()
-	st.offer = pool.slice(0, 3)
-	save()
-	changed.emit()
-	return true
-
-
-func pick_offer(id: String) -> void:
-	if not st.offer.has(id):
-		return
-	st.slots.append(id)
-	st.offer = []
-	save()
-	changed.emit()
+func def_of(id: String) -> Dictionary:
+	for d in Game.B.towers:
+		if d.id == id:
+			return d
+	for d in Game.B.heroes:
+		if d.id == id:
+			return d
+	return {}
 
 
 func level(id: String) -> int:
@@ -180,67 +177,136 @@ func level(id: String) -> int:
 
 
 func level_cost(id: String) -> float:
-	return float(Game.troop_def(id).cost) * pow(float(Game.B.upgrade.cost_growth), level(id))
+	var c: Dictionary = cfg().castle
+	var tier := int(def_of(id).get("tier", 1))
+	return float(c.tier_cost[tier - 1]) * pow(float(c.cost_growth), level(id))
 
 
 func buy_level(id: String) -> bool:
 	var c := level_cost(id)
-	if not st.slots.has(id) or float(st.supplies) < c:
+	if not playing() or not (st.pads.has(id) or st.heroes.has(id)) or float(st.gold) < c:
 		return false
-	st.supplies = float(st.supplies) - c
+	st.gold = float(st.gold) - c
 	st.levels[id] = level(id) + 1
+	_refresh_sim()
 	changed.emit()
 	return true
 
 
-func perk_level(id: String) -> int:
-	return 0 if st.is_empty() else int(st.perks.get(id, 0))
+## Event gold for the next wall pad or hero spot (-1 = all built).
+func build_cost(kind: String) -> float:
+	var c: Dictionary = cfg().castle
+	var costs: Array = c.pad_costs if kind == "tower" else c.hero_costs
+	var n: int = st.pads.size() if kind == "tower" else st.heroes.size()
+	return -1.0 if n >= costs.size() else float(costs[n])
 
 
-func perk_def(id: String) -> Dictionary:
-	for p in cfg().perks:
-		if p.id == id:
-			return p
-	return {}
-
-
-func perk_cost(id: String) -> int:
-	var p := perk_def(id)
-	if perk_level(id) >= int(p.max):
-		return -1
-	return int(p.cost) * (perk_level(id) + 1)
-
-
-func buy_perk(id: String) -> bool:
-	var c := perk_cost(id)
-	if c < 0 or int(st.banners) < c:
+## Pay for a new pad or hero spot and roll 1 of 3 of its tier to choose from.
+func build(kind: String) -> bool:
+	var cost := build_cost(kind)
+	if not playing() or cost < 0 or float(st.gold) < cost or not st.offer.is_empty():
 		return false
-	st.banners = int(st.banners) - c
-	st.perks[id] = perk_level(id) + 1
+	var c: Dictionary = cfg().castle
+	var n: int = st.pads.size() if kind == "tower" else st.heroes.size()
+	var tier := int((c.pad_tiers if kind == "tower" else c.hero_tiers)[n])
+	var pool: Array = []
+	for d in (Game.B.towers if kind == "tower" else Game.B.heroes):
+		if int(d.tier) == tier and not st.pads.has(d.id) and not st.heroes.has(d.id):
+			pool.append(d.id)
+	if pool.is_empty():
+		return false
+	st.gold = float(st.gold) - cost
+	pool.shuffle()
+	st.offer = {"kind": kind, "ids": pool.slice(0, 3)}
 	save()
 	changed.emit()
 	return true
 
 
-## Banners a Regroup gives now (0 if the score is below regroup_min for this event type).
-func regroup_gain() -> int:
-	if st.is_empty() or int(st.score) < int(cfg().regroup_min[st.type]):
-		return 0
-	var lv := 0
-	for id in st.levels:
-		lv += int(st.levels[id])
-	return int(pow(lv / float(cfg().regroup_div), float(cfg().regroup_pow)))
+func pick_offer(id: String) -> void:
+	if st.offer.is_empty() or not st.offer.ids.has(id):
+		return
+	if st.offer.kind == "tower":
+		st.pads.append(id)
+	else:
+		st.heroes.append(id)
+	st.levels[id] = head_start()
+	st.offer = {}
+	_refresh_sim()
+	Analytics.event("event_build", {"event": str(st.type), "id": id})
+	save()
+	changed.emit()
 
 
-## Event reset: event troop levels go back to 0 for Banners; slots, perks and the score stay.
-func regroup() -> bool:
-	var g := regroup_gain()
-	if g <= 0:
+# ---------- Keystones and Rebuild ----------
+
+func up_def(id: String) -> Dictionary:
+	for u in cfg().castle.upgrades:
+		if u.id == id:
+			return u
+	return {}
+
+
+func up_level(id: String) -> int:
+	return 0 if st.is_empty() else int(st.ups.get(id, 0))
+
+
+func up_cost(id: String) -> int:
+	var u := up_def(id)
+	if up_level(id) >= int(u.max):
+		return -1
+	return int(ceil(float(u.cost) * pow(float(u.growth), up_level(id))))
+
+
+func buy_up(id: String) -> bool:
+	var c := up_cost(id)
+	if not playing() or c < 0 or int(st.keystones) < c:
 		return false
-	st.banners = int(st.banners) + g
-	st.levels = {}
-	st.regroups = int(st.regroups) + 1
-	Analytics.event("event_regroup", {"event": str(st.type), "banners": g})
+	st.keystones = int(st.keystones) - c
+	st.ups[id] = up_level(id) + 1
+	_refresh_sim()
+	save()
+	changed.emit()
+	return true
+
+
+func up_value(id: String) -> float:
+	return float(up_def(id).step) * up_level(id)
+
+
+## Levels every tower and hero starts with after a Rebuild (Head start upgrade).
+func head_start() -> int:
+	return int(up_value("start"))
+
+
+## Keystones a Rebuild gives now: grows with the highest level of this run (0 below rebuild_min).
+func rebuild_gain() -> int:
+	var c: Dictionary = cfg().castle
+	if st.is_empty() or int(st.top) < int(c.rebuild_min):
+		return 0
+	return int(float(c.rebuild_base) * pow(int(st.top) - int(c.rebuild_min) + 1, float(c.rebuild_pow)))
+
+
+## Event prestige: back to castle level 1, towers and heroes to Lv 0 (plus Head start), event gold
+## to 0, for Keystones. Built pads, hired heroes, upgrades and the best score stay.
+func rebuild() -> bool:
+	var g := rebuild_gain()
+	if not playing() or g <= 0:
+		return false
+	st.keystones = int(st.keystones) + g
+	st.rebuilds = int(st.rebuilds) + 1
+	st.level = 1
+	st.kills = 0
+	st.top = 1
+	st.gold = float(cfg().castle.start_gold)
+	st.offer = {}
+	var hs := head_start()
+	var lv := {}
+	for id in st.pads + st.heroes:
+		lv[id] = hs
+	st.levels = lv
+	Analytics.event("event_rebuild", {"event": str(st.type), "keystones": g})
+	_start_sim()
 	save()
 	changed.emit()
 	return true
@@ -250,12 +316,10 @@ func veteran_bonus() -> float:
 	return minf(float(cfg().veteran_cap), float(cfg().veteran_per_level) * Game.level())
 
 
-func supply_mult() -> float:
-	var m := 1.0 + float(perk_def("sup").step) * perk_level("sup")
+func gold_mult() -> float:
+	var m := 1.0 + up_value("chest")
 	if st.get("pass_on", false):
-		m += float(cfg().pass_supply_bonus)
-	if drums_left() > 0:
-		m *= float(cfg().drums_mult)
+		m += float(cfg().pass_gold_bonus)
 	return m
 
 
@@ -267,99 +331,98 @@ func drums_left() -> float:
 	return 0.0 if st.is_empty() else maxf(0.0, float(st.drums_until) - now())
 
 
-## Set up a BattleSim for this event's army.
+# ---------- the castle battle ----------
+
+## A BattleSim set up as this player's castle (also used by tests and tools/event_sim.gd).
 func make_sim() -> BattleSim:
 	var s := BattleSim.new(Game.B)
-	s.troop_levels = st.levels
-	s.unlocked_troops = st.slots
-	s.army_bonus = veteran_bonus() + float(perk_def("dmg").step) * perk_level("dmg")
+	_setup(s)
+	s.start_castle(s.cc, int(st.level))
+	s.kills = int(st.kills)
 	return s
 
 
-func start_battle() -> BattleSim:
-	sim_battle = make_sim()
-	if st.type == "hunt":
-		_hunt_day_sync()
-		if hunts_left() <= 0:
-			sim_battle = null
-			return null
-		st.hunts = int(st.hunts) + 1
-		sim_battle.boss_hp_left = float(st.boss_hp)
-		sim_battle.start_event("hunt", type_cfg(), int(st.boss_level))
-	else:
-		sim_battle.start_event(st.type, type_cfg())
-	sim_battle.gold_mult = supply_mult()
-	Analytics.event("event_battle", {"event": str(st.type)})
-	save()
-	return sim_battle
+func _setup(s: BattleSim) -> void:
+	var c := castle_cfg()
+	c["gate_bonus"] = up_value("gate")
+	s.cc = c
+	s.tower_defs = []
+	s.tower_pads = []
+	for i in st.pads.size():
+		s.tower_defs.append(def_of(st.pads[i]))
+		s.tower_pads.append(i)
+	s.heroes = []
+	for id in st.heroes:
+		s.heroes.append(def_of(id))
+	s.tower_levels = st.levels
+	s.hero_levels = st.levels
+	s.tower_bonus = up_value("walls") + veteran_bonus()
+	s.hero_bonus = up_value("heroes") + veteran_bonus()
+	s.gold_mult = gold_mult()
 
 
-## The event screen calls this every frame while the battle runs.
-func battle_step(delta: float) -> void:
-	var s := sim_battle
-	if s == null or s.state != "running" or not playing():
+func _start_sim() -> void:
+	sim = make_sim() if playing() else null
+
+
+func _refresh_sim() -> void:
+	if sim == null:
 		return
-	s.gold_mult = supply_mult()
-	s.army_bonus = veteran_bonus() + float(perk_def("dmg").step) * perk_level("dmg")
+	_setup(sim)
+	sim.castle_refresh()
+
+
+## Runs the castle: every frame while the event plays, on the event screen or not.
+func castle_step(delta: float) -> void:
+	if not playing():
+		return
+	if sim == null:
+		_start_sim()
+	var s := sim
+	s.gold_mult = gold_mult()
 	var d := minf(delta, 0.1) * speed_mult()
 	var steps := clampi(int(ceil(d / 0.034)), 1, 6)
 	var k0 := s.kills
-	var del0 := s.delivered
-	var fel0 := s.felled
+	var l0 := s.map_index
 	for i in steps:
 		s.step(d / steps)
 	var got := s.take_gold()
-	st.supplies = float(st.supplies) + got
+	st.gold = float(st.gold) + got
 	st.secs = float(st.secs) + delta
 	st.last = now()
-	_rate_acc += got / supply_mult()
+	_rate_acc += got / gold_mult()
 	_rate_t += delta
 	if _rate_t >= 60.0:
 		st.rate = lerpf(float(st.rate), _rate_acc / _rate_t, 0.5)
 		_rate_acc = 0.0
 		_rate_t = 0.0
-	if s.kills > k0:
+	if s.map_index == l0 and s.kills > k0:
 		Game.mission_add("event_points", s.kills - k0)
-	match st.type:
-		"siege":
-			st.score = maxi(int(st.score), s.score)
-		"hunt":
-			st.total = int(st.total) + (s.felled - fel0)
-			st.boss_level = s.boss_level
-			st.score = int(st.total)
-		"run":
-			st.total = int(st.total) + (s.delivered - del0)
-			st.score = maxi(int(st.score), int(st.total) * 100 + int(s.wagon_progress() * 99.0))
-	if s.state != "running":
-		if st.type == "hunt":
-			st.boss_hp = s.boss_hp_left
+	if s.state == "failed":
+		st.falls = int(st.falls) + 1
+		if viewing:
+			toast.emit(tr("The gate fell! Level %d starts again.") % s.map_index)
+		Analytics.event("event_gate_fell", {"event": str(st.type), "level": s.map_index})
+		s.start_castle(s.cc, s.map_index)
+	st.level = s.map_index
+	st.kills = s.kills
+	st.top = maxi(int(st.top), s.map_index)
+	var sc := s.map_index * 100 + int(floor(s.progress() * 99.0))
+	if sc > int(st.best):
+		st.best = sc
+	if s.map_index != l0:
 		save()
 		changed.emit()
-
-
-func _hunt_day_sync() -> void:
-	var d := int(floor(now() / 86400.0))
-	if int(st.hunt_day) != d:
-		st.hunt_day = d
-		st.hunts = 0
-		st.hunt_extra = 0
-
-
-func hunts_left() -> int:
-	if st.is_empty() or st.type != "hunt":
-		return 0
-	_hunt_day_sync()
-	return int(cfg().hunt.free_per_day) + int(st.hunt_extra) - int(st.hunts)
 
 
 # ---------- milestones ----------
 
 func milestones() -> Array:
-	return cfg().milestones[st.type] if not st.is_empty() else []
+	return cfg().milestones
 
 
 func milestone_ready(i: int) -> bool:
-	return playing() and not st.claimed.has(i) and int(st.score) >= int(milestones()[i])
+	return playing() and not st.claimed.has(i) and score() >= int(milestones()[i]) * 100
 
 
 func any_ready() -> bool:
@@ -390,27 +453,35 @@ func _grant(r: Dictionary) -> void:
 	Game.diamonds += int(r.get("diamonds", 0))
 	Game.points += int(r.get("glory", 0))
 	Game.sigils += int(r.get("sigils", 0))
-	if r.has("supply_minutes") and not st.is_empty():
-		st.supplies = float(st.supplies) + supply_amount(r)
+	if r.has("gold_minutes") and not st.is_empty():
+		st.gold = float(st.gold) + gold_amount(r)
 
 
-## Supplies for a crate: minutes of the player's own income (at least 200).
-func supply_amount(r: Dictionary) -> float:
-	return maxf(200.0, float(st.rate) * 60.0 * float(r.supply_minutes))
+## Event gold for a chest: minutes of the player's own income (at least 200).
+func gold_amount(r: Dictionary) -> float:
+	return maxf(200.0, float(st.rate) * gold_mult() * 60.0 * float(r.gold_minutes))
 
 
 # ---------- shop ----------
 
 func shop_items() -> Array:
-	var out: Array = []
-	for it in cfg().shop:
-		if not it.has("type") or (not st.is_empty() and it.type == st.type):
-			out.append(it)
-	return out
+	return cfg().shop
 
 
 func bought(id: String) -> int:
 	return int(st.bought.get(id, 0))
+
+
+func _ad_day_sync() -> void:
+	var d := int(floor(now() / 86400.0))
+	if int(st.ad_day) != d:
+		st.ad_day = d
+		st.ads = 0
+
+
+func ads_left(it: Dictionary) -> int:
+	_ad_day_sync()
+	return int(it.day_limit) - int(st.ads)
 
 
 func can_buy(it: Dictionary) -> bool:
@@ -418,7 +489,7 @@ func can_buy(it: Dictionary) -> bool:
 		return false
 	if it.has("limit") and bought(it.id) >= int(it.limit):
 		return false
-	if it.has("day_limit") and int(st.hunt_extra) >= int(it.day_limit):
+	if it.has("day_limit") and ads_left(it) <= 0:
 		return false
 	if it.has("cost_diamonds") and Game.diamonds < int(it.cost_diamonds):
 		return false
@@ -426,6 +497,7 @@ func can_buy(it: Dictionary) -> bool:
 
 
 ## Mock store in test builds like Game.shop_buy: real-money items are granted without payment.
+## Ad items: the caller shows the ad first.
 func buy(it: Dictionary) -> bool:
 	if not can_buy(it):
 		return false
@@ -433,18 +505,17 @@ func buy(it: Dictionary) -> bool:
 		Game.diamonds -= int(it.cost_diamonds)
 	Game.record_spend(float(it.get("usd", 0.0)))
 	st.bought[it.id] = bought(it.id) + 1
+	if it.get("ad", false):
+		st.ads = int(st.ads) + 1
 	if it.get("pass", false):
 		st.pass_on = true
 		for i in st.claimed:   # milestones already claimed get their pass row now
 			_grant(cfg().pass_rewards[int(i)])
-	if it.has("supply_minutes"):
-		st.supplies = float(st.supplies) + supply_amount(it)
+	if it.has("gold_minutes"):
+		st.gold = float(st.gold) + gold_amount(it)
 	if it.has("drums_s"):
 		st.drums_until = minf(maxf(now(), float(st.drums_until)) + float(it.drums_s), now() + float(cfg().drums_max_s))
-	st.banners = int(st.banners) + int(it.get("banners", 0))
-	if it.has("hunts"):
-		_hunt_day_sync()
-		st.hunt_extra = int(st.hunt_extra) + int(it.hunts)
+	st.keystones = int(st.keystones) + int(it.get("keystones", 0))
 	Analytics.event("event_buy", {"item": str(it.id), "event": str(st.type)})
 	save()
 	Game.save_game()
@@ -455,8 +526,8 @@ func buy(it: Dictionary) -> bool:
 
 # ---------- results ----------
 
-func rank_reward(rank: int, score: int) -> Dictionary:
-	if rank <= 0 or score <= 0:
+func rank_reward(rank: int, sc: int) -> Dictionary:
+	if rank <= 0 or sc <= 0:
 		return {}
 	for r in cfg().ranks:
 		if rank <= int(r.to):
@@ -465,10 +536,16 @@ func rank_reward(rank: int, score: int) -> Dictionary:
 
 
 func results_ready() -> bool:
-	for r in results:
+	return first_result() >= 0
+
+
+## Index of the first result with a known rank that is not claimed yet (-1 = none).
+func first_result() -> int:
+	for i in results.size():
+		var r: Dictionary = results[i]
 		if not r.claimed and int(r.rank) >= 0:
-			return true
-	return false
+			return i
+	return -1
 
 
 func claim_result(i: int) -> bool:
@@ -511,6 +588,8 @@ func group() -> String:
 
 
 func _process(delta: float) -> void:
+	if playing():
+		castle_step(delta)
 	_tick_t += delta
 	if _tick_t >= 1.0:
 		_tick_t = 0.0
@@ -523,7 +602,7 @@ func _process(delta: float) -> void:
 		return
 	_poll_t -= delta
 	if _poll_t <= 0.0:
-		_poll_t = float(cfg().poll_s) if sim_battle != null else float(cfg().poll_bg_s)
+		_poll_t = float(cfg().poll_s) if viewing else float(cfg().poll_bg_s)
 		_sync()
 
 
@@ -565,6 +644,7 @@ func _join() -> void:
 			var first: Array = await _req(HTTPClient.METHOD_PUT, _row_path(),
 				JSON.stringify({"n": Chat.my_name, "s": 0, "g": g, "t": {".sv": "timestamp"}}))
 			_last_up = 0 if first[0] == 200 else -1
+			_up_ms = Time.get_ticks_msec()
 			await _upload()
 			return
 		if w[0] != 412:
@@ -575,14 +655,20 @@ func _row_path() -> String:
 	return DB_URL + "/ev/%s/rooms/%s/%s.json?auth=%s" % [st.id, st.room, Chat.uid, Chat.token]
 
 
+## Send the score; the rules cap how fast it may grow, so a big jump goes up in steps.
 func _upload() -> void:
-	var s := int(st.score)
+	var s := score()
 	if s == _last_up:
 		return
+	if _last_up >= 0:
+		var tc: Dictionary = cfg()[st.type]
+		var secs := (Time.get_ticks_msec() - _up_ms) / 1000.0
+		s = mini(s, _last_up + int(float(tc.rate) * maxf(0.0, secs - 2.0) + float(tc.burst) * 0.9))
 	var body := JSON.stringify({"n": Chat.my_name, "s": s, "g": st.group, "t": {".sv": "timestamp"}})
 	var r: Array = await _req(HTTPClient.METHOD_PUT, _row_path(), body)
 	if r[0] == 200:
 		_last_up = s
+		_up_ms = Time.get_ticks_msec()
 
 
 func _fetch_board() -> void:
@@ -667,8 +753,11 @@ func _load() -> void:
 	st = d.get("st", {})
 	results = d.get("results", [])
 	history = d.get("history", [])
-	# JSON turns ints into floats: fix the arrays used as ids
+	# JSON turns ints into floats: fix the arrays used as ids; drop a save from the old event format
 	if not st.is_empty():
+		if not st.has("pads"):
+			st = {}
+			return
 		st.claimed = st.get("claimed", []).map(func(x): return int(x))
 
 
@@ -679,4 +768,5 @@ func reset_for_tests() -> void:
 	history = []
 	board = []
 	my_rank = -1
-	sim_battle = null
+	sim = null
+	viewing = false

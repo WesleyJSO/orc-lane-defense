@@ -868,7 +868,7 @@
   "mute_hours": 24
  },
  "events": {
-  "_doc": "3-day competitive events, docs/plan/events.md. Times UTC. slots: day 0 = Monday.",
+  "_doc": "3-day castle events, docs/plan/events.md. Times UTC. slots: day 0 = Monday. Score = castle level x 100 + % of the level.",
   "id_prefix": "ev",
   "start_utc_hour": 0,
   "results_s": 3600,
@@ -885,7 +885,7 @@
   "types": [
    "siege",
    "hunt",
-   "run"
+   "horde"
   ],
   "rotation_offset": 0,
   "close_join_s": 86400,
@@ -900,48 +900,6 @@
   "spend_days": 30,
   "comp_rank": 20,
   "comp_hours": 3,
-  "start_supplies": 50,
-  "slot_costs": [
-   0,
-   150,
-   1200,
-   6000,
-   30000,
-   120000
-  ],
-  "regroup_min": {
-   "siege": 10,
-   "hunt": 2,
-   "run": 300
-  },
-  "regroup_div": 10,
-  "regroup_pow": 0.7,
-  "perks": [
-   {
-    "id": "dmg",
-    "step": 0.1,
-    "cost": 3,
-    "max": 20
-   },
-   {
-    "id": "sup",
-    "step": 0.1,
-    "cost": 3,
-    "max": 20
-   },
-   {
-    "id": "spd",
-    "step": 0.05,
-    "cost": 4,
-    "max": 10
-   },
-   {
-    "id": "slot6",
-    "step": 1,
-    "cost": 15,
-    "max": 1
-   }
-  ],
   "veteran_per_level": 0.01,
   "veteran_cap": 0.15,
   "offline_eff": 0.5,
@@ -950,38 +908,12 @@
   "poll_s": 60,
   "poll_bg_s": 300,
   "rival_toast_s": 1800,
-  "milestones": {
-   "siege": [
-    5,
-    10,
-    20,
-    30,
-    40,
-    50
-   ],
-   "hunt": [
-    2,
-    5,
-    10,
-    15,
-    20,
-    30
-   ],
-   "run": [
-    300,
-    800,
-    1500,
-    2500,
-    4000,
-    6000
-   ]
-  },
   "milestone_rewards": [
    {
     "diamonds": 10
    },
    {
-    "supply_minutes": 60
+    "gold_minutes": 60
    },
    {
     "diamonds": 20
@@ -1056,7 +988,156 @@
   "reward_days": 7,
   "drums_mult": 2.0,
   "drums_max_s": 14400,
-  "pass_supply_bonus": 0.5,
+  "pass_gold_bonus": 0.5,
+  "milestones": [
+   5,
+   10,
+   20,
+   30,
+   40,
+   50
+  ],
+  "castle": {
+   "_doc": "Castle map: pads = wall spots [x, y] in S; heroes guard hero_row; orcs hit the gate at gate_y.",
+   "pads": [
+    [
+     1.8,
+     31.2
+    ],
+    [
+     4.6,
+     31.2
+    ],
+    [
+     7.0,
+     31.2
+    ],
+    [
+     11.0,
+     31.2
+    ],
+    [
+     13.4,
+     31.2
+    ],
+    [
+     16.2,
+     31.2
+    ]
+   ],
+   "pad_costs": [
+    0,
+    100,
+    1500,
+    20000,
+    300000,
+    5000000
+   ],
+   "pad_tiers": [
+    1,
+    1,
+    2,
+    2,
+    3,
+    3
+   ],
+   "first_tower": "arrow",
+   "hero_costs": [
+    0,
+    3000,
+    400000
+   ],
+   "hero_tiers": [
+    1,
+    2,
+    3
+   ],
+   "first_hero": "captain",
+   "tier_cost": [
+    15,
+    600,
+    25000
+   ],
+   "cost_growth": 1.15,
+   "stat_per_level": 0.25,
+   "milestone_every": 10,
+   "milestone_bonus": 1.0,
+   "tower_atk": 2.0,
+   "hero_row": 27.5,
+   "gate_y": 29.6,
+   "guard_range": 5.0,
+   "gate_hp": 150,
+   "gate_growth": 1.12,
+   "gate_heal": 0.25,
+   "gate_heal_share": 0.25,
+   "orcs_per_level": 40,
+   "spawn_s": 0.8,
+   "max_alive": 40,
+   "strength_growth": 1.12,
+   "gold_growth": 1.11,
+   "level_gold": 0.5,
+   "start_gold": 20,
+   "rebuild_min": 10,
+   "rebuild_base": 3,
+   "rebuild_pow": 0.75,
+   "upgrades": [
+    {
+     "id": "walls",
+     "step": 0.1,
+     "cost": 2,
+     "growth": 1.3,
+     "max": 30
+    },
+    {
+     "id": "heroes",
+     "step": 0.1,
+     "cost": 2,
+     "growth": 1.3,
+     "max": 30
+    },
+    {
+     "id": "chest",
+     "step": 0.15,
+     "cost": 2,
+     "growth": 1.3,
+     "max": 20
+    },
+    {
+     "id": "gate",
+     "step": 0.2,
+     "cost": 2,
+     "growth": 1.3,
+     "max": 20
+    },
+    {
+     "id": "start",
+     "step": 5,
+     "cost": 25,
+     "growth": 1.6,
+     "max": 5
+    }
+   ]
+  },
+  "siege": {
+   "rate": 10,
+   "burst": 300
+  },
+  "hunt": {
+   "boss": true,
+   "boss_hp": 15,
+   "count_mult": 0.75,
+   "rate": 10,
+   "burst": 300
+  },
+  "horde": {
+   "count_mult": 2.0,
+   "spawn_mult": 0.5,
+   "hp_mult": 0.5,
+   "gold_mult": 0.55,
+   "max_alive": 60,
+   "rate": 10,
+   "burst": 300
+  },
   "shop": [
    {
     "id": "ev_pass",
@@ -1065,88 +1146,31 @@
     "limit": 1
    },
    {
-    "id": "ev_crate_s",
+    "id": "ev_ks_s",
+    "usd": 1.99,
+    "keystones": 30
+   },
+   {
+    "id": "ev_ks_l",
+    "usd": 7.99,
+    "keystones": 150
+   },
+   {
+    "id": "ev_gold",
     "cost_diamonds": 20,
-    "supply_minutes": 120
-   },
-   {
-    "id": "ev_crate_m",
-    "usd": 4.99,
-    "supply_minutes": 720
-   },
-   {
-    "id": "ev_crate_l",
-    "usd": 9.99,
-    "supply_minutes": 1800,
-    "limit": 3
+    "gold_minutes": 120
    },
    {
     "id": "ev_drums",
-    "cost_diamonds": 30,
-    "drums_s": 3600
+    "cost_diamonds": 60,
+    "drums_s": 14400
    },
    {
-    "id": "ev_banners",
-    "usd": 2.99,
-    "banners": 5,
-    "limit": 2
-   },
-   {
-    "id": "ev_hunt",
-    "cost_diamonds": 10,
-    "hunts": 1,
-    "type": "hunt",
-    "day_limit": 10
+    "id": "ev_ad",
+    "ad": true,
+    "drums_s": 900,
+    "day_limit": 3
    }
-  ],
-  "siege": {
-   "camp_row": 18,
-   "camp_hp": 20,
-   "wave_kills": 25,
-   "wave_kills_per": 2,
-   "wave_gold": 0.5,
-   "rate": 0.2,
-   "burst": 3
-  },
-  "hunt": {
-   "seconds": 90,
-   "free_per_day": 6,
-   "guards": 4,
-   "guard_s": 8,
-   "boss_hp_growth": 1.35,
-   "rate": 0.05,
-   "burst": 3,
-   "boss": {
-    "name": "Warlord",
-    "role": "m",
-    "h": 3.0,
-    "r": 1.4,
-    "range": 1.2,
-    "speed": 0.45,
-    "hp": 2500,
-    "atk": 15,
-    "cd": 1.5,
-    "gold": 60
-   }
-  },
-  "run": {
-   "escort_range": 3.0,
-   "wagon_respawn": 3,
-   "wagon_gold": 25,
-   "maps_per_wagon": 2,
-   "rate": 10,
-   "burst": 120,
-   "wagon": {
-    "name": "Wagon",
-    "role": "w",
-    "h": 1.2,
-    "r": 0.9,
-    "range": 0,
-    "speed": 0.9,
-    "hp": 120,
-    "atk": 0,
-    "cd": 1.0
-   }
-  }
+  ]
  }
 }
