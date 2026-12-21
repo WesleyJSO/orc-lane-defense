@@ -654,7 +654,7 @@ func _reset_popup() -> void:
 			if Game.do_reset():
 				battle.start()
 				_refresh()
-				_toast(tr("+%d glory") % g)],
+				_toast(tr("+%d glory") % g), BTN_GLORY],
 		[tr("Cancel"), func(): pass],
 	])
 
@@ -980,7 +980,7 @@ func _on_map_ended(cleared: bool) -> void:
 				Ads.show_rewarded("revive", func(ok):
 					if ok:
 						battle.sim.base_hp = int(Game.B.base_hp)
-						battle.sim.state = "running")],
+						battle.sim.state = "running"), BTN_AD],
 			[tr("Retry"), func(): battle.start()],
 		])
 
@@ -1018,8 +1018,8 @@ func _consent_popup() -> void:
 
 func _offline_popup() -> void:
 	_popup(tr("Welcome back"), tr("Your army earned $ %s while you were away.") % Game.fmt(Game.pending_offline), [
-		[tr("Collect"), func(): Game.collect_offline(1.0)],
-		[tr("Collect x2 (ad)"), func(): Ads.show_rewarded("offline_x2", func(ok): Game.collect_offline(2.0 if ok else 1.0))],
+		[tr("Collect"), func(): Game.collect_offline(1.0), BTN_MONEY],
+		[tr("Collect x2 (ad)"), func(): Ads.show_rewarded("offline_x2", func(ok): Game.collect_offline(2.0 if ok else 1.0)), BTN_AD],
 	])
 
 
@@ -1242,7 +1242,7 @@ func _boost_popup() -> void:
 		body = tr("Boost active: gold x2 for %s more.") % _clock(left)
 	var btns: Array = []
 	if left + 3600.0 <= float(Game.B.boost.max_seconds):
-		btns.append([tr("Watch ad: +1 hour") if left > 0 else tr("Watch ad"), _watch_boost_ad])
+		btns.append([tr("Watch ad: +1 hour") if left > 0 else tr("Watch ad"), _watch_boost_ad, BTN_AD])
 	btns.append([tr("Close"), func(): pass])
 	_popup(tr("Boost"), body, btns)
 
@@ -1508,6 +1508,7 @@ func _close_popup() -> void:
 		popup = null
 
 
+## buttons: [text, callback, face colour (optional, grey if left out)]
 func _popup(title: String, body: String, buttons: Array) -> void:
 	var v := _popup_box(title)
 	var b := _label(body, 26)
@@ -1516,6 +1517,8 @@ func _popup(title: String, body: String, buttons: Array) -> void:
 	for spec in buttons:
 		var btn := _button(spec[0], 26)
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if spec.size() > 2:
+			_paint(btn, spec[2])
 		var cb: Callable = spec[1]
 		btn.pressed.connect(func():
 			_close_popup()

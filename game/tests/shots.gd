@@ -29,6 +29,7 @@ func _ready() -> void:
 	Game.tower_unlocked = ["arrow", "ballista", "fire", "lightning", "frost"]
 	Game.tower_selected = ["ballista", "fire", "lightning"]
 	Game.map = 27
+	Game.best_map = 27
 	main = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(main)
 	await _frames(4)
@@ -78,6 +79,7 @@ func _ready() -> void:
 	main._close_popup()
 	main.open_chat()
 	await _chat_shots()
+	main.chat_ui._close_sheet()
 	main.chat_ui.close()
 	# castle events
 	for ty in ["siege", "hunt", "horde"]:
@@ -106,7 +108,7 @@ func _ready() -> void:
 				await _shot("event_" + t)
 		main.event_ui.close()
 		await _frames(2)
-	Events.results = [{"id": 1, "type": "siege", "score": 48, "room": "r1", "rank": 3, "claimed": false, "until": 4e9, "relaxed": false}]
+	Events.results = [{"id": 1, "type": "siege", "score": 3248, "room": "r1", "rank": 3, "claimed": false, "until": 4e9, "relaxed": false}]
 	var res := EventUI.results_popup(main, 0)
 	main.add_child(res)
 	await _shot("event_results")
