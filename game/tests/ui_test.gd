@@ -269,6 +269,14 @@ func _ready() -> void:
 	Events.st.gold = 1e9
 	ok(Events.buy_level(cc.first_tower) and Events.level(cc.first_tower) == 1, "tower level bought with event gold")
 	ok(Events.build("tower") and Events.st.offer.ids.size() >= 1, "new pad offers towers")
+	main.open_events()
+	await get_tree().process_frame
+	main.event_ui._show_offer()
+	await get_tree().process_frame
+	ok(main.popup != null and _buttons(main.popup).size() >= Events.st.offer.ids.size(), "offer shows as cards with Choose buttons")
+	main._close_popup()
+	main.event_ui.close()
+	await get_tree().process_frame
 	Events.pick_offer(Events.st.offer.ids[0])
 	ok(Events.st.pads.size() == 2 and Events.st.offer.is_empty() and Events.sim.towers.size() == 2, "tower built on pad 2")
 	ok(Events.build("hero") and Events.st.offer.kind == "hero", "new hero spot offers heroes")

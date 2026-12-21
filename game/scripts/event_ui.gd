@@ -309,6 +309,17 @@ func _build_units(kind: String) -> void:
 		var d := Events.def_of(id)
 		var c := _card("", 22)
 		var l: Label = c.get_child(0).get_child(0)
+		var ib := VBoxContainer.new()
+		ib.alignment = BoxContainer.ALIGNMENT_CENTER
+		ib.add_theme_constant_override("separation", 0)
+		var icon := UnitIcon.make(d, 84, kind == "tower", kind == "hero")
+		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		ib.add_child(icon)
+		var lv_lbl: Label = m._label("", 20)
+		lv_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ib.add_child(lv_lbl)
+		c.get_child(0).add_child(ib)
+		c.get_child(0).move_child(ib, 0)
 		var b: Button = m._button("", 22)
 		var uid: String = id
 		b.pressed.connect(func(): Events.buy_level(uid))
@@ -316,31 +327,43 @@ func _build_units(kind: String) -> void:
 		b.button_up.connect(Callable(m, "_on_hold_end"))
 		_btn_on(c, b)
 		_dyn.append(func():
-			l.text = tr(d.name) + "   " + tr("Lv %d") % Events.level(uid) + "\n" + _stat_text(d, kind)
+			lv_lbl.text = tr("Lv.%d") % Events.level(uid)
+			l.text = tr(d.name) + "\n" + _stat_text(d, kind)
 			var cost := Events.level_cost(uid)
 			b.text = tr("Lv +1") + "\n" + Game.fmt(cost)
 			b.disabled = float(Events.st.gold) < cost)
 	var offer: Dictionary = st.offer
 	if not offer.is_empty() and offer.kind == kind:
 		var c := _card(tr("Choose a tower for the new pad") if kind == "tower" else tr("Choose a hero for the gate"), 22)
-		c.get_child(0).get_child(0).custom_minimum_size = Vector2(150, 0)
-		for id in offer.ids:
-			var ob: Button = m._button(tr(Events.def_of(id).name), 20)
-			ob.custom_minimum_size = Vector2(140, 80)
-			ob.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			var oid: String = id
-			ob.pressed.connect(func(): Events.pick_offer(oid))
-			c.get_child(0).add_child(ob)
+		var ob: Button = m._button(tr("Choose"), 22)
+		ob.pressed.connect(_show_offer)
+		_btn_on(c, ob)
 	elif Events.build_cost(kind) >= 0:
 		var c := _card((tr("Build on pad %d (choose 1 of 3)") if kind == "tower" else tr("Hire hero %d (choose 1 of 3)")) % (ids.size() + 1), 22)
 		var b: Button = m._button("", 22)
-		b.pressed.connect(func(): Events.build(kind))
+		b.pressed.connect(func():
+			if Events.build(kind):
+				_show_offer())
 		_btn_on(c, b)
 		_dyn.append(func():
 			var cost := Events.build_cost(kind)
 			b.text = Game.fmt(cost)
 			b.disabled = cost < 0 or float(Events.st.gold) < cost or not Events.st.offer.is_empty())
 	_note(tr("Hold to buy faster. Levels go back to 0 on Rebuild and when the event ends. Event towers and heroes are apart from your main game."))
+
+
+## The 1-of-3 choice for a new pad or hero spot, as cards side by side (main.gd's popup).
+func _show_offer() -> void:
+	var offer: Dictionary = Events.st.get("offer", {})
+	if offer.is_empty():
+		return
+	var kind: String = offer.kind
+	var opts: Array = []
+	for id in offer.ids:
+		var d := Events.def_of(id)
+		var oid: String = id
+		opts.append([d, kind == "tower", kind == "hero", _stat_text(d, kind).replace(" · ", "\n"), func(): Events.pick_offer(oid)])
+	m._choice_cards(tr("Choose a tower for the new pad") if kind == "tower" else tr("Choose a hero for the gate"), tr("Pick one. It starts at Lv %d.") % Events.head_start(), opts)
 
 
 func _stat_text(d: Dictionary, kind: String) -> String:

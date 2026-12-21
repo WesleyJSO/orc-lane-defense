@@ -1343,11 +1343,11 @@ func _watch_boost_ad() -> void:
 func _troop_choice_popup() -> void:
 	if Game.troop_offer.is_empty():
 		return
-	var btns: Array = []
+	var opts: Array = []
 	for id in Game.troop_offer:
 		var t := Game.troop_def(id)
-		var label := "%s  (%s, %s %s)" % [tr(t.name), _role(t), tr("Dmg"), Game.fmt(float(t.atk))]
-		btns.append([label, func():
+		var stats := tr("Dmg %s") % Game.fmt(float(t.atk)) + "\n" + tr("HP %s") % Game.fmt(float(t.hp)) + "\n" + tr("%.2f units/s") % float(t.rate)
+		opts.append([t, false, false, stats, func():
 			Game.pick_troop(id)
 			Game.setup_sim(battle.sim)
 			_toast(tr("%s joined your army!") % tr(t.name))
@@ -1355,7 +1355,55 @@ func _troop_choice_popup() -> void:
 	var title := tr("Choose a new troop")
 	if Game.troop_slots > 1:
 		title += "  %d / %d" % [Game.owned_troops.size() + 1, Game.troop_slots]
-	_popup(title, tr("Pick one. It joins your army right away."), btns)
+	_choice_cards(title, tr("Pick one. It joins your army right away."), opts)
+
+
+## Pick 1 of 3: the options side by side, each a card with its picture, role and stats.
+## opts: [[def, is_tower, is_hero, stats text, on_pick], ...]
+func _choice_cards(title: String, body: String, opts: Array) -> void:
+	var v := _popup_box(title)
+	v.get_parent().custom_minimum_size = Vector2(690, 0)
+	var b := _label(body, 24)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.modulate = DIM
+	v.add_child(b)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	v.add_child(row)
+	for o in opts:
+		var d: Dictionary = o[0]
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel", _box(CARD, 12))
+		row.add_child(card)
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 6)
+		card.add_child(cv)
+		var icon := UnitIcon.make(d, 140, bool(o[1]), bool(o[2]))
+		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cv.add_child(icon)
+		var n := _label(tr(d.name), 24)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		n.custom_minimum_size = Vector2(170, 0)
+		cv.add_child(n)
+		var r := _label(_role(d), 20)
+		r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		r.modulate = DIM
+		cv.add_child(r)
+		var st := _label(str(o[3]), 20)
+		st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		st.custom_minimum_size = Vector2(170, 0)
+		st.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		cv.add_child(st)
+		var pick := _button(tr("Choose"), 24)
+		pick.custom_minimum_size = Vector2(0, 72)
+		var cb: Callable = o[4]
+		pick.pressed.connect(func():
+			_close_popup()
+			cb.call())
+		cv.add_child(pick)
 
 
 # ---------- menu ----------

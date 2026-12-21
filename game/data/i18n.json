@@ -2449,5 +2449,12 @@
   "ja": "停止",
   "ko": "중지",
   "zh_TW": "停止"
+ },
+ "Pick one. It starts at Lv %d.": {
+  "pt": "Escolha um. Começa no Nv %d.",
+  "es": "Elige uno. Empieza en Nv %d.",
+  "ja": "1つ選んでください。Lv %d から始まります。",
+  "ko": "하나를 고르세요. Lv %d에서 시작합니다.",
+  "zh_TW": "選一個。從 Lv %d 開始。"
  }
 }
