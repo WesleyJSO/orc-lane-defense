@@ -36,10 +36,10 @@ void fragment() {
 	vec3 fl = mix(mix(floor1.rgb, floor2.rgb, t.r), INK, t.g * 0.24);
 	if (pool.a > 0.0) {
 		vec2 n = texture(noise, pos / 34.0).rg;
-		float e = n.r - 0.66 - 0.25 * smoothstep(0.75, 1.0, d);
+		float e = n.r - 0.6 - 0.1 * smoothstep(0.8, 1.0, d);
 		fl = mix(fl, INK, smoothstep(-0.028, -0.02, e));
 		fl = mix(fl, pool.rgb, smoothstep(-0.006, 0.002, e));
-		fl = mix(fl, mix(pool.rgb, vec3(1.0, 0.95, 0.75), 0.55), smoothstep(0.045, 0.055, e) * 0.8);
+		fl = mix(fl, mix(pool.rgb, vec3(1.0, 0.97, 0.88), 0.45), smoothstep(0.05, 0.06, e) * 0.8);
 	}
 	fl = mix(INK, fl, smoothstep(0.5, 0.5 + w * 1.5, f) * 0.6 + 0.4);
 	vec3 low = mix(cliff.rgb, fl, smoothstep(0.5 - w, 0.5, f));

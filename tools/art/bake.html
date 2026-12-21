@@ -1,5 +1,5 @@
 <body><script src="units.js"></script><script>
-Pen.prototype.glow=()=>{}; // the game draws glows itself (LightGlow in ground.gd)
+const glow0=Pen.prototype.glow;Pen.prototype.glow=function(x,y,r,c,a){r=Math.min(r,1.36-Math.hypot(x,y));if(r>.1)glow0.call(this,x,y,r,c,a)}; // stay inside the cell; the game adds wider light (ground.gd)
 // Draws the sprite atlases of the game (see bake.js). LOOK colours must match game/scripts/looks.gd.
 const LOOKS=['day','night','lava','snow','swamp','desert'];
 const C={

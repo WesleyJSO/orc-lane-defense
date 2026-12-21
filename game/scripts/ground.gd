@@ -226,6 +226,8 @@ func _light_map(s: BattleSim, nm: ShaderMaterial) -> void:
 
 
 func _draw_props(l: Control) -> void:
+	if _view.sim == null or look == "":
+		return
 	var s: BattleSim = _view.sim
 	var sc: float = _view.sc
 	for d in _deco:
@@ -249,13 +251,15 @@ func _draw_props(l: Control) -> void:
 	Art.draw_wall(l, look, Rect2(top, Vector2(40.0, 5.5) * sc))
 	for d in [-3.2, 3.2]:
 		Art.draw_prop(l, "torch", _view.to_screen(s.W / 2.0 + d, wall), 0.85 * sc)
-	for x in [2.0, s.W - 2.0]:
+	for x in ([] if s.mode == "castle" else [2.0, s.W - 2.0]):  # the castle has tower pads there
 		Art.draw_prop(l, "flag", _view.to_screen(x, wall + 2.1), 1.1 * sc)
 	_view.draw_wall_extra(l)
 
 
 func _draw_glow(l: Control) -> void:
-	var fire: float = Looks.ALL[look].fire if look != "" else 0.0
+	if _view.sim == null or look == "":
+		return
+	var fire: float = Looks.ALL[look].fire
 	for g in _lights:
 		var c: Color = g[3]
 		c.a = 0.42 * float(g[4]) * fire

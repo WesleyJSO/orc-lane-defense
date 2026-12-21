@@ -30,14 +30,14 @@ func _init(main: Control) -> void:
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := ColorRect.new()
 	bg.color = m.BG
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	root_box = VBoxContainer.new()
-	root_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root_box.add_theme_constant_override("separation", 0)
 	add_child(root_box)
 	var top := Control.new()
@@ -327,11 +327,11 @@ func _on_msg_input(ev: InputEvent, msg: Dictionary) -> void:
 func _sheet(title: String) -> VBoxContainer:
 	_close_sheet()
 	sheet = Control.new()
-	sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(sheet)
 	var dim := Button.new()
 	dim.flat = true
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.add_theme_stylebox_override("normal", m._box(Color(0, 0, 0, 0.55), 0))
 	dim.add_theme_stylebox_override("hover", m._box(Color(0, 0, 0, 0.55), 0))
 	dim.add_theme_stylebox_override("pressed", m._box(Color(0, 0, 0, 0.55), 0))

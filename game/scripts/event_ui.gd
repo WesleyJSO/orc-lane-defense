@@ -44,7 +44,9 @@ func _ready() -> void:
 	var root := VBoxContainer.new()
 	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.offset_top = m._safe_top()
+	root.offset_top = m._safe_top() + 6
+	root.offset_left = 10
+	root.offset_right = -10
 	root.add_theme_constant_override("separation", 4)
 
 	var head := HBoxContainer.new()
@@ -133,7 +135,7 @@ func _ready() -> void:
 	for t in [["towers", tr("Towers")], ["heroes", tr("Heroes")], ["rebuild", tr("Rebuild")], ["shop", tr("Shop")], ["ranking", tr("Ranking")]]:
 		var b: Button = m._button(t[1], 22)
 		b.custom_minimum_size = Vector2(0, 96)
-		m._top_icon(b, t[0], 44)
+		m._top_icon(b, t[0], 56)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func():
 			tab = t[0]

@@ -134,7 +134,7 @@ func _ready() -> void:
 	for t in [["army", tr("Army")], ["heroes", tr("Heroes")], ["towers", tr("Towers")], ["shop", tr("Shop")]]:
 		var b := _button(t[1], 26)
 		b.custom_minimum_size = Vector2(0, 96)
-		_top_icon(b, t[0], 46)
+		_top_icon(b, t[0], 60)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(_on_tab.bind(t[0]))
 		tabs.add_child(b)
@@ -184,14 +184,15 @@ func _build_hud() -> void:
 	map_lbl = _outlined(_label("", 28))
 	map_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	map_lbl.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	map_lbl.position = Vector2(-300, 12)
+	map_lbl.add_theme_constant_override("line_spacing", -8)
+	map_lbl.position = Vector2(-300, 6)
 	map_lbl.size = Vector2(280, 70)
 	battle.add_child(map_lbl)
 
 	# orcs to defeat on this map, troops alive below
 	var kw := Control.new()
 	kw.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	kw.position = Vector2(-300, 86)  # below "Level / Map", right side
+	kw.position = Vector2(-300, 84)  # below "Level / Map", right side
 	kw.size = Vector2(280, 30)
 	kw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	battle.add_child(kw)
@@ -447,6 +448,7 @@ func _refresh() -> void:
 			var alive := _label("", 28)
 			alive.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			hh.add_child(alive)
+			hh.add_child(_gap(10))
 			_dyn.append(func():
 				head.text = tr("Army  %.1f units/s") % _army_rate()
 				alive.text = tr("Troops %d") % battle.sim.troops_alive())
@@ -512,7 +514,7 @@ func _role(d: Dictionary) -> String:
 ## Army row: tap it to open the troop card (details and upgrades).
 func _troop_row(t: Dictionary) -> Control:
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(0, 130)
+	card.custom_minimum_size = Vector2(0, 156)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.add_theme_stylebox_override("panel", _box(CARD, 10))
 	var h := HBoxContainer.new()
@@ -521,7 +523,7 @@ func _troop_row(t: Dictionary) -> Control:
 	# only the troop icon opens the troop card (ranks and stats)
 	var ib := Button.new()
 	ib.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	ib.custom_minimum_size = Vector2(108, 120)
+	ib.custom_minimum_size = Vector2(108, 132)
 	ib.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ib.add_theme_stylebox_override("normal", _box(CARD.lightened(0.06), 10))
 	ib.add_theme_stylebox_override("hover", _box(CARD.lightened(0.12), 10))
@@ -1325,7 +1327,17 @@ func _choice_cards(title: String, body: String, opts: Array) -> void:
 # ---------- menu ----------
 
 func _menu_popup() -> void:
-	var v := _popup_box(tr("Settings"))
+	# long list: it scrolls, the title and Close stay
+	var outer := _popup_box(tr("Settings"))
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.scroll_deadzone = SCROLL_DEADZONE
+	sc.custom_minimum_size = Vector2(0, maxf(400.0, size.y - _safe_top() - 420.0))
+	outer.add_child(sc)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 14)
+	sc.add_child(v)
 	v.add_child(_label(tr("Sound volume"), 26))
 	var slider := HSlider.new()
 	slider.min_value = 0.0
@@ -1456,7 +1468,10 @@ func _menu_popup() -> void:
 	v.add_child(g)
 	var close := _button(tr("Close"), 26)
 	close.pressed.connect(_close_popup)
-	v.add_child(close)
+	close.size_flags_horizontal = Control.SIZE_FILL
+	outer.add_child(close)
+	for b in v.find_children("*", "BaseButton", true, false):
+		b.mouse_filter = Control.MOUSE_FILTER_PASS  # a drag that starts on a button scrolls
 
 
 # ---------- popups, tips ----------
@@ -1605,7 +1620,7 @@ func _paint(b: Button, c: Color, radius := 10) -> void:
 	b.add_theme_stylebox_override("pressed", _key_box(c.darkened(0.15), radius, true))
 	b.add_theme_stylebox_override("disabled", _key_box(BTN_OFF, radius))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	var ink := Color("14110a") if c.get_luminance() > 0.3 else TEXT
+	var ink := Color("14110a") if c.get_luminance() > 0.5 else TEXT
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(k, ink)
 	b.add_theme_color_override("font_disabled_color", Color("9aa2ab"))
@@ -1662,6 +1677,12 @@ func _icon(id: String, px: float) -> TextureRect:
 	return t
 
 
+func _gap(px: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(px, 0)
+	return c
+
+
 ## Icon at a fixed place on a control.
 func _place_icon(on: Control, id: String, r: Rect2) -> TextureRect:
 	var t := _icon(id, 0)
@@ -1672,7 +1693,7 @@ func _place_icon(on: Control, id: String, r: Rect2) -> TextureRect:
 
 
 ## Icon left of a button's text (what it costs or does).
-func _side_icon(b: Button, id: String, px := 34) -> void:
+func _side_icon(b: Button, id: String, px := 46) -> void:
 	b.icon = Art.icon(id)
 	b.add_theme_constant_override("icon_max_width", px)
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
