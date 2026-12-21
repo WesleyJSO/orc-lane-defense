@@ -611,14 +611,7 @@ func _troop_popup(t: Dictionary) -> void:
 			Game.setup_sim(battle.sim)
 			_update_dynamic()
 	var rank := _gem_button(func(): return Game.rank_cost(t.id), buy_rank, tr("Rank"), _pop_dyn)
-	rank.size_flags_horizontal = Control.SIZE_FILL
-	v.add_child(rank)
-	var close := _button(tr("Close"), 26)
-	close.size_flags_horizontal = Control.SIZE_FILL
-	close.pressed.connect(func():
-		_close_popup()
-		_update_dynamic())
-	v.add_child(close)
+	_pair(v, _close_button(), rank)
 	_update_dynamic()
 
 
@@ -779,7 +772,7 @@ func _squad_popup(d: Dictionary) -> void:
 			if Game.buy_squad(d):
 				_refresh()
 				_squad_popup(d))
-		v.add_child(buy)
+		_pair(v, _close_button(), buy)
 	else:
 		var up := _button(tr("Level up") + "  %d" % Game.level_cost(d), 28)
 		_paint(up, BTN_GLORY)
@@ -805,11 +798,7 @@ func _squad_popup(d: Dictionary) -> void:
 			var full := _label(tr("Max %d in battle. Remove one first.") % Game.MAX_SQUAD, 20)
 			full.modulate = DIM
 			v.add_child(full)
-	var close := _button(tr("Close"), 26)
-	close.pressed.connect(func():
-		_close_popup()
-		_update_dynamic())
-	v.add_child(close)
+		v.add_child(_close_button())
 
 
 ## Short text for a hero's or tower's special power.
@@ -1001,7 +990,8 @@ func _consent_popup() -> void:
 	_paint(link, BTN_OFF)
 	link.pressed.connect(func(): OS.shell_open(Analytics.PRIVACY_URL))
 	v.add_child(link)
-	for spec in [[tr("Yes, send"), true], [tr("No, thanks"), false]]:
+	var answers: Array = []
+	for spec in [[tr("No, thanks"), false], [tr("Yes, send"), true]]:
 		var btn := _button(spec[0], 26)
 		var yes: bool = spec[1]
 		if yes:
@@ -1013,7 +1003,8 @@ func _consent_popup() -> void:
 				_offline_popup()
 			elif Game.daily_ready():
 				_daily_popup())
-		v.add_child(btn)
+		answers.append(btn)
+	_pair(v, answers[0], answers[1])
 
 
 func _offline_popup() -> void:
@@ -1065,17 +1056,15 @@ func _daily_popup() -> void:
 			var ad := _button(tr("Watch ad (%d/%d)") % [Game.daily_ads, need], 28)
 			_paint(ad, BTN_AD)
 			_side_icon(ad, "watchad")
-			ad.size_flags_horizontal = Control.SIZE_FILL
 			var watch := func():
 				Ads.show_rewarded("daily", func(ok):
 					if ok:
 						Game.daily_ad_watched()
 					_daily_popup())
 			ad.pressed.connect(watch)
-			v.add_child(ad)
+			_pair(v, _close_button(), ad)
 		else:
 			var claim := _button(tr("Claim"), 26)
-			claim.size_flags_horizontal = Control.SIZE_FILL
 			_paint(claim, BTN_MONEY)
 			var do_claim := func():
 				var day := Game.daily_index() + 1
@@ -1084,17 +1073,12 @@ func _daily_popup() -> void:
 					_toast(tr("Day %d reward: %s") % [day, txt.replace("\n", "  ")])
 					_daily_popup()
 			claim.pressed.connect(do_claim)
-			v.add_child(claim)
+			_pair(v, _close_button(), claim)
 	else:
 		var back := _label(tr("Come back tomorrow for day %d.") % (idx + 1), 22)
 		back.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(back)
-	var close := _button(tr("Close"), 26)
-	close.size_flags_horizontal = Control.SIZE_FILL
-	close.pressed.connect(func():
-		_close_popup()
-		_update_dynamic())
-	v.add_child(close)
+		v.add_child(_close_button())
 
 
 const MISSION_TEXT := {
@@ -1168,7 +1152,6 @@ func _missions_popup(show_weekly := false) -> void:
 	var got := Game.weekly_bonus if show_weekly else Game.missions_bonus
 	var all_done := Game.weekly_all_claimed() if show_weekly else Game.missions_all_claimed()
 	var bonus := _button(tr("All missions") + "  %d" % int(cfg.bonus), 28)
-	bonus.size_flags_horizontal = Control.SIZE_FILL
 	_paint(bonus, BTN_GEM)
 	_side_icon(bonus, "check" if got else "diamond")
 	bonus.disabled = got or not all_done
@@ -1178,13 +1161,7 @@ func _missions_popup(show_weekly := false) -> void:
 		if (Game.claim_weekly_bonus() if show_weekly else Game.claim_missions_bonus()):
 			_toast("+◆ %d" % int(cfg.bonus))
 			_missions_popup(show_weekly))
-	v.add_child(bonus)
-	var close := _button(tr("Close"), 26)
-	close.size_flags_horizontal = Control.SIZE_FILL
-	close.pressed.connect(func():
-		_close_popup()
-		_update_dynamic())
-	v.add_child(close)
+	_pair(v, _close_button(), bonus)
 
 
 ## After an event ends and its final rank is known: the results popup with CLAIM (once per start).
@@ -1508,12 +1485,34 @@ func _close_popup() -> void:
 		popup = null
 
 
-## buttons: [text, callback, face colour (optional, grey if left out)]
+func _close_button() -> Button:
+	var b := _button(tr("Close"), 26)
+	b.pressed.connect(func():
+		_close_popup()
+		_update_dynamic())
+	return b
+
+
+## The two choices of a popup side by side, same size: the way out on the left, the main one on the right.
+func _pair(v: VBoxContainer, left: Button, right: Button) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	for b in [left, right]:
+		b.custom_minimum_size = Vector2(0, 84)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_vertical = Control.SIZE_FILL
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_child(b)
+	v.add_child(row)
+
+
+## buttons: [text, callback, face colour (optional, grey if left out)]. Two go side by side.
 func _popup(title: String, body: String, buttons: Array) -> void:
 	var v := _popup_box(title)
 	var b := _label(body, 26)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(b)
+	var made: Array[Button] = []
 	for spec in buttons:
 		var btn := _button(spec[0], 26)
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1523,7 +1522,13 @@ func _popup(title: String, body: String, buttons: Array) -> void:
 		btn.pressed.connect(func():
 			_close_popup()
 			cb.call())
-		v.add_child(btn)
+		made.append(btn)
+	if made.size() == 2:
+		var main_first: bool = buttons[0].size() > 2 and buttons[1].size() < 3
+		_pair(v, made[1] if main_first else made[0], made[0] if main_first else made[1])
+	else:
+		for btn in made:
+			v.add_child(btn)
 
 
 func _toast(text: String) -> void:
