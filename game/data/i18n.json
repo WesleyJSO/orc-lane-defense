@@ -2407,5 +2407,47 @@
   "ja": "今回の到達レベルが高いほど要石が増える (レベル %d から)。",
   "ko": "이번 회차에 높이 갈수록 쐐기돌이 늘어납니다 (레벨 %d부터).",
   "zh_TW": "本輪到達等級越高,拱心石越多 (從等級 %d 起)。"
+ },
+ "Test event (development)": {
+  "pt": "Evento de teste (desenvolvimento)",
+  "es": "Evento de prueba (desarrollo)",
+  "ja": "テストイベント (開発用)",
+  "ko": "테스트 이벤트 (개발용)",
+  "zh_TW": "測試活動 (開發用)"
+ },
+ "Test event started": {
+  "pt": "Evento de teste iniciado",
+  "es": "Evento de prueba iniciado",
+  "ja": "テストイベント開始",
+  "ko": "테스트 이벤트 시작",
+  "zh_TW": "測試活動已開始"
+ },
+ "Test event stopped": {
+  "pt": "Evento de teste encerrado",
+  "es": "Evento de prueba detenido",
+  "ja": "テストイベント終了",
+  "ko": "테스트 이벤트 종료",
+  "zh_TW": "測試活動已停止"
+ },
+ "%s starts in %s": {
+  "pt": "%s começa em %s",
+  "es": "%s empieza en %s",
+  "ja": "%s は %s 後に開始",
+  "ko": "%s 시작까지 %s",
+  "zh_TW": "%s 將於 %s 後開始"
+ },
+ "Test event: no room or ranking.": {
+  "pt": "Evento de teste: sem sala nem ranking.",
+  "es": "Evento de prueba: sin sala ni ranking.",
+  "ja": "テストイベント: ルームとランキングなし。",
+  "ko": "테스트 이벤트: 방과 순위 없음.",
+  "zh_TW": "測試活動: 無房間與排名。"
+ },
+ "Stop": {
+  "pt": "Parar",
+  "es": "Detener",
+  "ja": "停止",
+  "ko": "중지",
+  "zh_TW": "停止"
  }
 }

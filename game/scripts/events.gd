@@ -99,7 +99,8 @@ func tick() -> void:
 		return
 	if not st.is_empty() and not st.archived and now() >= float(st.play_end):
 		_archive()
-	if i.phase != "rest" and (st.is_empty() or st.id != i.id):
+	var testing: bool = st.get("test", false) and not st.archived
+	if i.phase != "rest" and (st.is_empty() or st.id != i.id) and not testing:
 		st = _new_state(i)
 		sim = null
 		board = []
@@ -124,7 +125,7 @@ func score_text(s: int) -> String:
 func _archive() -> void:
 	st.archived = true
 	sim = null
-	if st.room != "" or score() > 100:
+	if (st.room != "" or score() > 100) and not st.get("test", false):
 		results.append({"id": st.id, "type": st.type, "score": score(), "room": st.room, "rank": -1 if st.room != "" else 0,
 			"claimed": false, "until": float(st.end) + float(cfg().reward_days) * 86400.0, "relaxed": st.relaxed})
 		history.append({"id": st.id, "rank": -1, "secs": float(st.secs)})
@@ -143,6 +144,24 @@ func _expire_results() -> void:
 	if keep.size() != results.size():
 		results = keep
 		save()
+
+
+## Development only (Game.DEV_TOOLS): start a local test event of `type` now, for 3 days, with no
+## room or rewards; "" stops it and goes back to the real schedule.
+func test_event(type: String) -> void:
+	sim = null
+	board = []
+	my_rank = -1
+	if type == "":
+		st = {}
+		tick()
+	else:
+		var t := now()
+		st = _new_state({"id": "test", "type": type, "start": t - 1.0, "play_end": t + 3.0 * 86400.0, "end": t + 3.0 * 86400.0 + 3600.0})
+		st.test = true
+		st.relaxed = true
+	save()
+	changed.emit()
 
 
 ## Event gold earned while the game was closed: offline_eff of the last rate, up to offline_cap_h.
@@ -613,7 +632,7 @@ func _sync() -> void:
 		if Chat.my_name == "":
 			await Chat._ensure_name()
 		await _resolve_results()
-		if playing() and not st.relaxed:
+		if playing() and not st.relaxed and not st.get("test", false):
 			if st.room == "":
 				await _join()
 			if st.room != "":

@@ -34,16 +34,18 @@ func _init(main: Control) -> void:
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := ColorRect.new()
 	bg.color = m.BG
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(bg)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var root := VBoxContainer.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_theme_constant_override("separation", 4)
 	add_child(root)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.offset_top = m._safe_top()
+	root.add_theme_constant_override("separation", 4)
 
 	var head := HBoxContainer.new()
 	head.custom_minimum_size = Vector2(0, 96)
@@ -491,7 +493,9 @@ func _build_ranking() -> void:
 		_note(tr("Relaxed mode: your ranking is hidden."))
 		_build_results()
 		return
-	if not Events.online:
+	if st.get("test", false):
+		_note(tr("Test event: no room or ranking."))
+	elif not Events.online:
 		_note(tr("Ranking needs an internet connection."))
 	elif st.room == "":
 		_note(tr("Joining a room..."))

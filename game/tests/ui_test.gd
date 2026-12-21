@@ -305,6 +305,7 @@ func _ready() -> void:
 	main.open_events()
 	await get_tree().process_frame
 	ok(main.event_ui != null and main.battle.paused and Events.viewing, "castle screen opens and the main lane pauses")
+	ok(main.event_ui.size.x >= main.size.x - 1.0 and main.event_ui.size.y >= main.size.y - 1.0, "castle screen covers the whole game (%s vs %s)" % [main.event_ui.size, main.size])
 	for tname in ["towers", "heroes", "rebuild", "shop", "ranking"]:
 		main.event_ui.tab = tname
 		main.event_ui.refresh()
@@ -332,6 +333,12 @@ func _ready() -> void:
 	Events.time_shift += 86400.0
 	Events.tick()
 	ok(Events.playing() and Events.st.levels.is_empty() and Events.st.pads.size() == 1 and int(Events.st.keystones) == 0, "next event: fresh castle")
+	Events.test_event("horde")
+	ok(Events.playing() and Events.st.type == "horde" and Events.st.test, "dev test event starts now")
+	Events.tick()
+	ok(Events.st.id == "test", "test event is not replaced by the schedule")
+	Events.test_event("")
+	ok(Events.st.get("id", "") != "test", "test event stopped")
 	Events.time_shift = 0.0
 	Events.reset_for_tests()
 	Game.day_shift = 0

@@ -1285,6 +1285,11 @@ func _check_event_result() -> void:
 func open_events() -> void:
 	if event_ui != null and is_instance_valid(event_ui):
 		return
+	if not Events.playing() and Events.results.is_empty():
+		var ei := Events.info()
+		if not ei.is_empty():
+			_toast(tr("%s starts in %s") % [Events.type_name(ei.type), _days_clock(maxf(0.0, float(ei.start) - Events.now()))])
+		return
 	_close_popup()
 	battle.paused = true
 	var opened := Game.now()
@@ -1297,6 +1302,7 @@ func open_events() -> void:
 			Game.gold += g
 			_toast(tr("+$ %s from the main lane") % Game.fmt(g)))
 	add_child(event_ui)
+	event_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _daily_text(r: Dictionary) -> String:
@@ -1374,6 +1380,23 @@ func _menu_popup() -> void:
 		Game.debug_lines = on
 		Game.save_game())
 	v.add_child(dbg)
+	if Game.DEV_TOOLS:
+		# development only (Game.DEV_TOOLS off before the store): start a local test event now
+		v.add_child(_label(tr("Test event (development)"), 22))
+		var tv := HBoxContainer.new()
+		tv.add_theme_constant_override("separation", 6)
+		v.add_child(tv)
+		for ty in ["siege", "hunt", "horde", ""]:
+			var tb := _button(Events.type_name(ty) if ty != "" else tr("Stop"), 18)
+			tb.custom_minimum_size = Vector2(0, 64)
+			tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var t_: String = ty
+			tb.pressed.connect(func():
+				Events.test_event(t_)
+				_close_popup()
+				_toast(tr("Test event started") if t_ != "" else tr("Test event stopped")))
+			tv.add_child(tb)
 
 	v.add_child(_label(tr("Language"), 26))
 	var grid := GridContainer.new()

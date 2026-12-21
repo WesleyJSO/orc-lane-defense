@@ -43,6 +43,7 @@ var weekly: Array = []             # [{id, goal, done, claimed}], 4 a week
 var weekly_bonus := false
 var sigils := 0                    # Hero Sigils: only from events (spent by the new hero system later)
 var spend_log: Array = []          # [[unix seconds, usd]] of store purchases: event rooms group payers
+const DEV_TOOLS := true          # test-build tools (Settings > Test event); set false before the store
 var debug_lines := true         # draw target and movement lines on the lane (menu toggle)
 var gold_rate := 0.0            # smoothed gold per second, used for offline earnings
 var last_seen := 0.0
