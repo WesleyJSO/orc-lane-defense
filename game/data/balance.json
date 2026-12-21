@@ -1124,7 +1124,7 @@
   },
   "hunt": {
    "boss": true,
-   "boss_hp": 15,
+   "boss_hp": 0.6,
    "count_mult": 0.75,
    "rate": 10,
    "burst": 300

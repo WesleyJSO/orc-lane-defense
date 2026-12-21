@@ -3,8 +3,8 @@ extends SceneTree
 ##   godot --headless --script res://tools/event_sim.gd -- [type] [minutes] [spend ...]
 ## spend: 1 = free, 1.5 = Castle Pass (+50% event gold), 3 = Pass + 180 bought Keystones.
 ## Every 5 s it builds the next pad / hero when that costs less than 4 levels, else buys the
-## cheapest level; it Rebuilds when the gate keeps falling on the same level, and spends Keystones
-## on the cheapest upgrade. Same formulas as scripts/events.gd. Prints the level over time.
+## cheapest level; it Rebuilds when the run has not reached a new level for 8 minutes, and spends
+## Keystones on the cheapest upgrade. Same formulas as scripts/events.gd. Prints the level over time.
 
 const DT := 0.1
 
@@ -59,7 +59,7 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 	var gmult := 1.5 if spend >= 1.5 else 1.0
 	var rebuilds := 0
 	var falls := 0
-	var falls_here := 0
+	var stuck_t := 0.0
 	var best := 100
 	var top := 1
 	var marks: Array = []
@@ -92,9 +92,11 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		t += DT
 		if s.state == "failed":
 			falls += 1
-			falls_here += 1
 			s.start_castle(s.cc, s.map_index)
-		top = maxi(top, s.map_index)
+		if s.map_index > top:
+			top = s.map_index
+			stuck_t = 0.0
+		stuck_t += DT
 		best = maxi(best, s.map_index * 100 + int(floor(s.progress() * 99.0)))
 		if t >= next_mark * 60.0:
 			marks.append("%dm:L%d" % [int(next_mark), best / 100])
@@ -104,13 +106,13 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 			continue
 		shop_t = 0.0
 		var changed := false
-		# Rebuild when stuck: the gate fell 3 times on this level
-		if falls_here >= 3 and top >= int(C.rebuild_min):
+		# Rebuild when stuck: no new level for 8 minutes
+		if stuck_t >= 480.0 and top >= int(C.rebuild_min):
 			var g := int(float(C.rebuild_base) * pow(top - int(C.rebuild_min) + 1, float(C.rebuild_pow)))
 			ks += g
 			ks_total += g
 			rebuilds += 1
-			falls_here = 0
+			stuck_t = 0.0
 			top = 1
 			gold = float(C.start_gold)
 			var hs := 5 * int(ups.get("start", 0))
@@ -168,7 +170,6 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 			gold -= cheap_c
 			levels[cheapest] = int(levels.get(cheapest, 0)) + 1
 			changed = true
-			falls_here = 0
 		if changed:
 			setup.call(s.map_index, false)
 	marks.append("end:L%d" % (best / 100))

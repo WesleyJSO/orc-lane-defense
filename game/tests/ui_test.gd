@@ -274,9 +274,9 @@ func _ready() -> void:
 	ok(Events.build("hero") and Events.st.offer.kind == "hero", "new hero spot offers heroes")
 	Events.pick_offer(Events.st.offer.ids[0])
 	ok(Events.st.heroes.size() == 2, "hero hired")
-	for id in Events.st.pads + Events.st.heroes:
+	for uid in Events.st.pads + Events.st.heroes:
 		for i in 40:
-			Events.buy_level(id)
+			Events.buy_level(uid)
 	for i in 600:
 		Events.castle_step(0.1)
 	ok(float(Events.st.secs) > 50.0 and int(Events.st.level) >= 2, "castle climbs levels (level %d)" % int(Events.st.level))
@@ -285,8 +285,8 @@ func _ready() -> void:
 	var gm := Game.diamonds
 	ok(Events.milestone_ready(0) and Events.claim_milestone(0) and Game.diamonds == gm + int(Game.B.events.milestone_rewards[0].diamonds), "milestone 1 claimed")
 	ok(not Events.claim_milestone(0), "no double milestone claim")
-	var gain := Events.rebuild_gain()
-	ok(gain > 0 and Events.rebuild() and int(Events.st.keystones) == gain and int(Events.st.level) == 1 and Events.level(cc.first_tower) == 0 and Events.score() == 2500, "Rebuild gives Keystones, best score stays")
+	var ks_gain := Events.rebuild_gain()
+	ok(ks_gain > 0 and Events.rebuild() and int(Events.st.keystones) == ks_gain and int(Events.st.level) == 1 and Events.level(cc.first_tower) == 0 and Events.score() == 2500, "Rebuild gives Keystones, best score stays")
 	ok(Events.buy_up("walls") and Events.up_level("walls") == 1, "Keystone upgrade bought")
 	Events.st.keystones = 1000
 	for i in 5:
