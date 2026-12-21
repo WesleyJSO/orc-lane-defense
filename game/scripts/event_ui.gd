@@ -170,7 +170,7 @@ func _toast(text: String) -> void:
 func _on_changed() -> void:
 	if not is_inside_tree():
 		return
-	var offer := not Events.st.get("offer", {}).is_empty()
+	var offer: bool = not Events.st.get("offer", {}).is_empty()
 	if tab == "ranking" or Events.st.get("id", "") != _shown_id or offer != _shown_offer:
 		refresh()
 	else:
@@ -203,7 +203,7 @@ func _update() -> void:
 		gold_lbl.text = tr("Event gold %s") % Game.fmt(float(st.gold))
 		ks_lbl.text = tr("%d Keystones") % int(st.keystones)
 		var s := Events.sim
-		var lv := int(st.level) if s == null else s.map_index
+		var lv: int = int(st.level) if s == null else s.map_index
 		var p := 0.0 if s == null else s.progress()
 		lvl_lbl.text = tr("Level %d") % lv
 		lvl_bar.value = p

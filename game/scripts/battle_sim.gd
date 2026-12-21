@@ -226,7 +226,7 @@ func _castle_level_up() -> void:
 	gold_earned += float(B.map_clear_gold) * float(cc.level_gold) * orc_gold_mult(map_index) * gold_mult
 	map_index += 1
 	kills = 0
-	spawned = 0
+	spawned = orcs_alive()  # orcs still on the road count toward the next level
 	kill_target = kill_target_for(map_index)
 	var old := gate_max
 	gate_max = float(cc.gate_hp) * pow(float(cc.gate_growth), map_index - 1) * (1.0 + float(cc.get("gate_bonus", 0.0)))
