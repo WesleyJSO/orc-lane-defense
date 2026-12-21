@@ -71,7 +71,7 @@ func _ready() -> void:
 	main._on_map_ended(false)
 	await _shot("defeat")
 	main._close_popup()
-	main._toast(tr("Map cleared!") + "  +◆ 5")
+	main._toast(tr("Map cleared!") + "  ◆ +5")
 	await _shot("map_cleared")
 	Game.troop_offer = ["mage", "knight", "shield"]
 	main._troop_choice_popup()

@@ -2093,19 +2093,19 @@
   "ko": "성",
   "zh_TW": "城堡"
  },
- "Castle Pass adds +◆30 and +3 Sigils to these milestones.": {
-  "pt": "O Passe do Castelo adiciona +◆30 e +3 Sigilos a estes marcos.",
-  "es": "El Pase del Castillo añade +◆30 y +3 Sellos a estos hitos.",
-  "ja": "城パスでこのマイルストーンに +◆30 と紋章 +3。",
-  "ko": "성 패스는 이 목표에 +◆30과 인장 +3을 더합니다.",
-  "zh_TW": "城堡通行證為這些里程碑增加 +◆30 與 +3 紋章。"
+ "Castle Pass adds ◆ +30 and +3 Sigils to these milestones.": {
+  "pt": "O Passe do Castelo adiciona ◆ +30 e +3 Sigilos a estes marcos.",
+  "es": "El Pase del Castillo añade ◆ +30 y +3 Sellos a estos hitos.",
+  "ja": "城パスでこのマイルストーンに ◆ +30 と紋章 +3。",
+  "ko": "성 패스는 이 목표에 ◆ +30과 인장 +3을 더합니다.",
+  "zh_TW": "城堡通行證為這些里程碑增加 ◆ +30 與 +3 紋章。"
  },
- "Castle Pass: +50% event gold all event, plus extra milestone rewards (+◆30, +3 Sigils)": {
-  "pt": "Passe do Castelo: +50% de ouro do evento o evento todo, e recompensas extras nos marcos (+◆30, +3 Sigilos)",
-  "es": "Pase del Castillo: +50% de oro del evento todo el evento, y premios extra en los hitos (+◆30, +3 Sellos)",
-  "ja": "城パス: イベント中ずっとイベントゴールド +50%、マイルストーン報酬追加 (+◆30、紋章 +3)",
-  "ko": "성 패스: 이벤트 내내 이벤트 골드 +50%, 목표 보상 추가 (+◆30, 인장 +3)",
-  "zh_TW": "城堡通行證: 整個活動活動金幣 +50%,並有額外里程碑獎勵 (+◆30、+3 紋章)"
+ "Castle Pass: +50% event gold all event, plus extra milestone rewards ( ◆ +30, +3 Sigils)": {
+  "pt": "Passe do Castelo: +50% de ouro do evento o evento todo, e recompensas extras nos marcos ( ◆ +30, +3 Sigilos)",
+  "es": "Pase del Castillo: +50% de oro del evento todo el evento, y premios extra en los hitos ( ◆ +30, +3 Sellos)",
+  "ja": "城パス: イベント中ずっとイベントゴールド +50%、マイルストーン報酬追加 ( ◆ +30、紋章 +3)",
+  "ko": "성 패스: 이벤트 내내 이벤트 골드 +50%, 목표 보상 추가 ( ◆ +30, 인장 +3)",
+  "zh_TW": "城堡通行證: 整個活動活動金幣 +50%,並有額外里程碑獎勵 ( ◆ +30、+3 紋章)"
  },
  "Castle Siege": {
   "pt": "Cerco ao Castelo",

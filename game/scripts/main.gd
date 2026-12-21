@@ -1015,7 +1015,7 @@ func _on_map_ended(cleared: bool) -> void:
 		Game.map_cleared()
 		var msg := tr("A troop reached the top! Map cleared!") if top else tr("Map cleared!")
 		if Game.diamonds > gems:
-			msg += "  +◆ %d" % (Game.diamonds - gems)
+			msg += "  ◆ +%d" % (Game.diamonds - gems)
 		_toast(msg)
 		await get_tree().create_timer(1.2).timeout
 		battle.start()
@@ -1200,7 +1200,7 @@ func _missions_popup(show_weekly := false) -> void:
 		var idx: int = i
 		b.pressed.connect(func():
 			if (Game.claim_weekly(idx) if show_weekly else Game.claim_mission(idx)):
-				_toast("+◆ %d" % int(cfg.reward))
+				_toast("◆ +%d" % int(cfg.reward))
 				_missions_popup(show_weekly))
 		h.add_child(b)
 		v.add_child(row)
@@ -1214,7 +1214,7 @@ func _missions_popup(show_weekly := false) -> void:
 		bonus.text = tr("All missions")
 	bonus.pressed.connect(func():
 		if (Game.claim_weekly_bonus() if show_weekly else Game.claim_missions_bonus()):
-			_toast("+◆ %d" % int(cfg.bonus))
+			_toast("◆ +%d" % int(cfg.bonus))
 			_missions_popup(show_weekly))
 	_pair(v, _close_button(), bonus)
 
@@ -1653,7 +1653,7 @@ func _draw_signs(l: Label) -> void:
 		while at >= 0:
 			var r := l.get_character_bounds(at)
 			if r.size.x > 0.0:
-				var s := r.size.x
+				var s := r.size.x * 1.2
 				l.draw_texture_rect(Art.icon("diamond" if k == "◆" else "glory"), Rect2(r.get_center() - Vector2(s, s) / 2.0, Vector2(s, s)), false)
 			at = l.text.find(k, at + 1)
 

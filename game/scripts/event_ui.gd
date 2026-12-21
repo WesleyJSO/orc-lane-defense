@@ -498,7 +498,7 @@ func _item_text(it: Dictionary) -> String:
 	var t := ""
 	match str(it.id):
 		"ev_pass":
-			t = tr("Castle Pass: +50% event gold all event, plus extra milestone rewards (+◆30, +3 Sigils)")
+			t = tr("Castle Pass: +50% event gold all event, plus extra milestone rewards ( ◆ +30, +3 Sigils)")
 		"ev_ks_s", "ev_ks_l":
 			t = tr("%d Keystones") % int(it.keystones)
 		"ev_gold":
@@ -531,7 +531,7 @@ func _build_ranking() -> void:
 			b.text = "✓" if done else tr("Claim")
 			b.disabled = not Events.milestone_ready(idx))
 	if not st.get("pass_on", false):
-		_note(tr("Castle Pass adds +◆30 and +3 Sigils to these milestones."))
+		_note(tr("Castle Pass adds ◆ +30 and +3 Sigils to these milestones."))
 	var rel := CheckButton.new()
 	rel.text = tr("Relaxed: hide my ranking, milestones only")
 	rel.add_theme_font_size_override("font_size", 22)
@@ -595,9 +595,9 @@ func _build_results() -> void:
 static func _reward_text(r: Dictionary) -> String:
 	var parts: Array = []
 	if int(r.get("diamonds", 0)) > 0:
-		parts.append("◆%d" % int(r.diamonds))
+		parts.append("◆ %d" % int(r.diamonds))
 	if int(r.get("glory", 0)) > 0:
-		parts.append("★%d" % int(r.glory))
+		parts.append("★ %d" % int(r.glory))
 	if int(r.get("sigils", 0)) > 0:
 		parts.append(str(TranslationServer.translate("%d Sigils")) % int(r.sigils))
 	if r.has("gold_minutes"):
