@@ -41,9 +41,8 @@ var missions_bonus := false        # bonus for claiming all missions taken today
 var weekly_week := -1              # week number the weekly missions belong to (weeks start Monday)
 var weekly: Array = []             # [{id, goal, done, claimed}], 4 a week
 var weekly_bonus := false
-var event_week := -1               # week of the event the points below belong to
-var event_points := 0
-var event_claimed: Array = []      # tier indexes already claimed this event
+var sigils := 0                    # Hero Sigils: only from events (spent by the new hero system later)
+var spend_log: Array = []          # [[unix seconds, usd]] of store purchases: event rooms group payers
 var debug_lines := true         # draw target and movement lines on the lane (menu toggle)
 var gold_rate := 0.0            # smoothed gold per second, used for offline earnings
 var last_seen := 0.0
@@ -162,8 +161,6 @@ func set_trusted_time(t: float) -> void:
 		missions_day = -1
 	if weekly_week > week():
 		weekly_week = -1
-	if event_week > week():
-		event_week = -1
 
 
 ## "Sun, 20 Dec 2026 19:11:30 GMT" -> unix seconds, or -1.
@@ -527,8 +524,6 @@ func boost_left() -> float:
 
 func gold_mult() -> float:
 	var m := float(B.boost.mult) if boost_left() > 0 else 1.0
-	if event_active():
-		m *= float(B.event.gold_mult)
 	return m
 
 
@@ -554,12 +549,31 @@ func shop_buy(item: Dictionary) -> bool:
 	if item.has("boost_hours"):
 		add_boost(float(item.boost_hours) * 3600.0)
 	name_tickets += int(item.get("name_tickets", 0))
+	record_spend(float(item.get("usd", 0.0)))
 	if item.get("once", false):
 		bought_once.append(item.id)
 	Analytics.event("shop_buy", {"item": item.id})
 	save_game()
 	changed.emit()
 	return true
+
+
+## Remember a real-money purchase (event rooms put payers and big spenders in their own groups).
+func record_spend(usd: float) -> void:
+	if usd <= 0.0:
+		return
+	spend_log.append([now(), usd])
+	while spend_log.size() > 200:
+		spend_log.pop_front()
+
+
+## Dollars spent in the last `days` days.
+func spent_since(days: float) -> float:
+	var t := 0.0
+	for e in spend_log:
+		if float(e[0]) >= now() - days * 86400.0:
+			t += float(e[1])
+	return t
 
 
 func no_ads() -> bool:
@@ -721,72 +735,6 @@ func weekly_ready() -> bool:
 	return weekly_all_claimed() and not weekly_bonus
 
 
-# ---------- 3-day event ----------
-# Every week from Friday to Sunday (local time, balance.event): orcs carry more gold and every
-# kill gives event points; point tiers give rewards. Points start over at each event.
-
-func event_active() -> bool:
-	var e: Dictionary = B.event
-	var wd := posmod(today() + 3, 7)   # 0 = Monday
-	return wd >= int(e.start_weekday) and wd < int(e.start_weekday) + int(e.days)
-
-
-## Seconds until the event ends (if active) or starts (if not).
-func event_seconds_left() -> float:
-	var e: Dictionary = B.event
-	var wd := posmod(today() + 3, 7)
-	var bias := int(Time.get_time_zone_from_system().get("bias", 0))
-	var day_start := float(today() - day_shift) * 86400.0 - bias * 60.0
-	var into_day := now() - day_start
-	var days := (int(e.start_weekday) + int(e.days) - wd) if event_active() else posmod(int(e.start_weekday) - wd, 7)
-	return maxf(0.0, days * 86400.0 - into_day)
-
-
-func _event_sync() -> void:
-	if event_week != week():
-		event_week = week()
-		event_points = 0
-		event_claimed = []
-
-
-func event_add_kills(kills: int) -> void:
-	if kills <= 0 or not event_active():
-		return
-	_event_sync()
-	var pts := kills * int(B.event.points_per_kill)
-	event_points += pts
-	mission_add("event_points", pts)
-
-
-func event_tier_ready(i: int) -> bool:
-	_event_sync()
-	return event_active() and not event_claimed.has(i) and event_points >= int(B.event.tiers[i].points)
-
-
-func claim_event_tier(i: int) -> bool:
-	if i < 0 or i >= B.event.tiers.size() or not event_tier_ready(i):
-		return false
-	var r: Dictionary = B.event.tiers[i]
-	event_claimed.append(i)
-	if r.has("gold_minutes"):
-		gold += gold_chest_amount(r)
-	diamonds += int(r.get("diamonds", 0))
-	Analytics.event("event_claim", {"event": str(B.event.id), "tier": i + 1, "points": event_points})
-	if r.has("boost_seconds"):
-		add_boost(float(r.boost_seconds))  # saves and emits
-	else:
-		save_game()
-		changed.emit()
-	return true
-
-
-func event_ready() -> bool:
-	for i in B.event.tiers.size():
-		if event_tier_ready(i):
-			return true
-	return false
-
-
 func claim_mission(i: int) -> bool:
 	var list := daily_missions()
 	if i < 0 or i >= list.size():
@@ -887,7 +835,7 @@ func save_game() -> void:
 		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer, "troop_slots": troop_slots,
 		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
 		"boost_until": boost_until, "bought_once": bought_once, "name_tickets": name_tickets, "debug_lines": debug_lines, "points": points, "resets": resets, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
-		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "weekly_week": weekly_week, "weekly": weekly, "weekly_bonus": weekly_bonus, "event_week": event_week, "event_points": event_points, "event_claimed": event_claimed, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
+		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "weekly_week": weekly_week, "weekly": weekly, "weekly_bonus": weekly_bonus, "sigils": sigils, "spend_log": spend_log, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
 		"gold_rate": gold_rate, "last_seen": last_seen, "tutorial_step": tutorial_step, "consent": consent,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -935,9 +883,8 @@ func load_game() -> void:
 	weekly_week = int(d.get("weekly_week", -1))
 	weekly = d.get("weekly", [])
 	weekly_bonus = bool(d.get("weekly_bonus", false))
-	event_week = int(d.get("event_week", -1))
-	event_points = int(d.get("event_points", 0))
-	event_claimed = d.get("event_claimed", []).map(func(x): return int(x))
+	sigils = int(d.get("sigils", 0))
+	spend_log = d.get("spend_log", [])
 	if d.has("owned_troops"):
 		owned_troops = d.owned_troops
 	else:
@@ -1015,9 +962,8 @@ func _new_game() -> void:
 	weekly_week = -1
 	weekly = []
 	weekly_bonus = false
-	event_week = -1
-	event_points = 0
-	event_claimed = []
+	sigils = 0
+	spend_log = []
 	boost_until = 0.0
 	bought_once = []
 	name_tickets = 0

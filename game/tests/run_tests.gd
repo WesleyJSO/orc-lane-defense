@@ -15,6 +15,7 @@ func _init() -> void:
 	test_powers(B)
 	test_map_end(B)
 	test_unlocks(B)
+	test_events(B)
 	test_i18n()
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
@@ -171,6 +172,58 @@ func test_unlocks(B: Dictionary) -> void:
 		ok(t.has("diamonds") and not t.has("unlock_map"), "tower %s unlocks with diamonds" % t.id)
 	ok(B.shop.size() >= 4, "shop has items")
 	ok(int(B.boost.seconds) == 3600, "boost lasts 1 hour")
+
+
+func test_events(B: Dictionary) -> void:
+	var c: Dictionary = B.events
+	# unix day 4 (1970-01-05) was a Monday
+	var mon := 4 * 86400.0 + 52 * 7 * 86400.0 * 56   # a Monday (2025-10-27)
+	var r := EventSchedule.info_at(c, mon + 43200.0)
+	ok(r.phase == "rest" and r.start == mon + 86400.0, "Monday: rest day, next event on Tuesday 00:00 UTC")
+	var a := EventSchedule.info_at(c, mon + 86400.0 + 100.0)
+	ok(a.phase == "play" and a.play_end == mon + 4 * 86400.0 - 3600.0, "Tuesday event runs to Thursday 23:00 UTC")
+	var a2 := EventSchedule.info_at(c, mon + 4 * 86400.0 - 1800.0)
+	ok(a2.phase == "results" and a2.id == a.id, "Thursday 23:30 UTC: results hour")
+	var f := EventSchedule.info_at(c, mon + 4 * 86400.0 + 100.0)
+	ok(f.phase == "play" and f.id != a.id and f.type != a.type, "Friday: the next event, another type")
+	var nxt := EventSchedule.info_at(c, mon + 7 * 86400.0 + 100.0)
+	ok(nxt.phase == "rest" and nxt.n == f.n + 1, "next Monday rests again")
+	var seen := {}
+	for k in 3:
+		seen[EventSchedule.info_at(c, mon + 86400.0 + 100.0 + k * 3.5 * 86400.0).type] = true
+	ok(seen.size() == 3, "3 event types rotate")
+	var b := EventSchedule.sort_board({"a": {"n": "A", "s": 5, "t": 20}, "b": {"n": "B", "s": 9, "t": 30}, "c": {"n": "C", "s": 5, "t": 10}}, "a")
+	ok(b[0].u == "b" and b[1].u == "c" and b[2].u == "a" and b[2].me, "ranking: score, then who got there first")
+	# battles in the three modes
+	for mode in ["siege", "hunt", "run"]:
+		var s := BattleSim.new(B, 11)
+		s.unlocked_troops = ["militia", "archer", "swordsman"]
+		s.troop_levels = {"militia": 25, "archer": 25, "swordsman": 25}
+		s.start_event(mode, c[mode])
+		var t := 0.0
+		var gold := 0.0
+		while s.state == "running" and t < 240.0:
+			s.step(0.05)
+			gold += s.take_gold()
+			t += 0.05
+		print("event %s: %s after %.0fs, score %d, wave %d, felled %d, wagons %d, supplies %.0f" % [mode, s.state, t, s.score, s.wave, s.felled, s.delivered, gold])
+		ok(gold > 0.0, "%s gives Supplies" % mode)
+		match mode:
+			"siege":
+				ok(s.score >= 1, "siege: waves cleared")
+			"hunt":
+				ok(s.state == "cleared" and t <= float(c.hunt.seconds) + 0.1, "hunt ends on time")
+				ok(s.felled >= 1, "hunt: a strong army fells a warlord")
+			"run":
+				ok(s.delivered >= 1, "run: a wagon reaches the top")
+	var weak := BattleSim.new(B, 3)
+	weak.unlocked_troops = ["militia"]
+	weak.start_event("siege", c.siege)
+	var tw := 0.0
+	while weak.state == "running" and tw < 900.0:
+		weak.step(0.05)
+		tw += 0.05
+	ok(weak.state == "failed" and weak.camp_hp <= 0, "siege: a weak army loses the camp")
 
 
 func test_i18n() -> void:

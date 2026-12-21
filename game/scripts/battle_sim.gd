@@ -34,6 +34,22 @@ var troop_ranks: Dictionary = {}
 var army_bonus := 0.0  # +damage/+life for all troops from levels of heroes/towers in battle  # diamond ranks per troop (0..50), see gem_bonus
 var gold_mult := 1.0
 
+# Event modes (balance.events): "" = the main lane; "siege" = keep the camp alive through waves;
+# "hunt" = hurt the warlord for a set time; "run" = escort supply wagons to the top.
+var mode := ""
+var ev: Dictionary = {}      # the event type's settings
+var score := 0               # siege: waves cleared; hunt: warlord levels felled; run: wagons x100 + progress
+var wave := 1
+var camp_hp := 0
+var camp_y := 18.0
+var hunt_left := 0.0
+var boss_level := 1          # hunt: level of the warlord now on the lane
+var boss_hp_left := -1.0     # hunt: carried over between hunts (-1 = full)
+var felled := 0              # hunt: warlords felled this hunt
+var delivered := 0           # run: wagons delivered this run
+var _wagon_wait := 0.0
+var _guard_t := 0.0
+
 var _grid: Dictionary = {}
 var _next_id := 0
 var _spawn_acc: Dictionary = {}
@@ -165,6 +181,97 @@ func start_map(m: int) -> void:
 	for h in heroes:
 		_spawn_hero(h)
 	place_towers()
+
+
+## Start an event battle. Troop levels, unlocked troops and army_bonus are set by the caller.
+func start_event(m: String, cfg: Dictionary, from_level := 1) -> void:
+	mode = m
+	ev = cfg
+	score = 0
+	felled = 0
+	delivered = 0
+	wave = 1
+	heroes = []
+	tower_defs = []
+	start_map(1)
+	if mode == "siege":
+		camp_y = float(ev.camp_row)
+		camp_hp = int(ev.camp_hp)
+		_set_wave(1)
+	elif mode == "hunt":
+		hunt_left = float(ev.seconds)
+		boss_level = max(1, from_level)
+		kill_target = 1000000000
+		map_index = boss_level
+		_spawn_boss()
+	elif mode == "run":
+		kill_target = 1000000000
+		map_index = 1
+		_spawn_wagon()
+
+
+func _set_wave(w: int) -> void:
+	wave = w
+	map_index = w
+	kills = 0
+	spawned = 0
+	escaped = 0
+	kill_target = int(ev.wave_kills) + int(ev.wave_kills_per) * (w - 1)
+
+
+func _event_def(kind: String, id: String) -> Dictionary:
+	var d: Dictionary = ev[kind].duplicate()
+	d["id"] = id
+	return d
+
+
+func _spawn_boss() -> void:
+	var def := _event_def("boss", "warboss")
+	var u := _make_unit(def, -1, W / 2.0, 0.5, 1.0)
+	u.maxhp = float(def.hp) * pow(float(ev.boss_hp_growth), boss_level - 1)
+	u.hp = u.maxhp if boss_hp_left <= 0.0 else min(u.maxhp, boss_hp_left)
+	u.atk = float(def.atk) * orc_strength(boss_level)
+	u.boss = true
+	u.gold = float(def.gold) * orc_gold_mult(boss_level)
+	units.append(u)
+
+
+func _spawn_wagon() -> void:
+	var def := _event_def("wagon", "wagon")
+	var u := _make_unit(def, 1, W / 2.0, H - 4.0, orc_strength(map_index))
+	u.hero = true
+	u.wagon = true
+	u.share = 0.0
+	units.append(u)
+
+
+func boss() -> Variant:
+	for u in units:
+		if u.get("boss", false):
+			return u
+	return null
+
+
+func wagon() -> Variant:
+	for u in units:
+		if u.get("wagon", false):
+			return u
+	return null
+
+
+## Run: how far the current wagon is, 0..1.
+func wagon_progress() -> float:
+	var w: Variant = wagon()
+	if w == null:
+		return 0.0
+	return clampf((H - 4.0 - float(w.y)) / (H - 5.0), 0.0, 1.0)
+
+
+func _event_score() -> void:
+	if mode == "siege":
+		score = wave - 1
+	elif mode == "run":
+		score = delivered * 100 + int(wagon_progress() * 99.0)
 
 
 ## Put the selected towers on random free high-ground spots of the battle zone.
@@ -317,7 +424,16 @@ func orcs_alive() -> int:
 func step(dt: float) -> void:
 	if state != "running":
 		return
-	_spawn_orcs(dt)
+	if mode == "hunt":
+		_hunt_tick(dt)
+		if state != "running":
+			return
+	else:
+		_spawn_orcs(dt)
+	if mode == "run" and wagon() == null:
+		_wagon_wait -= dt
+		if _wagon_wait <= 0.0:
+			_spawn_wagon()
 	var troops := units.size() - orcs_alive()
 	for id in unlocked_troops:
 		_spawn_acc[id] = float(_spawn_acc.get(id, 0.0)) + troop_rate(id) * dt
@@ -350,6 +466,24 @@ func step(dt: float) -> void:
 			u.vx = (u.x - u.px) / dt
 			u.vy = (u.y - u.py) / dt
 	_cleanup()
+	_event_score()
+
+
+## Hunt: the clock runs down and guards come in small groups around the warlord.
+func _hunt_tick(dt: float) -> void:
+	hunt_left -= dt
+	if hunt_left <= 0.0:
+		var b: Variant = boss()
+		boss_hp_left = float(b.hp) if b != null else -1.0
+		state = "cleared"
+		end_reason = "time"
+		return
+	_guard_t -= dt
+	if _guard_t <= 0.0 and orcs_alive() < int(B.map_orcs.max_alive):
+		_guard_t = float(ev.guard_s)
+		for i in int(ev.guards):
+			_spawn_orc()
+			spawned += 1
 
 
 ## Orcs keep coming until the kill target is reached (escaped orcs are replaced).
@@ -407,6 +541,13 @@ func _find_target(x: float, y: float, team: int, reach_extra: float, rng_: float
 
 func _act(u: Dictionary, dt: float, army: float) -> void:
 	var def: Dictionary = u.def
+	if u.get("wagon", false):
+		# the wagon rolls on only while a troop walks next to it
+		for o in _near(u.x, u.y, float(ev.escort_range)):
+			if o.team == 1 and not o.hero and Vector2(o.x - u.x, o.y - u.y).length() <= float(ev.escort_range):
+				u.y -= u.spd * dt * (1.0 - u.slow)
+				break
+		return
 	if def.role == "s":
 		_support(u, dt)
 		if u.team == 1:
@@ -551,23 +692,60 @@ func _separate(e: Dictionary) -> void:
 
 func _cleanup() -> void:
 	var keep: Array = []
+	var new_boss := false
 	for u in units:
 		if u.hp <= 0:
 			if u.team < 0:
 				kills += 1
 				gold_earned += u.gold * gold_mult
+				if u.get("boss", false):
+					felled += 1
+					score += 1
+					boss_level += 1
+					boss_hp_left = -1.0
+					new_boss = true
+			elif u.get("wagon", false):
+				_wagon_wait = float(ev.wagon_respawn)
 			elif u.hero:
 				_hero_dead[u.def.id] = float(u.def.respawn)
 			continue
-		if u.team < 0 and u.y > H - 1.0:
-			base_hp -= 1
+		if u.team < 0 and mode == "siege" and u.y > camp_y:
+			camp_hp -= 1  # an orc broke into the camp
 			escaped += 1
 			continue
-		if u.team > 0 and not u.hero and u.y < 0.5 and state == "running":
+		if u.team < 0 and u.y > H - 1.0:
+			escaped += 1
+			if mode == "hunt" and u.get("boss", false):
+				boss_hp_left = float(u.hp)  # the warlord walked through: the hunt ends
+				state = "cleared"
+				end_reason = "boss"
+			elif mode == "":
+				base_hp -= 1
+			continue
+		if u.get("wagon", false) and u.y < 1.0:
+			delivered += 1
+			gold_earned += float(ev.wagon_gold) * orc_gold_mult(map_index) * gold_mult
+			map_index = 1 + delivered * int(ev.maps_per_wagon)
+			_wagon_wait = 0.5
+			continue
+		if mode != "" and u.team > 0 and not u.hero and u.y < 0.3:
+			continue  # event troops that reach the top march off the lane
+		if mode == "" and u.team > 0 and not u.hero and u.y < 0.5 and state == "running":
 			_clear("top")  # a troop reached the top of the lane
 		keep.append(u)
 	units = keep
-	if base_hp <= 0:
+	if new_boss and state == "running":
+		map_index = boss_level
+		_spawn_boss()
+	if mode == "siege":
+		if camp_hp <= 0:
+			state = "failed"
+		elif kills >= kill_target:
+			gold_earned += float(B.map_clear_gold) * float(ev.wave_gold) * orc_gold_mult(wave) * gold_mult
+			_set_wave(wave + 1)
+	elif mode != "":
+		pass
+	elif base_hp <= 0:
 		state = "failed"
 	elif state == "running" and kills >= kill_target:
 		_clear("kills")

@@ -1889,5 +1889,502 @@
   "ja": "すでにその名前です",
   "ko": "이미 사용 중인 내 이름입니다",
   "zh_TW": "這已經是你的名稱"
+ },
+ "%d Banners": {
+  "pt": "%d Estandartes",
+  "es": "%d Estandartes",
+  "ja": "軍旗 %d",
+  "ko": "깃발 %d",
+  "zh_TW": "軍旗 %d"
+ },
+ "%d Sigils": {
+  "pt": "%d Sigilos",
+  "es": "%d Sellos",
+  "ja": "%d 紋章",
+  "ko": "인장 %d",
+  "zh_TW": "%d 紋章"
+ },
+ "%d felled": {
+  "pt": "%d derrotados",
+  "es": "%d derribados",
+  "ja": "%d 体撃破",
+  "ko": "%d 처치",
+  "zh_TW": "擊倒 %d"
+ },
+ "%d of %d left": {
+  "pt": "restam %d de %d",
+  "es": "quedan %d de %d",
+  "ja": "残り %d / %d",
+  "ko": "%d / %d 남음",
+  "zh_TW": "剩餘 %d / %d"
+ },
+ "%s passed you. You're #%d.": {
+  "pt": "%s passou você. Você é o #%d.",
+  "es": "%s te superó. Eres el #%d.",
+  "ja": "%s に抜かれました。現在 %d 位。",
+  "ko": "%s님이 당신을 앞질렀습니다. 현재 %d위.",
+  "zh_TW": "%s 超越了你。你是第 %d 名。"
+ },
+ "+$ %s from the main lane": {
+  "pt": "+$ %s da trilha principal",
+  "es": "+$ %s del carril principal",
+  "ja": "メインレーンから +$ %s",
+  "ko": "메인 레인에서 +$ %s",
+  "zh_TW": "主路線 +$ %s"
+ },
+ "+%s Supplies while you were away": {
+  "pt": "+%s Suprimentos enquanto você estava fora",
+  "es": "+%s Suministros mientras no estabas",
+  "ja": "不在中に補給品 +%s",
+  "ko": "자리 비운 동안 보급품 +%s",
+  "zh_TW": "離開期間補給品 +%s"
+ },
+ "+10% Supplies": {
+  "pt": "+10% Suprimentos",
+  "es": "+10% Suministros",
+  "ja": "補給品 +10%",
+  "ko": "보급품 +10%",
+  "zh_TW": "補給品 +10%"
+ },
+ "+10% damage and life": {
+  "pt": "+10% dano e vida",
+  "es": "+10% daño y vida",
+  "ja": "ダメージと体力 +10%",
+  "ko": "피해와 체력 +10%",
+  "zh_TW": "傷害與生命 +10%"
+ },
+ "+5% attack speed": {
+  "pt": "+5% velocidade de ataque",
+  "es": "+5% velocidad de ataque",
+  "ja": "攻撃速度 +5%",
+  "ko": "공격 속도 +5%",
+  "zh_TW": "攻擊速度 +5%"
+ },
+ "1 rank from a bigger prize!": {
+  "pt": "A 1 posição de um prêmio maior!",
+  "es": "¡A 1 puesto de un premio mayor!",
+  "ja": "あと1つ上で大きな賞品!",
+  "ko": "한 단계만 더 오르면 더 큰 보상!",
+  "zh_TW": "再升 1 名就有更大獎勵!"
+ },
+ "6th troop slot": {
+  "pt": "6º espaço de tropa",
+  "es": "6.ª casilla de tropa",
+  "ja": "6番目の部隊枠",
+  "ko": "6번째 부대 슬롯",
+  "zh_TW": "第 6 個部隊欄位"
+ },
+ "Back": {
+  "pt": "Voltar",
+  "es": "Volver",
+  "ja": "戻る",
+  "ko": "뒤로",
+  "zh_TW": "返回"
+ },
+ "Banner bundle: +%d Banners": {
+  "pt": "Pacote de estandartes: +%d Estandartes",
+  "es": "Lote de estandartes: +%d Estandartes",
+  "ja": "軍旗パック: 軍旗 +%d",
+  "ko": "깃발 묶음: 깃발 +%d",
+  "zh_TW": "軍旗組合: 軍旗 +%d"
+ },
+ "Banners %d": {
+  "pt": "Estandartes %d",
+  "es": "Estandartes %d",
+  "ja": "軍旗 %d",
+  "ko": "깃발 %d",
+  "zh_TW": "軍旗 %d"
+ },
+ "Best: wave %d": {
+  "pt": "Melhor: onda %d",
+  "es": "Mejor: oleada %d",
+  "ja": "最高: ウェーブ %d",
+  "ko": "최고: 웨이브 %d",
+  "zh_TW": "最佳: 第 %d 波"
+ },
+ "Bought": {
+  "pt": "Comprado",
+  "es": "Comprado",
+  "ja": "購入しました",
+  "ko": "구매 완료",
+  "zh_TW": "已購買"
+ },
+ "Choose a troop for the new slot": {
+  "pt": "Escolha uma tropa para o novo espaço",
+  "es": "Elige una tropa para la nueva casilla",
+  "ja": "新しい枠の部隊を選択",
+  "ko": "새 슬롯의 부대를 선택하세요",
+  "zh_TW": "為新欄位選擇部隊"
+ },
+ "Defend the outpost": {
+  "pt": "Defender o posto",
+  "es": "Defender el puesto",
+  "ja": "前哨基地を守る",
+  "ko": "전초기지 방어",
+  "zh_TW": "守衛前哨"
+ },
+ "Escort supply wagons to the top. Every wagon delivered counts.": {
+  "pt": "Escolte carroças de suprimentos até o topo. Cada carroça entregue conta.",
+  "es": "Escolta carros de suministros hasta arriba. Cada carro entregado cuenta.",
+  "ja": "補給馬車を上まで護衛しよう。届けた馬車がスコアになる。",
+  "ko": "보급 마차를 위까지 호위하세요. 배달한 마차가 점수가 됩니다.",
+  "zh_TW": "護送補給馬車到頂端。每送達一輛都計分。"
+ },
+ "Event Pass adds +◆30 and +3 Sigils to these milestones.": {
+  "pt": "O Passe do Evento adiciona +◆30 e +3 Sigilos a estas metas.",
+  "es": "El Pase del Evento añade +◆30 y +3 Sellos a estas metas.",
+  "ja": "イベントパスでこのマイルストーンに +◆30 と紋章 +3。",
+  "ko": "이벤트 패스는 이 목표에 +◆30과 인장 +3을 더합니다.",
+  "zh_TW": "活動通行證為這些里程碑加上 +◆30 與 +3 紋章。"
+ },
+ "Event Pass: +50% Supplies all event, plus extra milestone rewards (+◆30, +3 Sigils)": {
+  "pt": "Passe do Evento: +50% Suprimentos o evento todo, mais recompensas extras nas metas (+◆30, +3 Sigilos)",
+  "es": "Pase del Evento: +50% Suministros todo el evento y recompensas extra en las metas (+◆30, +3 Sellos)",
+  "ja": "イベントパス: イベント中ずっと補給品 +50%、マイルストーン報酬追加 (+◆30、紋章 +3)",
+  "ko": "이벤트 패스: 이벤트 내내 보급품 +50%, 추가 목표 보상 (+◆30, 인장 +3)",
+  "zh_TW": "活動通行證: 整個活動補給品 +50%,另加里程碑獎勵 (+◆30、+3 紋章)"
+ },
+ "Event items are gone when the event ends. Fixed contents, no random boxes.": {
+  "pt": "Os itens do evento somem quando o evento acaba. Conteúdo fixo, sem caixas aleatórias.",
+  "es": "Los objetos del evento desaparecen al terminar. Contenido fijo, sin cajas aleatorias.",
+  "ja": "イベントアイテムはイベント終了で消えます。内容は固定、ランダムボックスなし。",
+  "ko": "이벤트 아이템은 이벤트가 끝나면 사라집니다. 고정 구성, 랜덤 상자 없음.",
+  "zh_TW": "活動物品在活動結束時消失。內容固定,沒有隨機箱。"
+ },
+ "Events": {
+  "pt": "Eventos",
+  "es": "Eventos",
+  "ja": "イベント",
+  "ko": "이벤트",
+  "zh_TW": "活動"
+ },
+ "Events run Tuesday to Thursday and Friday to Sunday. Monday is a rest day.": {
+  "pt": "Os eventos vão de terça a quinta e de sexta a domingo. Segunda é dia de descanso.",
+  "es": "Los eventos son de martes a jueves y de viernes a domingo. El lunes es día de descanso.",
+  "ja": "イベントは火〜木と金〜日。月曜日はお休み。",
+  "ko": "이벤트는 화~목, 금~일에 열립니다. 월요일은 쉬는 날.",
+  "zh_TW": "活動於週二至週四、週五至週日舉行。週一休息。"
+ },
+ "Hunt": {
+  "pt": "Caçada",
+  "es": "Caza",
+  "ja": "討伐",
+  "ko": "사냥",
+  "zh_TW": "狩獵"
+ },
+ "Hurt the giant warlord. Every warlord felled counts. %d hunts a day.": {
+  "pt": "Ataque o senhor da guerra gigante. Cada um derrotado conta. %d caçadas por dia.",
+  "es": "Hiere al caudillo gigante. Cada caudillo derribado cuenta. %d cazas al día.",
+  "ja": "巨大な将軍を攻撃しよう。倒した数がスコア。1日 %d 回。",
+  "ko": "거대한 군벌을 공격하세요. 처치한 수가 점수입니다. 하루 %d회.",
+  "zh_TW": "攻擊巨大督軍。每擊倒一個都計分。每天 %d 次狩獵。"
+ },
+ "Joining a room...": {
+  "pt": "Entrando em uma sala...",
+  "es": "Entrando en una sala...",
+  "ja": "ルームに参加中...",
+  "ko": "방에 참가하는 중...",
+  "zh_TW": "正在加入房間..."
+ },
+ "Keep the camp alive. Your best wave counts.": {
+  "pt": "Mantenha o acampamento de pé. Sua melhor onda conta.",
+  "es": "Mantén el campamento en pie. Cuenta tu mejor oleada.",
+  "ja": "野営地を守り抜こう。最高ウェーブがスコア。",
+  "ko": "야영지를 지키세요. 최고 웨이브가 점수입니다.",
+  "zh_TW": "守住營地。以最佳波數計分。"
+ },
+ "New troop slot (choose 1 of 3)": {
+  "pt": "Novo espaço de tropa (escolha 1 de 3)",
+  "es": "Nueva casilla de tropa (elige 1 de 3)",
+  "ja": "新しい部隊枠 (3つから1つ)",
+  "ko": "새 부대 슬롯 (3개 중 1개 선택)",
+  "zh_TW": "新部隊欄位 (3 選 1)"
+ },
+ "Next": {
+  "pt": "Próximo",
+  "es": "Siguiente",
+  "ja": "次",
+  "ko": "다음",
+  "zh_TW": "下一個"
+ },
+ "Next event in %s": {
+  "pt": "Próximo evento em %s",
+  "es": "Próximo evento en %s",
+  "ja": "次のイベントまで %s",
+  "ko": "다음 이벤트까지 %s",
+  "zh_TW": "下個活動 %s 後"
+ },
+ "Next: %s": {
+  "pt": "Próximo: %s",
+  "es": "Siguiente: %s",
+  "ja": "次: %s",
+  "ko": "다음: %s",
+  "zh_TW": "下一個: %s"
+ },
+ "No hunts left today": {
+  "pt": "Sem caçadas hoje",
+  "es": "No quedan cazas hoy",
+  "ja": "今日の討伐は終わりです",
+  "ko": "오늘 남은 사냥이 없습니다",
+  "zh_TW": "今天沒有剩餘狩獵"
+ },
+ "One more hunt today": {
+  "pt": "Mais uma caçada hoje",
+  "es": "Una caza más hoy",
+  "ja": "今日の討伐 +1回",
+  "ko": "오늘 사냥 1회 추가",
+  "zh_TW": "今天再狩獵一次"
+ },
+ "Outpost Siege": {
+  "pt": "Cerco ao Posto",
+  "es": "Asedio al Puesto",
+  "ja": "前哨基地防衛",
+  "ko": "전초기지 공방전",
+  "zh_TW": "前哨圍城"
+ },
+ "Rank #%d": {
+  "pt": "Posição #%d",
+  "es": "Puesto #%d",
+  "ja": "%d 位",
+  "ko": "%d위",
+  "zh_TW": "第 %d 名"
+ },
+ "Rank %d": {
+  "pt": "Posição %d",
+  "es": "Puesto %d",
+  "ja": "%d 位",
+  "ko": "%d위",
+  "zh_TW": "第 %d 名"
+ },
+ "Ranking": {
+  "pt": "Ranking",
+  "es": "Clasificación",
+  "ja": "ランキング",
+  "ko": "순위",
+  "zh_TW": "排名"
+ },
+ "Ranking needs an internet connection.": {
+  "pt": "O ranking precisa de internet.",
+  "es": "La clasificación necesita internet.",
+  "ja": "ランキングにはインターネット接続が必要です。",
+  "ko": "순위에는 인터넷 연결이 필요합니다.",
+  "zh_TW": "排名需要網路連線。"
+ },
+ "Ranks %d-%d": {
+  "pt": "Posições %d-%d",
+  "es": "Puestos %d-%d",
+  "ja": "%d〜%d 位",
+  "ko": "%d~%d위",
+  "zh_TW": "第 %d-%d 名"
+ },
+ "Regroup": {
+  "pt": "Reagrupar",
+  "es": "Reagrupar",
+  "ja": "再編成",
+  "ko": "재편성",
+  "zh_TW": "重整"
+ },
+ "Regroup unlocks at score %d.": {
+  "pt": "Reagrupar libera com pontuação %d.",
+  "es": "Reagrupar se desbloquea con puntuación %d.",
+  "ja": "スコア %d で再編成が解放。",
+  "ko": "점수 %d에서 재편성이 열립니다.",
+  "zh_TW": "分數達 %d 解鎖重整。"
+ },
+ "Regroup: event troop levels back to 0 for %d Banners. Your score stays.": {
+  "pt": "Reagrupar: níveis das tropas do evento voltam a 0 por %d Estandartes. Sua pontuação fica.",
+  "es": "Reagrupar: los niveles de las tropas del evento vuelven a 0 por %d Estandartes. Tu puntuación se queda.",
+  "ja": "再編成: イベント部隊のレベルを0に戻して軍旗 %d。スコアはそのまま。",
+  "ko": "재편성: 이벤트 부대 레벨을 0으로 되돌리고 깃발 %d. 점수는 유지.",
+  "zh_TW": "重整: 活動部隊等級歸零,換得 %d 軍旗。分數保留。"
+ },
+ "Regrouped: Banners added": {
+  "pt": "Reagrupado: estandartes adicionados",
+  "es": "Reagrupado: estandartes añadidos",
+  "ja": "再編成しました: 軍旗を獲得",
+  "ko": "재편성 완료: 깃발 획득",
+  "zh_TW": "已重整: 獲得軍旗"
+ },
+ "Relaxed mode: your ranking is hidden. Turn it off in the Army tab to compete.": {
+  "pt": "Modo tranquilo: seu ranking está oculto. Desligue na aba Exército para competir.",
+  "es": "Modo relajado: tu clasificación está oculta. Desactívalo en la pestaña Ejército para competir.",
+  "ja": "のんびりモード: ランキングは非表示です。競うには部隊タブでオフに。",
+  "ko": "느긋한 모드: 순위가 숨겨져 있습니다. 경쟁하려면 군대 탭에서 끄세요.",
+  "zh_TW": "休閒模式: 你的排名已隱藏。到軍隊分頁關閉即可競爭。"
+ },
+ "Relaxed: hide my ranking, milestones only": {
+  "pt": "Tranquilo: esconder meu ranking, só metas",
+  "es": "Relajado: ocultar mi clasificación, solo metas",
+  "ja": "のんびり: ランキング非表示、マイルストーンのみ",
+  "ko": "느긋하게: 순위 숨기기, 목표만",
+  "zh_TW": "休閒: 隱藏排名,只拿里程碑"
+ },
+ "Rewards": {
+  "pt": "Recompensas",
+  "es": "Recompensas",
+  "ja": "報酬",
+  "ko": "보상",
+  "zh_TW": "獎勵"
+ },
+ "Room %s · %d players. Ties: whoever got there first. Updated every minute.": {
+  "pt": "Sala %s · %d jogadores. Empate: quem chegou primeiro. Atualiza a cada minuto.",
+  "es": "Sala %s · %d jugadores. Empates: quien llegó primero. Se actualiza cada minuto.",
+  "ja": "ルーム %s · %d 人。同点は先に到達した人が上。毎分更新。",
+  "ko": "방 %s · %d명. 동점은 먼저 도달한 사람이 위. 1분마다 갱신.",
+  "zh_TW": "房間 %s · %d 名玩家。同分時先達到者優先。每分鐘更新。"
+ },
+ "Run": {
+  "pt": "Comboio",
+  "es": "Convoy",
+  "ja": "輸送",
+  "ko": "수송",
+  "zh_TW": "運送"
+ },
+ "Score %d  ·  Wagons %d": {
+  "pt": "Pontos %d  ·  Carroças %d",
+  "es": "Puntos %d  ·  Carros %d",
+  "ja": "スコア %d  ·  馬車 %d",
+  "ko": "점수 %d  ·  마차 %d",
+  "zh_TW": "分數 %d  ·  馬車 %d"
+ },
+ "Score %d (no room)": {
+  "pt": "Pontos %d (sem sala)",
+  "es": "Puntos %d (sin sala)",
+  "ja": "スコア %d (ルームなし)",
+  "ko": "점수 %d (방 없음)",
+  "zh_TW": "分數 %d (無房間)"
+ },
+ "Score %d: %s": {
+  "pt": "Pontos %d: %s",
+  "es": "Puntos %d: %s",
+  "ja": "スコア %d: %s",
+  "ko": "점수 %d: %s",
+  "zh_TW": "分數 %d: %s"
+ },
+ "Siege": {
+  "pt": "Cerco",
+  "es": "Asedio",
+  "ja": "防衛",
+  "ko": "공방전",
+  "zh_TW": "圍城"
+ },
+ "Start a hunt (%d left today)": {
+  "pt": "Começar caçada (%d hoje)",
+  "es": "Empezar caza (quedan %d hoy)",
+  "ja": "討伐開始 (今日あと %d 回)",
+  "ko": "사냥 시작 (오늘 %d회 남음)",
+  "zh_TW": "開始狩獵 (今天剩 %d 次)"
+ },
+ "Start the supply run": {
+  "pt": "Começar o comboio",
+  "es": "Empezar el convoy",
+  "ja": "輸送を始める",
+  "ko": "수송 시작",
+  "zh_TW": "開始運送"
+ },
+ "Supplies %s": {
+  "pt": "Suprimentos %s",
+  "es": "Suministros %s",
+  "ja": "補給品 %s",
+  "ko": "보급품 %s",
+  "zh_TW": "補給品 %s"
+ },
+ "Supply Run": {
+  "pt": "Comboio de Suprimentos",
+  "es": "Convoy de Suministros",
+  "ja": "補給輸送",
+  "ko": "보급 수송",
+  "zh_TW": "補給運送"
+ },
+ "Supply crate": {
+  "pt": "Caixa de suprimentos",
+  "es": "Caja de suministros",
+  "ja": "補給箱",
+  "ko": "보급 상자",
+  "zh_TW": "補給箱"
+ },
+ "Supply crate: %s Supplies (%d minutes of your income)": {
+  "pt": "Caixa de suprimentos: %s Suprimentos (%d minutos da sua renda)",
+  "es": "Caja de suministros: %s Suministros (%d minutos de tus ingresos)",
+  "ja": "補給箱: 補給品 %s (収入 %d 分ぶん)",
+  "ko": "보급 상자: 보급품 %s (수입 %d분)",
+  "zh_TW": "補給箱: 補給品 %s (%d 分鐘收入)"
+ },
+ "This army is only for this event and starts from zero.": {
+  "pt": "Este exército é só deste evento e começa do zero.",
+  "es": "Este ejército es solo para este evento y empieza de cero.",
+  "ja": "この部隊はこのイベント専用で、ゼロから始まります。",
+  "ko": "이 군대는 이번 이벤트 전용이며 0부터 시작합니다.",
+  "zh_TW": "這支軍隊只用於本活動,從零開始。"
+ },
+ "Veteran bonus: +%d%% damage and life from your main level.": {
+  "pt": "Bônus de veterano: +%d%% dano e vida pelo seu nível principal.",
+  "es": "Bonus de veterano: +%d%% daño y vida por tu nivel principal.",
+  "ja": "ベテランボーナス: メインのレベルからダメージと体力 +%d%%。",
+  "ko": "베테랑 보너스: 메인 레벨로 피해와 체력 +%d%%.",
+  "zh_TW": "老兵加成: 依主線等級傷害與生命 +%d%%。"
+ },
+ "Waiting for the final ranking...": {
+  "pt": "Aguardando o ranking final...",
+  "es": "Esperando la clasificación final...",
+  "ja": "最終ランキングを待っています...",
+  "ko": "최종 순위를 기다리는 중...",
+  "zh_TW": "等待最終排名..."
+ },
+ "War Drums %s": {
+  "pt": "Tambores de Guerra %s",
+  "es": "Tambores de Guerra %s",
+  "ja": "戦太鼓 %s",
+  "ko": "전쟁 북 %s",
+  "zh_TW": "戰鼓 %s"
+ },
+ "War Drums: 2x Supplies and 2x battle speed for 1 hour": {
+  "pt": "Tambores de Guerra: 2x Suprimentos e 2x velocidade por 1 hora",
+  "es": "Tambores de Guerra: 2x Suministros y 2x velocidad durante 1 hora",
+  "ja": "戦太鼓: 1時間、補給品2倍・戦闘速度2倍",
+  "ko": "전쟁 북: 1시간 동안 보급품 2배, 전투 속도 2배",
+  "zh_TW": "戰鼓: 1 小時內補給品 2 倍、戰鬥速度 2 倍"
+ },
+ "Warlord Hunt": {
+  "pt": "Caçada ao Senhor da Guerra",
+  "es": "Caza del Caudillo",
+  "ja": "将軍討伐",
+  "ko": "군벌 사냥",
+  "zh_TW": "督軍狩獵"
+ },
+ "Warlord level %d  ·  %ds left": {
+  "pt": "Senhor da guerra nível %d  ·  %ds",
+  "es": "Caudillo nivel %d  ·  quedan %ds",
+  "ja": "将軍 Lv %d  ·  残り %d 秒",
+  "ko": "군벌 레벨 %d  ·  %d초 남음",
+  "zh_TW": "督軍等級 %d  ·  剩 %d 秒"
+ },
+ "Warlords felled: %d": {
+  "pt": "Senhores da guerra derrotados: %d",
+  "es": "Caudillos derribados: %d",
+  "ja": "倒した将軍: %d",
+  "ko": "처치한 군벌: %d",
+  "zh_TW": "擊倒督軍: %d"
+ },
+ "Wave %d  ·  Camp %d / %d": {
+  "pt": "Onda %d  ·  Acampamento %d / %d",
+  "es": "Oleada %d  ·  Campamento %d / %d",
+  "ja": "ウェーブ %d  ·  野営地 %d / %d",
+  "ko": "웨이브 %d  ·  야영지 %d / %d",
+  "zh_TW": "第 %d 波  ·  營地 %d / %d"
+ },
+ "wave %d": {
+  "pt": "onda %d",
+  "es": "oleada %d",
+  "ja": "ウェーブ %d",
+  "ko": "웨이브 %d",
+  "zh_TW": "第 %d 波"
+ },
+ "Defeat %d orcs in events": {
+  "pt": "Derrote %d orcs em eventos",
+  "es": "Derrota %d orcos en eventos",
+  "ja": "イベントでオークを%d体倒す",
+  "ko": "이벤트에서 오크 %d마리 처치",
+  "zh_TW": "在活動中擊敗 %d 個獸人"
  }
 }

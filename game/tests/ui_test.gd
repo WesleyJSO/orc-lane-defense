@@ -132,7 +132,7 @@ func _ready() -> void:
 	main._boost_popup()
 	await get_tree().process_frame
 	Game.add_boost(3600)
-	ok(Game.boost_left() > 3500 and Game.gold_mult() == 2.0 * (float(Game.B.event.gold_mult) if Game.event_active() else 1.0), "boost lasts 1 hour, gold x2")
+	ok(Game.boost_left() > 3500 and Game.gold_mult() == 2.0, "boost lasts 1 hour, gold x2")
 	main._boost_popup()
 	main._close_popup()
 	# menu
@@ -253,29 +253,68 @@ func _ready() -> void:
 	ok(Game.week() == w0 + 1 and not Game.weekly_missions()[0].claimed and not Game.weekly_bonus, "new weekly missions next week")
 	Game.day_shift = 0
 	ok(Game.weekly_week == w0 + 1, "clock set back: weekly missions are not renewed")
-	# Orc Rush: Friday to Sunday, kills give points, tiers give rewards
-	var shift := posmod(4 - posmod(Game.today() + 3, 7), 7)   # days to the next Friday (0 if today)
-	Game.day_shift = shift + 7
-	ok(Game.event_active(), "Orc Rush runs on Friday")
-	Game.day_shift = shift + 7 + 3
-	ok(not Game.event_active() and Game.event_seconds_left() > 3 * 86400.0, "no Orc Rush on Monday; next one in 4 days")
-	Game.day_shift = shift + 7 + 1
-	ok(Game.event_seconds_left() > 86400.0 and Game.event_seconds_left() <= 2 * 86400.0, "Saturday: event ends in 1-2 days")
-	var t0: Dictionary = Game.B.event.tiers[0]
-	ok(not Game.event_tier_ready(0), "no event points yet")
-	Game.event_add_kills(int(t0.points))
-	var g3 := Game.diamonds
-	ok(Game.event_tier_ready(0) and Game.claim_event_tier(0) and Game.diamonds == g3 + int(t0.get("diamonds", 0)), "event tier 1 claimed")
-	ok(not Game.claim_event_tier(0) and not Game.claim_event_tier(1), "no double claim, tier 2 needs more points")
-	main._event_popup()
+	# 3-day events: Tuesday-Thursday and Friday-Sunday (UTC), Monday rest
+	Events.reset_for_tests()
+	var t_now := Game.now()
+	var uday := int(floor(t_now / 86400.0))
+	var tue := uday + posmod(5 - posmod(uday, 7), 7)   # unix day 0 was a Thursday: Tuesday = 5
+	Events.time_shift = tue * 86400.0 + 43200.0 - t_now + 7 * 86400.0
+	Events.tick()
+	ok(Events.info().phase == "play" and Events.playing() and not Events.st.is_empty(), "an event runs on Tuesday")
+	ok(Events.st.slots == ["militia"] and Events.level("militia") == 0, "event army starts from zero")
+	Events.st.supplies = 1e7
+	ok(Events.buy_level("militia") and Events.level("militia") == 1, "event level bought with Supplies")
+	ok(Events.buy_slot() and Events.st.offer.size() == 3, "new event slot offers 3 troops")
+	Events.pick_offer(Events.st.offer[0])
+	ok(Events.st.slots.size() == 2 and Events.st.offer.is_empty(), "troop picked for the slot")
+	for i in 40:
+		Events.buy_level(Events.st.slots[1])
+	ok(Events.start_battle() != null, "event battle starts")
+	for i in 300:
+		Events.battle_step(0.1)
+	ok(Events.sim_battle.state != "" and float(Events.st.secs) > 20.0, "event battle runs")
+	Events.st.score = 100000
+	var gm := Game.diamonds
+	ok(Events.milestone_ready(0) and Events.claim_milestone(0) and Game.diamonds == gm + int(Game.B.events.milestone_rewards[0].diamonds), "milestone 1 claimed")
+	ok(not Events.claim_milestone(0), "no double milestone claim")
+	ok(Events.regroup_gain() > 0 and Events.regroup() and Events.level(Events.st.slots[1]) == 0 and int(Events.st.banners) > 0, "Regroup gives Banners, score stays")
+	ok(Events.buy_perk("dmg") and Events.perk_level("dmg") == 1, "Banner perk bought")
+	Game.diamonds = 1000
+	var drums: Dictionary = {}
+	for it in Events.shop_items():
+		if it.id == "ev_drums":
+			drums = it
+	ok(Events.buy(drums) and Events.drums_left() > 3000 and Game.diamonds == 1000 - int(drums.cost_diamonds), "War Drums bought with diamonds")
+	main.open_events()
+	await get_tree().process_frame
+	ok(main.event_ui != null and main.battle.paused, "event screen opens and the main lane pauses")
+	for tname in ["army", "ranking", "shop", "rewards"]:
+		main.event_ui.tab = tname
+		main.event_ui.refresh()
+		await get_tree().process_frame
+	main.event_ui._start()
 	await get_tree().process_frame
 	main._process(0.3)
-	ok(main.event_btn.visible, "event button shown during Orc Rush")
-	main._close_popup()
-	Game.day_shift = shift + 14
-	ok(Game.event_active() and not Game.event_tier_ready(0) and Game.event_points == 0, "next Orc Rush: old points do not count")
-	Game.event_add_kills(1)
-	ok(Game.event_points == 1, "points start over at the next Orc Rush")
+	ok(main.event_btn.visible and Events.any_ready() == Events.any_ready(), "event button on the lane")
+	main.event_ui.close()
+	await get_tree().process_frame
+	ok(main.event_ui == null and not main.battle.paused, "event screen closes, main lane runs again")
+	# Monday: rest day, the event ends and its result waits
+	var score0 := int(Events.st.score)
+	Events.time_shift += 6 * 86400.0
+	Events.tick()
+	ok(Events.info().phase == "rest" and not Events.playing() and Events.st.archived, "Monday is a rest day")
+	ok(Events.results.size() == 1 and int(Events.results[0].score) == score0, "the result is kept")
+	ok(Events.claim_result(0) and Events.results[0].claimed, "result claimed (no room offline)")
+	main.open_events()
+	await get_tree().process_frame
+	main.event_ui.close()
+	await get_tree().process_frame
+	Events.time_shift += 86400.0
+	Events.tick()
+	ok(Events.playing() and Events.st.levels.is_empty() and Events.st.id != "", "next event: fresh army")
+	Events.time_shift = 0.0
+	Events.reset_for_tests()
 	Game.day_shift = 0
 	Game.weekly_week = -1
 	Game.event_week = -1

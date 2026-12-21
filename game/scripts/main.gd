@@ -59,6 +59,7 @@ var chat_bar: Button
 var chat_bar_text: RichTextLabel
 var chat_badge: Label
 var chat_ui: ChatUI = null
+var event_ui: EventUI = null
 
 
 func _ready() -> void:
@@ -138,6 +139,7 @@ func _ready() -> void:
 	_boost_offer_until = _now() + float(Game.B.boost.offer_seconds)
 	Game.changed.connect(_update_dynamic)
 	Game.offline_ready.connect(_on_offline_ready)
+	Events.toast.connect(func(t: String): _toast(t))
 	_refresh()
 	if Game.consent < 0:
 		_consent_popup()
@@ -267,7 +269,7 @@ func _build_hud() -> void:
 	boost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boost_btn.add_child(boost_lbl)
 
-	# 3-day event (Friday to Sunday): red round button below Boost, only while the event runs
+	# 3-day events (Tue-Thu, Fri-Sun): red round button below Boost with the event and its time left
 	event_btn = Button.new()
 	event_btn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	event_btn.custom_minimum_size = Vector2(104, 104)
@@ -278,7 +280,7 @@ func _build_hud() -> void:
 	for st in ["normal", "hover", "focus"]:
 		event_btn.add_theme_stylebox_override(st, _box(ev_c, 52, Color(1, 0.6, 0.45)))
 	event_btn.add_theme_stylebox_override("pressed", _box(ev_c.darkened(0.25), 52, Color(1, 0.6, 0.45)))
-	event_btn.pressed.connect(_event_popup)
+	event_btn.pressed.connect(open_events)
 	battle.add_child(event_btn)
 	event_lbl = _label("", 18)
 	event_lbl.position = Vector2(0, 14)
@@ -337,13 +339,15 @@ func _process(delta: float) -> void:
 			_last_kills = 0
 		if s.kills > _last_kills:
 			Game.mission_add("kill_orcs", s.kills - _last_kills)
-			Game.event_add_kills(s.kills - _last_kills)
 			_last_kills = s.kills
 		missions_dot.visible = Game.missions_ready() or Game.weekly_ready()
-		event_btn.visible = Game.event_active()
+		var ei := Events.info()
+		event_btn.visible = not ei.is_empty()
 		if event_btn.visible:
-			event_lbl.text = tr("Orc Rush") + "\n" + _days_clock(Game.event_seconds_left())
-			event_dot.visible = Game.event_ready()
+			var live := Events.playing()
+			var left: float = (float(Events.st.play_end) if live else (float(ei.start) if ei.phase == "rest" else float(ei.end))) - Events.now()
+			event_lbl.text = (_event_short(Events.st.type) if live else tr("Next")) + "\n" + _days_clock(maxf(0.0, left))
+			event_dot.visible = Events.any_ready()
 		_update_dynamic()
 
 
@@ -1183,7 +1187,7 @@ const MISSION_TEXT := {
 	"boost": "Start a Boost",
 	"daily": "Claim the daily reward",
 	"new_campaign": "Start a New Campaign",
-	"event_points": "Earn %d Orc Rush points",
+	"event_points": "Defeat %d orcs in events",
 }
 ## Weekly missions can ask for several of these.
 const MISSION_TEXT_MANY := {
@@ -1263,44 +1267,33 @@ func _missions_popup(show_weekly := false) -> void:
 
 
 ## Orc Rush (Friday to Sunday): points from every orc defeated, reward tiers.
-func _event_popup() -> void:
-	var e: Dictionary = Game.B.event
-	var v := _popup_box(tr("Orc Rush"))
-	var desc := _label(tr("Friday to Sunday: orcs carry %d%% more gold and every orc defeated gives 1 point. Points start over at the next Orc Rush.") % int(round((float(e.gold_mult) - 1.0) * 100.0)), 22)
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.modulate = DIM
-	v.add_child(desc)
-	var left := tr("Ends in %s") % _days_clock(Game.event_seconds_left()) if Game.event_active() else tr("Starts in %s") % _days_clock(Game.event_seconds_left())
-	v.add_child(_label(tr("Points: %d") % (Game.event_points if Game.event_week == Game.week() else 0) + "   ·   " + left, 24))
-	for i in e.tiers.size():
-		var r: Dictionary = e.tiers[i]
-		var row := PanelContainer.new()
-		row.add_theme_stylebox_override("panel", _box(CARD, 10))
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 10)
-		row.add_child(h)
-		var l := _label(tr("%d points") % int(r.points) + "\n" + _daily_text(r), 22)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		h.add_child(l)
-		var claimed: bool = Game.event_week == Game.week() and Game.event_claimed.has(i)
-		var b := _button("✓" if claimed else tr("Claim"), 24)
-		b.custom_minimum_size = Vector2(130, 64)
-		b.add_theme_stylebox_override("normal", _box(BTN_GEM, 8))
-		b.disabled = not Game.event_tier_ready(i)
-		var idx: int = i
-		b.pressed.connect(func():
-			if Game.claim_event_tier(idx):
-				_toast(tr("Reward claimed"))
-				_event_popup())
-		h.add_child(b)
-		v.add_child(row)
-	var close := _button(tr("Close"), 26)
-	close.size_flags_horizontal = Control.SIZE_FILL
-	close.pressed.connect(func():
-		_close_popup()
-		_update_dynamic())
-	v.add_child(close)
+func _event_short(t: String) -> String:
+	match t:
+		"siege":
+			return tr("Siege")
+		"hunt":
+			return tr("Hunt")
+		"run":
+			return tr("Run")
+	return ""
+
+
+## The event screen. The main lane pauses while it is open and pays offline gold when it closes.
+func open_events() -> void:
+	if event_ui != null and is_instance_valid(event_ui):
+		return
+	_close_popup()
+	battle.paused = true
+	var opened := Game.now()
+	event_ui = EventUI.new(self)
+	event_ui.tree_exited.connect(func():
+		event_ui = null
+		battle.paused = false
+		var g := Game.compute_offline(Game.now() - opened)
+		if g >= 1.0:
+			Game.gold += g
+			_toast(tr("+$ %s from the main lane") % Game.fmt(g)))
+	add_child(event_ui)
 
 
 func _daily_text(r: Dictionary) -> String:

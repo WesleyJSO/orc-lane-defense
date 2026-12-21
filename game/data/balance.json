@@ -857,39 +857,6 @@
    }
   ]
  },
- "event": {
-  "id": "orc_rush",
-  "start_weekday": 4,
-  "days": 3,
-  "gold_mult": 1.25,
-  "points_per_kill": 1,
-  "tiers": [
-   {
-    "points": 300,
-    "diamonds": 10
-   },
-   {
-    "points": 1000,
-    "gold_minutes": 60
-   },
-   {
-    "points": 2500,
-    "diamonds": 20
-   },
-   {
-    "points": 5000,
-    "boost_seconds": 7200
-   },
-   {
-    "points": 10000,
-    "diamonds": 40
-   },
-   {
-    "points": 20000,
-    "diamonds": 80
-   }
-  ]
- },
  "chat": {
   "min_level_post": 3,
   "cooldown_s": 5,
@@ -899,5 +866,287 @@
   "poll_bar_s": 15,
   "hide_reports": 3,
   "mute_hours": 24
+ },
+ "events": {
+  "_doc": "3-day competitive events, docs/plan/events.md. Times UTC. slots: day 0 = Monday.",
+  "id_prefix": "ev",
+  "start_utc_hour": 0,
+  "results_s": 3600,
+  "slots": [
+   {
+    "day": 1,
+    "days": 3
+   },
+   {
+    "day": 4,
+    "days": 3
+   }
+  ],
+  "types": [
+   "siege",
+   "hunt",
+   "run"
+  ],
+  "rotation_offset": 0,
+  "close_join_s": 86400,
+  "room_size": 50,
+  "quotas": {
+   "payer": 5,
+   "comp": 15,
+   "casual": 30,
+   "high": 50
+  },
+  "high_roller_usd": 50,
+  "spend_days": 30,
+  "comp_rank": 20,
+  "comp_hours": 3,
+  "start_supplies": 50,
+  "slot_costs": [
+   0,
+   150,
+   1200,
+   6000,
+   30000,
+   120000
+  ],
+  "regroup_min": {
+   "siege": 10,
+   "hunt": 2,
+   "run": 300
+  },
+  "regroup_div": 10,
+  "regroup_pow": 0.7,
+  "perks": [
+   {
+    "id": "dmg",
+    "step": 0.1,
+    "cost": 3,
+    "max": 20
+   },
+   {
+    "id": "sup",
+    "step": 0.1,
+    "cost": 3,
+    "max": 20
+   },
+   {
+    "id": "spd",
+    "step": 0.05,
+    "cost": 4,
+    "max": 10
+   },
+   {
+    "id": "slot6",
+    "step": 1,
+    "cost": 15,
+    "max": 1
+   }
+  ],
+  "veteran_per_level": 0.01,
+  "veteran_cap": 0.15,
+  "offline_eff": 0.5,
+  "offline_cap_h": 4,
+  "upload_s": 60,
+  "poll_s": 60,
+  "poll_bg_s": 300,
+  "rival_toast_s": 1800,
+  "milestones": {
+   "siege": [
+    5,
+    10,
+    20,
+    30,
+    40,
+    50
+   ],
+   "hunt": [
+    2,
+    5,
+    10,
+    15,
+    20,
+    30
+   ],
+   "run": [
+    300,
+    800,
+    1500,
+    2500,
+    4000,
+    6000
+   ]
+  },
+  "milestone_rewards": [
+   {
+    "diamonds": 10
+   },
+   {
+    "supply_minutes": 60
+   },
+   {
+    "diamonds": 20
+   },
+   {
+    "sigils": 1
+   },
+   {
+    "diamonds": 30
+   },
+   {
+    "sigils": 2
+   }
+  ],
+  "pass_rewards": [
+   {
+    "diamonds": 5
+   },
+   {
+    "diamonds": 5
+   },
+   {
+    "diamonds": 5
+   },
+   {
+    "sigils": 1
+   },
+   {
+    "diamonds": 15
+   },
+   {
+    "sigils": 2
+   }
+  ],
+  "ranks": [
+   {
+    "to": 1,
+    "diamonds": 120,
+    "glory": 100,
+    "sigils": 10
+   },
+   {
+    "to": 2,
+    "diamonds": 90,
+    "glory": 75,
+    "sigils": 7
+   },
+   {
+    "to": 3,
+    "diamonds": 70,
+    "glory": 60,
+    "sigils": 5
+   },
+   {
+    "to": 10,
+    "diamonds": 40,
+    "glory": 35,
+    "sigils": 3
+   },
+   {
+    "to": 20,
+    "diamonds": 20,
+    "glory": 20,
+    "sigils": 1
+   },
+   {
+    "to": 50,
+    "diamonds": 5,
+    "glory": 5
+   }
+  ],
+  "reward_days": 7,
+  "drums_mult": 2.0,
+  "drums_max_s": 14400,
+  "pass_supply_bonus": 0.5,
+  "shop": [
+   {
+    "id": "ev_pass",
+    "usd": 4.99,
+    "pass": true,
+    "limit": 1
+   },
+   {
+    "id": "ev_crate_s",
+    "cost_diamonds": 20,
+    "supply_minutes": 120
+   },
+   {
+    "id": "ev_crate_m",
+    "usd": 4.99,
+    "supply_minutes": 720
+   },
+   {
+    "id": "ev_crate_l",
+    "usd": 9.99,
+    "supply_minutes": 1800,
+    "limit": 3
+   },
+   {
+    "id": "ev_drums",
+    "cost_diamonds": 30,
+    "drums_s": 3600
+   },
+   {
+    "id": "ev_banners",
+    "usd": 2.99,
+    "banners": 5,
+    "limit": 2
+   },
+   {
+    "id": "ev_hunt",
+    "cost_diamonds": 10,
+    "hunts": 1,
+    "type": "hunt",
+    "day_limit": 10
+   }
+  ],
+  "siege": {
+   "camp_row": 18,
+   "camp_hp": 20,
+   "wave_kills": 25,
+   "wave_kills_per": 2,
+   "wave_gold": 0.5,
+   "rate": 0.2,
+   "burst": 3
+  },
+  "hunt": {
+   "seconds": 90,
+   "free_per_day": 6,
+   "guards": 4,
+   "guard_s": 8,
+   "boss_hp_growth": 1.35,
+   "rate": 0.05,
+   "burst": 3,
+   "boss": {
+    "name": "Warlord",
+    "role": "m",
+    "h": 3.0,
+    "r": 1.4,
+    "range": 1.2,
+    "speed": 0.45,
+    "hp": 2500,
+    "atk": 15,
+    "cd": 1.5,
+    "gold": 60
+   }
+  },
+  "run": {
+   "escort_range": 3.0,
+   "wagon_respawn": 3,
+   "wagon_gold": 25,
+   "maps_per_wagon": 2,
+   "rate": 10,
+   "burst": 120,
+   "wagon": {
+    "name": "Wagon",
+    "role": "w",
+    "h": 1.2,
+    "r": 0.9,
+    "range": 0,
+    "speed": 0.9,
+    "hp": 120,
+    "atk": 0,
+    "cd": 1.0
+   }
+  }
  }
 }

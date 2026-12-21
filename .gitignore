@@ -5,3 +5,4 @@ out/
 *.jks
 game/addons/
 game/android/
+__pycache__/

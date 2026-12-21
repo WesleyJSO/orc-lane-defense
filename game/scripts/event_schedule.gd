@@ -1,0 +1,36 @@
+class_name EventSchedule
+extends RefCounted
+## Pure helpers for the events (no autoloads, so the headless tests can use them).
+
+## The event at unix time t: {id, n, type, start, play_end, end, phase}; phase is "play",
+## "results" (the last hour) or "rest" (no event now: the fields describe the next one).
+static func info_at(c: Dictionary, t: float) -> Dictionary:
+	var h0 := float(c.start_utc_hour) * 3600.0
+	var day := int(floor((t - h0) / 86400.0))
+	var wk := int(floor((day + 3) / 7.0))   # weeks start on Monday (unix day 0 was a Thursday)
+	var slots: Array = c.slots
+	for k in 2:
+		var week_start := (float(wk + k) * 7.0 - 3.0) * 86400.0 + h0
+		for i in slots.size():
+			var s0 := week_start + float(slots[i].day) * 86400.0
+			var e := s0 + float(slots[i].days) * 86400.0
+			if t < e:
+				var n := (wk + k) * slots.size() + i
+				var types: Array = c.types
+				var d := {"id": "%s%d" % [c.id_prefix, n], "n": n, "type": types[posmod(n + int(c.rotation_offset), types.size())],
+					"start": s0, "play_end": e - float(c.results_s), "end": e}
+				d.phase = "rest" if t < s0 else ("play" if t < d.play_end else "results")
+				return d
+	return {}
+
+
+## {uid: {n, s, t}} -> [{u, n, s, me}], best score first, earlier update first on ties.
+static func sort_board(d: Dictionary, me: String) -> Array:
+	var out: Array = []
+	for u in d:
+		var e = d[u]
+		if typeof(e) != TYPE_DICTIONARY:
+			continue
+		out.append({"u": str(u), "n": str(e.get("n", "?")), "s": int(e.get("s", 0)), "t": float(e.get("t", 0)), "me": str(u) == me})
+	out.sort_custom(func(a, b): return a.s > b.s or (a.s == b.s and a.t < b.t))
+	return out
