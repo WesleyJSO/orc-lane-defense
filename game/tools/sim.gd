@@ -93,7 +93,7 @@ func _init() -> void:
 		free_acc += free_gems * t / 3600.0
 		gems += int(free_acc)
 		free_acc -= int(free_acc)
-		print("map %3d  %-7s %-5s %4.0fs  total %5.1f min  gold %s  gems %d  pts %d  resets %d" % [m, s.state, s.end_reason, t, total / 60.0, _fmt(gold), gems, points, resets])
+		print("map %3d  %-8s %-7s %-5s %4.0fs  total %5.1f min  gold %s  gems %d  pts %d  resets %d" % [m, s.layout.get("id", "lane"), s.state, s.end_reason, t, total / 60.0, _fmt(gold), gems, points, resets])
 		var slow := t > RESET_SLOW
 		if s.state == "cleared":
 			fails_row = 0

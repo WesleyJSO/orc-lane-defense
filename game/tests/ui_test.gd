@@ -397,6 +397,16 @@ func _ready() -> void:
 		await get_tree().process_frame
 	ok(Game.map == 2, "map cleared by kill target")
 	await get_tree().create_timer(1.5).timeout
+	# every layout runs and draws in the real scene
+	for i in Game.B.layouts.size():
+		main.battle.sim.force_layout = i
+		main.battle.start()
+		for k in 10:
+			await get_tree().process_frame
+		ok(main.battle.sim.layout.id == Game.B.layouts[i].id and main.battle.sim.units.size() > 0, "layout %s runs" % Game.B.layouts[i].id)
+	main.battle.sim.force_layout = -1
+	main.battle.start()
+	ok(main.battle.sim.routes.is_empty() and main.battle.sim.W == 18.0, "back to the single lane")
 	await test_chat(main)
 	Game.reset()
 	print("UI TEST %s (%d failed)" % ["PASSED" if fails == 0 else "FAILED", fails])

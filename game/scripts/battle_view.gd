@@ -7,12 +7,17 @@ signal map_ended(cleared: bool)
 const LOW := Color(0.33, 0.35, 0.37)
 const HIGH := Color(0.18, 0.2, 0.22)
 const EDGE := Color(0.1, 0.11, 0.12)
+const GATE_ORC := Color(0.7, 0.23, 0.17)
+const GATE_TAKEN := Color(0.25, 0.44, 0.69)
+const TRAIL := Color(0.55, 0.57, 0.6, 0.55)
 const BASE := Color(0.4, 0.42, 0.44)
 
 var sim: BattleSim
 var sc := 20.0
 var origin := Vector2.ZERO
 var paused := false
+var _trail_id := ""
+var _trail: Array = []  # chevrons along the paths of the current layout, in S units
 
 
 func _ready() -> void:
@@ -58,15 +63,10 @@ func to_screen(x: float, y: float) -> Vector2:
 func _draw() -> void:
 	_layout()
 	draw_rect(Rect2(Vector2.ZERO, size), HIGH)
-	# terrain
-	for y in int(sim.H):
-		var r: Array = sim.row(y)
-		var col := BASE if y >= int(Game.B.lane.base_row) else LOW
-		draw_rect(Rect2(to_screen(r[0], y), Vector2((r[1] - r[0]) * sc, sc + 1)), col)
-		draw_rect(Rect2(to_screen(r[0] - 0.15, y), Vector2(0.15 * sc, sc + 1)), EDGE)
-		draw_rect(Rect2(to_screen(r[1], y), Vector2(0.15 * sc, sc + 1)), EDGE)
-	# orc spawn tint
-	draw_rect(Rect2(to_screen(0, 0), Vector2(sim.W * sc, 3 * sc)), Color(0.91, 0.15, 0.1, 0.12))
+	if sim.routes.is_empty():
+		_draw_lane()
+	else:
+		_draw_layout()
 	# depth-sorted units and towers
 	var items: Array = sim.units.duplicate()
 	for t in sim.towers:
@@ -79,6 +79,63 @@ func _draw() -> void:
 			_draw_tower(u)
 	if Game.debug_lines:
 		_draw_debug()
+
+
+## Maps with several paths: tiles, arrows along the paths, and the orc gates (blue once taken).
+func _draw_layout() -> void:
+	for r in sim.runs:
+		draw_rect(Rect2(to_screen(r[1] - 0.2, r[0] - 0.2), Vector2(r[2] - r[1] + 0.4, 1.4) * sc), EDGE)
+	var base_row := int(Game.B.lane.base_row)
+	for r in sim.runs:
+		draw_rect(Rect2(to_screen(r[1], r[0]), Vector2((r[2] - r[1]) * sc, sc + 1)), BASE if r[0] >= base_row else LOW)
+	if _trail_id != sim.layout.id:
+		_trail_id = sim.layout.id
+		_build_trail()
+	for c in _trail:
+		draw_polyline(PackedVector2Array([to_screen(c[0].x, c[0].y), to_screen(c[1].x, c[1].y), to_screen(c[2].x, c[2].y)]), TRAIL, maxf(1.5, 0.14 * sc))
+	for i in sim.gates_taken.size():
+		var g: Array = sim.layout.gates[i]
+		var taken: bool = sim.gates_taken[i]
+		var x0 := float(g[0]) - float(g[1]) / 2.0
+		draw_rect(Rect2(to_screen(x0, 0), Vector2(float(g[1]), 1.3) * sc), GATE_TAKEN if taken else GATE_ORC)
+		if taken:  # flag
+			var p := to_screen(float(g[0]) - 0.3, 1.1)
+			draw_line(p, p - Vector2(0, 0.95 * sc), Color.WHITE, maxf(1.5, 0.12 * sc))
+			draw_rect(Rect2(p - Vector2(0, 0.95 * sc), Vector2(0.8, 0.5) * sc), Color.WHITE)
+		else:  # bars
+			var x := x0 + 0.5
+			while x < x0 + float(g[1]):
+				draw_line(to_screen(x, 0.1), to_screen(x, 1.2), EDGE, maxf(1.5, 0.12 * sc))
+				x += 0.8
+
+
+func _build_trail() -> void:
+	_trail.clear()
+	var seen: Array = []
+	for r in sim.routes:
+		for i in r.pts.size() - 1:
+			var a := Vector2(r.pts[i][0], r.pts[i][1])
+			var b := Vector2(r.pts[i + 1][0], r.pts[i + 1][1])
+			var fw := (a - b).normalized()  # troops walk from the base to the gate
+			var n := int(a.distance_to(b) / 3.0)
+			for k in n:
+				var c := a.lerp(b, (k + 0.5) / n)
+				if c.y < 3.0 or c.y > 30.0 or seen.any(func(s): return s.distance_to(c) < 1.6):
+					continue
+				seen.append(c)
+				var sd := Vector2(-fw.y, fw.x)
+				_trail.append([c - fw * 0.5 + sd * 0.5, c, c - fw * 0.5 - sd * 0.5])
+
+
+func _draw_lane() -> void:
+	for y in int(sim.H):
+		var r: Array = sim.row(y)
+		var col := BASE if y >= int(Game.B.lane.base_row) else LOW
+		draw_rect(Rect2(to_screen(r[0], y), Vector2((r[1] - r[0]) * sc, sc + 1)), col)
+		draw_rect(Rect2(to_screen(r[0] - 0.15, y), Vector2(0.15 * sc, sc + 1)), EDGE)
+		draw_rect(Rect2(to_screen(r[1], y), Vector2(0.15 * sc, sc + 1)), EDGE)
+	# orc spawn tint
+	draw_rect(Rect2(to_screen(0, 0), Vector2(sim.W * sc, 3 * sc)), Color(0.91, 0.15, 0.1, 0.12))
 
 
 func _draw_unit(u: Dictionary) -> void:

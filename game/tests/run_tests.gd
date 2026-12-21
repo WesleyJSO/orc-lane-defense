@@ -14,6 +14,7 @@ func _init() -> void:
 	test_battle(B)
 	test_powers(B)
 	test_map_end(B)
+	test_layouts(B)
 	test_unlocks(B)
 	test_events(B)
 	test_i18n()
@@ -144,6 +145,90 @@ func test_map_end(B: Dictionary) -> void:
 	var m10 := BattleSim.troop_mult_for(B, 10)
 	ok(m10 / m9 > 1.3, "level 10 jump is big")
 	ok(is_equal_approx(BattleSim.troop_mult_for(B, 0), 1.0), "level 0 = x1")
+
+
+## Maps with several paths: every route can be walked both ways, orcs and troops use the gates,
+## and new troops go where the enemy is stronger.
+func test_layouts(B: Dictionary) -> void:
+	ok(B.layouts.size() == 10, "10 layouts")
+	var s := BattleSim.new(B, 5)
+	ok(s.layout_for(10).is_empty(), "level 1 keeps the single lane")
+	ok(s.layout_for(11).id == B.layouts[0].id and s.layout_for(21).id == B.layouts[1].id and s.layout_for(111).id == B.layouts[0].id, "one layout per level, repeating")
+	for li in B.layouts.size():
+		s.force_layout = li
+		s.unlocked_troops = []
+		s.heroes = []
+		s.tower_defs = [_def(B.towers, "cannon"), _def(B.towers, "spike"), _def(B.towers, "fire")]
+		var id: String = B.layouts[li].id
+		s.start_map(1)
+		ok(s.towers.size() == 3, "%s: 3 towers fit" % id)
+		for t in s.towers:
+			ok(s.is_high(t.x, t.y), "%s: tower on high ground" % id)
+		for r in s.routes.size():
+			# a warboss walks down and a champion walks up, alone, at 2 S/s
+			for team in [-1, 1]:
+				var g: Array = s.layout.gates[int(s.routes[r].gate)]
+				var u: Dictionary = s._make_unit(s._orc_def("warboss") if team < 0 else _def(B.heroes, "champion"), team, float(g[0]) if team < 0 else s.W / 2.0, -1.0 if team < 0 else 33.0, 1.0)
+				u.route = r
+				var steps := 0
+				var inside := true
+				while steps < 1200 and (u.y < s.H - 1.0 if team < 0 else u.y > 0.5):
+					u.px = u.x
+					u.py = u.y
+					var v: Vector2 = s._flow[r][0 if team > 0 else 1][s._tile(u.x, u.y)]
+					u.x += v.x * 0.1
+					u.y += v.y * 0.1
+					s._clamp(u)
+					inside = inside and (u.y < 0.0 or u.y >= s.H or not s.is_high(u.x, u.y))
+					steps += 1
+				ok(steps < 1200 and inside, "%s route %d team %d walks through (%d steps)" % [id, r, team, steps])
+				ok(team < 0 or absf(u.x - float(g[0])) < float(g[1]) / 2.0, "%s route %d ends at its own gate" % [id, r])
+		# troops follow the enemy power
+		s.units.clear()
+		var strong := s.routes.size() - 1
+		for k in 12:
+			var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, 13, 5, 1.0)
+			o.route = strong if k < 9 else 0
+			s.units.append(o)
+		s._measure_routes()
+		var got: Array = []
+		got.resize(s.routes.size())
+		got.fill(0)
+		for k in 40:
+			var t: Dictionary = s._make_unit(s._troop_def("militia"), 1, 13, 33, 1.0)
+			s._join_route(t)
+			got[t.route] += 1
+		ok(got[strong] > 20 and got[0] > 3, "%s: most troops go to the stronger side %s" % [id, got])
+		# taking every gate clears the map
+		s.start_map(1)
+		for g in s.layout.gates.size():
+			ok(s.state == "running", "%s: still running before the last gate" % id)
+			var u: Dictionary = s._make_unit(s._troop_def("militia"), 1, float(s.layout.gates[g][0]), 0.4, 1.0)
+			s.units.append(u)
+			s._cleanup()
+			ok(s.gates_taken[g], "%s: gate %d taken" % [id, g])
+		ok(s.state == "cleared" and s.end_reason == "top", "%s: all gates taken clears the map" % id)
+		# a full battle: nobody leaves the low ground, the map ends
+		s.tower_defs = [_def(B.towers, "arrow")]
+		s.heroes = [_def(B.heroes, "captain"), _def(B.heroes, "chaplain")]
+		s.unlocked_troops = ["militia", "archer", "spearman"]
+		s.troop_levels = {"militia": 6, "archer": 6, "spearman": 6}
+		s.start_map(8)
+		var tm := 0.0
+		var bad := 0
+		var t0 := Time.get_ticks_msec()
+		var peak := 0
+		while s.state == "running" and tm < 600.0:
+			s.step(0.05)
+			tm += 0.05
+			peak = maxi(peak, s.units.size())
+			for u in s.units:
+				if u.y > 0.0 and u.y < s.H and s.is_high(u.x, u.y):
+					bad += 1
+		print("layout %-8s %s (%s) after %.0fs, kills %d/%d, base %d, gates %s, peak %d units, %.2f ms/step" % [id, s.state, s.end_reason, tm, s.kills, s.kill_target, s.base_hp, s.gates_taken, peak, (Time.get_ticks_msec() - t0) / (tm / 0.05)])
+		ok(bad == 0, "%s: units stay on low ground (%d)" % [id, bad])
+		ok(s.state != "running", "%s: the map ends" % id)
+		s.troop_levels = {}
 
 
 func test_unlocks(B: Dictionary) -> void:

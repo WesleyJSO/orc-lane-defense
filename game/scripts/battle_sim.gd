@@ -10,6 +10,20 @@ var W := 18.0
 var H := 36.0
 var rows: Array = []         # per row [lo, hi): low ground (walkable) span
 
+# Maps with several paths and orc gates (balance.layouts): one per level from level 2 on.
+# Every route runs from an orc gate to the base; units follow its flow field (_flow).
+var layout: Dictionary = {}  # {} = the single lane above
+var force_layout := -1       # development: always use this layout
+var routes: Array = []       # layout.routes
+var gates_taken: Array = []  # per gate: a troop reached it, no more orcs come out
+var runs: Array = []         # [y, x0, x1): low-ground spans, for drawing
+var _low := PackedByteArray()     # per tile: 1 = low ground
+var _edge := PackedByteArray()    # per tile: 1 = high ground next to it
+var _fork := PackedByteArray()    # per tile: 1 = troops may change route here
+var _flow: Array = []             # per route: [troop directions, orc directions] per tile
+var _enemy_power: Array = []      # per route: summed power of its orcs
+var _own_power: Array = []        # per route: summed power of its troops and heroes
+
 var units: Array = []        # Dictionaries, see _make_unit
 var towers: Array = []       # placed towers (random spots on high ground each map)
 var tower_defs: Array = []   # selected tower defs, placed by start_map
@@ -79,6 +93,272 @@ func _build_terrain() -> void:
 			rows.append([a, min(wi - 1, max(a + 8, b))])
 
 
+## Layout of map m: the single lane on level 1, then one layout per level, repeating.
+func layout_for(m: int) -> Dictionary:
+	var ls: Array = B.get("layouts", [])
+	if mode == "castle" or ls.is_empty():
+		return {}
+	if force_layout >= 0:
+		return ls[force_layout % ls.size()]
+	var lv := level_of_map(m)
+	return {} if lv < 2 else ls[(lv - 2) % ls.size()]
+
+
+func _use_layout(l: Dictionary) -> void:
+	if layout.get("id", "") != l.get("id", ""):
+		layout = l
+		if l.is_empty():
+			W = B.lane.w
+			routes = []
+			_build_terrain()
+		else:
+			_build_layout()
+	gates_taken = []
+	for g in layout.get("gates", []):
+		gates_taken.append(false)
+	_measure_routes()
+
+
+static func _near_path(p: Vector2, pts: Array, half: float) -> bool:
+	for i in pts.size() - 1:
+		var a := Vector2(pts[i][0], pts[i][1])
+		var b := Vector2(pts[i + 1][0], pts[i + 1][1])
+		if Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < half:
+			return true
+	return false
+
+
+## Tiles, wall edges, forks and flow fields of the current layout.
+func _build_layout() -> void:
+	W = float(layout.w)
+	routes = layout.routes
+	var wi := int(W)
+	var hi := int(H)
+	var base_row := int(B.lane.base_row)
+	var n := wi * hi
+	_low.resize(n)
+	_low.fill(0)
+	_edge.resize(n)
+	_edge.fill(0)
+	_fork.resize(n)
+	_fork.fill(0)
+	var on: Array = []  # per route: tiles that belong to it
+	for r in routes:
+		var mask := PackedByteArray()
+		mask.resize(n)
+		on.append(mask)
+	for y in hi:
+		for x in wi:
+			var i := y * wi + x
+			var c := Vector2(x + 0.5, y + 0.5)
+			if y >= base_row:
+				if x >= int(layout.base[0]) and x < int(layout.base[1]):
+					_low[i] = 1
+					for k in routes.size():
+						on[k][i] = 1
+				continue
+			for k in routes.size():
+				var g: Array = layout.gates[int(routes[k].gate)]
+				if _near_path(c, routes[k].pts, float(routes[k].w) / 2.0) or (y < 3 and absf(c.x - float(g[0])) < float(g[1]) / 2.0):
+					_low[i] = 1
+					on[k][i] = 1
+			for e in layout.get("extra", []):
+				var hit: bool = c.distance_to(Vector2(e.circle[0], e.circle[1])) < float(e.circle[2]) if e.has("circle") else _near_path(c, e.pts, float(e.w) / 2.0)
+				if hit:
+					_low[i] = 1
+					_fork[i] = 1
+					for k in routes.size():
+						on[k][i] = 1
+	rows.clear()
+	runs.clear()
+	for y in hi:
+		var x := 0
+		var lo := wi
+		var last := 0
+		while x < wi:
+			if _low[y * wi + x] == 0:
+				x += 1
+				continue
+			var a := x
+			while x < wi and _low[y * wi + x] == 1:
+				x += 1
+			runs.append([y, a, x])
+			lo = mini(lo, a)
+			last = x
+		rows.append([lo, last])
+	for y in hi:
+		for x in wi:
+			var i := y * wi + x
+			if _low[i] == 0:
+				continue
+			var shared := 0
+			for k in routes.size():
+				shared += on[k][i]
+			if shared > 1:
+				_fork[i] = 1
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var xx := x + dx
+					var yy := y + dy
+					if yy < 0 or yy >= hi:
+						continue
+					if xx < 0 or xx >= wi or _low[yy * wi + xx] == 0:
+						_edge[i] = 1
+	_flow.clear()
+	for k in routes.size():
+		var g: Array = layout.gates[int(routes[k].gate)]
+		var up: Array = []
+		var down: Array = []
+		for x in wi:
+			if _low[x] == 1 and absf(x + 0.5 - float(g[0])) < float(g[1]) / 2.0:
+				up.append(x)
+			if _low[(hi - 1) * wi + x] == 1:
+				down.append((hi - 1) * wi + x)
+		_flow.append([_flow_field(on[k], up, Vector2.UP), _flow_field(on[k], down, Vector2.DOWN)])
+
+
+## Walking direction per tile toward the goal tiles. Tiles off the route count as longer, so units
+## stay on their own path and come back to it when they were pushed off.
+func _flow_field(mask: PackedByteArray, goals: Array, at_goal: Vector2) -> PackedVector2Array:
+	var wi := int(W)
+	var hi := int(H)
+	var dist := PackedFloat32Array()
+	dist.resize(wi * hi)
+	dist.fill(1e9)
+	var raw := PackedVector2Array()
+	raw.resize(wi * hi)
+	var queue: Array = goals.duplicate()
+	for i in goals:
+		dist[i] = 0.0
+		raw[i] = at_goal
+	var head := 0
+	while head < queue.size():
+		var i: int = queue[head]
+		head += 1
+		var x := i % wi
+		var y := int(i / wi)
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var xx := x + dx
+				var yy := y + dy
+				if (dx == 0 and dy == 0) or xx < 0 or xx >= wi or yy < 0 or yy >= hi:
+					continue
+				var j := yy * wi + xx
+				if _low[j] == 0 or _low[y * wi + xx] == 0 or _low[yy * wi + x] == 0:
+					continue  # high ground, or cutting a corner
+				var d := dist[i] + Vector2(dx, dy).length() * (1.0 if mask[j] == 1 else 6.0)
+				if d < dist[j] - 0.001:
+					dist[j] = d
+					raw[j] = Vector2(-dx, -dy).normalized()
+					queue.append(j)
+	# average with the neighbours, so a crowd turns smoothly
+	var out := raw.duplicate()
+	for y in hi:
+		for x in wi:
+			var i := y * wi + x
+			if _low[i] == 0:
+				continue
+			var sum := raw[i] * 2.0
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					if x + dx >= 0 and x + dx < wi and y + dy >= 0 and y + dy < hi:
+						sum += raw[(y + dy) * wi + x + dx]
+			if sum.length() > 1.0:
+				out[i] = sum.normalized()
+	return out
+
+
+func _tile(x: float, y: float) -> int:
+	return clampi(int(floor(y)), 0, int(H) - 1) * int(W) + clampi(int(floor(x)), 0, int(W) - 1)
+
+
+## Fighting power of a unit: life and damage per second together.
+static func power_of(u: Dictionary) -> float:
+	return sqrt(maxf(1.0, u.maxhp) * maxf(0.5, u.atk / u.cd))
+
+
+func _measure_routes() -> void:
+	_enemy_power.resize(routes.size())
+	_enemy_power.fill(0.0)
+	_own_power.resize(routes.size())
+	_own_power.fill(0.0)
+	if routes.is_empty():
+		return
+	for u in units:
+		if u.team < 0:
+			_enemy_power[u.route] += power_of(u)
+		else:
+			_own_power[u.route] += power_of(u)
+
+
+func gate_open(r: int) -> bool:
+	return not gates_taken[int(routes[r].gate)]
+
+
+## Enemy power per own power on a route: troops go where it is highest, so the army
+## splits in proportion to the enemies. A taken gate with no orcs left needs nobody.
+func _need(r: int, own: float) -> float:
+	if not gate_open(r) and _enemy_power[r] <= 0.0:
+		return -1.0
+	var total := 0.0
+	for e in _enemy_power:
+		total += e
+	return (_enemy_power[r] + 0.05 * total + 1.0) / maxf(1.0, own)
+
+
+func _pick_route(pw: float) -> int:
+	var best := 0
+	var bn := -2.0
+	var start := _rng.randi() % routes.size()
+	for k in routes.size():
+		var r := (start + k) % routes.size()
+		var need := _need(r, _own_power[r] + pw)
+		if need > bn:
+			bn = need
+			best = r
+	return best
+
+
+## Give a new troop or hero its route.
+func _join_route(u: Dictionary) -> void:
+	if routes.is_empty():
+		return
+	var pw := power_of(u)
+	u.route = _pick_route(pw)
+	_own_power[u.route] += pw
+	u.think = 1.0 + _rng.randf()
+
+
+## Troops look again where paths meet, and leave a route that has nothing left to fight for.
+func _rethink_route(u: Dictionary, dt: float) -> void:
+	u.think -= dt
+	if u.think > 0.0:
+		return
+	u.think = 1.0 + _rng.randf()
+	var pw := power_of(u)
+	var now := _need(u.route, _own_power[u.route])
+	if now >= 0.0 and _fork[_tile(u.x, u.y)] == 0:
+		return
+	var r := _pick_route(pw)
+	if r != u.route and (now < 0.0 or _need(r, _own_power[r] + pw) > now * float(B.route_switch)):
+		_own_power[u.route] -= pw
+		_own_power[r] += pw
+		u.route = r
+
+
+## Walk toward the enemy side (troops) or the base (orcs).
+func _advance(u: Dictionary, dt: float) -> void:
+	var d: float = u.spd * dt * (1.0 - u.slow)
+	if routes.is_empty():
+		u.y -= u.team * d
+		return
+	if u.team > 0:
+		_rethink_route(u, dt)
+	var v: Vector2 = _flow[u.route][0 if u.team > 0 else 1][_tile(u.x, u.y)]
+	u.x += v.x * d
+	u.y += v.y * d
+
+
 func row(y: float) -> Array:
 	return rows[clampi(int(floor(y)), 0, int(H) - 1)]
 
@@ -86,6 +366,8 @@ func row(y: float) -> Array:
 func is_high(x: float, y: float) -> bool:
 	if y < 0 or y >= H or x < 0 or x >= W:
 		return true
+	if not routes.is_empty():
+		return _low[_tile(x, y)] == 0
 	var r := row(y)
 	return x < r[0] or x >= r[1]
 
@@ -172,6 +454,7 @@ func army_attack() -> float:
 func start_map(m: int) -> void:
 	map_index = m
 	units.clear()
+	_use_layout(layout_for(m))
 	_hero_dead.clear()
 	kills = 0
 	spawned = 0
@@ -248,12 +531,25 @@ func place_towers() -> void:
 		var spots: Array = []
 		for y in range(6, int(B.lane.base_row) - 1):
 			for x in int(W):
-				if tower_fits(x + 0.5, y + 0.5, rad):
+				if tower_fits(x + 0.5, y + 0.5, rad) and (routes.is_empty() or _tower_near_path(x + 0.5, y + 0.5, d)):
 					spots.append(Vector2(x + 0.5, y + 0.5))
 		if spots.is_empty():
 			continue
 		var p: Vector2 = spots[_rng.randi() % spots.size()]
 		towers.append({"def": d, "x": p.x, "y": p.y, "r": float(d.r), "t": 0.0, "tg": null})
+
+
+## Layout maps have wide high ground: keep towers beside a path, in reach of it.
+func _tower_near_path(x: float, y: float, d: Dictionary) -> bool:
+	if x < 2.0 or x > W - 2.0:
+		return false
+	var reach := maxf(float(d.r) + 0.6, minf(float(d.r) + 2.0, float(d.range) - 1.5))
+	for dy in range(-4, 5):
+		for dx in range(-4, 5):
+			var p := Vector2(x + dx, y + dy)
+			if Vector2(dx, dy).length() <= reach + 0.5 and p.y < float(B.lane.base_row) and not is_high(p.x, p.y):
+				return true
+	return false
 
 
 func take_gold() -> float:
@@ -270,6 +566,7 @@ func _make_unit(def: Dictionary, team: int, x: float, y: float, mult: float) -> 
 		"cd": float(def.cd), "t": _rng.randf() * float(def.cd),
 		"spd": float(def.speed), "r": float(def.r), "range": float(def.range),
 		"hero": false, "tg": null, "haste": 0.0, "slow": 0.0, "shield": 0.0, "area": 0.0,
+		"route": 0, "think": 0.0,
 	}
 
 
@@ -290,6 +587,7 @@ func _spawn_troop(id: String) -> void:
 	u.spd *= 1.0 + g.speed
 	u.cd /= 1.0 + g.atk_speed
 	u.area = g.area
+	_join_route(u)
 	units.append(u)
 
 
@@ -325,10 +623,11 @@ func _spawn_hero(def: Dictionary) -> void:
 		hu.home_x = hu.x
 		units.append(hu)
 		return
-	var u := _make_unit(def, 1, W / 2 + _rng.randf_range(-2, 2), float(B.lane.hero_row), squad_mult(B, int(lv)))
+	var u := _make_unit(def, 1, W / 2 + _rng.randf_range(-2, 2), float(B.lane.hero_row) if routes.is_empty() else float(B.lane.base_row) + 1.0, squad_mult(B, int(lv)))
 	u.hero = true
 	u.share = def.share * (1.0 + float(B.prestige.share_per_level) * lv)
 	u.spd = max(u.spd, float(B.get("hero_min_speed", 2.4)))  # heroes walk at the head of the army
+	_join_route(u)
 	units.append(u)
 
 
@@ -356,8 +655,20 @@ func _spawn_orc() -> void:
 				break
 	var sy := -_rng.randf() * 1.5
 	var r := row(0)
+	var route := 0
+	if not routes.is_empty():
+		var open: Array = []
+		for k in routes.size():
+			if gate_open(k):
+				open.append(k)
+		if open.is_empty():
+			return
+		route = open[_rng.randi() % open.size()]
+		var g: Array = layout.gates[int(routes[route].gate)]
+		r = [float(g[0]) - float(g[1]) / 2.0, float(g[0]) + float(g[1]) / 2.0]
 	var u := _make_unit(def, -1, r[0] + 0.5 + _rng.randf() * (r[1] - r[0] - 1), sy, orc_strength(map_index, progress()))
 	u.gold = def.gold * orc_gold_mult(map_index)
+	u.route = route
 	units.append(u)
 
 
@@ -422,6 +733,7 @@ func step(dt: float) -> void:
 		u.px = u.x
 		u.py = u.y
 	_build_grid()
+	_measure_routes()
 	var army := army_attack()
 	_auras()
 	_towers(dt, army)
@@ -457,6 +769,15 @@ func _clear(reason: String) -> void:
 	state = "cleared"
 	end_reason = reason
 	gold_earned += B.map_clear_gold * orc_gold_mult(map_index) * gold_mult
+
+
+## A troop reached an orc gate: it closes. The map is won when every gate is closed.
+func _take_gate(x: float) -> void:
+	for g in gates_taken.size():
+		if absf(x - float(layout.gates[g][0])) <= float(layout.gates[g][1]) / 2.0 + 0.5:
+			gates_taken[g] = true
+	if not gates_taken.has(false):
+		_clear("top")
 
 
 func _build_grid() -> void:
@@ -502,7 +823,7 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 			# support heroes keep walking with the army, stopping only when orcs are in reach
 			var near: Variant = _find_target(u.x, u.y, u.team, u.r, u.range * 0.6)
 			if near == null:
-				u.y -= u.spd * dt * (1.0 - u.slow)
+				_advance(u, dt)
 		return
 	var tg: Variant = _find_target(u.x, u.y, u.team, u.r, u.range)
 	u.tg = tg
@@ -515,11 +836,44 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 				dmg += u.share * army
 			_hit(tg, dmg, max(float(def.get("splash", 0.0)), float(u.get("area", 0.0))), u.team, int(def.get("chain", 0)))
 	else:
-		u.y -= u.team * u.spd * dt * (1.0 - u.slow)
+		_advance(u, dt)
+
+
+## Layout maps: keep a unit off the high ground, sliding along the walls.
+func _clamp_tiles(u: Dictionary) -> void:
+	if u.team > 0:
+		u.y = maxf(u.y, 0.3)
+	if _low[_tile(u.x, u.y)] == 0 and u.has("px"):
+		if _low[_tile(u.px, u.y)] == 1:
+			u.x = u.px
+		elif _low[_tile(u.x, u.py)] == 1:
+			u.y = u.py
+		else:
+			u.x = u.px
+			u.y = u.py
+	if _edge[_tile(u.x, u.y)] == 0:
+		return
+	var m: float = minf(u.r, 0.6)
+	var cx := int(floor(u.x))
+	var cy := clampi(int(floor(u.y)), 0, int(H) - 1)
+	for ty in range(cy - 1, cy + 2):
+		for tx in range(cx - 1, cx + 2):
+			if ty < 0 or ty >= int(H) or (tx >= 0 and tx < int(W) and _low[ty * int(W) + tx] == 1):
+				continue
+			var qx := clampf(u.x, tx, tx + 1.0)
+			var qy := clampf(u.y, ty, ty + 1.0)
+			var d := Vector2(u.x - qx, u.y - qy)
+			var l := d.length()
+			if l < m and l > 0.001:
+				u.x += d.x / l * (m - l)
+				u.y += d.y / l * (m - l)
 
 
 ## Keep a unit inside the low ground of its current row.
 func _clamp(u: Dictionary) -> void:
+	if not routes.is_empty():
+		_clamp_tiles(u)
+		return
 	var r := row(u.y)
 	var m: float = min(u.r, (r[1] - r[0]) / 2.0 - 0.05)
 	u.x = clampf(u.x, r[0] + m, r[1] - m)
@@ -701,7 +1055,10 @@ func _cleanup() -> void:
 			escaped += 1
 			continue
 		if u.team > 0 and not u.hero and u.y < 0.5 and state == "running":
-			_clear("top")  # a troop reached the top of the lane
+			if routes.is_empty():
+				_clear("top")  # a troop reached the top of the lane
+			else:
+				_take_gate(u.x)
 		keep.append(u)
 	units = keep
 	if mode == "castle":

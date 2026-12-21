@@ -1445,6 +1445,22 @@ func _menu_popup() -> void:
 				_close_popup()
 				_toast(tr("Test event started") if t_ != "" else tr("Test event stopped")))
 			tv.add_child(tb)
+		# development only: restart the current map on any layout (Auto = the normal one)
+		v.add_child(_label("Test map (development)", 22))
+		var mg := GridContainer.new()
+		mg.columns = 6
+		mg.add_theme_constant_override("h_separation", 6)
+		mg.add_theme_constant_override("v_separation", 6)
+		v.add_child(mg)
+		for i in Game.B.layouts.size() + 1:
+			var mb := _button(str(i) if i > 0 else "Auto", 20)
+			mb.custom_minimum_size = Vector2(0, 56)
+			mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			mb.pressed.connect(func():
+				battle.sim.force_layout = i - 1
+				_close_popup()
+				battle.start())
+			mg.add_child(mb)
 
 	v.add_child(_label(tr("Language"), 26))
 	var grid := GridContainer.new()
