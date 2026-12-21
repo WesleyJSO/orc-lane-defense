@@ -82,7 +82,11 @@ func ui_font(title := false, icon_signs := false) -> Font:
 			order.append(l)
 	var fb: Array[Font] = [ThemeDB.fallback_font]
 	if icon_signs:
-		fb.push_front(load("res://fonts/signs_blank.ttf"))
+		# Godot tries fonts that know the text's script first, so the blank font must claim them all.
+		var signs: FontFile = load("res://fonts/signs_blank.ttf")
+		for script in ["Latn", "Hani", "Hira", "Kana", "Hang"]:
+			signs.set_script_support_override(script, true)
+		fb.push_front(signs)
 	for l in order:
 		if ResourceLoader.exists(CJK_FONTS[l]):
 			fb.append(load(CJK_FONTS[l]))
