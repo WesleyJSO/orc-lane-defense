@@ -15,6 +15,7 @@ func _init() -> void:
 	test_powers(B)
 	test_map_end(B)
 	test_layouts(B)
+	test_looks(B)
 	test_unlocks(B)
 	test_events(B)
 	test_i18n()
@@ -149,6 +150,19 @@ func test_map_end(B: Dictionary) -> void:
 
 ## Maps with several paths: every route can be walked both ways, orcs and troops use the gates,
 ## and new troops go where the enemy is stronger.
+func test_looks(B: Dictionary) -> void:
+	var s := BattleSim.new(B, 1)
+	var seen := {}
+	for level in range(2, 62):
+		seen[str(s.layout_for((level - 1) * 10 + 1).id) + Looks.for_level(level)] = true
+	ok(seen.size() == 60, "60 levels without the same map and look twice (%d)" % seen.size())
+	for id in Looks.ORDER:
+		ok(Looks.ALL.has(id) and Art.meta().props.ids.has(id + "_tree"), "look " + id)
+	for k in ["troops", "heroes", "towers", "orcs"]:
+		for d in B[k]:
+			ok(Art.has_unit(d.id), "sprite for " + d.id)
+
+
 func test_layouts(B: Dictionary) -> void:
 	ok(B.layouts.size() == 10, "10 layouts")
 	var s := BattleSim.new(B, 5)

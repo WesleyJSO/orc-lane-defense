@@ -37,7 +37,7 @@ func _ready() -> void:
 	main._update_dynamic()
 	var disabled := 0
 	for b in _buttons(main.list):
-		if b.text.begins_with("$") and b.disabled:
+		if b.has_meta("gold_buy") and b.disabled:
 			disabled += 1
 	ok(disabled >= 2, "gold buttons on the rows disabled without gold (%d)" % disabled)
 	# hold to buy: gold, press and hold
@@ -45,7 +45,7 @@ func _ready() -> void:
 	main._update_dynamic()
 	var buy: Button = null
 	for b in _buttons(main.list):
-		if b.text.begins_with("$"):
+		if b.has_meta("gold_buy"):
 			buy = b
 			break
 	ok(buy != null and not buy.disabled, "gold button on the row")
@@ -60,7 +60,7 @@ func _ready() -> void:
 	ok(main.popup != null, "troop card opens")
 	var gold_in_card := 0
 	for b in _buttons(main.popup):
-		if b.text.begins_with("$"):
+		if b.has_meta("gold_buy"):
 			gold_in_card += 1
 	ok(gold_in_card == 0, "no gold button in the card")
 	var before := Game.troop_level("militia") + Game.troop_level("archer")
@@ -404,6 +404,12 @@ func _ready() -> void:
 		for k in 10:
 			await get_tree().process_frame
 		ok(main.battle.sim.layout.id == Game.B.layouts[i].id and main.battle.sim.units.size() > 0, "layout %s runs" % Game.B.layouts[i].id)
+	for lk in Looks.ORDER:
+		main.battle.force_look = lk
+		for k in 3:
+			await get_tree().process_frame
+		ok(main.battle.ground.look == lk, "look %s draws" % lk)
+	main.battle.force_look = ""
 	main.battle.sim.force_layout = -1
 	main.battle.start()
 	ok(main.battle.sim.routes.is_empty() and main.battle.sim.W == 18.0, "back to the single lane")

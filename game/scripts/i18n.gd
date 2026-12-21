@@ -13,6 +13,8 @@ const DATA_PATH := "res://data/i18n.json"
 const SETTINGS_PATH := "user://settings.json"
 ## Subsetted Noto Sans CJK (only the glyphs in i18n.json, see tools/subset_cjk_fonts.sh).
 const CJK_FONTS := {"ja": "res://fonts/cjk_ja.otf", "ko": "res://fonts/cjk_ko.otf", "zh_TW": "res://fonts/cjk_zh_TW.otf"}  # i18n-ignore
+const TEXT_FONT := preload("res://fonts/BarlowSemiCondensed_600SemiBold.ttf")
+const TITLE_FONT := preload("res://fonts/Grenze_700Bold.ttf")
 
 var choice := "auto"   # "auto" or one of LANGS
 var lang := "en"       # language in use
@@ -70,19 +72,19 @@ func _apply_volume() -> void:
 	AudioServer.set_bus_mute(bus, volume <= 0.001)
 
 
-## UI font: Godot's default font plus the CJK subsets as fallbacks (current language first,
-## so shared kanji/hanzi use that language's glyph style). Anything else falls back to system fonts.
-func ui_font() -> Font:
+## UI fonts: Barlow Semi Condensed for text and Grenze for titles, then Godot's default font (symbols)
+## and the CJK subsets (current language first, so shared kanji/hanzi use that language's glyph style).
+func ui_font(title := false) -> Font:
 	var order: Array = [lang] if CJK_FONTS.has(lang) else []
 	for l in CJK_FONTS:
 		if l != lang:
 			order.append(l)
-	var fb: Array[Font] = []
+	var fb: Array[Font] = [ThemeDB.fallback_font]
 	for l in order:
 		if ResourceLoader.exists(CJK_FONTS[l]):
 			fb.append(load(CJK_FONTS[l]))
 	var f := FontVariation.new()
-	f.base_font = ThemeDB.fallback_font
+	f.base_font = TITLE_FONT if title else TEXT_FONT
 	f.fallbacks = fb
 	return f
 

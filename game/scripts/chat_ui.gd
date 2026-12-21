@@ -6,7 +6,7 @@ extends Control
 
 const NAME_COLORS := ["#8fb8e8", "#9fd19a", "#e0a96d", "#c9a3e8", "#e88f8f", "#8fd9d0", "#d9d08f"]  # i18n-ignore
 const HOLD_TIME := 0.45
-const ME_BG := Color(0.18, 0.29, 0.42)
+const ME_BG := Color("4a4030")
 
 var m: Control                 # main.gd
 var list: VBoxContainer
@@ -51,9 +51,11 @@ func _ready() -> void:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 10)
 	head.add_child(hb)
-	var back: Button = m._button("<", 36)
+	var back: Button = m._button("", 36)
+	m._side_icon(back, "back", 44)
+	back.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	back.custom_minimum_size = Vector2(84, 80)
-	back.add_theme_stylebox_override("normal", m._box(m.CARD, 8))
+	m._paint(back, m.BTN_OFF)
 	back.pressed.connect(close)
 	hb.add_child(back)
 	var tv := VBoxContainer.new()
@@ -66,17 +68,14 @@ func _ready() -> void:
 	tv.add_child(room_lbl)
 	room_btn = m._button("", 22)
 	room_btn.custom_minimum_size = Vector2(200, 72)
-	room_btn.add_theme_stylebox_override("normal", m._box(m.CARD, 36, Color(0.35, 0.36, 0.39)))
+	m._paint(room_btn, m.BTN_OFF)
+	m._side_icon(room_btn, "language")
 	room_btn.pressed.connect(_room_sheet)
 	hb.add_child(room_btn)
 	var gear_btn: Button = m._button("", 20)
 	gear_btn.custom_minimum_size = Vector2(80, 80)
-	gear_btn.add_theme_stylebox_override("normal", m._box(m.CARD, 40))
-	var gear: Control = m.make_gear()
-	gear.position = Vector2(16, 16)
-	gear.size = Vector2(48, 48)
-	gear.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gear_btn.add_child(gear)
+	m._paint(gear_btn, m.BTN_OFF)
+	m._place_icon(gear_btn, "settings", Rect2(16, 14, 48, 48))
 	gear_btn.pressed.connect(settings_sheet)
 	hb.add_child(gear_btn)
 
@@ -119,15 +118,15 @@ func _ready() -> void:
 		input.max_length = int(Chat.cfg().max_len)
 		input.placeholder_text = tr("Write a message")
 		input.add_theme_font_size_override("font_size", 26)
-		input.add_theme_stylebox_override("normal", m._box(m.BG, 40, Color(0.3, 0.31, 0.33)))
-		input.add_theme_stylebox_override("focus", m._box(m.BG, 40, Color(0.45, 0.6, 0.8)))
+		input.add_theme_stylebox_override("normal", m._box(m.BG, 10, Color("4a515a")))
+		input.add_theme_stylebox_override("focus", m._box(m.BG, 10, m.GOLD))
 		input.text_changed.connect(func(_t): _update_count())
 		input.text_submitted.connect(func(_t): _send())
 		row.add_child(input)
 		send_btn = m._button(tr("Send"), 26)
 		send_btn.custom_minimum_size = Vector2(130, 80)
-		send_btn.add_theme_stylebox_override("normal", m._box(m.BTN, 40))
-		send_btn.add_theme_stylebox_override("disabled", m._box(m.BTN_OFF, 40))
+		m._paint(send_btn, m.BTN_ON)
+		m._side_icon(send_btn, "send")
 		send_btn.pressed.connect(_send)
 		row.add_child(send_btn)
 		var info := HBoxContainer.new()
@@ -339,7 +338,7 @@ func _sheet(title: String) -> VBoxContainer:
 	dim.pressed.connect(_close_sheet)
 	sheet.add_child(dim)
 	var box := PanelContainer.new()
-	var sb: StyleBoxFlat = m._box(m.PANEL, 24, Color(0.35, 0.36, 0.39))
+	var sb: StyleBoxFlat = m._box(m.PANEL, 14, Color("4a515a"))
 	sb.set_content_margin_all(24)
 	box.add_theme_stylebox_override("panel", sb)
 	box.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -368,7 +367,7 @@ func _dim(text: String, fs := 20) -> Label:
 
 func _card_button(text: String, fs := 24) -> Button:
 	var b: Button = m._button(text, fs)
-	b.add_theme_stylebox_override("normal", m._box(m.CARD, 12))
+	m._paint(b, m.BTN_OFF)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return b
 
@@ -398,7 +397,7 @@ func player_sheet(msg: Dictionary) -> void:
 	row.add_child(blk)
 	var rep := _card_button(tr("Report") + "\n" + tr("to moderators"), 22)
 	rep.custom_minimum_size = Vector2(0, 110)
-	rep.add_theme_stylebox_override("normal", m._box(Color(0.35, 0.16, 0.15), 12, Color(0.85, 0.29, 0.23)))
+	m._paint(rep, m.BTN_RED)
 	rep.pressed.connect(func(): report_sheet(msg))
 	row.add_child(rep)
 	var cancel := _card_button(tr("Cancel"))
@@ -418,7 +417,7 @@ func report_sheet(msg: Dictionary) -> void:
 	var picked := [""]
 	var send: Button = m._button(tr("Send report"), 26)
 	send.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	send.add_theme_stylebox_override("normal", m._box(Color(0.85, 0.29, 0.23), 12))
+	m._paint(send, m.BTN_RED)
 	send.disabled = true
 	var btns: Array = []
 	for r in Chat.REASONS:
@@ -427,8 +426,8 @@ func report_sheet(msg: Dictionary) -> void:
 		b.pressed.connect(func():
 			picked[0] = r
 			for o in btns:
-				o.add_theme_stylebox_override("normal", m._box(m.CARD, 12))
-			b.add_theme_stylebox_override("normal", m._box(m.BTN, 12, Color(0.6, 0.75, 0.95)))
+				m._paint(o, m.BTN_OFF)
+			m._paint(b, m.BTN_ON)
 			send.disabled = false)
 		btns.append(b)
 		grid.add_child(b)
@@ -468,7 +467,7 @@ func _room_sheet() -> void:
 		var b := _card_button(Chat.room_name(l), 24)
 		b.custom_minimum_size = Vector2(320, 76)
 		if l == Chat.room_lang():
-			b.add_theme_stylebox_override("normal", m._box(m.BTN, 12, Color(1, 1, 1)))
+			m._paint(b, m.BTN_ON)
 		b.pressed.connect(func():
 			Chat.set_room(l)
 			_close_sheet())
@@ -519,7 +518,7 @@ func _unrow(n: String, sub: String, btn_text: String, cb: Callable) -> Control:
 	row.add_child(l)
 	var b: Button = m._button(btn_text, 20)
 	b.custom_minimum_size = Vector2(150, 60)
-	b.add_theme_stylebox_override("normal", m._box(m.CARD, 8))
+	m._paint(b, m.BTN_OFF)
 	b.pressed.connect(cb)
 	row.add_child(b)
 	return row
@@ -546,7 +545,7 @@ func name_card() -> void:
 	ed.custom_minimum_size = Vector2(0, 76)
 	ed.max_length = 16
 	ed.add_theme_font_size_override("font_size", 28)
-	ed.add_theme_stylebox_override("normal", m._box(m.BG, 12, Color(0.3, 0.31, 0.33)))
+	ed.add_theme_stylebox_override("normal", m._box(m.BG, 10, Color("4a515a")))
 	row.add_child(ed)
 	var dice := _card_button(tr("Random"), 20)
 	dice.size_flags_horizontal = Control.SIZE_FILL
@@ -612,7 +611,7 @@ func ticket_sheet() -> void:
 	row.add_child(no)
 	var buy: Button = m._button(tr("Buy") + " " + Game.local_price(float(it.get("usd", 4.99))), 24)
 	buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buy.add_theme_stylebox_override("normal", m._box(m.BTN_GEM, 12))
+	m._paint(buy, m.BTN_MONEY)
 	buy.pressed.connect(func():
 		if Game.shop_buy(it):
 			m._toast(tr("Name change ticket added"))

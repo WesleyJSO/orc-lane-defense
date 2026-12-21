@@ -1,36 +1,49 @@
 class_name BattleView
 extends Control
-## Runs the BattleSim and draws it: terrain tiles, simple grey figures, towers.
+## Runs the BattleSim and draws it. The still map (ground, trees, gates, wall), the darkness and the
+## weather are in Ground; this node draws what moves: units, towers, health bars and hit flashes.
 
 signal map_ended(cleared: bool)
 
-const LOW := Color(0.33, 0.35, 0.37)
-const HIGH := Color(0.18, 0.2, 0.22)
-const EDGE := Color(0.1, 0.11, 0.12)
-const GATE_ORC := Color(0.7, 0.23, 0.17)
-const GATE_TAKEN := Color(0.25, 0.44, 0.69)
-const TRAIL := Color(0.55, 0.57, 0.6, 0.55)
-const BASE := Color(0.4, 0.42, 0.44)
+const HIT_TIME := 0.12     # s a hit flash stays
+const MAX_FLASHES := 14
 
-## Ground colours per map theme. A theme only changes the look: any theme fits any layout.
-const THEMES := {
-	"grey": {"low": LOW, "high": HIGH, "edge": EDGE, "base": BASE, "trail": TRAIL},
-}
-
-var theme_id := "grey"
+var ground: Ground
+var force_look := ""       # development: always use this look
 var sim: BattleSim
 var sc := 20.0
 var origin := Vector2.ZERO
 var paused := false
-var _trail_id := ""
-var _trail: Array = []  # chevrons along the paths of the current layout, in S units
 
 
 func _ready() -> void:
 	sim = BattleSim.new(Game.B)
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_ground()
 	start()
+
+
+func _add_ground() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	ground = Ground.new(self)
+	add_child(ground)
+	add_child(ground.cover)  # first children: the HUD added later stays above the darkness
+
+
+## Look of the current map: it changes with every level.
+func look() -> String:
+	return force_look if force_look != "" else Looks.for_level(sim.level_of_map(sim.map_index))
+
+
+## Row (S) of the top edge of the castle wall.
+func wall_row() -> float:
+	return float(Game.B.lane.base_row) + 0.4
+
+
+## Drawn over the castle wall (the castle event adds its gate and tower pads).
+func draw_wall_extra(_l: Control) -> void:
+	pass
 
 
 func start() -> void:
@@ -54,7 +67,14 @@ func _process(delta: float) -> void:
 		elif sim.state == "failed":
 			Analytics.event("level_fail", {"map": Game.map, "kills": sim.kills})
 			map_ended.emit(false)
+	_sync_ground()
 	queue_redraw()
+
+
+func _sync_ground() -> void:
+	if sim != null and size.x > 0.0:
+		_layout()
+		ground.sync(look())
 
 
 func _layout() -> void:
@@ -67,100 +87,52 @@ func to_screen(x: float, y: float) -> Vector2:
 
 
 func _draw() -> void:
+	if sim == null:
+		return
 	_layout()
-	var pal: Dictionary = THEMES[theme_id]
-	draw_rect(Rect2(Vector2.ZERO, size), pal.high)
-	if sim.routes.is_empty():
-		_draw_lane()
-	else:
-		_draw_layout()
 	# depth-sorted units and towers
 	var items: Array = sim.units.duplicate()
 	for t in sim.towers:
 		items.append(t)
 	items.sort_custom(func(a, b): return a.y < b.y)
+	var now := Time.get_ticks_msec() / 1000.0
 	for u in items:
 		if u.has("team"):
-			_draw_unit(u)
+			_draw_unit(u, now)
 		else:
-			_draw_tower(u)
+			Art.draw_tower(self, u.def, to_screen(u.x, u.y), sc)
+	_draw_marks(now)
 	if Game.debug_lines:
 		_draw_debug()
 
 
-## Maps with several paths: tiles, arrows along the paths, and the orc gates (blue once taken).
-func _draw_layout() -> void:
-	var pal: Dictionary = THEMES[theme_id]
-	for r in sim.runs:
-		draw_rect(Rect2(to_screen(r[1] - 0.2, r[0] - 0.2), Vector2(r[2] - r[1] + 0.4, 1.4) * sc), pal.edge)
-	var base_row := int(Game.B.lane.base_row)
-	for r in sim.runs:
-		draw_rect(Rect2(to_screen(r[1], r[0]), Vector2((r[2] - r[1]) * sc, sc + 1)), pal.base if r[0] >= base_row else pal.low)
-	if _trail_id != sim.layout.id:
-		_trail_id = sim.layout.id
-		_build_trail()
-	for c in _trail:
-		draw_polyline(PackedVector2Array([to_screen(c[0].x, c[0].y), to_screen(c[1].x, c[1].y), to_screen(c[2].x, c[2].y)]), pal.trail, maxf(1.5, 0.14 * sc))
-	for i in sim.gates_taken.size():
-		var g: Array = sim.layout.gates[i]
-		var taken: bool = sim.gates_taken[i]
-		var x0 := float(g[0]) - float(g[1]) / 2.0
-		draw_rect(Rect2(to_screen(x0, 0), Vector2(float(g[1]), 1.3) * sc), GATE_TAKEN if taken else GATE_ORC)
-		if taken:  # flag
-			var p := to_screen(float(g[0]) - 0.3, 1.1)
-			draw_line(p, p - Vector2(0, 0.95 * sc), Color.WHITE, maxf(1.5, 0.12 * sc))
-			draw_rect(Rect2(p - Vector2(0, 0.95 * sc), Vector2(0.8, 0.5) * sc), Color.WHITE)
-		else:  # bars
-			var x := x0 + 0.5
-			while x < x0 + float(g[1]):
-				draw_line(to_screen(x, 0.1), to_screen(x, 1.2), pal.edge, maxf(1.5, 0.12 * sc))
-				x += 0.8
+## Units turn toward where they walk and waddle a little; "ang" and "seen_hp" are only for drawing.
+func _draw_unit(u: Dictionary, now: float) -> void:
+	var v := Vector2(float(u.get("vx", 0.0)), float(u.get("vy", 0.0)))
+	var up := Vector2.UP if u.team > 0 else Vector2.DOWN
+	var walking := v.length() > 0.35
+	var want := clampf(up.angle_to(v), -1.2, 1.2) if walking else 0.0
+	u.ang = lerp_angle(float(u.get("ang", 0.0)), want, 0.12)
+	var sway := sin(now * 9.0 + float(u.x) * 3.0) * 0.07 if walking else 0.0
+	Art.draw_unit(self, u.def, u.team, to_screen(u.x, u.y), sc, u.ang + sway)
+	if float(u.hp) < float(u.get("seen_hp", u.hp)) - 0.01:
+		u.hit_at = now
+	u.seen_hp = u.hp
 
 
-func _build_trail() -> void:
-	_trail.clear()
-	var seen: Array = []
-	for r in sim.routes:
-		for i in r.pts.size() - 1:
-			var a := Vector2(r.pts[i][0], r.pts[i][1])
-			var b := Vector2(r.pts[i + 1][0], r.pts[i + 1][1])
-			var fw := (a - b).normalized()  # troops walk from the base to the gate
-			var n := int(a.distance_to(b) / 3.0)
-			for k in n:
-				var c := a.lerp(b, (k + 0.5) / n)
-				if c.y < 3.0 or c.y > 30.0 or seen.any(func(s): return s.distance_to(c) < 1.6):
-					continue
-				seen.append(c)
-				var sd := Vector2(-fw.y, fw.x)
-				_trail.append([c - fw * 0.5 + sd * 0.5, c, c - fw * 0.5 - sd * 0.5])
-
-
-func _draw_lane() -> void:
-	var pal: Dictionary = THEMES[theme_id]
-	for y in int(sim.H):
-		var r: Array = sim.row(y)
-		var col: Color = pal.base if y >= int(Game.B.lane.base_row) else pal.low
-		draw_rect(Rect2(to_screen(r[0], y), Vector2((r[1] - r[0]) * sc, sc + 1)), col)
-		draw_rect(Rect2(to_screen(r[0] - 0.15, y), Vector2(0.15 * sc, sc + 1)), pal.edge)
-		draw_rect(Rect2(to_screen(r[1], y), Vector2(0.15 * sc, sc + 1)), pal.edge)
-	# orc spawn tint
-	draw_rect(Rect2(to_screen(0, 0), Vector2(sim.W * sc, 3 * sc)), Color(0.91, 0.15, 0.1, 0.12))
-
-
-func _draw_unit(u: Dictionary) -> void:
-	var d: Dictionary = u.def
-	var c := to_screen(u.x, u.y)
-	Art.draw_unit(self, d, u.team, c, sc, u.hero)
-	# health bar for big units when hurt
-	if (u.hero or d.r >= 0.6) and u.hp < u.maxhp:
-		var w := float(d.r) * 2.0 * sc
-		var p := Vector2(c.x - w / 2, c.y - float(d.r) * sc - 6)
-		draw_rect(Rect2(p, Vector2(w, 3)), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(p, Vector2(w * u.hp / u.maxhp, 3)), Art.ORC_EYE if u.team < 0 else Color(0.4, 0.85, 0.4))
-
-
-func _draw_tower(t: Dictionary) -> void:
-	Art.draw_tower(self, t.def, to_screen(t.x, t.y), sc)
+## Hit flashes, and health bars for big units when hurt.
+func _draw_marks(now: float) -> void:
+	var flashes := 0
+	for u in sim.units:
+		var c := to_screen(u.x, u.y)
+		if flashes < MAX_FLASHES and now - float(u.get("hit_at", -9.0)) < HIT_TIME:
+			flashes += 1
+			Art.draw_prop(self, "star", c, maxf(0.42, float(u.def.r)) * sc)
+		if (u.hero or u.def.r >= 0.6) and u.hp < u.maxhp:
+			var w := float(u.def.r) * 2.4 * sc
+			var p := Vector2(c.x - w / 2, c.y - float(u.def.r) * sc * 1.5 - 7)
+			draw_rect(Rect2(p - Vector2(2, 2), Vector2(w + 4, 9)), Art.INK)
+			draw_rect(Rect2(p, Vector2(w * clampf(u.hp / u.maxhp, 0.0, 1.0), 5)), Art.HP_ORC if u.team < 0 else Art.HP_TROOP)
 
 
 ## Debug overlay (menu toggle): target lines and movement arrows for every unit and tower.

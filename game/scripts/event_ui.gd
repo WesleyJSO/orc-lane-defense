@@ -6,7 +6,7 @@ extends Control
 ## and Keystone upgrades), Shop (event-only items), Ranking (milestones, the room of 50, results).
 ## The main lane pauses while this is open (main.gd pays it as offline gold); the castle runs in Events.
 
-const GREEN := Color(0.5, 0.85, 0.56)
+const GREEN := Color("8fc673")
 
 var m: Control                 # main.gd
 var view: EventView
@@ -51,7 +51,8 @@ func _ready() -> void:
 	head.custom_minimum_size = Vector2(0, 96)
 	head.add_theme_constant_override("separation", 10)
 	root.add_child(head)
-	var back: Button = m._button("‹ " + tr("Main game"), 24)
+	var back: Button = m._button(tr("Main game"), 24)
+	m._side_icon(back, "back")
 	back.custom_minimum_size = Vector2(200, 76)
 	back.pressed.connect(close)
 	head.add_child(back)
@@ -59,7 +60,7 @@ func _ready() -> void:
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.add_theme_constant_override("separation", 0)
 	head.add_child(tv)
-	title_lbl = m._label("", 28)
+	title_lbl = m._label("", 34)
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_lbl.add_theme_color_override("font_color", m.GOLD)
 	tv.add_child(title_lbl)
@@ -69,7 +70,8 @@ func _ready() -> void:
 	tv.add_child(time_lbl)
 	rank_btn = m._button("", 22)
 	rank_btn.custom_minimum_size = Vector2(150, 64)
-	rank_btn.add_theme_stylebox_override("normal", m._box(m.PANEL, 32, m.GOLD))
+	m._paint(rank_btn, m.BTN_OFF)
+	m._side_icon(rank_btn, "ranking")
 	rank_btn.add_theme_color_override("font_color", m.GOLD)
 	rank_btn.pressed.connect(func():
 		tab = "ranking"
@@ -79,17 +81,17 @@ func _ready() -> void:
 	var res := HBoxContainer.new()
 	res.add_theme_constant_override("separation", 10)
 	root.add_child(res)
-	gold_lbl = m._label("", 22)
+	res.add_child(m._icon("gold", 30))
+	gold_lbl = m._label("", 24)
 	gold_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	res.add_child(gold_lbl)
-	ks_lbl = m._label("", 22)
+	res.add_child(m._icon("keystone", 30))
+	ks_lbl = m._label("", 24)
 	ks_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ks_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ks_lbl.add_theme_color_override("font_color", GREEN)
 	res.add_child(ks_lbl)
-	gem_lbl = m._label("", 22)
-	gem_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gem_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	res.add_child(m._icon("diamond", 30))
+	gem_lbl = m._label("", 24)
 	gem_lbl.add_theme_color_override("font_color", m.GEM)
 	res.add_child(gem_lbl)
 
@@ -125,12 +127,13 @@ func _ready() -> void:
 	scroll.add_child(list)
 
 	var tabs := HBoxContainer.new()
-	tabs.custom_minimum_size = Vector2(0, 88)
-	tabs.add_theme_constant_override("separation", 4)
+	tabs.custom_minimum_size = Vector2(0, 100)
+	tabs.add_theme_constant_override("separation", 0)
 	root.add_child(tabs)
 	for t in [["towers", tr("Towers")], ["heroes", tr("Heroes")], ["rebuild", tr("Rebuild")], ["shop", tr("Shop")], ["ranking", tr("Ranking")]]:
 		var b: Button = m._button(t[1], 22)
-		b.custom_minimum_size = Vector2(0, 80)
+		b.custom_minimum_size = Vector2(0, 96)
+		m._top_icon(b, t[0], 44)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func():
 			tab = t[0]
@@ -156,7 +159,7 @@ func close() -> void:
 
 
 func _toast(text: String) -> void:
-	var l: Label = m._label(text, 26)
+	var l: Label = m._outlined(m._label(text, 28))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.position = Vector2(40, 60)
@@ -198,7 +201,7 @@ func _update() -> void:
 		time_lbl.text = tr("Next event in %s") % m._days_clock(maxf(0.0, nxt - Events.now()))
 	rank_btn.visible = live
 	rank_btn.text = tr("#%d of %d") % [Events.my_rank, Events.board.size()] if Events.my_rank > 0 else tr("Ranking")
-	gem_lbl.text = "◆ %d" % Game.diamonds
+	gem_lbl.text = str(Game.diamonds)
 	for c in [gold_lbl, ks_lbl, lvl_lbl, lvl_bar, pct_lbl, view]:
 		c.visible = live
 	if live:
@@ -228,7 +231,7 @@ func refresh() -> void:
 	for c in list.get_children():
 		c.queue_free()
 	for k in tab_btns:
-		tab_btns[k].add_theme_stylebox_override("normal", m._box(m.BTN if k == tab else m.BTN_OFF, 8))
+		m._paint_tab(tab_btns[k], k == tab)
 	if Events.st.is_empty() or not Events.playing():
 		_build_rest()
 	else:
@@ -320,7 +323,9 @@ func _build_units(kind: String) -> void:
 		ib.add_child(lv_lbl)
 		c.get_child(0).add_child(ib)
 		c.get_child(0).move_child(ib, 0)
-		var b: Button = m._button("", 22)
+		var b: Button = m._button("", 24)
+		m._paint(b, m.BTN_GOLD)
+		m._side_icon(b, "gold")
 		var uid: String = id
 		b.pressed.connect(func(): Events.buy_level(uid))
 		b.button_down.connect(Callable(m, "_on_hold_start").bind(b, func(): return Events.buy_level(uid)))
@@ -335,12 +340,15 @@ func _build_units(kind: String) -> void:
 	var offer: Dictionary = st.offer
 	if not offer.is_empty() and offer.kind == kind:
 		var c := _card(tr("Choose a tower for the new pad") if kind == "tower" else tr("Choose a hero for the gate"), 22)
-		var ob: Button = m._button(tr("Choose"), 22)
+		var ob: Button = m._button(tr("Choose"), 24)
+		m._paint(ob, m.BTN_ON)
 		ob.pressed.connect(_show_offer)
 		_btn_on(c, ob)
 	elif Events.build_cost(kind) >= 0:
 		var c := _card((tr("Build on pad %d (choose 1 of 3)") if kind == "tower" else tr("Hire hero %d (choose 1 of 3)")) % (ids.size() + 1), 22)
-		var b: Button = m._button("", 22)
+		var b: Button = m._button("", 26)
+		m._paint(b, m.BTN_GOLD)
+		m._side_icon(b, "gold")
 		b.pressed.connect(func():
 			if Events.build(kind):
 				_show_offer())
@@ -394,7 +402,8 @@ func _build_rebuild() -> void:
 	rc.add_theme_stylebox_override("panel", m._box(m.PANEL, 10, GREEN))
 	var rl: Label = rc.get_child(0).get_child(0)
 	var rb: Button = m._button("", 22)
-	rb.add_theme_stylebox_override("normal", m._box(GREEN.darkened(0.35), 8))
+	m._paint(rb, m.BTN_GLORY)
+	m._side_icon(rb, "keystone")
 	rb.pressed.connect(func():
 		if Events.rebuild():
 			_toast(tr("Castle rebuilt"))
@@ -414,6 +423,8 @@ func _build_rebuild() -> void:
 		var pc := _card("", 22)
 		var pl: Label = pc.get_child(0).get_child(0)
 		var pb: Button = m._button("", 22)
+		m._paint(pb, Color("a9b3bd"))
+		m._side_icon(pb, "keystone")
 		var pid: String = u.id
 		pb.pressed.connect(func(): Events.buy_up(pid))
 		_btn_on(pc, pb)
@@ -450,12 +461,14 @@ func _build_shop() -> void:
 			c.add_theme_stylebox_override("panel", m._box(m.PANEL, 10, m.GOLD))
 		if it.has("usd"):
 			b.text = Game.local_price(float(it.usd))
+			m._paint(b, m.BTN_MONEY)
 		elif it.get("ad", false):
 			b.text = tr("Watch ad")
-			b.add_theme_stylebox_override("normal", m._box(GREEN.darkened(0.35), 8))
+			m._paint(b, m.BTN_AD)
+			m._side_icon(b, "watchad")
 		else:
-			b.text = "◆ %d" % int(it.cost_diamonds)
-			b.add_theme_stylebox_override("normal", m._box(m.BTN_GEM, 8))
+			m._paint(b, m.BTN_GEM)
+			m.set_price(b, "◆ %d" % int(it.cost_diamonds))
 		b.pressed.connect(func():
 			if item.get("ad", false):
 				if Events.can_buy(item):
@@ -496,6 +509,7 @@ func _build_ranking() -> void:
 		var c := _card(tr("Level %d: %s") % [int(ms[i]), _reward_text(rw[i])], 22)
 		var b: Button = m._button("", 22)
 		var idx: int = i
+		m._paint(b, m.BTN_MONEY)
 		b.pressed.connect(func():
 			if Events.claim_milestone(idx):
 				_toast(tr("Reward claimed")))
@@ -556,7 +570,8 @@ func _build_results() -> void:
 			txt += tr("Rank #%d") % int(r.rank) + "  ·  " + _reward_text(Events.rank_reward(int(r.rank), int(r.score)))
 		var c := _card(txt, 22)
 		if int(r.rank) >= 0 and not r.claimed:
-			var b: Button = m._button(tr("Claim"), 22)
+			var b: Button = m._button(tr("Claim"), 24)
+			m._paint(b, m.BTN_MONEY)
 			var idx: int = i
 			b.pressed.connect(func():
 				if Events.claim_result(idx):
@@ -618,16 +633,15 @@ static func results_popup(main: Control, i: int) -> Control:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	v.add_child(row)
-	for it in [["◆", int(rw.get("diamonds", 0)), main.GEM], ["★", int(rw.get("glory", 0)), main.GOLD], [tr_.call("Sigils"), int(rw.get("sigils", 0)), Color(0.71, 0.61, 0.88)]]:
+	for it in [["diamond", int(rw.get("diamonds", 0))], ["glory", int(rw.get("glory", 0))], ["sigil", int(rw.get("sigils", 0))]]:
 		var box := PanelContainer.new()
 		box.custom_minimum_size = Vector2(150, 140)
 		box.add_theme_stylebox_override("panel", main._box(main.BG, 12))
 		var bv := VBoxContainer.new()
 		bv.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_child(bv)
-		var ic: Label = main._label(it[0], 34)
-		ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		ic.add_theme_color_override("font_color", it[2])
+		var ic: TextureRect = main._icon(it[0], 60)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		bv.add_child(ic)
 		var n: Label = main._label(str(it[1]), 32)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -635,7 +649,7 @@ static func results_popup(main: Control, i: int) -> Control:
 		row.add_child(box)
 	var b: Button = main._button(tr_.call("CLAIM"), 32)
 	b.custom_minimum_size = Vector2(0, 96)
-	b.add_theme_stylebox_override("normal", main._box(GREEN.darkened(0.3), 10))
+	main._paint(b, main.BTN_MONEY)
 	b.pressed.connect(func():
 		Events.claim_result(i)
 		o.queue_free())
