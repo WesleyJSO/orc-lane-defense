@@ -80,7 +80,8 @@ var _shown_results: Dictionary = {}
 func _ready() -> void:
 	theme = Theme.new()
 	theme.default_font = I18n.ui_font()
-	title_font = I18n.ui_font(true)
+	title_font = I18n.ui_font(true, true)
+	theme.set_font("font", "Label", I18n.ui_font(false, true))
 	theme.set_color("font_color", "Label", TEXT)
 	theme.set_color("default_color", "RichTextLabel", TEXT)
 	var bg := ColorRect.new()
@@ -1650,7 +1651,7 @@ func _draw_signs(l: Label) -> void:
 		while at >= 0:
 			var r := l.get_character_bounds(at)
 			if r.size.x > 0.0:
-				var s := r.size.x * 1.25
+				var s := r.size.x
 				l.draw_texture_rect(Art.icon("diamond" if k == "◆" else "glory"), Rect2(r.get_center() - Vector2(s, s) / 2.0, Vector2(s, s)), false)
 			at = l.text.find(k, at + 1)
 

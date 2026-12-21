@@ -74,12 +74,15 @@ func _apply_volume() -> void:
 
 ## UI fonts: Barlow Semi Condensed for text and Grenze for titles, then Godot's default font (symbols)
 ## and the CJK subsets (current language first, so shared kanji/hanzi use that language's glyph style).
-func ui_font(title := false) -> Font:
+## icon_signs: ◆ and ★ stay blank, for labels where main.gd paints the icons.
+func ui_font(title := false, icon_signs := false) -> Font:
 	var order: Array = [lang] if CJK_FONTS.has(lang) else []
 	for l in CJK_FONTS:
 		if l != lang:
 			order.append(l)
 	var fb: Array[Font] = [ThemeDB.fallback_font]
+	if icon_signs:
+		fb.push_front(load("res://fonts/signs_blank.ttf"))
 	for l in order:
 		if ResourceLoader.exists(CJK_FONTS[l]):
 			fb.append(load(CJK_FONTS[l]))
