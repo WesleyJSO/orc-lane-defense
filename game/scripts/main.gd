@@ -813,7 +813,8 @@ func _squad_stats(d: Dictionary) -> Array:
 	var mult := BattleSim.squad_mult(Game.B, lv)
 	var items: Array = [["levelup", tr("Lv.%d") % lv], [_role_icon(d), tr("Tier %d %s") % [int(d.tier), _role(d)]]]
 	if not tower:
-		items.append(["life", Game.fmt(float(d.hp) * mult)])
+		var hps := int(round(float(d.get("hp_share", 0.0)) * 100.0 * (1.0 + float(Game.B.prestige.share_per_level) * lv)))
+		items.append(["life", tr("%s + %d%% of army life") % [Game.fmt(float(d.hp) * mult), hps] if hps > 0 else Game.fmt(float(d.hp) * mult)])
 	items.append(["range", "%s S" % str(d.range)])
 	if float(d.atk) > 0:
 		var share := int(float(d.share) * 100.0 * (1.0 + float(Game.B.prestige.share_per_level) * lv))

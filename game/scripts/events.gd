@@ -187,7 +187,7 @@ func def_of(id: String) -> Dictionary:
 			return d
 	for d in Game.B.heroes:
 		if d.id == id:
-			return d
+			return BattleSim.castle_def(d)
 	return {}
 
 

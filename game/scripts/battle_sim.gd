@@ -467,6 +467,30 @@ static func army_bonus_for(B_: Dictionary, total_levels: int) -> float:
 	return float(B_.prestige.army_per_level) * total_levels
 
 
+## A hero's castle stats: the event keeps its own numbers (def.castle), apart from the main game's.
+static func castle_def(def: Dictionary) -> Dictionary:
+	if not def.has("castle"):
+		return def
+	var d := def.duplicate()
+	d.merge(def.castle, true)
+	return d
+
+
+## Main lane: a hero's life = its own life + hp_share of the troops' life on the lane, so a hero
+## is strong with a big army and weak alone. Keeps the same fraction of life when the army changes.
+func _hero_life() -> void:
+	var army_life := 0.0
+	for u in units:
+		if u.team == 1 and not u.hero:
+			army_life += float(u.maxhp)
+	for u in units:
+		if u.team == 1 and u.hero and u.has("own_hp"):
+			var m := float(u.own_hp) + float(u.get("hp_share", 0.0)) * float(u.get("hpm", 1.0)) * army_life
+			if absf(m - float(u.maxhp)) > 0.5:
+				u.hp = maxf(1.0, float(u.hp) * m / maxf(1.0, float(u.maxhp)))
+				u.maxhp = m
+
+
 ## Hero / tower stat multiplier from reset-point levels.
 static func squad_mult(B_: Dictionary, lv: int) -> float:
 	return 1.0 + float(B_.prestige.squad_per_level) * lv
@@ -674,7 +698,7 @@ func _spawn_hero(def: Dictionary) -> void:
 	var lv := float(hero_levels.get(def.id, 0))
 	if mode == "castle":
 		var hm := castle_mult(cc, int(lv)) * (1.0 + hero_bonus)
-		var hu := _make_unit(def, 1, W / 2 + _rng.randf_range(-2, 2), float(cc.hero_row), hm)
+		var hu := _make_unit(castle_def(def), 1, W / 2 + _rng.randf_range(-2, 2), float(cc.hero_row), hm)
 		hu.hero = true
 		hu.share = 0.0
 		hu.home_x = hu.x
@@ -683,8 +707,11 @@ func _spawn_hero(def: Dictionary) -> void:
 	var u := _make_unit(def, 1, W / 2 + _rng.randf_range(-2, 2), float(field.hero_row) if routes.is_empty() else float(field.base_row) + 1.0, squad_mult(B, int(lv)))
 	u.hero = true
 	u.share = def.share * (1.0 + float(B.prestige.share_per_level) * lv)
+	# life: its own (small) plus a share of the troops' life on the lane, see _hero_life
+	u.hp_share = float(def.get("hp_share", 0.0)) * (1.0 + float(B.prestige.share_per_level) * lv)
 	u.spd = max(u.spd, float(B.get("hero_min_speed", 2.4)) * float(field.walk))  # heroes walk at the head of the army
 	HeroPowers.on_spawn(self, u)
+	u.own_hp = u.maxhp
 	_join_route(u)
 	units.append(u)
 
@@ -795,6 +822,7 @@ func step(dt: float) -> void:
 	var army := army_attack()
 	_auras()
 	if mode != "castle":
+		_hero_life()
 		HeroPowers.step(self, dt, army)
 	_towers(dt, army)
 	for u in units:

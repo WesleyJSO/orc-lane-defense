@@ -15,6 +15,7 @@ func _init() -> void:
 	test_battle(B)
 	test_powers(B)
 	test_stars(B)
+	test_hero_balance(B)
 	test_map_end(B)
 	test_orcs(B)
 	test_no_jumps(B)
@@ -195,6 +196,38 @@ func test_stars(B: Dictionary) -> void:
 				ok(casts > 0, "%s uses its star ability (%d times)" % [h.id, casts])
 				if h.id == "warden":
 					ok(banner, "the Warden plants banners")
+
+
+## Heroes lean on the army: little life and attack of their own, a share of the troops' life and attack.
+func test_hero_balance(B: Dictionary) -> void:
+	var champ: Dictionary = _def(B.heroes, "champion")
+	ok(float(champ.hp) < 200.0 and float(champ.get("hp_share", 0.0)) > 0.0 and float(champ.castle.hp) > 1000.0, "champion: small own life, army share; castle keeps its own numbers")
+	var alone := BattleSim.new(B, 5)
+	alone.unlocked_troops = []
+	alone.heroes = [champ, _def(B.heroes, "warlord"), _def(B.heroes, "captain")]
+	alone.hero_levels = {"champion": 10, "warlord": 10, "captain": 10}
+	alone.start_map(5)
+	var t := 0.0
+	while alone.state == "running" and t < 240.0:
+		alone.step(0.1)
+		t += 0.1
+	ok(alone.state != "cleared", "three heroes at level 10 cannot clear map 5 alone (%s, %d kills)" % [alone.state, alone.kills])
+	var s := BattleSim.new(B, 5)
+	s.unlocked_troops = ["militia", "archer", "swordsman"]
+	s.troop_levels = {"militia": 10, "archer": 10, "swordsman": 10}
+	s.heroes = [champ]
+	s.start_map(2)
+	var first := 0.0
+	for i in 400:
+		s.step(0.05)
+		for u in s.units:
+			if u.hero and first == 0.0:
+				first = u.maxhp
+	var later := 0.0
+	for u in s.units:
+		if u.hero:
+			later = u.maxhp
+	ok(later > first * 1.5, "hero life grows with the army (%.0f -> %.0f)" % [first, later])
 
 
 ## Every special orc does its own thing.

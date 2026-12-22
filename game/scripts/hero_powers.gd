@@ -49,6 +49,7 @@ static func on_spawn(sim: BattleSim, u: Dictionary) -> void:
 			"hp":
 				u.hp *= 1.0 + v
 				u.maxhp = u.hp
+				u.hpm = 1.0 + v
 			"atk":
 				u.atk *= 1.0 + v
 			"atk_speed":
