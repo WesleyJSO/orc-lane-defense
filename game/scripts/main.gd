@@ -622,7 +622,7 @@ func _troop_row(t: Dictionary) -> Control:
 	up.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(up)
 	_dyn.append(func():
-		lv.text = tr("Lv.%d") % Game.troop_level(t.id)
+		lv.text = tr("Lv.%d") % (Game.troop_level(t.id) + 1)  # shown from 1
 		_fill_stats(sub, [["rate", tr("%.2f units/s") % battle.sim.troop_rate(t.id)], ["damage", Game.fmt(_troop_dmg(t))]], 22))
 	return card
 
@@ -652,7 +652,7 @@ func _troop_popup(t: Dictionary) -> void:
 		var g := BattleSim.gem_bonus(Game.B, Game.troop_rank(t.id))
 		var area: float = max(float(t.get("splash", 0.0)), float(g.area))
 		_fill_stats(info, [
-			["levelup", tr("Lv.%d") % Game.troop_level(t.id)],
+			["levelup", tr("Lv.%d") % (Game.troop_level(t.id) + 1)],
 			["rank", tr("Rank %d / %d") % [Game.troop_rank(t.id), int(Game.B.gem_upgrade.max)]],
 			["life", Game.fmt(_troop_hp(t))],
 			["damage", Game.fmt(_troop_dmg(t))],
@@ -704,7 +704,7 @@ func _reset_row() -> Control:
 
 func _reset_popup() -> void:
 	var g := Game.reset_gain()
-	_popup(tr("New Campaign"), tr("Go back to map 1 with gold at 0. You choose your troops again, 1 of 3 for each slot, at level 0. You keep diamonds, slots, ranks, heroes and towers, and get %d glory (★) to level up heroes and towers.") % g, [
+	_popup(tr("New Campaign"), tr("Go back to map 1 with gold at 0. You choose your troops again, 1 of 3 for each slot, at level 1. You keep diamonds, slots, ranks, heroes and towers, and get %d glory (★) to level up heroes and towers.") % g, [
 		[tr("Start for %d glory") % g, func():
 			if Game.do_reset():
 				battle.start()
