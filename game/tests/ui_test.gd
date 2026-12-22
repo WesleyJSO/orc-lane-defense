@@ -176,6 +176,18 @@ func _ready() -> void:
 	main._menu_popup()
 	await get_tree().process_frame
 	ok(main.popup != null, "menu opens")
+	# icon glossary: every icon drawn in the game's screens has a name and a meaning
+	main._glossary_popup()
+	await get_tree().process_frame
+	ok(main.popup != null, "glossary opens")
+	var icon_names := Glossary.new().by_id()
+	for t in main.find_children("*", "Control", true, false):
+		var hint := str(t.get_meta("hint", ""))
+		ok(hint == "" or icon_names.has(hint), "icon has a name: " + hint)
+	for k in icon_names:
+		ok(Art.meta().icons.ids.has(k) and icon_names[k][0] != "" and icon_names[k][1] != "", "glossary icon is drawn: " + k)
+	main._show_hint(main.level_lbl, "level")
+	ok(main.hint_box != null, "a tap on an icon shows its name")
 	I18n.set_volume(0.3)
 	ok(is_equal_approx(I18n.volume, 0.3), "volume saved")
 	ok(not PlayGames.sign_in() or PlayGames.available(), "play games sign-in without plugin is a no-op")

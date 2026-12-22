@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""game/fonts/signs_blank.ttf: empty glyphs for the diamond and star signs. Labels use it before the other fallback
+"""game/fonts/signs_blank.ttf: empty glyphs for the diamond, star and coin signs. Labels use it before the other fallback
 fonts, so the signs only keep their space and main.gd (_draw_signs) paints the icons there. Needs: pip install fonttools"""
 import os
 from fontTools.fontBuilder import FontBuilder
 from fontTools.ttLib.tables._g_l_y_f import Glyph
 
-names = [".notdef", "diamond", "star"]
+names = [".notdef", "diamond", "star", "coin"]
 fb = FontBuilder(1000, isTTF=True)
 fb.setupGlyphOrder(names)
-fb.setupCharacterMap({0x25C6: "diamond", 0x2605: "star"})
+fb.setupCharacterMap({0x25C6: "diamond", 0x2605: "star", 0x25CF: "coin"})
 fb.setupGlyf({n: Glyph() for n in names})
 fb.setupHorizontalMetrics({n: (1100, 0) for n in names})
 fb.setupHorizontalHeader(ascent=800, descent=-200)

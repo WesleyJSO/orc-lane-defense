@@ -43,6 +43,8 @@ func _ready() -> void:
 	await _bottom("army")
 	main._troop_popup(Game.troop_def("knight"))
 	await _shot("troop_card")
+	main._show_hint(main.popup.find_children("*", "HBoxContainer", true, false).filter(func(h): return h.get_meta("hint", "") == "attackspeed")[0], "attackspeed")
+	await _shot("icon_hint")
 	main._squad_popup(Game.hero_def("champion"))
 	await _shot("hero_card")
 	main._squad_popup(Game.hero_def("chaplain"))
@@ -51,6 +53,8 @@ func _ready() -> void:
 	await _shot("tower_card")
 	main._menu_popup()
 	await _shot("settings")
+	main._glossary_popup()
+	await _shot("glossary")
 	Game.daily_last_day = -1
 	main._daily_popup()
 	await _shot("daily")

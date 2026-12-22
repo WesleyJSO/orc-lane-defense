@@ -1,0 +1,104 @@
+class_name Glossary
+extends RefCounted
+## What every icon means: the glossary in Settings and the note that shows when an icon is tapped.
+## Icons are drawn in tools/art/icons.js; a new icon in the game needs a line here.
+
+
+## [[group title, [[icon id, name, meaning], ...]], ...]
+func groups() -> Array:
+	return [
+		[tr("Money"), [
+			["gold", tr("Gold"), tr("Earned in battle. Buys troop levels.")],
+			["diamond", tr("Diamonds"), tr("Premium money. Buys ranks, slots, heroes and towers.")],
+			["glory", tr("Glory"), tr("You get it from Prestige. Levels up heroes and towers.")],
+			["sigil", tr("Hero Sigils"), tr("Won in events. Buys hero stars.")],
+			["crest", tr("Crests"), tr("Event money. Buys castle upgrades.")],
+			["ticket", tr("Name change ticket"), tr("Changes your chat name once.")],
+		]],
+		[tr("Main screen"), [
+			["settings", tr("Settings"), tr("Sound, language, privacy and this glossary.")],
+			["daily", tr("Daily rewards"), tr("A reward for each day you come back.")],
+			["missions", tr("Missions"), tr("Daily and weekly tasks with rewards.")],
+			["boost", tr("Gold x2"), tr("Doubles all gold for 1 hour.")],
+			["castle", tr("Castle event"), tr("A castle to defend for 3 days, with a ranking.")],
+			["activities", tr("Event activities"), tr("Rewards for reaching levels in the event.")],
+			["chat", tr("Chat"), tr("Talk to other players.")],
+			["back", tr("Back"), tr("Goes to the screen before.")],
+			["close", tr("Close"), tr("Closes the card.")],
+		]],
+		[tr("Tabs"), [
+			["army", tr("Army"), tr("Your troops.")],
+			["heroes", tr("Heroes"), tr("Your heroes.")],
+			["towers", tr("Towers"), tr("Your towers.")],
+			["shop", tr("Shop"), tr("Packs, chests and boosts.")],
+			["ranking", tr("Ranking"), tr("Your place in the event.")],
+			["prestige", tr("Prestige"), tr("Start over from map 1 and get Glory.")],
+			["prestige_ev", tr("Event Prestige"), tr("Start the event over and get Crests.")],
+			["prizes", tr("Prizes"), tr("What each place in the ranking wins.")],
+		]],
+		[tr("Battle"), [
+			["orcs", tr("Orcs"), tr("Orcs beaten and orcs to beat.")],
+			["troops", tr("Troops"), tr("Troops in the battle now.")],
+			["map", tr("Map"), tr("The map you are on.")],
+			["level", tr("Level"), tr("How far you are. The main game goes up every 10 maps.")],
+			["base", tr("Base health"), tr("What you defend. At 0 you lose.")],
+			["timer", tr("Time left"), tr("Time until it ends.")],
+		]],
+		[tr("Numbers on cards"), [
+			["levelup", tr("Unit level"), tr("Each level makes it stronger.")],
+			["rank", tr("Rank"), tr("Bought with diamonds, up to 50.")],
+			["star", tr("Hero stars"), tr("Each star adds a power.")],
+			["damage", tr("Damage"), tr("How hard it hits.")],
+			["life", tr("Life"), tr("How much damage it can take.")],
+			["attackspeed", tr("Attack speed"), tr("Attacks per second.")],
+			["movespeed", tr("Move speed"), tr("How fast it walks.")],
+			["range", tr("Range"), tr("How far it can hit.")],
+			["area", tr("Damage area"), tr("How wide the hit is.")],
+			["single", tr("Single target"), tr("Hits one enemy at a time.")],
+			["rate", tr("Troops per second"), tr("How fast new troops arrive.")],
+		]],
+		[tr("Roles and powers"), [
+			["melee", tr("Melee"), tr("Fights up close.")],
+			["ranged", tr("Ranged"), tr("Shoots from far away.")],
+			["support", tr("Support"), tr("Helps the units near it.")],
+			["armybonus", tr("Army bonus"), tr("Damage and life for the whole army, for each level in battle.")],
+			["heal", tr("Heal"), tr("Gives life back.")],
+			["guard", tr("Protection"), tr("Troops take less damage.")],
+			["haste", tr("Faster attacks"), tr("Troops nearby attack faster.")],
+			["slow", tr("Slow"), tr("Orcs walk slower.")],
+			["chain", tr("Chain hit"), tr("The hit jumps to more orcs.")],
+		]],
+		[tr("Shop"), [
+			["starter", tr("Starter pack"), tr("Diamonds and a gold boost, once.")],
+			["noads", tr("Remove ads"), tr("No more ads. Ad rewards come at once.")],
+			["watchad", tr("Watch ad"), tr("Watch a short video to get it.")],
+			["pouch", tr("Pouch of diamonds"), tr("A small pack of diamonds.")],
+			["bag", tr("Bag of diamonds"), tr("A bigger pack of diamonds.")],
+			["chest", tr("Chest of diamonds"), tr("The biggest pack of diamonds.")],
+			["goldchest", tr("Gold chest"), tr("A lot of gold at once.")],
+		]],
+		[tr("Castle upgrades"), [
+			["up_walls", tr("Strong walls"), tr("Towers hit harder.")],
+			["up_heroes", tr("Hero training"), tr("Heroes get more damage and life.")],
+			["up_chest", tr("War chest"), tr("More event gold.")],
+			["up_gate", tr("Iron gate"), tr("The gate has more life.")],
+			["up_start", tr("Head start"), tr("Start each Prestige at a higher level.")],
+		]],
+		[tr("Chat"), [
+			["send", tr("Send"), tr("Sends the message.")],
+			["room", tr("Chat room"), tr("Changes the language room.")],
+			["chatset", tr("Chat settings"), tr("Name, filters and blocked players.")],
+			["account", tr("Account"), tr("Sign in to keep your progress.")],
+			["check", tr("Done"), tr("Already done or taken.")],
+			["info", tr("Icon glossary"), tr("What every icon means.")],
+		]],
+	]
+
+
+## {icon id: [name, meaning]}
+func by_id() -> Dictionary:
+	var d := {}
+	for g in groups():
+		for it in g[1]:
+			d[it[0]] = [it[1], it[2]]
+	return d
