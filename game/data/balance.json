@@ -1175,8 +1175,8 @@
    "first_tower": "arrow",
    "hero_costs": [
     0,
-    3000,
-    400000
+    2500,
+    80000
    ],
    "hero_tiers": [
     1,
