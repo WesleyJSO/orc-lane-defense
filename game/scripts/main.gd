@@ -473,7 +473,7 @@ func _refresh() -> void:
 			if Game.troop_slot_cost() >= 0 and Game.empty_slots() == 0:
 				list.add_child(_troop_slot_row())
 		"heroes":
-			_build_squad(Game.B.heroes, tr("Heroes"))
+			_build_squad(Game.all_heroes(), tr("Heroes"))
 		"towers":
 			_build_squad(Game.B.towers, tr("Towers"))
 		"shop":
@@ -743,7 +743,7 @@ func _build_squad(defs: Array, title: String) -> void:
 	_dyn.append(func():
 		var n := 0
 		for d in defs:
-			if Game.is_selected(d):
+			if Game.is_selected(d) and not Game.is_warden(d):
 				n += 1
 		head.text = title + "  " + tr("%d / %d in battle") % [n, Game.MAX_SQUAD] + "   ★ %d" % Game.points)
 	list.add_child(head)
@@ -787,9 +787,15 @@ func _squad_card(d: Dictionary) -> Control:
 	_dyn.append(func():
 		icon.locked = not Game.owns(d)
 		icon.queue_redraw()
-		if not Game.owns(d):
+		if not Game.owns(d) and Game.is_warden(d):
+			st.text = tr("%d Sigils") % int(Game.B.stars.warden_sigils)
+			st.modulate = BTN_GEM
+		elif not Game.owns(d):
 			st.text = "◆ %d" % int(d.diamonds)
 			st.modulate = GEM
+		elif not tower and Game.stars(d) > 0:
+			st.text = tr("Lv.%d") % Game.squad_level(d) + "  " + "★".repeat(Game.stars(d))
+			st.modulate = GOLD
 		elif Game.is_selected(d):
 			st.text = tr("Lv.%d") % Game.squad_level(d) + "  " + tr("In battle")
 			st.modulate = GREEN
@@ -818,6 +824,9 @@ func _squad_stats(d: Dictionary) -> Array:
 
 func _squad_popup(d: Dictionary) -> void:
 	var tower := not Game.is_hero(d)
+	if not tower:
+		_hero_popup(d)
+		return
 	var v := _popup_box(tr(d.name))
 	var icon := UnitIcon.make(d, 180, tower, not tower)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -836,10 +845,11 @@ func _squad_popup(d: Dictionary) -> void:
 				_squad_popup(d))
 		_pair(v, _close_button(), buy)
 	else:
-		var up := _button(tr("Level up") + "  %d" % Game.level_cost(d), 28)
+		var capped: bool = Game.squad_level(d) >= Game.level_cap(d)
+		var up := _button(tr("Max level %d") % Game.level_cap(d) if capped else tr("Level up") + "  %d" % Game.level_cost(d), 28)
 		_paint(up, BTN_GLORY)
 		_side_icon(up, "glory")
-		up.disabled = Game.points < Game.level_cost(d)
+		up.disabled = capped or Game.points < Game.level_cost(d)
 		var hint := _label(tr("Glory (★) comes from New Campaign in the Army tab. You have %d.") % Game.points, 20)
 		hint.modulate = DIM
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -861,6 +871,228 @@ func _squad_popup(d: Dictionary) -> void:
 			full.modulate = DIM
 			v.add_child(full)
 		v.add_child(_close_button())
+
+
+# ---------- hero card: level, stars and their five rows ----------
+
+func _hero_popup(d: Dictionary) -> void:
+	var v := _popup_box(tr(d.name))
+	v.add_theme_constant_override("separation", 10)
+	var owned := Game.owns(d)
+	var st := Game.stars(d)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 18)
+	v.add_child(top)
+	var icon := UnitIcon.make(d, 150, false, true)
+	icon.locked = not owned
+	top.add_child(icon)
+	var side := VBoxContainer.new()
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.alignment = BoxContainer.ALIGNMENT_CENTER
+	side.add_theme_constant_override("separation", 6)
+	top.add_child(side)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in HeroPowers.MAX_STARS:
+		var star := _icon("glory", 44)
+		if i >= st:
+			star.modulate = Color(0.32, 0.35, 0.4)
+		row.add_child(star)
+	side.add_child(row)
+	var cost := Game.star_cost(d)
+	if Game.is_warden(d) and not owned:
+		cost = int(Game.B.stars.warden_sigils)
+	var to := _label(tr("All stars") if cost < 0 else (tr("Hero Sigils to unlock") if not owned else tr("Hero Sigils to ★%d") % (st + 1)), 20)
+	to.modulate = DIM
+	to.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	side.add_child(to)
+	if cost > 0:
+		var bar := _bar(BTN_GEM, Color("14171b"))
+		bar.custom_minimum_size = Vector2(0, 26)
+		bar.max_value = cost
+		bar.value = mini(Game.sigils, cost)
+		side.add_child(bar)
+		var n := _label("%d / %d" % [Game.sigils, cost], 18)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bar.add_child(n)
+		n.set_anchors_preset(Control.PRESET_FULL_RECT)
+		if owned:
+			var sb := _button(tr("Star up"), 22)
+			sb.custom_minimum_size = Vector2(0, 58)
+			_paint(sb, BTN_GEM)
+			_side_icon(sb, "sigil", 34)
+			sb.disabled = Game.sigils < cost
+			sb.pressed.connect(func():
+				if Game.star_up(d):
+					_toast(tr("%s reached ★%d") % [tr(d.name), Game.stars(d)])
+					_refresh()
+					_hero_popup(d))
+			side.add_child(sb)
+	var info := VBoxContainer.new()
+	v.add_child(info)
+	_fill_stats(info, _squad_stats(d), 24)
+	if owned:
+		var line := HBoxContainer.new()
+		var lvl := _label(tr("Level %d / %d") % [Game.squad_level(d), Game.level_cap(d)], 24)
+		lvl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(lvl)
+		var ob := _label(tr("Owned bonus +%d%%") % int(round(HeroPowers.owned_bonus(Game.B, st) * 100.0)), 20)
+		ob.modulate = GREEN
+		line.add_child(ob)
+		v.add_child(line)
+	v.add_child(_section(tr("STARS")))
+	var rows := _star_rows(d)
+	for i in rows.size():
+		var on := i < st
+		var card := PanelContainer.new()
+		var cb := _box(CARD, 8, GOLD if on else Color(0, 0, 0, 0))
+		cb.set_content_margin_all(8)
+		card.add_theme_stylebox_override("panel", cb)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		card.add_child(h)
+		var mark := _icon("glory", 30)
+		if not on:
+			mark.modulate = Color(0.32, 0.35, 0.4)
+		h.add_child(mark)
+		var num := _label(str(i + 1), 20)
+		num.modulate = DIM
+		num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(num)
+		var tv := VBoxContainer.new()
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.add_theme_constant_override("separation", 0)
+		h.add_child(tv)
+		var t := _label(rows[i][0], 21)
+		if on:
+			t.modulate = GOLD
+		tv.add_child(t)
+		var dl := _label(rows[i][1], 17)
+		dl.modulate = DIM
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tv.add_child(dl)
+		v.add_child(card)
+	if Game.is_warden(d) and not owned:
+		var ub := _button(tr("Unlock") + "  %d" % cost, 26)
+		_paint(ub, BTN_GEM)
+		_side_icon(ub, "sigil")
+		ub.disabled = Game.sigils < cost
+		ub.pressed.connect(func():
+			if Game.unlock_warden():
+				_toast(tr("The Warden joins your heroes"))
+				_refresh()
+				_hero_popup(d))
+		_pair(v, _close_button(), ub)
+		var where := _label(tr("Hero Sigils come from event ranks and milestones. The Warden takes a 4th hero spot."), 18)
+		where.modulate = DIM
+		where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(where)
+		return
+	if not owned:
+		var buy := _button(tr("Buy") + "  %d" % int(d.diamonds), 26)
+		_paint(buy, BTN_GEM)
+		_side_icon(buy, "diamond")
+		_dim_poor(buy, int(d.diamonds))
+		buy.pressed.connect(func():
+			if not need_gems(int(d.diamonds)) and Game.buy_squad(d):
+				_refresh()
+				_hero_popup(d))
+		_pair(v, _close_button(), buy)
+		return
+	var capped: bool = Game.squad_level(d) >= Game.level_cap(d)
+	var up := _button(tr("Max level: star up to raise it") if capped else tr("Level up") + "  %d" % Game.level_cost(d), 26)
+	_paint(up, BTN_GLORY)
+	_side_icon(up, "glory")
+	up.disabled = capped or Game.points < Game.level_cost(d)
+	up.pressed.connect(func():
+		if Game.level_squad(d):
+			_hero_popup(d))
+	if Game.is_warden(d):
+		_pair(v, _close_button(), up)
+		return
+	v.add_child(up)
+	var sel := Game.is_selected(d)
+	var join := _button(tr("Remove from battle") if sel else tr("Add to battle"), 24)
+	join.disabled = not sel and Game.selection(d).size() >= Game.MAX_SQUAD
+	join.pressed.connect(func():
+		Game.toggle_select(d)
+		_toast(tr("Changes start on the next map"))
+		_hero_popup(d))
+	_pair(v, _close_button(), join)
+
+
+func _section(text: String) -> Label:
+	var l := _label(text, 18)
+	l.modulate = DIM
+	return l
+
+
+## The five star rows of a hero: [title, text], numbers from balance.stars.powers.
+func _star_rows(d: Dictionary) -> Array:
+	var p: Dictionary = HeroPowers.spec(Game.B, d.id)
+	if p.is_empty():
+		return []
+	var pct := func(x) -> int: return int(round(float(x) * 100.0))
+	var a: Array = []
+	match String(d.id):
+		"captain":
+			a = [tr("Shield Bash"), tr("Every %d s stuns the orcs in front for %s s.") % [int(p.cd), str(p.stun)],
+				tr("The bash hits a wide arc."), tr("After a bash, nearby troops deal +%d%% damage for %d s.") % [pct.call(p.buff), int(p.buff_t)]]
+		"ranger":
+			a = [tr("Volley"), tr("Every %d s, arrows rain on a group of orcs for %dx damage.") % [int(p.cd), int(p.mult)],
+				tr("Bigger area, and the arrows burn (+%d%% damage).") % pct.call(p.burn3), tr("Two volleys at once.")]
+		"chaplain":
+			a = [tr("Blessing"), tr("Every %d s heals nearby troops by %d%%.") % [int(p.cd), pct.call(p.heal)],
+				tr("Blessed troops also take %d%% less damage for %d s.") % [pct.call(p.armor3), int(p.armor_t)], tr("Once a map, the first hero that falls comes back at once.")]
+		"warlord":
+			a = [tr("Cleave Leap"), tr("Every %d s leaps into the biggest group of orcs for %dx damage.") % [int(p.cd), int(p.mult)],
+				tr("The leap stuns the orcs for %s s.") % str(p.stun3), tr("Two leaps at once.")]
+		"sharpshooter":
+			a = [tr("Headshot"), tr("Every %dth shot hits the strongest orc for %dx damage.") % [int(p.every), int(p.mult)],
+				tr("Headshots also hit the orc behind."), tr("A headshot every %dth shot.") % int(p.every5)]
+		"sage":
+			a = [tr("Time Ward"), tr("Every %d s, nearby troops attack %d%% faster for %d s.") % [int(p.cd), pct.call(p.haste), int(p.t)],
+				tr("Also slows nearby orcs by %d%%.") % pct.call(p.slow3), tr("All troops attack %d%% faster, always.") % pct.call(p.always5)]
+		"champion":
+			a = [tr("Whirlwind"), tr("Every %d s spins for %d s, hitting every orc around.") % [int(p.cd), int(p.t)],
+				tr("The spin pulls orcs in."), tr("Each orc hit heals the Champion %d%%.") % pct.call(p.heal5)]
+		"stormcaller":
+			a = [tr("Thunderstrike"), tr("Every %d s lightning hits the %d strongest orcs for %dx damage.") % [int(p.cd), int(p.count), int(p.mult)],
+				tr("The lightning stuns for %s s.") % str(p.stun3), tr("Strikes twice.")]
+		"oracle":
+			a = [tr("Aegis"), tr("Every %d s shields nearby troops for %d%% of their life.") % [int(p.cd), pct.call(p.shield)],
+				tr("When the shield ends it bursts and hurts the orcs around."), tr("Once a map, the first Aegis freezes every orc for %s s.") % str(p.freeze5)]
+		"warden":
+			a = [tr("Rally Banner"), tr("Every %d s plants a banner: troops near it deal +%d%% damage for %d s.") % [int(p.cd), pct.call(p.buff), int(p.t)],
+				tr("The banner also heals troops %d%% per second.") % pct.call(p.heal3), tr("Plants two banners at once.")]
+	return [[a[0], a[1]], [tr("Passive"), _passive_text(p.p2)], [tr("Ability improvement"), a[2]],
+		[tr("Passive"), _passive_text(p.p4)], [tr("Ability improvement"), a[3]]]
+
+
+func _passive_text(e: Dictionary) -> String:
+	var n := int(round(float(e.v) * 100.0))
+	match String(e.k):
+		"hp":
+			return tr("Health +%d%%") % n
+		"atk":
+			return tr("Damage +%d%%") % n
+		"atk_speed":
+			return tr("Attack speed +%d%%") % n
+		"range":
+			return tr("Range +%d%%") % n
+		"heal":
+			return tr("Healing +%d%%") % n
+		"aura":
+			return tr("Aura range +%d%%") % n
+		"chain":
+			return tr("Lightning jumps to %d more orcs") % int(e.v)
+		"cdr":
+			return tr("Ability cooldown -%d%%") % n
+		"shield":
+			return tr("Shield +%d%%") % n
+		"army_hp":
+			return tr("Army health +%d%%") % n
+	return ""
 
 
 ## A hero's or tower's special powers, for _fill_stats.

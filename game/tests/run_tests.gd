@@ -14,6 +14,7 @@ func _init() -> void:
 	test_terrain(B)
 	test_battle(B)
 	test_powers(B)
+	test_stars(B)
 	test_map_end(B)
 	test_orcs(B)
 	test_no_jumps(B)
@@ -154,6 +155,46 @@ func test_powers(B: Dictionary) -> void:
 	var before: float = me.hp
 	s._hit(me, 10.0, 0.0, -1)
 	ok(me.hp > before - 10.0, "shield reduces damage")
+
+
+## Hero stars: caps, Sigil costs, owned bonus, and every star-5 ability fires in a battle.
+func test_stars(B: Dictionary) -> void:
+	ok(HeroPowers.level_cap(B, true, 0) == 10 and HeroPowers.level_cap(B, true, 1) == 18 and HeroPowers.level_cap(B, true, 5) == 50, "hero caps 10..50")
+	ok(HeroPowers.level_cap(B, false, 5) == 30, "towers cap at 30, no stars")
+	ok(HeroPowers.star_cost(B, 1, 0) == 5 and HeroPowers.star_cost(B, 2, 0) == 8 and HeroPowers.star_cost(B, 3, 4) == 160 and HeroPowers.star_cost(B, 1, 5) == -1, "star costs by tier")
+	var total := 0
+	for k in 5:
+		total += HeroPowers.star_cost(B, 1, k)
+	ok(total == 155, "a tier 1 hero to 5 stars costs 155 Sigils")
+	ok(is_equal_approx(HeroPowers.owned_bonus(B, 0), 0.05) and is_equal_approx(HeroPowers.owned_bonus(B, 5), 0.5), "owned bonus +5%..+50%")
+	var all: Array = B.heroes + [B.stars.warden]
+	for h in all:
+		var p: Dictionary = HeroPowers.spec(B, h.id)
+		ok(p.has("p2") and p.has("p4"), "%s has star passives" % h.id)
+		for stars in [0, 5]:
+			var s := BattleSim.new(B, 11)
+			s.unlocked_troops = ["militia", "archer", "swordsman"]
+			s.troop_levels = {"militia": 20, "archer": 20, "swordsman": 20}
+			s.heroes = [h]
+			s.hero_stars = {h.id: stars}
+			s.start_map(3)
+			var hero: Dictionary = {}
+			var banner := false
+			var t := 0.0
+			while s.state == "running" and t < 120.0:
+				s.step(0.05)
+				t += 0.05
+				banner = banner or not s.banners.is_empty()
+				for u in s.units:
+					if u.hero:
+						hero = u
+			var casts := int(hero.get("casts", 0)) if not hero.is_empty() else 0
+			if stars == 0:
+				ok(casts == 0, "%s has no ability at 0 stars" % h.id)
+			else:
+				ok(casts > 0, "%s uses its star ability (%d times)" % [h.id, casts])
+				if h.id == "warden":
+					ok(banner, "the Warden plants banners")
 
 
 ## Every special orc does its own thing.

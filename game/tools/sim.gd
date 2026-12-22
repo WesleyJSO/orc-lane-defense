@@ -166,6 +166,8 @@ func _spend_points() -> void:
 		var best: Dictionary = {}
 		var bc := 1 << 30
 		for d in heroes + towers:
+			if int(squad_lv.get(d.id, 0)) >= HeroPowers.level_cap(B, B.heroes.has(d), 0):
+				continue  # no stars in the sim (Sigils come from events): heroes stop at the 0-star cap
 			var c: int = BattleSim.squad_level_price(B, int(d.tier), int(squad_lv.get(d.id, 0)))
 			if c < bc:
 				bc = c

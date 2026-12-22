@@ -58,6 +58,8 @@ func sync(sim: BattleSim, delta: float) -> void:
 				_jump(Vector2(e.x, e.y), Vector2(e.x2, e.y2))
 			"death":
 				_body(e.u)
+			"power":  # a hero ability (HeroPowers)
+				_impact(Vector2(e.x, e.y), "slam", float(e.r))
 			"escape":
 				_impact(Vector2(e.u.x, e.u.y), "puff", float(e.u.def.r) * 1.6)
 	sim.fx.clear()

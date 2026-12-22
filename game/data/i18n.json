@@ -2456,5 +2456,467 @@
   "ja": "門 %s / %s",
   "ko": "성문 %s / %s",
   "zh_TW": "城門 %s / %s"
+ },
+ "Warden": {
+  "pt": "Guardião",
+  "es": "Guardián",
+  "ja": "守護者",
+  "ko": "수호자",
+  "zh_TW": "守護者"
+ },
+ "%s reached ★%d": {
+  "pt": "%s chegou a ★%d",
+  "es": "%s llegó a ★%d",
+  "ja": "%sが★%dになった",
+  "ko": "%s ★%d 달성",
+  "zh_TW": "%s 達到 ★%d"
+ },
+ "A headshot every %dth shot.": {
+  "pt": "Um tiro na cabeça a cada %dº disparo.",
+  "es": "Un disparo a la cabeza cada %d.º tiro.",
+  "ja": "%d発ごとにヘッドショット。",
+  "ko": "%d번째 사격마다 헤드샷.",
+  "zh_TW": "每第 %d 發就是爆頭。"
+ },
+ "Ability cooldown -%d%%": {
+  "pt": "Recarga da habilidade -%d%%",
+  "es": "Recarga de la habilidad -%d%%",
+  "ja": "スキルの待ち時間 -%d%%",
+  "ko": "스킬 재사용 대기 -%d%%",
+  "zh_TW": "技能冷卻 -%d%%"
+ },
+ "Ability improvement": {
+  "pt": "Melhoria da habilidade",
+  "es": "Mejora de la habilidad",
+  "ja": "スキル強化",
+  "ko": "스킬 강화",
+  "zh_TW": "技能強化"
+ },
+ "Aegis": {
+  "pt": "Égide",
+  "es": "Égida",
+  "ja": "イージス",
+  "ko": "이지스",
+  "zh_TW": "神盾"
+ },
+ "After a bash, nearby troops deal +%d%% damage for %d s.": {
+  "pt": "Após o golpe, tropas próximas causam +%d%% de dano por %d s.",
+  "es": "Tras el golpe, las tropas cercanas hacen +%d%% de daño durante %d s.",
+  "ja": "盾打ちの後、近くの兵の攻撃力+%d%%（%d秒）。",
+  "ko": "방패 강타 후 주변 병력 피해 +%d%% (%d초).",
+  "zh_TW": "盾擊後，附近部隊傷害 +%d%%，持續 %d 秒。"
+ },
+ "All stars": {
+  "pt": "Todas as estrelas",
+  "es": "Todas las estrellas",
+  "ja": "星がすべて揃った",
+  "ko": "모든 별 달성",
+  "zh_TW": "已滿星"
+ },
+ "All troops attack %d%% faster, always.": {
+  "pt": "Todas as tropas atacam %d%% mais rápido, sempre.",
+  "es": "Todas las tropas atacan un %d%% más rápido, siempre.",
+  "ja": "全兵の攻撃速度が常に%d%%上がる。",
+  "ko": "모든 병력 공격 속도 항상 +%d%%.",
+  "zh_TW": "所有部隊攻擊速度永久 +%d%%。"
+ },
+ "Also slows nearby orcs by %d%%.": {
+  "pt": "Também deixa os orcs próximos %d%% mais lentos.",
+  "es": "También ralentiza a los orcos cercanos un %d%%.",
+  "ja": "近くのオークも%d%%遅くする。",
+  "ko": "주변 오크도 %d%% 느려짐.",
+  "zh_TW": "同時讓附近獸人減速 %d%%。"
+ },
+ "Army health +%d%%": {
+  "pt": "Vida do exército +%d%%",
+  "es": "Vida del ejército +%d%%",
+  "ja": "軍の体力 +%d%%",
+  "ko": "군대 체력 +%d%%",
+  "zh_TW": "全軍生命 +%d%%"
+ },
+ "Attack speed +%d%%": {
+  "pt": "Velocidade de ataque +%d%%",
+  "es": "Velocidad de ataque +%d%%",
+  "ja": "攻撃速度 +%d%%",
+  "ko": "공격 속도 +%d%%",
+  "zh_TW": "攻擊速度 +%d%%"
+ },
+ "Aura range +%d%%": {
+  "pt": "Alcance da aura +%d%%",
+  "es": "Alcance del aura +%d%%",
+  "ja": "オーラ範囲 +%d%%",
+  "ko": "오라 범위 +%d%%",
+  "zh_TW": "光環範圍 +%d%%"
+ },
+ "Bigger area, and the arrows burn (+%d%% damage).": {
+  "pt": "Área maior, e as flechas queimam (+%d%% de dano).",
+  "es": "Área mayor y las flechas queman (+%d%% de daño).",
+  "ja": "範囲が広がり、矢が燃える（ダメージ+%d%%）。",
+  "ko": "범위 증가, 화살이 불탐 (피해 +%d%%).",
+  "zh_TW": "範圍更大，箭矢燃燒（傷害 +%d%%）。"
+ },
+ "Blessed troops also take %d%% less damage for %d s.": {
+  "pt": "Tropas abençoadas também recebem %d%% menos dano por %d s.",
+  "es": "Las tropas bendecidas también reciben un %d%% menos de daño durante %d s.",
+  "ja": "祝福を受けた兵は被ダメージ-%d%%（%d秒）。",
+  "ko": "축복받은 병력은 받는 피해 -%d%% (%d초).",
+  "zh_TW": "受祝福部隊受到傷害 -%d%%，持續 %d 秒。"
+ },
+ "Blessing": {
+  "pt": "Bênção",
+  "es": "Bendición",
+  "ja": "祝福",
+  "ko": "축복",
+  "zh_TW": "祝福"
+ },
+ "Cleave Leap": {
+  "pt": "Salto Cortante",
+  "es": "Salto Hendidor",
+  "ja": "跳躍斬り",
+  "ko": "도약 베기",
+  "zh_TW": "躍斬"
+ },
+ "Damage +%d%%": {
+  "pt": "Dano +%d%%",
+  "es": "Daño +%d%%",
+  "ja": "攻撃力 +%d%%",
+  "ko": "피해 +%d%%",
+  "zh_TW": "傷害 +%d%%"
+ },
+ "Each orc hit heals the Champion %d%%.": {
+  "pt": "Cada orc atingido cura o Campeão em %d%%.",
+  "es": "Cada orco golpeado cura al Campeón un %d%%.",
+  "ja": "オークに当たるたびにチャンピオンが%d%%回復。",
+  "ko": "오크를 맞힐 때마다 챔피언 %d%% 회복.",
+  "zh_TW": "每擊中一隻獸人，勇士回復 %d%%。"
+ },
+ "Every %d s heals nearby troops by %d%%.": {
+  "pt": "A cada %d s cura as tropas próximas em %d%%.",
+  "es": "Cada %d s cura a las tropas cercanas un %d%%.",
+  "ja": "%d秒ごとに近くの兵を%d%%回復。",
+  "ko": "%d초마다 주변 병력 %d%% 회복.",
+  "zh_TW": "每 %d 秒治療附近部隊 %d%%。"
+ },
+ "Every %d s leaps into the biggest group of orcs for %dx damage.": {
+  "pt": "A cada %d s salta no maior grupo de orcs com dano %dx.",
+  "es": "Cada %d s salta sobre el grupo de orcos más grande con daño x%d.",
+  "ja": "%d秒ごとに最大のオークの群れへ跳び込み、%d倍のダメージ。",
+  "ko": "%d초마다 가장 큰 오크 무리로 도약해 %d배 피해.",
+  "zh_TW": "每 %d 秒躍入最大的獸人群，造成 %d 倍傷害。"
+ },
+ "Every %d s lightning hits the %d strongest orcs for %dx damage.": {
+  "pt": "A cada %d s um raio atinge os %d orcs mais fortes com dano %dx.",
+  "es": "Cada %d s un rayo golpea a los %d orcos más fuertes con daño x%d.",
+  "ja": "%d秒ごとに最も強いオーク%d体に雷、%d倍のダメージ。",
+  "ko": "%d초마다 가장 강한 오크 %d마리에 번개, %d배 피해.",
+  "zh_TW": "每 %d 秒閃電擊中最強的 %d 隻獸人，造成 %d 倍傷害。"
+ },
+ "Every %d s plants a banner: troops near it deal +%d%% damage for %d s.": {
+  "pt": "A cada %d s finca um estandarte: tropas perto dele causam +%d%% de dano por %d s.",
+  "es": "Cada %d s planta un estandarte: las tropas cerca hacen +%d%% de daño durante %d s.",
+  "ja": "%d秒ごとに旗を立てる：近くの兵の攻撃力+%d%%（%d秒）。",
+  "ko": "%d초마다 깃발 설치: 근처 병력 피해 +%d%% (%d초).",
+  "zh_TW": "每 %d 秒插下旗幟：附近部隊傷害 +%d%%，持續 %d 秒。"
+ },
+ "Every %d s shields nearby troops for %d%% of their life.": {
+  "pt": "A cada %d s protege as tropas próximas com %d%% da vida delas.",
+  "es": "Cada %d s protege a las tropas cercanas con un %d%% de su vida.",
+  "ja": "%d秒ごとに近くの兵に体力の%d%%のシールド。",
+  "ko": "%d초마다 주변 병력에 체력의 %d%% 보호막.",
+  "zh_TW": "每 %d 秒為附近部隊加上生命 %d%% 的護盾。"
+ },
+ "Every %d s spins for %d s, hitting every orc around.": {
+  "pt": "A cada %d s gira por %d s, atingindo todos os orcs em volta.",
+  "es": "Cada %d s gira durante %d s y golpea a todos los orcos de alrededor.",
+  "ja": "%d秒ごとに%d秒間回転し、周りのオーク全員を攻撃。",
+  "ko": "%d초마다 %d초간 회전하며 주변 오크를 모두 공격.",
+  "zh_TW": "每 %d 秒旋轉 %d 秒，攻擊周圍所有獸人。"
+ },
+ "Every %d s stuns the orcs in front for %s s.": {
+  "pt": "A cada %d s atordoa os orcs à frente por %s s.",
+  "es": "Cada %d s aturde a los orcos de enfrente durante %s s.",
+  "ja": "%d秒ごとに前方のオークを%s秒気絶させる。",
+  "ko": "%d초마다 앞의 오크를 %s초 기절.",
+  "zh_TW": "每 %d 秒擊暈前方獸人 %s 秒。"
+ },
+ "Every %d s, arrows rain on a group of orcs for %dx damage.": {
+  "pt": "A cada %d s, chovem flechas num grupo de orcs com dano %dx.",
+  "es": "Cada %d s llueven flechas sobre un grupo de orcos con daño x%d.",
+  "ja": "%d秒ごとにオークの群れへ矢の雨、%d倍のダメージ。",
+  "ko": "%d초마다 오크 무리에 화살비, %d배 피해.",
+  "zh_TW": "每 %d 秒向獸人群降下箭雨，造成 %d 倍傷害。"
+ },
+ "Every %d s, nearby troops attack %d%% faster for %d s.": {
+  "pt": "A cada %d s, tropas próximas atacam %d%% mais rápido por %d s.",
+  "es": "Cada %d s, las tropas cercanas atacan un %d%% más rápido durante %d s.",
+  "ja": "%d秒ごとに近くの兵の攻撃速度+%d%%（%d秒）。",
+  "ko": "%d초마다 주변 병력 공격 속도 +%d%% (%d초).",
+  "zh_TW": "每 %d 秒附近部隊攻擊速度 +%d%%，持續 %d 秒。"
+ },
+ "Every %dth shot hits the strongest orc for %dx damage.": {
+  "pt": "A cada %dº disparo acerta o orc mais forte com dano %dx.",
+  "es": "Cada %d.º tiro golpea al orco más fuerte con daño x%d.",
+  "ja": "%d発ごとに最も強いオークへ%d倍のダメージ。",
+  "ko": "%d번째 사격마다 가장 강한 오크에 %d배 피해.",
+  "zh_TW": "每第 %d 發射向最強的獸人，造成 %d 倍傷害。"
+ },
+ "Headshot": {
+  "pt": "Tiro na Cabeça",
+  "es": "Disparo a la Cabeza",
+  "ja": "ヘッドショット",
+  "ko": "헤드샷",
+  "zh_TW": "爆頭"
+ },
+ "Headshots also hit the orc behind.": {
+  "pt": "O tiro na cabeça também atinge o orc de trás.",
+  "es": "El disparo a la cabeza también golpea al orco de detrás.",
+  "ja": "ヘッドショットは後ろのオークにも当たる。",
+  "ko": "헤드샷이 뒤의 오크도 맞힘.",
+  "zh_TW": "爆頭也會擊中後方的獸人。"
+ },
+ "Healing +%d%%": {
+  "pt": "Cura +%d%%",
+  "es": "Curación +%d%%",
+  "ja": "回復量 +%d%%",
+  "ko": "치유량 +%d%%",
+  "zh_TW": "治療量 +%d%%"
+ },
+ "Health +%d%%": {
+  "pt": "Vida +%d%%",
+  "es": "Vida +%d%%",
+  "ja": "体力 +%d%%",
+  "ko": "체력 +%d%%",
+  "zh_TW": "生命 +%d%%"
+ },
+ "Hero Sigils come from event ranks and milestones. The Warden takes a 4th hero spot.": {
+  "pt": "Sigilos de Herói vêm das posições e marcos dos eventos. O Guardião ocupa uma 4ª vaga de herói.",
+  "es": "Los Sellos de Héroe se ganan con puestos e hitos de eventos. El Guardián ocupa un 4.º puesto de héroe.",
+  "ja": "英雄の紋章はイベントの順位とマイルストーンで手に入る。守護者は4人目の英雄枠に入る。",
+  "ko": "영웅 인장은 이벤트 순위와 달성 보상으로 얻습니다. 수호자는 4번째 영웅 자리를 차지합니다.",
+  "zh_TW": "英雄紋章來自活動排名與里程碑。守護者佔用第 4 個英雄位置。"
+ },
+ "Hero Sigils to unlock": {
+  "pt": "Sigilos de Herói para desbloquear",
+  "es": "Sellos de Héroe para desbloquear",
+  "ja": "解放に必要な英雄の紋章",
+  "ko": "해금에 필요한 영웅 인장",
+  "zh_TW": "解鎖所需英雄紋章"
+ },
+ "Hero Sigils to ★%d": {
+  "pt": "Sigilos de Herói para ★%d",
+  "es": "Sellos de Héroe para ★%d",
+  "ja": "★%dに必要な英雄の紋章",
+  "ko": "★%d까지 영웅 인장",
+  "zh_TW": "升到 ★%d 的英雄紋章"
+ },
+ "Level %d / %d": {
+  "pt": "Nível %d / %d",
+  "es": "Nivel %d / %d",
+  "ja": "レベル %d / %d",
+  "ko": "레벨 %d / %d",
+  "zh_TW": "等級 %d / %d"
+ },
+ "Lightning jumps to %d more orcs": {
+  "pt": "O raio salta para mais %d orcs",
+  "es": "El rayo salta a %d orcos más",
+  "ja": "雷がさらに%d体へ跳ぶ",
+  "ko": "번개가 오크 %d마리 더 튐",
+  "zh_TW": "閃電再跳到 %d 隻獸人"
+ },
+ "Max level %d": {
+  "pt": "Nível máximo %d",
+  "es": "Nivel máximo %d",
+  "ja": "最大レベル %d",
+  "ko": "최대 레벨 %d",
+  "zh_TW": "最高等級 %d"
+ },
+ "Max level: star up to raise it": {
+  "pt": "Nível máximo: suba a estrela para aumentar",
+  "es": "Nivel máximo: sube de estrella para aumentarlo",
+  "ja": "最大レベル：星を上げると上限が上がる",
+  "ko": "최대 레벨: 별을 올려 상한 증가",
+  "zh_TW": "已達最高等級：升星可提高上限"
+ },
+ "Once a map, the first Aegis freezes every orc for %s s.": {
+  "pt": "Uma vez por mapa, a primeira Égide congela todos os orcs por %s s.",
+  "es": "Una vez por mapa, la primera Égida congela a todos los orcos durante %s s.",
+  "ja": "マップごとに1回、最初のイージスで全オークを%s秒凍らせる。",
+  "ko": "맵마다 한 번, 첫 이지스가 모든 오크를 %s초 얼림.",
+  "zh_TW": "每張地圖一次，第一次神盾冰凍所有獸人 %s 秒。"
+ },
+ "Once a map, the first hero that falls comes back at once.": {
+  "pt": "Uma vez por mapa, o primeiro herói que cair volta na hora.",
+  "es": "Una vez por mapa, el primer héroe que cae vuelve al instante.",
+  "ja": "マップごとに1回、最初に倒れた英雄がすぐ復活する。",
+  "ko": "맵마다 한 번, 처음 쓰러진 영웅이 즉시 부활.",
+  "zh_TW": "每張地圖一次，第一位倒下的英雄立即復活。"
+ },
+ "Owned bonus +%d%%": {
+  "pt": "Bônus de posse +%d%%",
+  "es": "Bono por tenerlo +%d%%",
+  "ja": "所持ボーナス +%d%%",
+  "ko": "보유 보너스 +%d%%",
+  "zh_TW": "持有加成 +%d%%"
+ },
+ "Passive": {
+  "pt": "Passiva",
+  "es": "Pasiva",
+  "ja": "パッシブ",
+  "ko": "패시브",
+  "zh_TW": "被動"
+ },
+ "Plants two banners at once.": {
+  "pt": "Finca dois estandartes de uma vez.",
+  "es": "Planta dos estandartes a la vez.",
+  "ja": "旗を2本同時に立てる。",
+  "ko": "깃발 두 개를 동시에 설치.",
+  "zh_TW": "一次插下兩面旗幟。"
+ },
+ "Rally Banner": {
+  "pt": "Estandarte de Reunião",
+  "es": "Estandarte de Reunión",
+  "ja": "結集の旗",
+  "ko": "결집의 깃발",
+  "zh_TW": "集結旗"
+ },
+ "Range +%d%%": {
+  "pt": "Alcance +%d%%",
+  "es": "Alcance +%d%%",
+  "ja": "射程 +%d%%",
+  "ko": "사거리 +%d%%",
+  "zh_TW": "射程 +%d%%"
+ },
+ "STARS": {
+  "pt": "ESTRELAS",
+  "es": "ESTRELLAS",
+  "ja": "星",
+  "ko": "별",
+  "zh_TW": "星級"
+ },
+ "Shield +%d%%": {
+  "pt": "Escudo +%d%%",
+  "es": "Escudo +%d%%",
+  "ja": "シールド +%d%%",
+  "ko": "보호막 +%d%%",
+  "zh_TW": "護盾 +%d%%"
+ },
+ "Shield Bash": {
+  "pt": "Golpe de Escudo",
+  "es": "Golpe de Escudo",
+  "ja": "盾打ち",
+  "ko": "방패 강타",
+  "zh_TW": "盾擊"
+ },
+ "Star up": {
+  "pt": "Subir estrela",
+  "es": "Subir estrella",
+  "ja": "星を上げる",
+  "ko": "별 올리기",
+  "zh_TW": "升星"
+ },
+ "Strikes twice.": {
+  "pt": "Atinge duas vezes.",
+  "es": "Golpea dos veces.",
+  "ja": "2回落ちる。",
+  "ko": "두 번 내리침.",
+  "zh_TW": "落雷兩次。"
+ },
+ "The Warden joins your heroes": {
+  "pt": "O Guardião se junta aos seus heróis",
+  "es": "El Guardián se une a tus héroes",
+  "ja": "守護者が英雄に加わった",
+  "ko": "수호자가 영웅에 합류했습니다",
+  "zh_TW": "守護者加入你的英雄"
+ },
+ "The banner also heals troops %d%% per second.": {
+  "pt": "O estandarte também cura as tropas em %d%% por segundo.",
+  "es": "El estandarte también cura a las tropas un %d%% por segundo.",
+  "ja": "旗は兵を毎秒%d%%回復もする。",
+  "ko": "깃발이 병력을 초당 %d%% 회복.",
+  "zh_TW": "旗幟也每秒治療部隊 %d%%。"
+ },
+ "The bash hits a wide arc.": {
+  "pt": "O golpe atinge um arco largo.",
+  "es": "El golpe alcanza un arco amplio.",
+  "ja": "盾打ちが広い範囲に当たる。",
+  "ko": "방패 강타가 넓은 범위를 맞힘.",
+  "zh_TW": "盾擊範圍變寬。"
+ },
+ "The leap stuns the orcs for %s s.": {
+  "pt": "O salto atordoa os orcs por %s s.",
+  "es": "El salto aturde a los orcos durante %s s.",
+  "ja": "跳躍でオークを%s秒気絶させる。",
+  "ko": "도약이 오크를 %s초 기절시킴.",
+  "zh_TW": "躍擊擊暈獸人 %s 秒。"
+ },
+ "The lightning stuns for %s s.": {
+  "pt": "O raio atordoa por %s s.",
+  "es": "El rayo aturde durante %s s.",
+  "ja": "雷が%s秒気絶させる。",
+  "ko": "번개가 %s초 기절시킴.",
+  "zh_TW": "閃電擊暈 %s 秒。"
+ },
+ "The spin pulls orcs in.": {
+  "pt": "O giro puxa os orcs para perto.",
+  "es": "El giro atrae a los orcos.",
+  "ja": "回転がオークを引き寄せる。",
+  "ko": "회전이 오크를 끌어당김.",
+  "zh_TW": "旋轉會把獸人拉近。"
+ },
+ "Thunderstrike": {
+  "pt": "Trovoada",
+  "es": "Golpe de Trueno",
+  "ja": "雷撃",
+  "ko": "뇌격",
+  "zh_TW": "雷擊"
+ },
+ "Time Ward": {
+  "pt": "Proteção do Tempo",
+  "es": "Guarda del Tiempo",
+  "ja": "時の守り",
+  "ko": "시간의 수호",
+  "zh_TW": "時之護"
+ },
+ "Two leaps at once.": {
+  "pt": "Dois saltos de uma vez.",
+  "es": "Dos saltos a la vez.",
+  "ja": "2回続けて跳ぶ。",
+  "ko": "두 번 연속 도약.",
+  "zh_TW": "連續躍擊兩次。"
+ },
+ "Two volleys at once.": {
+  "pt": "Duas rajadas de uma vez.",
+  "es": "Dos andanadas a la vez.",
+  "ja": "矢の雨を2回。",
+  "ko": "화살비 두 번.",
+  "zh_TW": "兩次箭雨。"
+ },
+ "Unlock": {
+  "pt": "Desbloquear",
+  "es": "Desbloquear",
+  "ja": "解放",
+  "ko": "해금",
+  "zh_TW": "解鎖"
+ },
+ "Volley": {
+  "pt": "Rajada",
+  "es": "Andanada",
+  "ja": "一斉射撃",
+  "ko": "일제 사격",
+  "zh_TW": "齊射"
+ },
+ "When the shield ends it bursts and hurts the orcs around.": {
+  "pt": "Quando o escudo acaba, ele explode e fere os orcs em volta.",
+  "es": "Cuando el escudo termina, estalla y hiere a los orcos cercanos.",
+  "ja": "シールドが切れると破裂して周りのオークを傷つける。",
+  "ko": "보호막이 끝나면 폭발해 주변 오크에 피해.",
+  "zh_TW": "護盾結束時爆裂，傷害周圍獸人。"
+ },
+ "Whirlwind": {
+  "pt": "Redemoinho",
+  "es": "Torbellino",
+  "ja": "旋風",
+  "ko": "회오리",
+  "zh_TW": "旋風斬"
  }
 }

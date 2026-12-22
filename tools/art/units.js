@@ -49,7 +49,7 @@ const W={
 // KIND = what each arm does in the attack: [left, right, middle].
 const KIND={militia:[0,'swing'],archer:[0,0,'draw'],spearman:[0,'thrust'],slinger:[0,'swing'],swordsman:[0,'swing'],shield:['push','push','push'],crossbow:['kick','kick','kick'],
  berserker:['swing','swing'],mage:[0,'raise'],knight:[0,'thrust'],captain:[0,'swing'],ranger:[0,0,'draw'],chaplain:[0,'raise'],warlord:[0,'swing'],sharpshooter:['kick','kick','kick'],
- sage:[0,'raise'],champion:[0,'swing'],stormcaller:[0,'raise'],oracle:['push','push','push'],grunt:[0,'swing'],orc_archer:[0,0,'draw'],brute:[0,'swing'],warboss:[0,'swing'],
+ sage:[0,'raise'],champion:[0,'swing'],stormcaller:[0,'raise'],oracle:['push','push','push'],warden:[0,'raise'],grunt:[0,'swing'],orc_archer:[0,0,'draw'],brute:[0,'swing'],warboss:[0,'swing'],
  goblin:[0,'thrust'],wolf_rider:[0,'thrust'],shield_orc:['push','push','push'],shaman:[0,'raise'],drummer:['beat','beat'],bomber:['push','push','push']};
 const NOW={pose:'',id:''};
 // draw fn as part of the left (-1), right (1) arm or in front of the body (0)
@@ -118,6 +118,7 @@ const U={
  champion(p){cape(p,'yellow',1.2,1.65);W.sword(p,1.0,-.4,2.1,.34);chest(p,1.12,.68,'gold');p.circ(-.92,.02,.44,'white');p.circ(.92,.02,.44,'white');hands(p,'gold',-.9,-.5,1,-.45);head(p,()=>{p.circ(0,-.08,.5,'steel');p.sh(g=>{for(let i=0;i<14;i++){const a=i/14*6.283,r=i%2?.4:.68;g[i?'lineTo':'moveTo'](Math.cos(a)*r,-.08+Math.sin(a)*r)}g.closePath()},'gold',{b:.6});p.circ(0,-.08,.26,'red',{flat:1,lw:.09})});},
  stormcaller(p){cape(p,'blue',1.15,1.5);arm(p,1,()=>{p.bar(.98,.8,.98,-1.1,.14,'wood');coil(p,.98,-1.25,.72)});should(p,'steel');hands(p);p.circ(-.85,-.5,.22,'bolt',{flat:1});p.glow(-.85,-.5,.8,'bolt');head(p,()=>{p.circ(0,-.08,.5,'steel');for(const d of[-1,1])p.poly([[d*.35,-.4],[d*1.0,-.15],[d*.9,.2],[d*.42,.15]],'white')});},
  oracle(p){cape(p,'teal',1.15,1.5);p.circ(0,.15,.88,'teal');hands(p,'skin',-.6,-.6,.6,-.6);arm(p,0,()=>{p.glow(0,-1.15,1.2,'teal');p.poly([[0,-1.65],[.3,-1.15],[0,-.7],[-.3,-1.15]],'ice')});for(const a of[.35,2.8]){p.poly([[Math.cos(a)*1.4,Math.sin(a)*1.4-.28],[Math.cos(a)*1.4+.18,Math.sin(a)*1.4],[Math.cos(a)*1.4,Math.sin(a)*1.4+.28],[Math.cos(a)*1.4-.18,Math.sin(a)*1.4]],'ice')}head(p,()=>{hood(p,'white',.52);p.arc(0,-.1,.36,3.3,6.1,.1,'gold')});},
+ warden(p){cape(p,'purple',1.15,1.45);arm(p,1,()=>{p.bar(.98,.85,.98,-2.0,.15,'wood');p.poly([[.98,-2.0],[2.0,-1.82],[1.7,-1.45],[2.0,-1.08],[.98,-1.2]],'blue')});should(p,'steel');hands(p,'steel');head(p,()=>{helm(p,'steel',.52);plume(p,'blue')});},
  grunt(p){W.club(p,.9,-.4,1.2,.38);chest(p,1.05,.62,'orc');p.ell(0,.25,.6,.42,'rust');hands(p,'orc');head(p,()=>{orcHead(p)});},
  orc_archer(p){W.bow(p,0,-.5,1.05);chest(p,.92,.56,'orc');p.bar(-.4,.7,.35,-.05,.16,'leather');hands(p,'orc',-.45,-.5,.3,-.35);head(p,()=>{orcHead(p,.46);p.arc(0,-.1,.32,0,7,.14,'rust')});},
  brute(p){arm(p,1,()=>{p.bar(1.0,.2,1.0,-1.2,.2,'wood');p.sh(g=>g.rect(.5,-1.75,1.0,.7),'iron',{cx:1,cy:-1.4,b:.5})});chest(p,1.2,.78,'orcD');p.circ(-.95,-.02,.46,'iron');p.poly([[-1.1,-.3],[-1.25,-.8],[-.85,-.4]],'bone',{lw:.1});hands(p,'orcD',-.9,-.6,1,-.5);head(p,()=>{orcHead(p,.46,'orcD')});},

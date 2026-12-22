@@ -1284,5 +1284,29 @@
     "day_limit": 3
    }
   ]
+ },
+ "stars": {
+  "_doc": "Hero stars: Hero Sigils (events only) buy stars 1-5; each star raises the level cap by cap_per_star and unlocks a row (1 ability, 2 passive, 3 improvement, 4 passive, 5 improvement). costs x tier_mult[tier-1]. Owned bonus per owned hero = owned_base + owned_per_star x stars, to army damage and life. Towers have no stars: level cap tower_cap.",
+  "cap_base": 10,
+  "cap_per_star": 8,
+  "tower_cap": 30,
+  "costs": [5, 10, 20, 40, 80],
+  "tier_mult": [1, 1.5, 2],
+  "owned_base": 0.05,
+  "owned_per_star": 0.09,
+  "warden_sigils": 10,
+  "warden": {"id": "warden", "name": "Warden", "role": "s", "tier": 3, "h": 2.0, "r": 0.75, "range": 4, "speed": 1.6, "hp": 900, "atk": 0, "cd": 1.5, "share": 0.0, "cost": 0, "respawn": 15, "heal": 0.03, "event": true},
+  "powers": {
+   "captain": {"cd": 8, "stun": 1.0, "radius": 1.5, "radius3": 3.0, "buff": 0.2, "buff_t": 5, "p2": {"k": "hp", "v": 0.25}, "p4": {"k": "cdr", "v": 0.25}},
+   "ranger": {"cd": 10, "mult": 4, "radius": 2.0, "radius3": 3.0, "burn3": 0.5, "count5": 2, "p2": {"k": "atk_speed", "v": 0.25}, "p4": {"k": "atk", "v": 0.25}},
+   "chaplain": {"cd": 12, "heal": 0.15, "armor3": 0.1, "armor_t": 5, "p2": {"k": "heal", "v": 0.2}, "p4": {"k": "cdr", "v": 0.25}},
+   "warlord": {"cd": 12, "mult": 3, "radius": 2.0, "stun3": 1.5, "count5": 2, "p2": {"k": "hp", "v": 0.25}, "p4": {"k": "cdr", "v": 0.25}},
+   "sharpshooter": {"every": 6, "every5": 4, "mult": 5, "p2": {"k": "range", "v": 0.15}, "p4": {"k": "atk", "v": 0.25}},
+   "sage": {"cd": 15, "haste": 0.6, "t": 5, "slow3": 0.3, "always5": 0.15, "p2": {"k": "aura", "v": 0.2}, "p4": {"k": "cdr", "v": 0.25}},
+   "champion": {"cd": 12, "t": 3, "tick": 0.5, "mult": 1.0, "radius": 2.0, "pull3": 0.3, "heal5": 0.02, "p2": {"k": "hp", "v": 0.25}, "p4": {"k": "cdr", "v": 0.25}},
+   "stormcaller": {"cd": 10, "count": 5, "mult": 3, "stun3": 1.0, "p2": {"k": "chain", "v": 2}, "p4": {"k": "atk", "v": 0.25}},
+   "oracle": {"cd": 15, "shield": 0.2, "t": 5, "burst3": 0.5, "freeze5": 3.0, "p2": {"k": "shield", "v": 0.2}, "p4": {"k": "cdr", "v": 0.25}},
+   "warden": {"cd": 15, "t": 8, "radius": 3.0, "buff": 0.25, "heal3": 0.02, "count5": 2, "p2": {"k": "army_hp", "v": 0.25}, "p4": {"k": "cdr", "v": 0.25}}
+  }
  }
 }

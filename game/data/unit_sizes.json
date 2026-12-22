@@ -8,7 +8,7 @@
   "knight": 110,
   "captain": 120, "ranger": 120, "chaplain": 120,
   "warlord": 130, "sharpshooter": 130, "sage": 130,
-  "champion": 140, "stormcaller": 140, "oracle": 140,
+  "champion": 140, "stormcaller": 140, "oracle": 140, "warden": 140,
   "goblin": 80, "bomber": 90, "orc_archer": 95, "grunt": 100, "shaman": 100,
   "drummer": 105, "shield_orc": 110, "wolf_rider": 110, "brute": 130, "warboss": 180
  }

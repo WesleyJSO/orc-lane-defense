@@ -41,7 +41,8 @@ var missions_bonus := false        # bonus for claiming all missions taken today
 var weekly_week := -1              # week number the weekly missions belong to (weeks start Monday)
 var weekly: Array = []             # [{id, goal, done, claimed}], 4 a week
 var weekly_bonus := false
-var sigils := 0                    # Hero Sigils: only from events (spent by the new hero system later)
+var sigils := 0                    # Hero Sigils: only from events; they buy hero stars and the Warden
+var hero_stars: Dictionary = {}     # stars per hero id, 0..5 (HeroPowers)
 var spend_log: Array = []          # [[unix seconds, usd]] of store purchases: event rooms group payers
 const DEV_TOOLS := true          # test-build tools (Settings > Test event); set false before the store
 var debug_lines := true         # draw target and movement lines on the lane (menu toggle)
@@ -293,7 +294,18 @@ func hero_def(id: String) -> Dictionary:
 	for h in B.heroes:
 		if h.id == id:
 			return h
+	if id == "warden":
+		return B.stars.warden
 	return {}
+
+
+## Heroes in the Heroes tab: the nine, then the Warden (event hero, unlocked with Sigils).
+func all_heroes() -> Array:
+	return B.heroes + [B.stars.warden]
+
+
+func is_warden(d: Dictionary) -> bool:
+	return d.get("id", "") == "warden"
 
 
 func tower_def(id: String) -> Dictionary:
@@ -304,7 +316,7 @@ func tower_def(id: String) -> Dictionary:
 
 
 func is_hero(d: Dictionary) -> bool:
-	return B.heroes.has(d)
+	return B.heroes.has(d) or is_warden(d)
 
 
 func owns(d: Dictionary) -> bool:
@@ -321,6 +333,8 @@ func level_cost(d: Dictionary) -> int:
 
 
 func buy_squad(d: Dictionary) -> bool:
+	if is_warden(d):
+		return unlock_warden()
 	if owns(d) or diamonds < int(d.diamonds):
 		return false
 	diamonds -= int(d.diamonds)
@@ -335,7 +349,7 @@ func buy_squad(d: Dictionary) -> bool:
 
 func level_squad(d: Dictionary) -> bool:
 	var c := level_cost(d)
-	if not owns(d) or points < c:
+	if not owns(d) or points < c or squad_level(d) >= level_cap(d):
 		return false
 	points -= c
 	var lv := hero_levels if is_hero(d) else tower_levels
@@ -345,16 +359,74 @@ func level_squad(d: Dictionary) -> bool:
 	return true
 
 
+# ---------- hero stars ----------
+
+func stars(d: Dictionary) -> int:
+	return int(hero_stars.get(d.id, 0)) if is_hero(d) else 0
+
+
+## Highest level Glory can buy: heroes from their stars, towers fixed.
+func level_cap(d: Dictionary) -> int:
+	return HeroPowers.level_cap(B, is_hero(d), stars(d))
+
+
+## Sigils for the next star, -1 when maxed.
+func star_cost(d: Dictionary) -> int:
+	return HeroPowers.star_cost(B, int(d.tier), stars(d))
+
+
+func star_up(d: Dictionary) -> bool:
+	var c := star_cost(d)
+	if not is_hero(d) or not owns(d) or c < 0 or sigils < c:
+		return false
+	sigils -= c
+	hero_stars[d.id] = stars(d) + 1
+	save_game()
+	changed.emit()
+	return true
+
+
+func unlock_warden() -> bool:
+	var c := int(B.stars.warden_sigils)
+	if hero_owned.has("warden") or sigils < c:
+		return false
+	sigils -= c
+	hero_owned.append("warden")
+	save_game()
+	changed.emit()
+	return true
+
+
+## Army damage and life from every hero owned (in battle or not), by their stars.
+func owned_bonus() -> float:
+	var out := 0.0
+	for id in hero_owned:
+		out += HeroPowers.owned_bonus(B, int(hero_stars.get(id, 0)))
+	return out
+
+
+## Heroes on the lane: the chosen squad (max 3) plus the Warden in a 4th spot once unlocked.
+func heroes_in_battle() -> Array:
+	var out: Array = hero_selected.duplicate()
+	if hero_owned.has("warden"):
+		out.append("warden")
+	return out
+
+
 func selection(d: Dictionary) -> Array:
 	return hero_selected if is_hero(d) else tower_selected
 
 
 func is_selected(d: Dictionary) -> bool:
+	if is_warden(d):
+		return owns(d)
 	return selection(d).has(d.id)
 
 
 ## Join or leave the squad. Returns false when the squad is already full.
 func toggle_select(d: Dictionary) -> bool:
+	if is_warden(d):
+		return false  # always in battle once unlocked (its own spot)
 	var sel := selection(d)
 	if sel.has(d.id):
 		sel.erase(d.id)
@@ -493,13 +565,14 @@ func setup_sim(sim: BattleSim) -> void:
 	sim.unlocked_troops = unlocked_troop_ids()
 	sim.hero_levels = hero_levels
 	sim.tower_levels = tower_levels
+	sim.hero_stars = hero_stars
 
 
 ## Heroes and towers only change when a map starts.
 func setup_map(sim: BattleSim) -> void:
 	setup_sim(sim)
 	sim.heroes = []
-	for id in hero_selected:
+	for id in heroes_in_battle():
 		var h := hero_def(id)
 		if not h.is_empty():
 			sim.heroes.append(h)
@@ -508,13 +581,14 @@ func setup_map(sim: BattleSim) -> void:
 		var t := tower_def(id)
 		if not t.is_empty():
 			sim.tower_defs.append(t)
-	sim.army_bonus = BattleSim.army_bonus_for(B, squad_levels_in_battle())
+	sim.army_bonus = BattleSim.army_bonus_for(B, squad_levels_in_battle()) + owned_bonus()
+	sim.army_hp_bonus = HeroPowers.army_hp(B, hero_stars, sim.heroes)
 
 
 ## Summed levels of the heroes and towers in battle (each gives the army +3% damage and life).
 func squad_levels_in_battle() -> int:
 	var n := 0
-	for id in hero_selected:
+	for id in heroes_in_battle():
 		n += int(hero_levels.get(id, 0))
 	for id in tower_selected:
 		n += int(tower_levels.get(id, 0))
@@ -838,7 +912,7 @@ func save_game() -> void:
 		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer, "troop_slots": troop_slots,
 		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
 		"boost_until": boost_until, "bought_once": bought_once, "name_tickets": name_tickets, "debug_lines": debug_lines, "points": points, "resets": resets, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
-		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "weekly_week": weekly_week, "weekly": weekly, "weekly_bonus": weekly_bonus, "sigils": sigils, "spend_log": spend_log, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
+		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "weekly_week": weekly_week, "weekly": weekly, "weekly_bonus": weekly_bonus, "sigils": sigils, "hero_stars": hero_stars, "spend_log": spend_log, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
 		"gold_rate": gold_rate, "last_seen": last_seen, "tutorial_step": tutorial_step, "consent": consent,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -887,6 +961,7 @@ func load_game() -> void:
 	weekly = d.get("weekly", [])
 	weekly_bonus = bool(d.get("weekly_bonus", false))
 	sigils = int(d.get("sigils", 0))
+	hero_stars = d.get("hero_stars", {})
 	spend_log = d.get("spend_log", [])
 	if d.has("owned_troops"):
 		owned_troops = d.owned_troops
@@ -966,6 +1041,7 @@ func _new_game() -> void:
 	weekly = []
 	weekly_bonus = false
 	sigils = 0
+	hero_stars = {}
 	spend_log = []
 	boost_until = 0.0
 	bought_once = []

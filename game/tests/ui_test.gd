@@ -120,8 +120,35 @@ func _ready() -> void:
 	main._squad_popup(Game.B.towers[5])
 	await get_tree().process_frame
 	main._close_popup()
+	# hero stars: level cap, Sigils, star up, owned bonus, the Warden
+	var cap_h: Dictionary = Game.B.heroes[0]
+	Game.hero_levels[cap_h.id] = 10
+	Game.points = 100000
+	ok(Game.level_cap(cap_h) == 10 and not Game.level_squad(cap_h), "0 stars: level cap 10")
+	Game.sigils = 4
+	ok(not Game.star_up(cap_h), "star needs 5 Sigils")
+	Game.sigils = 5
+	ok(Game.star_up(cap_h) and Game.stars(cap_h) == 1 and Game.sigils == 0 and Game.level_cap(cap_h) == 18, "star 1 raises the cap to 18")
+	ok(Game.level_squad(cap_h), "levels again after a star")
+	ok(not Game.star_up(Game.B.heroes[8]), "no star for a hero you do not own")
+	var bonus_before := Game.owned_bonus()
+	var warden: Dictionary = Game.hero_def("warden")
+	ok(not warden.is_empty() and Game.is_hero(warden) and not Game.owns(warden), "Warden is a hero, locked")
+	ok(not Game.unlock_warden(), "Warden needs 10 Sigils")
+	Game.sigils = 10
+	ok(Game.buy_squad(warden) and Game.owns(warden) and Game.sigils == 0, "Warden unlocked with Sigils, not diamonds")
+	ok(Game.owned_bonus() > bonus_before, "owning a hero raises the owned bonus")
+	ok(Game.heroes_in_battle().size() == 4 and not Game.toggle_select(warden), "Warden takes a 4th spot")
+	main._on_tab("heroes")
+	await get_tree().process_frame
+	main._squad_popup(cap_h)
+	await get_tree().process_frame
+	ok(main.popup != null, "hero card with stars opens")
+	main._squad_popup(warden)
+	await get_tree().process_frame
+	main._close_popup()
 	main.battle.start()
-	ok(main.battle.sim.heroes.size() == 3, "3 heroes on the next map")
+	ok(main.battle.sim.heroes.size() == 4, "3 heroes + the Warden on the next map")
 	ok(main.battle.sim.towers.size() == 3, "3 towers placed at random")
 	for t in main.battle.sim.towers:
 		ok(main.battle.sim.is_high(t.x, t.y), "tower on high ground")

@@ -115,6 +115,13 @@ func _draw() -> void:
 		else:
 			_draw_tower(u, now)
 	fx.draw_shots(self)
+	for b in sim.banners:  # Warden banners: pole, blue flag, and the area they cover
+		var at := to_screen(b.x, b.y)
+		fx.ring(self, at, float(b.r) * sc, Color("6fa8dc"), 0.35)
+		var top := at + Vector2(0, -2.2 * sc)
+		draw_line(at, top, Art.INK, 0.3 * sc)
+		draw_line(at, top, Color("a7793f"), 0.16 * sc)
+		draw_colored_polygon(PackedVector2Array([top, top + Vector2(1.2, 0.2) * sc, top + Vector2(0.9, 0.55) * sc, top + Vector2(1.2, 0.9) * sc, top + Vector2(0, 0.9) * sc]), Color("6fa8dc"))
 	_draw_marks(now)
 	if Game.debug_lines:
 		_draw_debug()

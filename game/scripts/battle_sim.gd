@@ -50,6 +50,11 @@ var tower_levels: Dictionary = {}
 var troop_ranks: Dictionary = {}
 var army_bonus := 0.0  # +damage/+life for all troops from levels of heroes/towers in battle  # diamond ranks per troop (0..50), see gem_bonus
 var gold_mult := 1.0
+var hero_stars: Dictionary = {}  # stars per hero id (HeroPowers): abilities on the main lane
+var army_hp_bonus := 0.0     # extra troop life from star passives (Warden)
+var banners: Array = []      # Warden banners: {x, y, t, r, buff, heal}
+var froze := false           # Oracle star 5 used this map
+var revived := false         # Chaplain star 5 used this map
 
 # Castle event (balance.events.castle + the event type's settings): no troops; event towers on the
 # wall pads and event heroes at the gate hold off endless orcs. Every orcs_per_level kills the castle
@@ -502,6 +507,9 @@ func start_map(m: int) -> void:
 	units.clear()
 	_use_layout(layout_for(m))
 	_hero_dead.clear()
+	banners.clear()
+	froze = false
+	revived = false
 	kills = 0
 	spawned = 0
 	escaped = 0
@@ -631,7 +639,7 @@ func _spawn_troop(id: String) -> void:
 	var u := _make_unit(def, 1, r[0] + 0.5 + _rng.randf() * (r[1] - r[0] - 1), sy, troop_mult(def.id))
 	var g := gem_bonus(B, int(troop_ranks.get(id, 0)))
 	u.atk *= (1.0 + g.atk) * (1.0 + army_bonus)
-	u.hp *= (1.0 + g.hp) * (1.0 + army_bonus)
+	u.hp *= (1.0 + g.hp) * (1.0 + army_bonus) * (1.0 + army_hp_bonus)
 	u.maxhp = u.hp
 	u.spd *= 1.0 + g.speed
 	u.cd /= 1.0 + g.atk_speed
@@ -676,6 +684,7 @@ func _spawn_hero(def: Dictionary) -> void:
 	u.hero = true
 	u.share = def.share * (1.0 + float(B.prestige.share_per_level) * lv)
 	u.spd = max(u.spd, float(B.get("hero_min_speed", 2.4)) * float(field.walk))  # heroes walk at the head of the army
+	HeroPowers.on_spawn(self, u)
 	_join_route(u)
 	units.append(u)
 
@@ -785,6 +794,8 @@ func step(dt: float) -> void:
 	_measure_routes()
 	var army := army_attack()
 	_auras()
+	if mode != "castle":
+		HeroPowers.step(self, dt, army)
 	_towers(dt, army)
 	for u in units:
 		_act(u, dt, army)
@@ -927,7 +938,7 @@ func _strike(u: Dictionary, tg: Dictionary, dmg: float) -> void:
 		u.charged = true
 		dmg *= float(def.charge)
 	_log_shot(u, u.team, tg)
-	_hit(tg, dmg, maxf(float(def.get("splash", 0.0)), float(u.get("area", 0.0))), u.team, int(def.get("chain", 0)), def.role == "r")
+	_hit(tg, dmg, maxf(float(def.get("splash", 0.0)), float(u.get("area", 0.0))), u.team, int(def.get("chain", 0)) + int(u.get("chain_x", 0)), def.role == "r")
 	if def.get("explode", false):
 		u.hp = 0.0
 
@@ -936,6 +947,8 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 	var def: Dictionary = u.def
 	if mode == "castle":
 		_castle_act(u, dt)
+		return
+	if u.get("stun", 0.0) > 0.0:
 		return
 	if def.role == "s":
 		_support(u, dt)
@@ -950,9 +963,12 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 		u.t -= dt * (1.0 + u.haste)
 		if u.t <= 0:
 			u.t = u.cd
-			var dmg: float = u.atk
+			var dmg: float = u.atk * (1.0 + float(u.get("dmgb", 0.0)))
 			if u.hero:
 				dmg += u.share * army
+				var hs: Array = HeroPowers.shot(self, u, tg, dmg)
+				tg = hs[0]
+				dmg = hs[1]
 			_strike(u, tg, dmg)
 	elif not _hunt(u, dt):
 		_advance(u, dt)
@@ -1023,7 +1039,7 @@ func _auras() -> void:
 	sources.append_array(towers)
 	for s in sources:
 		var def: Dictionary = s.def
-		var rad: float = float(def.range)
+		var rad: float = float(s.get("aura", def.range))
 		var side: int = s.get("team", 1)
 		for o in _near(s.x, s.y, rad):
 			if Vector2(o.x - s.x, o.y - s.y).length() > rad:
@@ -1092,7 +1108,7 @@ func _support(u: Dictionary, dt: float) -> void:
 		gate_hp = minf(gate_max, gate_hp + gate_max * float(u.def.get("heal", 0.0)) * float(cc.gate_heal_share))
 	for o in _near(u.x, u.y, u.range):
 		if o.team == u.team and Vector2(o.x - u.x, o.y - u.y).length() <= u.range:
-			o.hp = min(o.maxhp, o.hp + o.maxhp * float(u.def.get("heal", 0.0)))
+			o.hp = maxf(o.hp, minf(o.maxhp, o.hp + o.maxhp * float(u.def.get("heal", 0.0)) * float(u.get("healm", 1.0))))
 
 
 func _log(e: Dictionary) -> void:
@@ -1211,7 +1227,7 @@ func _cleanup() -> void:
 				kills += 1
 				gold_earned += u.gold * gold_mult
 			elif u.hero:
-				_hero_dead[u.def.id] = float(u.def.respawn)
+				_hero_dead[u.def.id] = float(u.def.respawn) if mode == "castle" else HeroPowers.respawn_time(self, u)
 			continue
 		if mode == "castle":
 			keep.append(u)
