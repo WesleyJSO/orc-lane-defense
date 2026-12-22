@@ -41,7 +41,8 @@ var missions_bonus := false        # bonus for claiming all missions taken today
 var weekly_week := -1              # week number the weekly missions belong to (weeks start Monday)
 var weekly: Array = []             # [{id, goal, done, claimed}], 4 a week
 var weekly_bonus := false
-var sigils := 0                    # Hero Sigils: only from events; they buy hero stars and the Warden
+var hero_pass := HeroPass.new()     # season pass of the main game
+var sigils := 0                    # Hero Sigils: from events and the Hero Pass; they buy hero stars and the Warden
 var hero_stars: Dictionary = {}     # stars per hero id, 0..5 (HeroPowers)
 var spend_log: Array = []          # [[unix seconds, usd]] of store purchases: event rooms group payers
 var wiped := false            # set by wipe_all_data: nothing may be saved after it
@@ -164,6 +165,7 @@ func set_trusted_time(t: float) -> void:
 		missions_day = -1
 	if weekly_week > week():
 		weekly_week = -1
+	hero_pass.fix_dates()
 
 
 ## "Sun, 20 Dec 2026 19:11:30 GMT" -> unix seconds, or -1.
@@ -608,7 +610,8 @@ func gold_mult() -> float:
 ## Add boost time (rewarded ad: 1 hour), capped at boost.max_seconds.
 func add_boost(seconds: float) -> void:
 	mission_add("boost")
-	boost_until = min(max(now(), boost_until) + seconds, now() + float(B.boost.max_seconds))
+	# never shortens time over the limit (Hero Pass boosts are kept in full)
+	boost_until = maxf(boost_until, minf(maxf(now(), boost_until) + seconds, now() + float(B.boost.max_seconds)))
 	save_game()
 	changed.emit()
 
@@ -617,6 +620,11 @@ func add_boost(seconds: float) -> void:
 func shop_buy(item: Dictionary) -> bool:
 	if item.get("once", false) and bought_once.has(item.id):
 		return false
+	if item.get("hero_pass", false):
+		hero_pass.roll()
+		if hero_pass.bought:
+			return false
+		hero_pass.bought = true
 	if item.has("cost_diamonds"):
 		if diamonds < int(item.cost_diamonds):
 			return false
@@ -865,6 +873,7 @@ func earn(amount: float, dt: float) -> void:
 
 func map_cleared() -> void:
 	mission_add("clear_maps")
+	hero_pass.add_map()
 	map += 1
 	if map > best_map:
 		best_map = map
@@ -915,7 +924,7 @@ func save_game() -> void:
 		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer, "troop_slots": troop_slots,
 		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
 		"boost_until": boost_until, "bought_once": bought_once, "name_tickets": name_tickets, "debug_lines": debug_lines, "points": points, "resets": resets, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
-		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "weekly_week": weekly_week, "weekly": weekly, "weekly_bonus": weekly_bonus, "sigils": sigils, "hero_stars": hero_stars, "spend_log": spend_log, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
+		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "weekly_week": weekly_week, "weekly": weekly, "weekly_bonus": weekly_bonus, "sigils": sigils, "hero_stars": hero_stars, "hero_pass": hero_pass.to_dict(), "spend_log": spend_log, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
 		"gold_rate": gold_rate, "last_seen": last_seen, "tutorial_step": tutorial_step, "consent": consent,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -965,6 +974,7 @@ func load_game() -> void:
 	weekly_bonus = bool(d.get("weekly_bonus", false))
 	sigils = int(d.get("sigils", 0))
 	hero_stars = d.get("hero_stars", {})
+	hero_pass.from_dict(d.get("hero_pass", {}))
 	spend_log = d.get("spend_log", [])
 	if d.has("owned_troops"):
 		owned_troops = d.owned_troops
@@ -1045,6 +1055,7 @@ func _new_game() -> void:
 	weekly_bonus = false
 	sigils = 0
 	hero_stars = {}
+	hero_pass.from_dict({})
 	spend_log = []
 	boost_until = 0.0
 	bought_once = []

@@ -65,6 +65,9 @@ var _dyn: Array = []            # Callables that refresh texts and buttons in th
 var _refresh_t := 0.0
 var _last_kills := 0             # orcs counted toward the "defeat orcs" mission
 var missions_dot: Control
+var pass_ui := HeroPassUI.new(self)
+var pass_lbl: Label
+var pass_dot: Control
 var event_btn: Button
 var event_lbl: Label
 var event_dot: Control
@@ -205,6 +208,16 @@ func _build_hud() -> void:
 	missions_dot = _dot(mis)
 	missions_dot.visible = false
 	mis.pressed.connect(_missions_popup)
+	# Hero Pass below the missions, with the maps toward the next step under it
+	var pass_btn := _square("heropass", 372)
+	pass_dot = _dot(pass_btn)
+	pass_btn.pressed.connect(pass_ui.open)
+	pass_lbl = _outlined(_label("", 20))
+	pass_lbl.position = Vector2(-14, 72)
+	pass_lbl.size = Vector2(100, 30)
+	pass_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pass_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pass_btn.add_child(pass_lbl)
 
 	# quick purchases (left side of the lane)
 	# gold button with a lightning bolt; shows the time left while a boost runs
@@ -245,7 +258,7 @@ func _build_hud() -> void:
 	event_dot = _dot(event_btn)
 	event_btn.visible = false
 
-	for c in [gold_chip, gem_chip, glory_chip, plate, menu, daily, mis]:
+	for c in [gold_chip, gem_chip, glory_chip, plate, menu, daily, mis, pass_btn]:
 		c.set_meta("base_y", c.position.y)
 		_top_hud.append(c)
 	_apply_safe_area.call_deferred()
@@ -349,6 +362,12 @@ func _process(delta: float) -> void:
 			Game.mission_add("kill_orcs", s.kills - _last_kills)
 			_last_kills = s.kills
 		missions_dot.visible = Game.missions_ready() or Game.weekly_ready()
+		Game.hero_pass.roll()
+		if Game.hero_pass.rolled:
+			Game.hero_pass.rolled = false
+			_toast(tr("New season! The rewards you had not claimed were added."))
+		pass_dot.visible = Game.hero_pass.any_ready()
+		pass_lbl.text = "%d / %d" % [Game.hero_pass.step_progress(), int(Game.B.hero_pass.step_maps)]
 		var ei := Events.info()
 		event_btn.visible = not ei.is_empty()
 		if event_btn.visible:
@@ -1238,6 +1257,7 @@ func _build_shop() -> void:
 	var note := _label(tr("Test build: purchases are free."), 20)
 	note.modulate = DIM
 	list.add_child(note)
+	list.add_child(pass_ui.shop_row())
 	var boost := _row(tr("Boost: gold x2"), tr("Watch an ad: all gold x2 for 1 hour"), _icon("boost", 72))
 	var bb := _button(tr("Watch ad"), 26)
 	_paint(bb, BTN_AD)
@@ -1246,7 +1266,7 @@ func _build_shop() -> void:
 	_add_btn(boost, bb)
 	list.add_child(boost)
 	for item in Game.B.shop:
-		if item.get("once", false) and Game.bought_once.has(item.id):
+		if item.get("hero_pass", false) or (item.get("once", false) and Game.bought_once.has(item.id)):
 			continue
 		var sub := ""
 		if item.has("boost_hours"):

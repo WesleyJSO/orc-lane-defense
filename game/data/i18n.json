@@ -3129,13 +3129,6 @@
   "ko": "영웅 인장",
   "zh_TW": "英雄紋章"
  },
- "Won in events. Buys hero stars.": {
-  "pt": "Ganhos em eventos. Compram estrelas de herói.",
-  "es": "Se ganan en eventos. Compran estrellas de héroe.",
-  "ja": "イベントで獲得。英雄の星を買えます。",
-  "ko": "이벤트에서 얻습니다. 영웅의 별을 삽니다.",
-  "zh_TW": "活動中獲得，用來購買英雄星級。"
- },
  "Crests": {
   "pt": "Brasões",
   "es": "Blasones",
@@ -3891,5 +3884,138 @@
   "ja": "消去",
   "ko": "지우기",
   "zh_TW": "清除"
+ },
+ "%d Glory": {
+  "pt": "%d de Glória",
+  "es": "%d de Gloria",
+  "ja": "栄光 %d",
+  "ko": "영광 %d",
+  "zh_TW": "%d 榮耀"
+ },
+ "%d gold chests, %d h of gold each": {
+  "pt": "%d baús de ouro, %d h de ouro cada",
+  "es": "%d cofres de oro, %d h de oro cada uno",
+  "ja": "ゴールドの宝箱 %d個（各%d時間分）",
+  "ko": "골드 상자 %d개, 각각 %d시간분",
+  "zh_TW": "%d 個金幣寶箱，每個含 %d 小時金幣"
+ },
+ "%d h": {
+  "pt": "%d h",
+  "es": "%d h",
+  "ja": "%d時間",
+  "ko": "%d시간",
+  "zh_TW": "%d 小時"
+ },
+ "%d hours of gold x2": {
+  "pt": "%d horas de ouro x2",
+  "es": "%d horas de oro x2",
+  "ja": "ゴールド2倍 %d時間",
+  "ko": "골드 x2 %d시간",
+  "zh_TW": "金幣 x2 共 %d 小時"
+ },
+ "%s diamonds": {
+  "pt": "%s diamantes",
+  "es": "%s diamantes",
+  "ja": "ダイヤ %s個",
+  "ko": "다이아 %s개",
+  "zh_TW": "%s 顆鑽石"
+ },
+ "All steps done. The next season starts on the 1st.": {
+  "pt": "Todas as etapas concluídas. A próxima temporada começa no dia 1.",
+  "es": "Todas las etapas completas. La próxima temporada empieza el día 1.",
+  "ja": "全ステップ達成。次のシーズンは1日に始まります。",
+  "ko": "모든 단계 완료. 다음 시즌은 1일에 시작합니다.",
+  "zh_TW": "已完成所有階段。下個賽季於1日開始。"
+ },
+ "Claim all": {
+  "pt": "Resgatar tudo",
+  "es": "Reclamar todo",
+  "ja": "すべて受け取る",
+  "ko": "모두 받기",
+  "zh_TW": "全部領取"
+ },
+ "Clear %d maps for each step. Today: %d / %d maps": {
+  "pt": "Vença %d mapas por etapa. Hoje: %d / %d mapas",
+  "es": "Supera %d mapas por etapa. Hoy: %d / %d mapas",
+  "ja": "1ステップ＝%dマップクリア。今日：%d / %d",
+  "ko": "단계마다 맵 %d개 클리어. 오늘: %d / %d",
+  "zh_TW": "每階段需通過 %d 張地圖。今日：%d / %d"
+ },
+ "Extra reward every %d maps": {
+  "pt": "Recompensa extra a cada %d mapas",
+  "es": "Recompensa extra cada %d mapas",
+  "ja": "%dマップごとに追加報酬",
+  "ko": "맵 %d개마다 추가 보상",
+  "zh_TW": "每 %d 張地圖獲得額外獎勵"
+ },
+ "Free": {
+  "pt": "Grátis",
+  "es": "Gratis",
+  "ja": "無料",
+  "ko": "무료",
+  "zh_TW": "免費"
+ },
+ "From events and the Hero Pass. Buys hero stars.": {
+  "pt": "De eventos e do Passe de Herói. Compram estrelas de herói.",
+  "es": "De eventos y del Pase de Héroe. Compran estrellas de héroe.",
+  "ja": "イベントとヒーローパスで獲得。英雄の星を買えます。",
+  "ko": "이벤트와 영웅 패스에서 얻습니다. 영웅의 별을 삽니다.",
+  "zh_TW": "來自活動與英雄通行證，用來購買英雄星級。"
+ },
+ "Hero Pass": {
+  "pt": "Passe de Herói",
+  "es": "Pase de Héroe",
+  "ja": "ヒーローパス",
+  "ko": "영웅 패스",
+  "zh_TW": "英雄通行證"
+ },
+ "Hero Pass is yours for this season!": {
+  "pt": "O Passe de Herói é seu nesta temporada!",
+  "es": "¡El Pase de Héroe es tuyo esta temporada!",
+  "ja": "今シーズンのヒーローパスを入手しました！",
+  "ko": "이번 시즌 영웅 패스를 얻었습니다!",
+  "zh_TW": "你已擁有本賽季的英雄通行證！"
+ },
+ "New season! The rewards you had not claimed were added.": {
+  "pt": "Nova temporada! As recompensas que faltavam resgatar foram adicionadas.",
+  "es": "¡Nueva temporada! Se añadieron las recompensas que no habías reclamado.",
+  "ja": "新シーズン開始！未受け取りの報酬を追加しました。",
+  "ko": "새 시즌! 받지 않은 보상을 추가했습니다.",
+  "zh_TW": "新賽季開始！未領取的獎勵已加入。"
+ },
+ "One payment for this season. It does not renew.": {
+  "pt": "Um pagamento por esta temporada. Não renova.",
+  "es": "Un solo pago por esta temporada. No se renueva.",
+  "ja": "今シーズン分の1回払い。自動更新はありません。",
+  "ko": "이번 시즌 1회 결제. 자동 갱신되지 않습니다.",
+  "zh_TW": "本賽季一次付款，不會自動續訂。"
+ },
+ "Rewards added": {
+  "pt": "Recompensas adicionadas",
+  "es": "Recompensas añadidas",
+  "ja": "報酬を受け取りました",
+  "ko": "보상을 받았습니다",
+  "zh_TW": "已領取獎勵"
+ },
+ "Rewards for every 10 maps you clear, new each month.": {
+  "pt": "Recompensas a cada 10 mapas vencidos, novas todo mês.",
+  "es": "Recompensas por cada 10 mapas superados, nuevas cada mes.",
+  "ja": "10マップクリアごとの報酬。毎月更新。",
+  "ko": "맵 10개를 클리어할 때마다 보상, 매달 새로 시작.",
+  "zh_TW": "每通過 10 張地圖獲得獎勵，每月更新。"
+ },
+ "They buy hero stars. Step %d alone gives %d.": {
+  "pt": "Compram estrelas de herói. Só a etapa %d dá %d.",
+  "es": "Compran estrellas de héroe. Solo la etapa %d da %d.",
+  "ja": "英雄の星を買えます。ステップ%dだけで%d個。",
+  "ko": "영웅의 별을 삽니다. %d단계에서만 %d개를 줍니다.",
+  "zh_TW": "用來購買英雄星級。僅第 %d 階段就給 %d 個。"
+ },
+ "You also get the rewards of the steps you already finished.": {
+  "pt": "Você também recebe as recompensas das etapas já concluídas.",
+  "es": "También recibes las recompensas de las etapas ya completadas.",
+  "ja": "達成済みステップの報酬も受け取れます。",
+  "ko": "이미 완료한 단계의 보상도 받습니다.",
+  "zh_TW": "也會獲得已完成階段的獎勵。"
  }
 }

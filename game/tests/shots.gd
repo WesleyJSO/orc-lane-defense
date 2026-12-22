@@ -67,6 +67,24 @@ func _ready() -> void:
 	await _shot("missions")
 	main._missions_popup(true)
 	await _shot("missions_weekly")
+	Game.hero_pass.roll()
+	Game.hero_pass.day = Game.today()
+	Game.hero_pass.day_maps = 17
+	Game.hero_pass.maps = 127
+	for n in range(1, 11):
+		Game.hero_pass.claimed.free.append(n)
+	main.pass_ui.open()
+	await _shot("hero_pass")
+	main.pass_ui.buy_popup()
+	await _shot("hero_pass_buy")
+	Game.hero_pass.bought = true
+	for n in range(1, 11):
+		Game.hero_pass.claimed.paid.append(n)
+	main.pass_ui.open()
+	await _shot("hero_pass_paid")
+	main.pass_ui.open(99999)
+	await _shot("hero_pass_end")
+	Game.hero_pass.bought = false
 	Game.pending_offline = 84200.0
 	main._offline_popup()
 	await _shot("welcome_back")

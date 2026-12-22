@@ -306,6 +306,7 @@ func _ready() -> void:
 	ok(Game.week() == w0 + 1 and not Game.weekly_missions()[0].claimed and not Game.weekly_bonus, "new weekly missions next week")
 	Game.day_shift = 0
 	ok(Game.weekly_week == w0 + 1, "clock set back: weekly missions are not renewed")
+	await _hero_pass_test(main)
 	# 3-day events: Tuesday-Thursday and Friday-Sunday (UTC), Monday rest
 	Events.reset_for_tests()
 	var t_now := Game.now()
@@ -634,3 +635,79 @@ func _buttons(n: Node) -> Array:
 			out.append(c)
 		out.append_array(_buttons(c))
 	return out
+
+
+## Hero Pass: steps, daily limit, both sides, buying late, the next season, saving.
+func _hero_pass_test(main: Control) -> void:
+	var hp := Game.hero_pass
+	hp.from_dict({})
+	var c: Dictionary = Game.B.hero_pass
+	ok(c.free.size() == 30 and c.paid.size() == 30, "30 steps on both sides")
+	var free_sum := 0
+	for r in c.free:
+		free_sum += int(r.diamonds)
+	var t := hp.totals()
+	ok(free_sum == 200 and t.diamonds == 1200 and t.sigils == 30 and t.glory == 50 and t.chests == 6 and t.boost_hours == 12, "season totals as approved")
+	for i in 9:
+		hp.add_map()
+	ok(hp.steps_done() == 0 and hp.step_progress() == 9 and not hp.any_ready(), "9 maps: no step yet")
+	hp.add_map()
+	ok(hp.steps_done() == 1 and hp.any_ready(), "10 maps: step 1")
+	for i in 30:
+		hp.add_map()
+	ok(hp.maps == 20 and hp.steps_done() == 2, "at most 20 maps a day count")
+	Game.day_shift = 1
+	if hp.current_season() == hp.season:
+		hp.add_map()
+		ok(hp.maps == 21 and hp.maps_today() == 1, "the next day counts again")
+	Game.day_shift = 0
+	hp.maps = 100
+	var g0 := Game.diamonds
+	ok(not hp.claim("paid", 1) and not hp.claim("free", 11), "paid side and unfinished steps stay locked")
+	ok(hp.claim("free", 1) and Game.diamonds == g0 + 5 and not hp.claim("free", 1), "a free reward is claimed once")
+	main.pass_ui.open()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var cells := _buttons(main.popup).filter(func(b): return b.has_meta("pass_cell"))
+	ok(cells.size() == 60, "60 rewards on the track (%d)" % cells.size())
+	main.pass_ui.buy_popup()
+	await get_tree().process_frame
+	var s0 := Game.sigils
+	var p0 := Game.points
+	var usd0 := Game.spent_since(1.0)
+	Game.boost_until = Game.now()
+	ok(Game.shop_buy(main.pass_ui.item()) and hp.bought and not Game.shop_buy(main.pass_ui.item()), "the pass is bought once per season")
+	ok(absf(Game.spent_since(1.0) - usd0 - 9.99) < 0.001, "the purchase is recorded once")
+	g0 = Game.diamonds
+	ok(hp.claim_all() == 19, "buying late pays the finished steps too")
+	ok(Game.diamonds == g0 + 7 * 5 + 2 * 10 + 4 * 70 and Game.sigils == s0 + 5 and Game.points == p0 + 50, "diamonds, Sigils and Glory of steps 1-10")
+	ok(absf(Game.boost_left() - 4 * 3600.0) < 5.0, "two boosts of 2 h")
+	hp.maps = 300
+	hp.claim_all()
+	var left := Game.boost_left()
+	ok(left > 11.9 * 3600.0, "pass boosts are kept over the ad limit")
+	Game.add_boost(3600.0)
+	ok(Game.boost_left() >= left - 5.0, "an ad never shortens the boost")
+	hp.day = Game.today() - 1
+	hp.add_map()
+	ok(hp.maps == 300 and hp.steps_done() == 30, "the season ends at 30 steps")
+	# saving keeps claims as whole numbers
+	hp.from_dict(JSON.parse_string(JSON.stringify(hp.to_dict())))
+	ok(hp.bought and hp.is_claimed("paid", 30) and hp.claim_all() == 0, "save and load keep what was claimed")
+	# the next month: unclaimed rewards are added, everything starts over
+	hp.claimed.free.erase(30)
+	g0 = Game.diamonds
+	Game.day_shift = 31
+	hp.roll()
+	ok(Game.diamonds == g0 + 30 and hp.rolled and hp.maps == 0 and not hp.bought and not hp.is_claimed("free", 1), "new season: leftovers added, steps start over")
+	var s1 := hp.season
+	Game.day_shift = 0
+	hp.roll()
+	ok(hp.season == s1, "clock set back: the season does not start again")
+	hp.fix_dates()
+	ok(hp.season == hp.current_season() and hp.season_left() > 0.0 and hp.season_left() <= 31 * 86400.0, "server time fixes the season")
+	main.pass_ui.open()
+	await get_tree().process_frame
+	main._close_popup()
+	Game.boost_until = 0.0
+	hp.from_dict({})
