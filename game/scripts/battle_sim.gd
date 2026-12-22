@@ -368,8 +368,8 @@ func _rethink_route(u: Dictionary, dt: float) -> void:
 
 ## Single lane: walk d along the road. Where it bends or gets narrower a few rows ahead, turn early
 ## and walk around the corner.
-func _march(u: Dictionary, d: float) -> void:
-	var dir: float = -u.team
+func _march(u: Dictionary, d: float, back := false) -> void:
+	var dir: float = u.team if back else -u.team
 	var v := Vector2(0.0, dir)
 	for k in range(0, 7):
 		var y: float = floorf(u.y) + dir * k
@@ -439,6 +439,13 @@ func orc_strength(m: int, progress: float = 0.0) -> float:
 		return pow(float(cc.strength_growth), m - 1) * float(cc.get("hp_mult", 1.0))
 	var s: Dictionary = B.scaling
 	return float(s.strength) * pow(float(s.map_strength), m - 1) / crowd(m) * (1.0 + float(s.progress_strength) * progress)
+
+
+## How often an orc kind shows up on map m: big orcs (weight_growth) get more common every level.
+func orc_weight(o: Dictionary, m: int) -> float:
+	if mode == "castle":
+		return float(o.weight)
+	return float(o.weight) * (1.0 + float(o.get("weight_growth", 0.0)) * (level_of_map(m) - 1))
 
 
 func orc_gold_mult(m: int) -> float:
@@ -726,17 +733,19 @@ func _spawn_orc() -> void:
 		def = _orc_def("warboss")
 	else:
 		var pool: Array = []
+		var weights: Array = []
 		var total := 0.0
 		for o in B.orcs:
 			if o.weight > 0 and map_index >= o.from_map and (mode != "castle" or o.id != "warboss"):
 				pool.append(o)
-				total += o.weight
+				weights.append(orc_weight(o, map_index))
+				total += weights[-1]
 		var pick := _rng.randf() * total
 		def = pool[0]
-		for o in pool:
-			pick -= o.weight
+		for i in pool.size():
+			pick -= weights[i]
 			if pick <= 0:
-				def = o
+				def = pool[i]
 				break
 	var sy := -_rng.randf() * 1.5
 	var r := row(0)
@@ -998,8 +1007,47 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 				tg = hs[0]
 				dmg = hs[1]
 			_strike(u, tg, dmg)
-	elif not _hunt(u, dt):
+	elif not (_seek(u, dt) if u.team > 0 else _hunt(u, dt)):
 		_advance(u, dt)
+
+
+## Main lane troops and heroes: go for the closest orc anywhere on the map (back toward the base
+## too), not only the ones in sight. Only with no orc left do they march on to the orc gates.
+## Returns false when they should just advance.
+func _seek(u: Dictionary, dt: float) -> bool:
+	u.look = float(u.get("look", _rng.randf() * LOOK_EVERY)) - dt
+	var o: Variant = u.get("prey")
+	if u.look <= 0.0 or o == null or o.hp <= 0:
+		u.look = LOOK_EVERY
+		o = _find_target(u.x, u.y, u.team, u.r, float(B.sight))
+		if o == null and float(u.get("far_look", 0.0)) <= 0.0:
+			# nobody in sight: the closest orc anywhere (looked up once a second, it costs more)
+			u.far_look = 1.0
+			var bd := 1e9
+			for e in units:
+				if e.team != u.team and e.hp > 0 and e.y > -0.5:
+					var d: float = Vector2(e.x - u.x, e.y - u.y).length_squared()
+					if d < bd:
+						bd = d
+						o = e
+		u.prey = o
+	u.far_look = float(u.get("far_look", 0.0)) - dt
+	if o == null:
+		return false
+	var spd := dt * (1.0 - u.slow)
+	if _way_free(u, o):
+		_walk_to(u, o.x, o.y, spd)
+		return true
+	if o.y <= u.y:
+		return false  # ahead: the road leads there
+	# behind (it got past): walk back down the road toward the base
+	if routes.is_empty():
+		_march(u, u.spd * spd, true)
+	else:
+		var v: Vector2 = _flow[u.route][1][_tile(u.x, u.y)]
+		u.x += v.x * u.spd * spd
+		u.y += v.y * u.spd * spd
+	return true
 
 
 ## Layout maps: keep a unit off the high ground, sliding along the walls.

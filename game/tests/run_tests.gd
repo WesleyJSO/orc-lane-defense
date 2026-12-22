@@ -16,6 +16,7 @@ func _init() -> void:
 	test_powers(B)
 	test_stars(B)
 	test_hero_balance(B)
+	test_seek(B)
 	test_map_end(B)
 	test_orcs(B)
 	test_no_jumps(B)
@@ -228,6 +229,27 @@ func test_hero_balance(B: Dictionary) -> void:
 		if u.hero:
 			later = u.maxhp
 	ok(later > first * 1.5, "hero life grows with the army (%.0f -> %.0f)" % [first, later])
+
+
+## Troops go for orcs anywhere, even ones that got past them, before marching on.
+func test_seek(B: Dictionary) -> void:
+	var s := BattleSim.new(B, 6)
+	s.unlocked_troops = []
+	s.start_map(1)
+	s.units.clear()
+	var mid := s.W / 2.0
+	var me: Dictionary = s._make_unit(s._troop_def("militia"), 1, s._lane_x({"x": mid, "r": 0.5}, 20.0), 20.0, 1.0)
+	var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, s._lane_x({"x": mid, "r": 0.5}, 32.0), 32.0, 1.0)
+	o.gold = 0.0
+	o.spd = 0.0
+	s.units.append_array([me, o])
+	var d0: float = Vector2(o.x - me.x, o.y - me.y).length()
+	for i in 60:
+		s._build_grid()
+		s._act(me, 0.05, 0.0)
+		s._clamp(me)
+	var d1: float = Vector2(o.x - me.x, o.y - me.y).length()
+	ok(d1 < d0 - 1.0, "a troop walks back to an orc behind it (%.1f -> %.1f S)" % [d0, d1])
 
 
 ## Every special orc does its own thing.

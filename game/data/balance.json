@@ -22,8 +22,8 @@
  ],
  "max_troops": 160,
  "scaling": {
-  "strength": 0.9,
-  "map_strength": 1.07,
+  "strength": 1.0,
+  "map_strength": 1.08,
   "map_gold": 1.07,
   "progress_strength": 0.3
  },
@@ -530,7 +530,7 @@
    "atk": 1.6,
    "cd": 1.2,
    "gold": 1.2,
-   "weight": 3,
+   "weight": 3, "weight_growth": 0.05,
    "from_map": 2
   },
   {
@@ -545,7 +545,7 @@
    "atk": 5,
    "cd": 1.4,
    "gold": 5,
-   "weight": 1,
+   "weight": 1, "weight_growth": 0.35,
    "from_map": 4
   },
   {
@@ -575,7 +575,7 @@
    "atk": 2,
    "cd": 1.2,
    "gold": 2.5,
-   "weight": 1.5,
+   "weight": 1.5, "weight_growth": 0.25,
    "from_map": 11,
    "guard": 0.6
   },
@@ -591,7 +591,7 @@
    "atk": 9,
    "cd": 0.3,
    "gold": 1.5,
-   "weight": 1,
+   "weight": 1, "weight_growth": 0.1,
    "from_map": 16,
    "splash": 1.6,
    "explode": true
@@ -608,7 +608,7 @@
    "atk": 0,
    "cd": 2,
    "gold": 3,
-   "weight": 0.6,
+   "weight": 0.6, "weight_growth": 0.1,
    "from_map": 21,
    "heal": 0.06
   },
@@ -624,7 +624,7 @@
    "atk": 3,
    "cd": 0.9,
    "gold": 2.5,
-   "weight": 1,
+   "weight": 1, "weight_growth": 0.25,
    "from_map": 26,
    "charge": 3
   },
@@ -640,7 +640,7 @@
    "atk": 0,
    "cd": 1,
    "gold": 3,
-   "weight": 0.5,
+   "weight": 0.5, "weight_growth": 0.1,
    "from_map": 31,
    "haste": 0.35
   },
