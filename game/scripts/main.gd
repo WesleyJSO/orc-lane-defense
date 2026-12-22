@@ -794,7 +794,7 @@ func _squad_card(d: Dictionary) -> Control:
 			st.text = "◆ %d" % int(d.diamonds)
 			st.modulate = GEM
 		elif not tower and Game.stars(d) > 0:
-			st.text = tr("Lv.%d") % Game.squad_level(d) + "  " + "★".repeat(Game.stars(d))
+			st.text = tr("Lv.%d") % Game.squad_level(d) + "  " + tr("%d stars") % Game.stars(d)
 			st.modulate = GOLD
 		elif Game.is_selected(d):
 			st.text = tr("Lv.%d") % Game.squad_level(d) + "  " + tr("In battle")
@@ -846,14 +846,11 @@ func _squad_popup(d: Dictionary) -> void:
 		_pair(v, _close_button(), buy)
 	else:
 		var capped: bool = Game.squad_level(d) >= Game.level_cap(d)
-		var up := _button(tr("Max level %d") % Game.level_cap(d) if capped else tr("Level up") + "  %d" % Game.level_cost(d), 28)
+		var up := _button(tr("Max level %d") % Game.level_cap(d) if capped else tr("Level up: %d Glory") % Game.level_cost(d), 28)
 		_paint(up, BTN_GLORY)
 		_side_icon(up, "glory")
 		up.disabled = capped or Game.points < Game.level_cost(d)
-		var hint := _label(tr("Glory (★) comes from New Campaign in the Army tab. You have %d.") % Game.points, 20)
-		hint.modulate = DIM
-		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(hint)
+		v.add_child(_glory_hint(d))
 		up.pressed.connect(func():
 			if Game.level_squad(d):
 				_squad_popup(d))
@@ -894,15 +891,12 @@ func _hero_popup(d: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	for i in HeroPowers.MAX_STARS:
-		var star := _icon("glory", 44)
-		if i >= st:
-			star.modulate = Color(0.32, 0.35, 0.4)
-		row.add_child(star)
+		row.add_child(HeroStar.make(i < st, 44))
 	side.add_child(row)
 	var cost := Game.star_cost(d)
 	if Game.is_warden(d) and not owned:
 		cost = int(Game.B.stars.warden_sigils)
-	var to := _label(tr("All stars") if cost < 0 else (tr("Hero Sigils to unlock") if not owned else tr("Hero Sigils to ★%d") % (st + 1)), 20)
+	var to := _label(tr("All stars") if cost < 0 else (tr("Hero Sigils to unlock") if not owned else tr("Hero Sigils for star %d") % (st + 1)), 20)
 	to.modulate = DIM
 	to.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	side.add_child(to)
@@ -924,7 +918,7 @@ func _hero_popup(d: Dictionary) -> void:
 			sb.disabled = Game.sigils < cost
 			sb.pressed.connect(func():
 				if Game.star_up(d):
-					_toast(tr("%s reached ★%d") % [tr(d.name), Game.stars(d)])
+					_toast(tr("%s reached star %d") % [tr(d.name), Game.stars(d)])
 					_refresh()
 					_hero_popup(d))
 			side.add_child(sb)
@@ -951,10 +945,7 @@ func _hero_popup(d: Dictionary) -> void:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 10)
 		card.add_child(h)
-		var mark := _icon("glory", 30)
-		if not on:
-			mark.modulate = Color(0.32, 0.35, 0.4)
-		h.add_child(mark)
+		h.add_child(HeroStar.make(on, 30))
 		var num := _label(str(i + 1), 20)
 		num.modulate = DIM
 		num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1000,7 +991,8 @@ func _hero_popup(d: Dictionary) -> void:
 		_pair(v, _close_button(), buy)
 		return
 	var capped: bool = Game.squad_level(d) >= Game.level_cap(d)
-	var up := _button(tr("Max level: star up to raise it") if capped else tr("Level up") + "  %d" % Game.level_cost(d), 26)
+	v.add_child(_glory_hint(d))
+	var up := _button(tr("Max level: star up to raise it") if capped else tr("Level up: %d Glory") % Game.level_cost(d), 26)
 	_paint(up, BTN_GLORY)
 	_side_icon(up, "glory")
 	up.disabled = capped or Game.points < Game.level_cost(d)
@@ -1019,6 +1011,28 @@ func _hero_popup(d: Dictionary) -> void:
 		_toast(tr("Changes start on the next map"))
 		_hero_popup(d))
 	_pair(v, _close_button(), join)
+
+
+## What Level up spends and gives: Glory you have, and the next level's gains.
+func _glory_hint(d: Dictionary) -> Label:
+	var lv := Game.squad_level(d)
+	var txt := tr("Level up spends Glory (★) from New Campaign. You have %d.") % Game.points
+	if lv >= Game.level_cap(d):
+		if Game.is_hero(d):
+			txt += " " + tr("This is the highest level for now: a star raises it.")
+	else:
+		var gain := BattleSim.squad_mult(Game.B, lv + 1) - BattleSim.squad_mult(Game.B, lv)
+		var parts: Array = []
+		if Game.is_hero(d):
+			parts.append(tr("+%s life") % Game.fmt(float(d.hp) * gain))
+		if float(d.atk) > 0:
+			parts.append(tr("+%s damage") % Game.fmt(float(d.atk) * gain))
+		parts.append(tr("army +%d%% damage and life in battle") % int(round(float(Game.B.prestige.army_per_level) * 100)))
+		txt += " " + tr("Next level: %s.") % ", ".join(parts)
+	var l := _label(txt, 19)
+	l.modulate = DIM
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
 
 
 func _section(text: String) -> Label:

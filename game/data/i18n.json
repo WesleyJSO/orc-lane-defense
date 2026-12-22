@@ -2464,13 +2464,6 @@
   "ko": "수호자",
   "zh_TW": "守護者"
  },
- "%s reached ★%d": {
-  "pt": "%s chegou a ★%d",
-  "es": "%s llegó a ★%d",
-  "ja": "%sが★%dになった",
-  "ko": "%s ★%d 달성",
-  "zh_TW": "%s 達到 ★%d"
- },
  "A headshot every %dth shot.": {
   "pt": "Um tiro na cabeça a cada %dº disparo.",
   "es": "Un disparo a la cabeza cada %d.º tiro.",
@@ -2702,13 +2695,6 @@
   "ko": "해금에 필요한 영웅 인장",
   "zh_TW": "解鎖所需英雄紋章"
  },
- "Hero Sigils to ★%d": {
-  "pt": "Sigilos de Herói para ★%d",
-  "es": "Sellos de Héroe para ★%d",
-  "ja": "★%dに必要な英雄の紋章",
-  "ko": "★%d까지 영웅 인장",
-  "zh_TW": "升到 ★%d 的英雄紋章"
- },
  "Level %d / %d": {
   "pt": "Nível %d / %d",
   "es": "Nivel %d / %d",
@@ -2918,5 +2904,75 @@
   "ja": "旋風",
   "ko": "회오리",
   "zh_TW": "旋風斬"
+ },
+ "%d stars": {
+  "pt": "%d estrelas",
+  "es": "%d estrellas",
+  "ja": "星%d",
+  "ko": "별 %d",
+  "zh_TW": "%d 星"
+ },
+ "+%s damage": {
+  "pt": "+%s de dano",
+  "es": "+%s de daño",
+  "ja": "攻撃力 +%s",
+  "ko": "피해 +%s",
+  "zh_TW": "傷害 +%s"
+ },
+ "+%s life": {
+  "pt": "+%s de vida",
+  "es": "+%s de vida",
+  "ja": "体力 +%s",
+  "ko": "체력 +%s",
+  "zh_TW": "生命 +%s"
+ },
+ "Hero Sigils for star %d": {
+  "pt": "Sigilos de Herói para a estrela %d",
+  "es": "Sellos de Héroe para la estrella %d",
+  "ja": "星%dに必要な英雄の紋章",
+  "ko": "별 %d까지 영웅 인장",
+  "zh_TW": "升到 %d 星的英雄紋章"
+ },
+ "Level up spends Glory (★) from New Campaign. You have %d.": {
+  "pt": "Subir de nível gasta Glória (★) da Nova Campanha. Você tem %d.",
+  "es": "Subir de nivel gasta Gloria (★) de Nueva campaña. Tienes %d.",
+  "ja": "レベルアップには新たな遠征の栄光（★）を使います。所持：%d",
+  "ko": "레벨 업에는 새 원정의 영광(★)을 씁니다. 보유: %d",
+  "zh_TW": "升級會花費新戰役的榮耀（★）。你有%d。"
+ },
+ "Level up: %d Glory": {
+  "pt": "Subir de nível: %d Glória",
+  "es": "Subir de nivel: %d Gloria",
+  "ja": "レベルアップ：栄光 %d",
+  "ko": "레벨 업: 영광 %d",
+  "zh_TW": "升級：%d 榮耀"
+ },
+ "Next level: %s.": {
+  "pt": "Próximo nível: %s.",
+  "es": "Siguiente nivel: %s.",
+  "ja": "次のレベル：%s。",
+  "ko": "다음 레벨: %s.",
+  "zh_TW": "下一級：%s。"
+ },
+ "This is the highest level for now: a star raises it.": {
+  "pt": "Este é o nível máximo por enquanto: uma estrela aumenta.",
+  "es": "Es el nivel máximo por ahora: una estrella lo sube.",
+  "ja": "今はこれが最大レベル。星を上げると上限が上がる。",
+  "ko": "지금은 최대 레벨입니다. 별을 올리면 늘어납니다.",
+  "zh_TW": "目前已是最高等級：升星可提高。"
+ },
+ "army +%d%% damage and life in battle": {
+  "pt": "exército +%d%% de dano e vida na batalha",
+  "es": "ejército +%d%% de daño y vida en batalla",
+  "ja": "出撃中は軍の攻撃力と体力 +%d%%",
+  "ko": "전투 중 군대 피해와 체력 +%d%%",
+  "zh_TW": "出戰時全軍傷害與生命 +%d%%"
+ },
+ "%s reached star %d": {
+  "pt": "%s chegou à estrela %d",
+  "es": "%s llegó a la estrella %d",
+  "ja": "%sが星%dになった",
+  "ko": "%s 별 %d 달성",
+  "zh_TW": "%s 達到 %d 星"
  }
 }
