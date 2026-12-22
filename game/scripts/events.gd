@@ -272,7 +272,7 @@ func up_level(id: String) -> int:
 
 func up_cost(id: String) -> int:
 	var u := up_def(id)
-	if up_level(id) >= int(u.max):
+	if u.has("max") and up_level(id) >= int(u.max):  # no max = no limit
 		return -1
 	return int(ceil(float(u.cost) * pow(float(u.growth), up_level(id))))
 

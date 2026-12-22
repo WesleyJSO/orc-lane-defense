@@ -43,7 +43,7 @@ func _cost(id: String, lv: int) -> float:
 
 
 func _up_cost(u: Dictionary, lv: int) -> int:
-	return -1 if lv >= int(u.max) else int(ceil(float(u.cost) * pow(float(u.growth), lv)))
+	return -1 if u.has("max") and lv >= int(u.max) else int(ceil(float(u.cost) * pow(float(u.growth), lv)))
 
 
 func _play(type: String, minutes: float, spend: float) -> Dictionary:

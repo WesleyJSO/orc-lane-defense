@@ -114,24 +114,25 @@ func _build_stage() -> void:
 	stage.add_child(back_btn)
 	m._place_icon(back_btn, "back", Rect2(17, 12, 58, 58))
 
-	gold_lbl = m._label("", 28)
-	ks_lbl = m._label("", 28)
-	gem_lbl = m._label("", 28)
-	var cy := y + HEAD_H + 6.0
+	# same places and sizes as the main game's HUD (main._build_hud), so nothing jumps
+	gold_lbl = m._label("", 34)
+	gem_lbl = m._label("", 30)
+	ks_lbl = m._label("", 30)
+	var cy := y + 12.0
 	for c in [["gold", gold_lbl], ["diamond", gem_lbl], ["crest", ks_lbl]]:
 		var chip: PanelContainer = m._chip(c[0], c[1])
 		chip.position = Vector2(16, cy)
-		cy += 60.0
+		cy += 66.0
 		stage.add_child(chip)
 		chips.append(chip)
 
-	plate = m._plate(stage, y + HEAD_H, ["level"])
+	plate = m._plate(stage, y + 12.0, ["level"])
 	lvl_lbl = plate.get_meta("level")
 	orcs_lbl = plate.get_meta("orcs")
 	acts_btn = m._button("", 20)
 	acts_btn.custom_minimum_size = Vector2(72, 72)
 	acts_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	acts_btn.position = Vector2(-88, y + HEAD_H + 112.0)
+	acts_btn.position = Vector2(-88, y + 126.0)
 	acts_btn.size = Vector2(72, 72)
 	m._paint(acts_btn, m.BTN_OFF)
 	stage.add_child(acts_btn)
@@ -530,7 +531,8 @@ func _build_rebuild() -> void:
 		pb.pressed.connect(func(): Events.buy_up(pid))
 		_btn_on(pc, pb)
 		_dyn.append(func():
-			pl.text = _up_name(pid) + "   " + "%d/%d" % [Events.up_level(pid), int(Events.up_def(pid).max)]
+			var ud: Dictionary = Events.up_def(pid)
+			pl.text = _up_name(pid) + "   " + ("%d/%d" % [Events.up_level(pid), int(ud.max)] if ud.has("max") else str(Events.up_level(pid)))
 			m._fill_stats(ps, _up_stats(pid), 22)
 			var cost := Events.up_cost(pid)
 			pb.text = tr("Max") if cost < 0 else str(cost)
