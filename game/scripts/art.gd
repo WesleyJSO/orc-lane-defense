@@ -6,6 +6,7 @@ extends RefCounted
 
 const UNITS := preload("res://art/units.png")
 const POSES := preload("res://art/poses.png")  # every unit: standing, two steps, pull back, strike, fall, lie
+const TOWERS := preload("res://art/towers.png")  # every tower: base, then the top in each pose up to HIT
 enum { STAND, STEP_A, STEP_B, WIND, HIT, FALL, DEAD }
 const PROPS := preload("res://art/props.png")
 const WALLS := preload("res://art/base.png")
@@ -63,11 +64,19 @@ static func draw_unit(ci: CanvasItem, def: Dictionary, team: int, c: Vector2, sc
 	ci.draw_set_transform(Vector2.ZERO)
 
 
-## Draw a tower centred on p (screen px).
-static func draw_tower(ci: CanvasItem, def: Dictionary, p: Vector2, sc: float) -> void:
+## Draw a tower centred on p (screen px): the base stays put, its top has a pose and turns by ang.
+static func draw_tower(ci: CanvasItem, def: Dictionary, p: Vector2, sc: float, pose := STAND, ang := 0.0) -> void:
 	var r := float(def.r) * sc * TOWER_SCALE
 	draw_prop(ci, "pad", p, r * 1.05)
-	_sprite(ci, def.id, p, r)
+	var m: Dictionary = meta().towers
+	var e: Dictionary = m.ids[def.id]
+	var cell := float(m.size)
+	var s := cell * r / float(e.k)
+	var box := Rect2(-Vector2(s, s) / 2.0, Vector2(s, s))
+	for i in [0, pose + 1]:
+		ci.draw_set_transform(p, ang if i > 0 and int(e.turn) == 1 else 0.0)
+		ci.draw_texture_rect_region(TOWERS, box, Rect2(float(e.at[i][0]), float(e.at[i][1]), cell, cell))
+	ci.draw_set_transform(Vector2.ZERO)
 
 
 ## Draw a sprite so that its picture (not its cell) fills the rect: icons in lists and cards.

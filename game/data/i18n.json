@@ -294,12 +294,12 @@
   "ko": "전투 중 레벨당: 군대 공격력과 체력 +%d%%",
   "zh_TW": "出戰時每級：軍隊傷害與生命 +%d%%"
  },
- "Fire brazier": {
-  "pt": "Braseiro de fogo",
-  "es": "Brasero de fuego",
-  "ja": "かがり火",
-  "ko": "화염 타워",
-  "zh_TW": "火焰塔"
+ "Fire catapult": {
+  "pt": "Catapulta de fogo",
+  "es": "Catapulta de fuego",
+  "ja": "火炎投石機",
+  "ko": "화염 투석기",
+  "zh_TW": "火焰投石機"
  },
  "Frost spire": {
   "pt": "Torre de gelo",
@@ -391,13 +391,6 @@
   "ja": "レベルアップ",
   "ko": "레벨 업",
   "zh_TW": "升級"
- },
- "Lightning rod": {
-  "pt": "Para-raios",
-  "es": "Pararrayos",
-  "ja": "雷の塔",
-  "ko": "번개 타워",
-  "zh_TW": "閃電塔"
  },
  "Lv.%d": {
   "pt": "Nv.%d",
@@ -734,6 +727,13 @@
   "ja": "高台の光っている場所をタップ",
   "ko": "높은 지대의 표시된 곳을 탭하세요",
   "zh_TW": "點擊高地上標示的位置"
+ },
+ "Tesla coil": {
+  "pt": "Bobina de Tesla",
+  "es": "Bobina de Tesla",
+  "ja": "テスラコイル",
+  "ko": "테슬라 코일",
+  "zh_TW": "特斯拉線圈"
  },
  "Test build: purchases are free.": {
   "pt": "Versão de teste: compras são grátis.",

@@ -14,11 +14,15 @@ const SHOTS := {
 	"arrow": ["arrow", 24.0, 0.5, 0.6, "hit"],
 	"ballista": ["bolt", 28.0, 0.0, 1.0, "hit"],
 	"catapult": ["boulder", 14.0, 3.2, 0.6, "boom"],
-	"cannon": ["ball", 24.0, 0.8, 0.42, "boom"],
-	"fire": ["fireball", 15.0, 0.6, 0.55, "fire"],
+	"cannon": ["ball", 24.0, 0.8, 0.42, "blast"],
+	"fire": ["fireball", 14.0, 2.4, 0.85, "fire"],
 }
+const SPIKE := ["spike", 14.0, 0.0, 0.42, "hit"]
+const SPIKE_MISS := ["spike", 14.0, 0.0, 0.42, ""]
+const ICE := ["ice", 14.0, 0.0, 0.5, "ice"]
+const ICE_EVERY := 1.8     # s between two throws of a frost tower (it slows all the time)
 const ARROW := ["arrow", 20.0, 0.6, 0.5, "hit"]
-const IMPACT_TIME := {"hit": 0.18, "magic": 0.35, "boom": 0.5, "fire": 0.4, "zap": 0.2, "slam": 0.25, "puff": 0.4}
+const IMPACT_TIME := {"hit": 0.18, "magic": 0.35, "boom": 0.5, "blast": 0.4, "ice": 0.35, "fire": 0.4, "zap": 0.2, "slam": 0.25, "puff": 0.4}
 const MAX_SHOTS := 80
 const MAX_IMPACTS := 60
 const MAX_BODIES := 60
@@ -27,6 +31,7 @@ const FADE := 0.4          # s to fade away at the end
 const SPARK := Color("ffe169")
 const VIOLET := Color("b79be0")
 const FLAME := Color("ff9b2f")
+const COLD := Color("a9d3e6")
 const SMOKE := Color("d8d4cb")
 
 var shots: Array = []      # {from, to, tg, t, time, style, splash, big}
@@ -56,6 +61,9 @@ func sync(sim: BattleSim, delta: float) -> void:
 			"escape":
 				_impact(Vector2(e.u.x, e.u.y), "puff", float(e.u.def.r) * 1.6)
 	sim.fx.clear()
+	for t in sim.towers:
+		if t.def.id == "frost":
+			_throw_ice(sim, t, delta)
 	for l in [[shots, MAX_SHOTS], [impacts, MAX_IMPACTS], [bodies, MAX_BODIES]]:
 		while l[0].size() > l[1]:
 			l[0].pop_front()
@@ -96,14 +104,18 @@ func _shot(e: Dictionary) -> void:
 	var from := Vector2(e.x, e.y)
 	var to := Vector2(e.tg.x, e.tg.y)
 	if int(def.get("chain", 0)) > 0:
+		if def.id == "lightning":
+			from.y -= float(def.r) * 0.62  # it leaves the ball on top of the coil
 		_jump(from, to)
 		return
 	if def.get("explode", false):
 		_impact(to, "boom", e.splash)
 		return
 	if def.role == "m":
-		if float(def.get("splash", 0.0)) > 0.0:  # a wide swing or the spikes
-			_impact(from if def.id == "spike" else to, "slam", e.splash)
+		if e.has("hits"):
+			_spikes(from, e)
+		elif float(def.get("splash", 0.0)) > 0.0:  # a wide swing
+			_impact(to, "slam", e.splash)
 		return
 	from += (to - from).limit_length(float(def.r) * 0.8)
 	var style: Array = SHOTS.get(def.id, ARROW)
@@ -111,8 +123,39 @@ func _shot(e: Dictionary) -> void:
 		"time": clampf(from.distance_to(to) / float(style[1]), 0.08, 0.8)}
 	shots.append(s)
 	_fresh.append(s)
-	if def.id == "cannon":
-		_impact(from, "puff", 0.8)
+
+
+## The spikes of a spike post: one for every orc it hits, the rest fly off all around.
+func _spikes(from: Vector2, e: Dictionary) -> void:
+	var n := int(e.def.spikes)
+	for i in n:
+		var to: Vector2 = from + Vector2.from_angle(i * TAU / n) * float(e.def.range)
+		var s := {"from": from, "to": to, "tg": {"id": -1, "hp": 0.0}, "t": 0.0, "style": SPIKE_MISS, "splash": 0.0}
+		if i < e.hits.size():
+			s.tg = e.hits[i]
+			s.to = Vector2(s.tg.x, s.tg.y)
+			s.style = SPIKE
+		s.time = clampf(from.distance_to(s.to) / float(SPIKE[1]), 0.08, 0.8)
+		shots.append(s)
+		_fresh.append(s)
+
+
+## A frost tower throws up to three pieces of ice at orcs in reach. Only a picture of the slowing.
+func _throw_ice(sim: BattleSim, t: Dictionary, delta: float) -> void:
+	t.ice = float(t.get("ice", 0.5)) - delta
+	if t.ice > 0.0:
+		return
+	var at := Vector2(t.x, t.y)
+	var n := 0
+	for u in sim.units:
+		if n < 3 and u.team < 0 and u.hp > 0.0 and at.distance_to(Vector2(u.x, u.y)) < float(t.def.range):
+			n += 1
+			var to := Vector2(u.x, u.y)
+			shots.append({"from": at + (to - at).limit_length(float(t.def.r) * 0.7), "to": to, "tg": u, "t": 0.0, "style": ICE,
+				"splash": 0.0, "time": clampf(at.distance_to(to) / float(ICE[1]), 0.08, 0.8)})
+	if n > 0:
+		t.ice = ICE_EVERY
+		t.fired = Time.get_ticks_msec() / 1000.0
 
 
 func _jump(a: Vector2, b: Vector2) -> void:
@@ -121,6 +164,8 @@ func _jump(a: Vector2, b: Vector2) -> void:
 
 
 func _impact(at: Vector2, kind: String, r: float, dir := Vector2.UP) -> void:
+	if kind == "":
+		return
 	if kind == "hit":  # many arrows on one spot: one spark is enough
 		for i in impacts:
 			if i.kind == "hit" and at.distance_to(i.at) < 0.7:
@@ -204,11 +249,19 @@ func _draw_impact(v, i: Dictionary) -> void:
 				v.draw_line(a, b, SPARK, 0.17 * v.sc)
 		"magic":
 			Art.draw_prop(v, "glow", c, r * 1.3, Color(VIOLET, 0.8 * left))
-			_ring(v, c, r * ease(k, 0.4), VIOLET, left)
+			ring(v, c, r * ease(k, 0.4), VIOLET, left)
 		"boom":
 			Art.draw_prop(v, "glow", c, r * 1.3, Color(FLAME, 0.9 * left))
-			_ring(v, c, r * ease(k, 0.3), Color("f4ead2"), left)
+			ring(v, c, r * ease(k, 0.3), Color("f4ead2"), left)
 			_puffs(v, c, r * 0.75, k, 6)
+		"blast":  # cannonball: flash and ring, no smoke
+			Art.draw_prop(v, "glow", c, r * 1.4, Color(FLAME, 0.9 * left))
+			ring(v, c, r * ease(k, 0.3), FLAME, left)
+			Art.draw_prop(v, "star", c, r * (0.5 + 0.3 * k), Color(1, 1, 1, left))
+		"ice":
+			ring(v, c, r * (0.8 + 0.8 * k), COLD, 0.8 * left)
+			for n in 4:
+				Art.draw_turned(v, "ice", c + Vector2.from_angle(n * TAU / 4.0 + 0.5) * r * (0.7 + 1.2 * k), r * 0.4 * left, n * TAU / 4.0 + 0.5 + PI / 2.0)
 		"fire":
 			Art.draw_prop(v, "glow", c, r * 1.4, Color(FLAME, 0.9 * left))
 			for n in 5:
@@ -217,12 +270,12 @@ func _draw_impact(v, i: Dictionary) -> void:
 		"zap":
 			Art.draw_prop(v, "glow", c, r * 1.4, Color(SPARK, 0.9 * left))
 		"slam":
-			_ring(v, c, r * ease(k, 0.4), Color("f4ead2"), left)
+			ring(v, c, r * ease(k, 0.4), Color("f4ead2"), left)
 		"puff":
 			_puffs(v, c, r, k, 3)
 
 
-func _ring(v, c: Vector2, r: float, col: Color, alpha: float) -> void:
+func ring(v, c: Vector2, r: float, col: Color, alpha: float) -> void:
 	if r > 1.0:
 		v.draw_arc(c, r, 0.0, TAU, 28, Color(Art.INK, 0.7 * alpha), 0.26 * v.sc * alpha + 1.0)
 		v.draw_arc(c, r, 0.0, TAU, 28, Color(col, alpha), 0.13 * v.sc * alpha + 0.5)

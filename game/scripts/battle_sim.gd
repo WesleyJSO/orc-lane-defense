@@ -1121,8 +1121,27 @@ func _towers(dt: float, army: float) -> void:
 			var dmg: float = def.atk * squad_mult(B, int(lv)) + def.share * (1.0 + float(B.prestige.share_per_level) * lv) * army
 			if mode == "castle":
 				dmg = float(def.atk) * float(cc.tower_atk) * castle_mult(cc, int(lv)) * (1.0 + tower_bonus)
+			if def.has("spikes"):
+				_burst(t, dmg)
+				continue
 			_log_shot(t, 1, tg)
 			_hit(tg, dmg, float(def.get("splash", 0.0)), 1, int(def.get("chain", 0)), true)
+
+
+## Spike post: its spikes fly off all around, each hits one of the closest orcs in range.
+func _burst(t: Dictionary, dmg: float) -> void:
+	var hits: Array = []
+	for o in _near(t.x, t.y, float(t.def.range) + 1.5):
+		if o.team < 0 and o.hp > 0:
+			var d: float = Vector2(o.x - t.x, o.y - t.y).length() - o.r
+			if d <= float(t.def.range):
+				hits.append([d, o])
+	hits.sort_custom(func(a, b): return a[0] < b[0])
+	hits = hits.slice(0, int(t.def.spikes)).map(func(h): return h[1])
+	if fx_on:
+		_log({"k": "shot", "def": t.def, "team": 1, "x": t.x, "y": t.y, "tg": hits[0] if not hits.is_empty() else t.tg, "splash": 0.0, "hits": hits})
+	for o in hits:
+		_hit(o, dmg, 0.0, 1, 0, true)
 
 
 func _separate(e: Dictionary) -> void:

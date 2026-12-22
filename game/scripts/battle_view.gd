@@ -5,6 +5,7 @@ extends Control
 
 signal map_ended(cleared: bool)
 
+const COLD := Color(0.62, 0.86, 1.25)  # orcs slowed by ice
 const HIT_TIME := 0.12     # s a hit flash stays
 const MAX_FLASHES := 14
 const STRIDE := 1.5         # S walked in two steps
@@ -112,7 +113,7 @@ func _draw() -> void:
 		if u.has("team"):
 			_draw_unit(u, now)
 		else:
-			Art.draw_tower(self, u.def, to_screen(u.x, u.y), sc)
+			_draw_tower(u, now)
 	fx.draw_shots(self)
 	_draw_marks(now)
 	if Game.debug_lines:
@@ -129,12 +130,43 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 		want = up.angle_to(Vector2(u.tg.x - u.x, u.tg.y - u.y))
 	u.ang = lerp_angle(float(u.get("ang", 0.0)), want, 0.15)
 	u.gait = float(u.get("gait", float(u.id) * 0.37)) + (v.length() * get_process_delta_time() / STRIDE if not paused else 0.0)
-	Art.draw_unit(self, u.def, u.team, to_screen(u.x, u.y), sc, u.ang, Color.WHITE, _pose(u, walking))
+	Art.draw_unit(self, u.def, u.team, to_screen(u.x, u.y), sc, u.ang, COLD if u.slow > 0.0 else Color.WHITE, _pose(u, walking))
 	if float(u.hp) < float(u.get("seen_hp", u.hp)) - 0.01:
 		u.hurt_at = now
 		if now - float(u.get("hit_at", -9.0)) > HIT_TIME:
 			u.hit_at = now + fx.wait_for(u)  # flash when the arrow lands
 	u.seen_hp = u.hp
+
+
+## The top of a tower turns to its target, loads just before a shot and fires. "ang", "fired" (when it
+## last shot) and "last_t" are only for drawing.
+func _draw_tower(t: Dictionary, now: float) -> void:
+	var id: String = t.def.id
+	var c := to_screen(t.x, t.y)
+	if t.tg != null:
+		t.ang = lerp_angle(float(t.get("ang", 0.0)), Vector2.UP.angle_to(Vector2(t.tg.x - t.x, t.tg.y - t.y)), 0.2)
+	if t.t > float(t.get("last_t", 0.0)) + 0.01:
+		t.fired = now
+	t.last_t = t.t
+	var since := now - float(t.get("fired", -9.0))
+	var pose: int = [Art.STEP_A, Art.STAND, Art.STEP_B, Art.STAND][int(now * 5.0 + t.x) % 4]
+	match id:
+		"drum":  # left stick, right stick, left stick...
+			var beat := fposmod(now, 0.9)
+			pose = Art.STEP_A if beat < 0.14 else Art.STEP_B if beat >= 0.45 and beat < 0.59 else Art.WIND
+			var k := fposmod(now, 0.45) / 0.45
+			fx.ring(self, c, float(t.def.r) * sc * (1.0 + 1.4 * k), Color("e4ddc8"), 0.6 * (1.0 - k))
+		"spike", "frost":  # empty after the shot, then new ones grow
+			if since < 0.5:
+				pose = Art.HIT
+			elif since < 0.9:
+				pose = Art.WIND
+		_:
+			if since < 0.16:
+				pose = Art.HIT
+			elif t.tg != null and t.t < minf(0.35, float(t.def.cd) * 0.35):
+				pose = Art.WIND
+	Art.draw_tower(self, t.def, c, sc, pose, float(t.get("ang", 0.0)))
 
 
 ## Picture of a unit: pull back just before a strike, strike just after it, else step or stand.

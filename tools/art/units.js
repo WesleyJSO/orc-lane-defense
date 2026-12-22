@@ -116,7 +116,7 @@ const U={
  sharpshooter(p){cape(p,'leather',.95,1.35);arm(p,0,()=>{p.bar(.4,.2,.4,-.75,.28,'wood');p.bar(.4,-.8,.4,-2.0,.16,'iron');if(NOW.pose=='hit'){p.glow(.4,-2.35,.9,'fire',1);p.circ(.4,-2.3,.2,'bolt',{flat:1,lw:.07})}});should(p,'brown');hands(p,'leather',.1,-.95,.5,-.1);head(p,()=>{p.circ(0,0,.86,'leather');p.circ(0,-.02,.42,'leather');p.arc(0,-.02,.42,0,7,.09,'red')});},
  sage(p){cape(p,'purple',1.1,1.35);W.staff(p,1,-.3,1.25,'purple');p.circ(0,.15,.9,'purple');hands(p);arm(p,-1,()=>{p.poly([[-1.25,-.95],[-.75,-.8],[-.25,-.95],[-.25,-.35],[-.75,-.2],[-1.25,-.35]],'white');p.ln(-.75,-.8,-.75,-.2,.07)});head(p,()=>{hood(p,'purple',.55);p.circ(0,-.15,.14,'gold',{flat:1,lw:.07})});},
  champion(p){cape(p,'yellow',1.2,1.65);W.sword(p,1.0,-.4,2.1,.34);chest(p,1.12,.68,'gold');p.circ(-.92,.02,.44,'white');p.circ(.92,.02,.44,'white');hands(p,'gold',-.9,-.5,1,-.45);head(p,()=>{p.circ(0,-.08,.5,'steel');p.sh(g=>{for(let i=0;i<14;i++){const a=i/14*6.283,r=i%2?.4:.68;g[i?'lineTo':'moveTo'](Math.cos(a)*r,-.08+Math.sin(a)*r)}g.closePath()},'gold',{b:.6});p.circ(0,-.08,.26,'red',{flat:1,lw:.09})});},
- stormcaller(p){cape(p,'blue',1.15,1.5);arm(p,1,()=>{p.bar(.98,.8,.98,-1.1,.14,'wood');p.glow(.98,-1.6,1.4,'bolt');p.poly([[1.15,-2.3],[.65,-1.6],[.95,-1.55],[.75,-1.0],[1.4,-1.75],[1.08,-1.8]],'bolt')});should(p,'steel');hands(p);p.circ(-.85,-.5,.22,'bolt',{flat:1});p.glow(-.85,-.5,.8,'bolt');head(p,()=>{p.circ(0,-.08,.5,'steel');for(const d of[-1,1])p.poly([[d*.35,-.4],[d*1.0,-.15],[d*.9,.2],[d*.42,.15]],'white')});},
+ stormcaller(p){cape(p,'blue',1.15,1.5);arm(p,1,()=>{p.bar(.98,.8,.98,-1.1,.14,'wood');coil(p,.98,-1.25,.72)});should(p,'steel');hands(p);p.circ(-.85,-.5,.22,'bolt',{flat:1});p.glow(-.85,-.5,.8,'bolt');head(p,()=>{p.circ(0,-.08,.5,'steel');for(const d of[-1,1])p.poly([[d*.35,-.4],[d*1.0,-.15],[d*.9,.2],[d*.42,.15]],'white')});},
  oracle(p){cape(p,'teal',1.15,1.5);p.circ(0,.15,.88,'teal');hands(p,'skin',-.6,-.6,.6,-.6);arm(p,0,()=>{p.glow(0,-1.15,1.2,'teal');p.poly([[0,-1.65],[.3,-1.15],[0,-.7],[-.3,-1.15]],'ice')});for(const a of[.35,2.8]){p.poly([[Math.cos(a)*1.4,Math.sin(a)*1.4-.28],[Math.cos(a)*1.4+.18,Math.sin(a)*1.4],[Math.cos(a)*1.4,Math.sin(a)*1.4+.28],[Math.cos(a)*1.4-.18,Math.sin(a)*1.4]],'ice')}head(p,()=>{hood(p,'white',.52);p.arc(0,-.1,.36,3.3,6.1,.1,'gold')});},
  grunt(p){W.club(p,.9,-.4,1.2,.38);chest(p,1.05,.62,'orc');p.ell(0,.25,.6,.42,'rust');hands(p,'orc');head(p,()=>{orcHead(p)});},
  orc_archer(p){W.bow(p,0,-.5,1.05);chest(p,.92,.56,'orc');p.bar(-.4,.7,.35,-.05,.16,'leather');hands(p,'orc',-.45,-.5,.3,-.35);head(p,()=>{orcHead(p,.46);p.arc(0,-.1,.32,0,7,.14,'rust')});},
@@ -134,17 +134,62 @@ const drum=(p,r,h,f,fd)=>{p.sh(g=>{g.arc(0,0,r,0,Math.PI);g.lineTo(-r,h*0);g.mov
 const box=(p,r,h,f,fd)=>{p.sh(g=>g.rect(-r,-r,2*r,2*r+h),fd,{flat:1});p.sh(g=>g.rect(-r,-r,2*r,2*r),f,{b:0,flat:1})};
 const cren=(p,r,n,f)=>{for(let i=0;i<n;i++){const a=(i+.5)/n*6.283;p.g.save();p.g.rotate(a);p.sh(g=>g.rect(r-.2,-.15,.3,.3),f,{flat:1,lw:.08});p.g.restore()}};
 const crenB=(p,r,f)=>{for(const x of[-1,0,1])for(const y of[-1,0,1])if(x||y)p.sh(g=>g.rect(x*r-.16,y*r-.16,.32,.32),f,{flat:1,lw:.08})};
-const T={
- arrow(p){box(p,.78,.45,'wood','leather');for(const x of[-.4,0,.4])p.ln(x,-.7,x,.7,.05);crenB(p,.78,'wood');p.k=.7;p.g.save();p.g.scale(.55,.55);U.archer(p);p.g.restore();p.k=1},
- spike(p){p.sh(g=>{for(let i=0;i<20;i++){const a=i/20*6.283,r=i%2?.55:1.12;g[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}g.closePath()},'steel',{b:1});p.circ(0,0,.52,'wood');p.circ(0,0,.2,'iron')},
- drum(p){drum(p,.9,.35,'rust','leather');p.circ(0,0,.7,'bone');p.circ(0,0,.2,'rust',{flat:1});p.bar(-.75,.75,-.15,.1,.13,'wood');p.circ(-.13,.08,.16,'white',{flat:1});p.bar(.75,.75,.25,-.2,.13,'wood');p.circ(.23,-.22,.16,'white',{flat:1})},
- ballista(p){box(p,.8,.4,'stone','stoneD');crenB(p,.8,'stone');W.xbow(p,0,.2,1.05,.95);p.circ(0,.15,.2,'iron')},
- catapult(p){box(p,.8,.35,'stone','stoneD');for(const d of[-1,1])p.bar(d*.52,.7,d*.52,-.6,.16,'wood');p.bar(-.52,.35,.52,.35,.14,'wood');p.bar(0,.6,0,-.45,.16,'leather');p.circ(0,-.62,.36,'leather');p.circ(0,-.62,.24,'stone')},
- frost(p){drum(p,.85,.4,'stone','stoneD');cren(p,.8,8,'stone');p.glow(0,0,1.6,'ice');p.poly([[0,-1.05],[.42,-.1],[0,.55],[-.42,-.1]],'ice');p.ln(0,-.95,0,.45,.06);p.poly([[.5,-.35],[.72,.12],[.45,.5],[.25,.1]],'ice');p.poly([[-.5,-.35],[-.72,.12],[-.45,.5],[-.25,.1]],'ice')},
- cannon(p){drum(p,.92,.4,'stone','stoneD');cren(p,.88,10,'stone');p.sh(g=>{g.moveTo(-.34,.45);g.lineTo(-.24,-1.15);g.lineTo(.24,-1.15);g.lineTo(.34,.45);g.arc(0,.45,.34,0,Math.PI)},'iron',{cy:-.2,b:.6});p.bar(-.27,-1.12,.27,-1.12,.14,'iron');p.bar(-.32,.2,.32,.2,.1,'gold');p.circ(0,-1.2,.15,'dark',{flat:1})},
- fire(p){drum(p,.88,.4,'stone','stoneD');cren(p,.84,8,'stone');p.circ(0,0,.62,'iron');p.glow(0,-.1,2.4,'fire',1);p.sh(g=>{g.moveTo(0,-1.05);g.bezierCurveTo(.2,-.6,.6,-.4,.5,.05);g.bezierCurveTo(.4,.5,-.4,.5,-.5,.05);g.bezierCurveTo(-.55,-.3,-.25,-.3,-.25,-.65);g.bezierCurveTo(-.1,-.5,0,-.7,0,-1.05)},'fire',{flat:1});p.sh(g=>{g.moveTo(.03,-.5);g.bezierCurveTo(.3,-.1,.3,.25,0,.27);g.bezierCurveTo(-.3,.25,-.2,-.1,.03,-.5)},'bolt',{flat:1,lw:.05})},
- lightning(p){drum(p,.86,.4,'stone','stoneD');cren(p,.82,8,'stone');p.circ(0,0,.5,'iron');p.arc(0,0,.34,0,7,.1,'gold');p.glow(0,0,1.8,'bolt',.9);p.poly([[.24,-1.35],[-.42,-.12],[-.04,-.08],[-.26,.62],[.46,-.36],[.08,-.4]],'bolt')}
+const T={};
+// Towers in two layers: `base` stays put, `top` turns to the target. Poses like the units:
+// '' at rest, 'a' and 'b' the idle movement, 'wind' and 'hit' the attack (load, fire).
+const pose=(o)=>o[NOW.pose]??o[''];
+const flameSh=(p,h,w,lean=0)=>{p.sh(g=>{g.moveTo(lean,-h);g.bezierCurveTo(lean*.5+.2*w,-h*.57,.6*w,-h*.38,.5*w,.05);g.bezierCurveTo(.4*w,.5,-.4*w,.5,-.5*w,.05);g.bezierCurveTo(-.55*w,-h*.29,-.25*w,-h*.29,lean*.3-.25*w,-h*.62);g.bezierCurveTo(-.1*w,-h*.48,lean*.5,-h*.67,lean,-h)},'fire',{flat:1});
+ const q=h*.48;p.sh(g=>{g.moveTo(lean*.4,-q);g.bezierCurveTo(.3*w,-q*.2,.3*w,.25,0,.27);g.bezierCurveTo(-.3*w,.25,-.2*w,-q*.2,lean*.4,-q)},'bolt',{flat:1,lw:.05})};
+const spark=(p,x,y,r,a)=>{p.g.save();p.g.translate(x,y);p.g.rotate(a);p.g.scale(r,r);p.poly([[.1,-1],[-.45,.1],[-.05,.05],[-.12,1],[.45,-.15],[.05,-.12]],'bolt',{lw:.2});p.g.restore()};
+const zig=(p,x,y,a,l,w=.07)=>{const g=p.g;g.save();g.translate(x,y);g.rotate(a);g.lineJoin=g.lineCap='round';for(const[c,q]of[[p.s.ink,w+.13],[p.col('bolt'),w]]){g.beginPath();g.moveTo(0,0);g.lineTo(.13,-l*.35);g.lineTo(-.1,-l*.6);g.lineTo(.04,-l);g.strokeStyle=c;g.lineWidth=q;g.stroke()}g.restore()};
+// k = size; the ball sits at (x, y - 0.62k)
+const coil=(p,x,y,k)=>{const s=NOW.pose,hot=s=='hit'?2:s=='wind'?1:0,g=p.g;g.save();g.translate(x,y);g.scale(k,k);
+ for(let i=0;i<4;i++)p.ell(0,.24-i*.2,.62-i*.08,.4-i*.045,'#d08a4e',{lw:.09,flat:1});
+ p.glow(0,-.62,[.8,1.5,2.3][hot],'bolt',[.35,.9,1][hot]);
+ const z={a:[[.9,.42]],b:[[-1.1,.42]],wind:[[.7,.5],[-.8,.5],[2.3,.4],[-2.2,.4]],hit:[[.4,.75],[-.5,.75],[1.5,.7],[-1.6,.7],[2.6,.55],[-2.6,.55]]}[s]||[];
+ for(const[a,l]of z)zig(p,Math.sin(a)*.32,-.62-Math.cos(a)*.32,a,l);
+ p.circ(0,-.62,hot==2?.44:.38,['steel','bolt','#fff6c9'][hot]);g.restore()};
+const burning=(p,r,lean=0)=>{const g=p.g;g.save();g.scale(r,r);p.glow(0,0,2.6,'fire',.9);p.sh(q=>{q.moveTo(-1.05,.1);q.quadraticCurveTo(-1.3+lean,-.9,-.75+lean,-1.6);q.lineTo(-.4,-1.05);q.lineTo(lean*1.6,-2.2);q.lineTo(.4,-1.05);q.lineTo(.8+lean,-1.55);q.quadraticCurveTo(1.3+lean,-.8,1.05,.1);q.arc(0,.1,1.05,0,Math.PI)},'fire',{flat:1,lw:.3});p.circ(0,.12,.72,'bolt',{flat:1,lw:.12});p.circ(0,.16,.4,'rust',{flat:1,lw:.01});g.restore()};
+const TT={
+ arrow:{turn:1,base(p){box(p,.78,.45,'wood','leather');for(const x of[-.4,0,.4])p.ln(x,-.7,x,.7,.05);crenB(p,.78,'wood')},
+  top(p){p.k=.7;p.g.save();p.g.scale(.62,.62);U.archer(p);p.g.restore();p.k=1}},
+ // the spikes fly off all around ('hit' = bare post) and new ones grow ('wind' = short)
+ spike:{turn:0,base(p){p.circ(0,0,.78,'leather')},
+  top(p){const s=NOW.pose,R=pose({'':1.2,wind:.96}),I=pose({'':.55,wind:.66}),A=pose({'':0,a:.08,b:-.08});p.g.save();p.g.rotate(A);
+   if(s=='hit')for(let i=0;i<10;i++){const a=i/10*6.283+.314;p.circ(Math.cos(a)*.66,Math.sin(a)*.66,.09,'dark',{flat:1,lw:.07})}
+   else p.sh(g=>{for(let i=0;i<20;i++){const a=i/20*6.283,r=i%2?R:I;g[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}g.closePath()},'steel',{b:1});
+   p.circ(0,0,.52,'wood');p.circ(0,0,.2,'iron');p.g.restore()}},
+ drum:{turn:0,base(p){drum(p,.9,.35,'rust','leather')},
+  top(p){const s=NOW.pose,q=s=='a'||s=='b'||s=='hit';p.circ(0,0,.7,'bone');p.circ(0,0,.2,'rust',{flat:1});if(q){const g=p.g;g.strokeStyle=p.col('rust');g.lineWidth=.07;for(const r of[.36,.53]){g.beginPath();g.arc(0,0,r,0,7);g.stroke()}}
+   const st=(d,down)=>down?(p.bar(d*.85,.7,d*.22,.02,.13,'wood'),p.circ(d*.2,0,.17,'white',{flat:1})):(p.bar(d*1.15,.55,d*.78,-.5,.13,'wood'),p.circ(d*.77,-.54,.17,'white',{flat:1}));
+   st(-1,s=='a'||s=='hit'||!s);st(1,s=='b'||s=='hit')}},
+ ballista:{turn:1,base(p){box(p,.8,.4,'stone','stoneD');crenB(p,.8,'stone')},
+  top(p){const s=NOW.pose,k=s=='hit'?.22:0,y=s=='wind'?.55:s=='hit'?-.42:.15;p.g.save();p.g.translate(0,k);p.bar(0,.75,0,-.95,.24,'wood');const b=s=='wind'?.16:s=='hit'?-.1:0;
+   for(const d of[-1,1]){p.g.save();p.g.beginPath();const pa=()=>{p.g.beginPath();p.g.moveTo(d*.1,-.82);p.g.quadraticCurveTo(d*.7,-.95+b*.4,d*(1.02-Math.abs(b)*.4),-.4+b)};p.g.lineCap='round';pa();p.g.strokeStyle=p.s.ink;p.g.lineWidth=.46;p.g.stroke();pa();p.g.strokeStyle=p.col('steel');p.g.lineWidth=.17;p.g.stroke();p.g.restore();p.ln(d*(1.02-Math.abs(b)*.4),-.4+b,0,y,.07,'white')}
+   if(s!='hit'){p.bar(0,y,0,-1.05+(s=='wind'?.3:0),.12,'iron');const t=-1.05+(s=='wind'?.3:0);p.poly([[-.2,t],[0,t-.42],[.2,t]],'steel',{lw:.12})}
+   p.circ(0,.42,.2,'iron');p.g.restore()}},
+ catapult:{turn:1,base(p){box(p,.8,.35,'stone','stoneD')},
+  top(p){const s=NOW.pose,y=s=='wind'?.86:s=='hit'?-1.12:.55,r=s=='hit'?.32:.36;for(const d of[-1,1])p.bar(d*.52,.7,d*.52,-.6,.16,'wood');p.bar(-.52,-.5,.52,-.5,.14,'wood');p.bar(-.52,.15,.52,.15,.16,'iron');p.bar(0,.15,0,y,.18,'leather');p.circ(0,y,r,'leather');if(s!='hit')p.circ(0,y,.25,'stone')}},
+ // the three outer shards are thrown ('hit' = gone) and grow back ('wind' = small)
+ frost:{turn:0,base(p){drum(p,.85,.4,'stone','stoneD');cren(p,.8,8,'stone')},
+  top(p){const s=NOW.pose,k=pose({'':1,a:1.06,b:.96,wind:.92,hit:1.2}),A=pose({'':0,a:.12,b:-.12,wind:-.1}),q=pose({'':1,wind:.6,hit:0});p.glow(0,0,pose({'':1.6,a:1.8,b:1.5,hit:2.4}),'ice',s=='hit'?1:.8);
+   if(q){p.g.save();p.g.rotate(A);for(const a of[0,2.094,4.189]){p.g.save();p.g.rotate(a+.52);p.g.translate(0,-.68);p.g.scale(q,q);p.poly([[0,-.55],[.24,.05],[0,.36],[-.24,.05]],'ice',{lw:.13});p.g.restore()}p.g.restore()}
+   p.g.save();p.g.scale(k,k);p.poly([[0,-.95],[.42,-.1],[0,.6],[-.42,-.1]],'ice');p.ln(0,-.85,0,.5,.06);p.g.restore()}},
+ cannon:{turn:1,base(p){drum(p,.92,.4,'stone','stoneD');cren(p,.88,10,'stone')},
+  top(p){const s=NOW.pose;p.g.save();p.g.translate(0,s=='hit'?.36:s=='wind'?.06:0);if(s=='hit'){p.glow(0,-1.5,1.3,'fire',1);p.sh(g=>{for(let i=0;i<14;i++){const a=i/14*6.283,r=i%2?.24:.5;g[i?'lineTo':'moveTo'](Math.cos(a)*r,-1.62+Math.sin(a)*r)}g.closePath()},'bolt',{flat:1,lw:.09})}
+   p.sh(g=>{g.moveTo(-.34,.45);g.lineTo(-.24,-1.15);g.lineTo(.24,-1.15);g.lineTo(.34,.45);g.arc(0,.45,.34,0,Math.PI)},'iron',{cy:-.2,b:.6});p.poly([[-.34,-.98],[-.34,-1.24],[.34,-1.24],[.34,-.98]],'iron',{lw:.14});p.bar(-.32,.2,.32,.2,.1,'gold');
+   if(s=='wind'){p.bar(0,.55,.16,.85,.07,'bone');p.glow(.2,.95,.7,'fire',1);p.circ(.2,.92,.14,'bolt',{flat:1,lw:.06})}p.g.restore()}},
+ // a catapult on a stone tower, its bucket holds a burning ball
+ fire:{turn:1,base(p){drum(p,.92,.4,'stone','stoneD');cren(p,.88,10,'stone')},
+  top(p){const s=NOW.pose,y=s=='wind'?.8:s=='hit'?-1.2:.5;for(const d of[-1,1])p.bar(d*.46,.55,d*.46,-.5,.15,'iron');p.bar(-.46,-.42,.46,-.42,.14,'rust');p.bar(-.46,.1,.46,.1,.15,'iron');p.bar(0,.1,0,y,.17,'wood');p.circ(0,y,.36,'iron');
+   if(s=='hit')p.glow(0,y,.8,'fire',.8);else{p.g.save();p.g.translate(0,y);burning(p,.32,pose({'':0,a:.25,b:-.25}));p.g.restore()}}},
+ // Tesla coil: copper rings with a metal ball on top; the ball turns yellow, then the lightning leaves it
+ lightning:{turn:0,base(p){drum(p,.88,.4,'stone','stoneD');cren(p,.84,8,'stone')},
+  top(p){p.circ(0,.05,.6,'dark');coil(p,0,0,1)}}
 };
+// one still picture of a tower: its base with the top at rest
+for(const id in TT)T[id]=p=>{TT[id].base(p);topOf(p,id,'')};
+function topOf(p,id,s){NOW.pose=s;NOW.id=id=='arrow'?'archer':id;TT[id].top(p);NOW.pose=''}
 function unit(g,sty,id,x,y,r,rot=0,o={}){const p=new Pen(g,sty),s=STY[sty];g.save();g.translate(x,y);g.scale(r,r);
  if(o.k)p.k=o.k;
  if(sty=='paper'){}else{g.fillStyle=hexA(s.ink,sty=='mini'?.28:.45);g.beginPath();g.ellipse(.14,.42,1.12,.82,0,0,7);g.fill()}

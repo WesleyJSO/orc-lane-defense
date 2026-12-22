@@ -24,6 +24,12 @@ window.poses=()=>{const S=112,COL=14,GR=[['','a','b','wind','hit'],['fall','dead
   if(all.every(([,b])=>b[0]>=S/2+1&&b[1]>=S/2+1&&b[0]+b[2]<=S*1.5-1&&b[1]+b[3]<=S*1.5-1))break}
   for(const[c2]of all){const x=n%COL*S,y=(n/COL|0)*S;n++;g.drawImage(c2,S/2,S/2,S,S,x,y,S,S);e.k.push(k);e.at.push([x,y])}}}
  return[c.toDataURL(),m]};
+// towers in layers: the base, then the top at rest, two idle moves, loading and firing. One scale per tower.
+window.towers=()=>{const S=200,ids=Object.keys(TT),L=['base','','a','b','wind','hit'],[c,g]=cv(S*L.length,S*ids.length),m={size:S,ids:{}};
+ ids.forEach((id,j)=>{let k=74,all;for(;;k-=.5){all=L.map(s=>{const[c2,g2]=cv(S*2,S*2),p=new Pen(g2,'ember');p.k=1.1;g2.translate(S,S);g2.scale(k,k);if(s=='base')TT[id].base(p);else topOf(p,id,s);return[c2,bbox(g2,0,0,S*2)]});
+  if(all.every(([,b])=>b[0]>=S/2+1&&b[1]>=S/2+1&&b[0]+b[2]<=S*1.5-1&&b[1]+b[3]<=S*1.5-1))break}
+  all.forEach(([c2],i)=>g.drawImage(c2,S/2,S/2,S,S,i*S,j*S,S,S));m.ids[id]={k,turn:TT[id].turn,at:L.map((_,i)=>[i*S,j*S])}});
+ return[c.toDataURL(),m]};
 const star=(p,n,a,b,c,ox=0,oy=0,lw=.13)=>p.sh(g=>{for(let i=0;i<n;i++){const A=i/n*6.283,r=i%2?a:b;g[i?'lineTo':'moveTo'](Math.cos(A)*r+ox,Math.sin(A)*r+oy)}g.closePath()},c,{flat:1,lw});
 const shadow=(p,a=1,b=.8)=>{p.g.fillStyle='rgba(0,0,0,.3)';p.g.beginPath();p.g.ellipse(.2,.35,a,b,0,0,7);p.g.fill()};
 const P={
@@ -53,7 +59,9 @@ const SHARED={
  boulder:p=>{p.poly([[-1,.2],[-.75,-.65],[0,-1],[.8,-.7],[1.05,.1],[.6,.85],[-.4,.95]],'stoneD',{lw:.2});p.ln(-.5,-.3,.1,-.1,.1);p.ln(.1,-.1,.3,.45,.1)},
  ball:p=>p.circ(0,0,1,'dark',{lw:.2}),
  orb:p=>{p.glow(0,0,1.36,'purple',1);p.circ(0,0,.66,'purple',{lw:.13});p.circ(-.12,-.14,.26,'white',{flat:1,lw:.01})},
- fireball:p=>{p.glow(0,-.2,1.3,'fire',1);p.sh(g=>{g.moveTo(0,1.2);g.bezierCurveTo(-.3,.5,-.8,.3,-.75,-.3);g.bezierCurveTo(-.7,-1.1,.7,-1.1,.75,-.3);g.bezierCurveTo(.8,.3,.3,.5,0,1.2)},'fire',{flat:1,lw:.13});p.circ(0,-.3,.34,'bolt',{flat:1,lw:.04})},
+ fireball:p=>{p.g.rotate(Math.PI);burning(p,.62)},
+ ice:p=>{p.glow(0,0,1.36,'ice',.7);p.poly([[0,-1.25],[.42,-.1],[0,1.05],[-.42,-.1]],'ice',{lw:.16});p.ln(0,-1,0,.8,.09)},
+ spike:p=>p.poly([[0,-1.2],[.42,.7],[-.42,.7]],'steel',{lw:.2}),
  puff:p=>{const q=[[-.5,.2,.5],[.45,.25,.52],[0,-.3,.62]];for(const[x,y,r]of q)p.circ(x,y,r,'#ffffff',{flat:1,lw:.22});for(const[x,y,r]of q){p.g.fillStyle='#fff';p.g.beginPath();p.g.arc(x,y,r-.08,0,7);p.g.fill()}},
  dot:p=>{p.g.fillStyle='#fff';p.g.beginPath();p.g.arc(0,0,1.2,0,7);p.g.fill()}};
 window.props=()=>{const S=128,COL=8,k=45,items=[];for(const l of LOOKS)for(const n in P)items.push([l+'_'+n,p=>P[n](p,C[l])]);for(const n in SHARED)items.push([n,SHARED[n]]);

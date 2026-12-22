@@ -118,6 +118,20 @@ func test_powers(B: Dictionary) -> void:
 	s._hit(a, 5.0, 0.0, 1, 2)
 	ok(a.hp == hp - 5.0, "direct hit")
 	ok(b.hp < hp and c.hp < hp, "chain jumps to two more orcs")
+	# spike post: its spikes reach far and hit up to ten orcs around it
+	var sp := BattleSim.new(B, 3)
+	sp.state = "running"
+	var ring: Array = []
+	for i in 14:
+		var at := Vector2.from_angle(i * TAU / 14.0) * (3.0 + 0.15 * i)
+		ring.append(_orc(sp, 12.0 + at.x, 20.0 + at.y))
+	var full: float = ring[0].hp
+	sp.towers = [{"def": _def(B.towers, "spike"), "x": 12.0, "y": 20.0, "r": 1.0, "t": 0.0, "tg": null}]
+	sp.fx_on = true
+	sp._build_grid()
+	sp._towers(0.1, 0.0)
+	ok(ring.filter(func(o): return o.hp < full).size() == 10 and ring[0].hp < full and ring[13].hp == full, "spikes hit the ten closest orcs")
+	ok(sp.fx.size() == 1 and sp.fx[0].hits.size() == 10, "spikes are logged for drawing")
 	# frost tower slows orcs in range, war drum hastes troops, oracle shields
 	var frost: Dictionary = {}
 	for t in B.towers:
@@ -277,6 +291,7 @@ func test_looks(B: Dictionary) -> void:
 	for k in ["troops", "heroes", "towers", "orcs"]:
 		for d in B[k]:
 			ok(Art.has_unit(d.id), "sprite for " + d.id)
+			ok(k != "towers" or Art.meta().towers.ids[d.id].at.size() == Art.HIT + 2, "moves of " + d.id)
 			ok(k == "towers" or Art.body(d.id) > 0.3, "size of " + d.id)
 			ok(k == "towers" or (Art.meta().poses.ids.has(d.id) and Art.meta().poses.ids[d.id].at.size() == 7), "poses of " + d.id)
 

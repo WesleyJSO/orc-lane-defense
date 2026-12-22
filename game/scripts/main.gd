@@ -874,7 +874,7 @@ func _power(d: Dictionary) -> Array:
 		items.append(["guard", tr("-%d%% damage to troops") % int(d.shield * 100)])
 	if d.has("slow"):
 		items.append(["slow", tr("slows orcs %d%%") % int(d.slow * 100)])
-	if d.has("splash"):
+	if d.has("splash") or d.has("spikes"):
 		items.append(["area", tr("area damage")])
 	if d.has("chain"):
 		items.append(["chain", tr("hits %d extra orcs") % int(d.chain)])
