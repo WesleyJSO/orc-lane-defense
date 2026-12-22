@@ -124,8 +124,10 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	var v := Vector2(float(u.get("vx", 0.0)), float(u.get("vy", 0.0)))
 	var up := Vector2.UP if u.team > 0 else Vector2.DOWN
 	var walking := v.length() > 0.35
-	var want := clampf(up.angle_to(v), -1.2, 1.2) if walking else 0.0
-	u.ang = lerp_angle(float(u.get("ang", 0.0)), want, 0.12)
+	var want := up.angle_to(v) if walking else 0.0
+	if u.tg != null and not walking:
+		want = up.angle_to(Vector2(u.tg.x - u.x, u.tg.y - u.y))
+	u.ang = lerp_angle(float(u.get("ang", 0.0)), want, 0.15)
 	u.gait = float(u.get("gait", float(u.id) * 0.37)) + (v.length() * get_process_delta_time() / STRIDE if not paused else 0.0)
 	Art.draw_unit(self, u.def, u.team, to_screen(u.x, u.y), sc, u.ang, Color.WHITE, _pose(u, walking))
 	if float(u.hp) < float(u.get("seen_hp", u.hp)) - 0.01:

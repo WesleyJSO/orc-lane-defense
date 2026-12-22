@@ -4,6 +4,7 @@ extends RefCounted
 ## Ground plane in S units: x across 0..W, y along 0 (top, orc side) .. H (bottom, player base).
 
 const CELL := 2.0
+const NUDGE := 0.12         # S a wall may push a unit in one step
 const LOOK_EVERY := 0.25    # s between looks for someone to attack
 
 var B: Dictionary            # balance.json
@@ -360,11 +361,36 @@ func _rethink_route(u: Dictionary, dt: float) -> void:
 		u.route = r
 
 
+## Single lane: walk d along the road. Where it bends or gets narrower a few rows ahead, turn early
+## and walk around the corner.
+func _march(u: Dictionary, d: float) -> void:
+	var dir: float = -u.team
+	var v := Vector2(0.0, dir)
+	for k in range(0, 7):
+		var y: float = floorf(u.y) + dir * k
+		if y < 0.0 or y >= H:
+			continue
+		var want := _lane_x(u, y + 0.5)
+		if absf(want - u.x) > 0.02:
+			var ahead: float = 0.0 if k == 0 else (y - u.y if dir > 0.0 else u.y - y - 1.0)
+			v = Vector2(want - u.x, dir * maxf(0.0, ahead - 0.05)).normalized()
+			break
+	u.x += v.x * d
+	u.y += v.y * d
+
+
+## x of the unit moved inside the road of the row at y.
+func _lane_x(u: Dictionary, y: float) -> float:
+	var r := row(y)
+	var m: float = min(u.r, (r[1] - r[0]) / 2.0 - 0.05)
+	return clampf(u.x, r[0] + m, r[1] - m)
+
+
 ## Walk toward the enemy side (troops) or the base (orcs).
 func _advance(u: Dictionary, dt: float) -> void:
 	var d: float = u.spd * dt * (1.0 - u.slow)
 	if routes.is_empty():
-		u.y -= u.team * d
+		_march(u, d)
 		return
 	if u.team > 0:
 		_rethink_route(u, dt)
@@ -851,8 +877,10 @@ func _hunt(u: Dictionary, dt: float) -> bool:
 	var to := Vector2(o.x - u.x, o.y - u.y)
 	var n := int(ceil(to.length() * 2.0))
 	for i in range(1, n):
-		if is_high(u.x + to.x * i / n, u.y + to.y * i / n):
-			return false  # another road
+		var at := Vector2(u.x, u.y) + to * i / n
+		for side in [-0.8, 0.8]:
+			if at.y >= 0.0 and is_high(at.x + side * minf(u.r, 0.6), at.y):
+				return false  # a wall in between: follow the road
 	_walk_to(u, o.x, o.y, dt * (1.0 - u.slow))
 	return true
 
@@ -926,14 +954,17 @@ func _clamp_tiles(u: Dictionary) -> void:
 				u.y += d.y / l * (m - l)
 
 
-## Keep a unit inside the low ground of its current row.
+## Keep a unit inside the low ground of its current row. It never jumps: at a corner it waits in its
+## row while _march walks it sideways.
 func _clamp(u: Dictionary) -> void:
 	if not routes.is_empty():
 		_clamp_tiles(u)
 		return
-	var r := row(u.y)
-	var m: float = min(u.r, (r[1] - r[0]) / 2.0 - 0.05)
-	u.x = clampf(u.x, r[0] + m, r[1] - m)
+	var x := _lane_x(u, u.y)
+	if u.has("px") and absf(x - u.x) > NUDGE:
+		u.y = u.py
+		x = move_toward(u.x, _lane_x(u, u.y), NUDGE)
+	u.x = x
 
 
 func _front_ahead(u: Dictionary) -> bool:
@@ -981,7 +1012,7 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 	if def.role == "s":  # orc shaman and drummer stay behind the ones at the gate
 		_support(u, dt)
 		if u.y < float(cc.gate_y) - 3.0 and _find_target(u.x, u.y, u.team, u.r, u.range * 0.6) == null:
-			u.y += u.spd * dt * (1.0 - u.slow)
+			_march(u, u.spd * dt * (1.0 - u.slow))
 		return
 	var tg: Variant = _find_target(u.x, u.y, u.team, u.r, u.range)
 	u.tg = tg
@@ -1009,7 +1040,7 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 				u.hp = 0.0
 			_log_shot(u, u.team, {"id": -1, "x": u.x, "y": float(cc.gate_y) + 0.6, "r": 0.0, "hp": 0.0})
 		return
-	u.y += u.spd * dt * (1.0 - u.slow)
+	_march(u, u.spd * dt * (1.0 - u.slow))
 
 
 func _walk_to(u: Dictionary, x: float, y: float, dt: float) -> void:

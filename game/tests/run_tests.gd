@@ -16,6 +16,7 @@ func _init() -> void:
 	test_powers(B)
 	test_map_end(B)
 	test_orcs(B)
+	test_no_jumps(B)
 	test_hunt(B)
 	test_layouts(B)
 	test_looks(B)
@@ -177,6 +178,30 @@ func test_orcs(B: Dictionary) -> void:
 	ok(o.haste > 0.0 and foe.haste == 0.0, "a drummer speeds up orcs only")
 	s._support(sham, 0.1)
 	ok(o.hp > o.maxhp * 0.5, "a shaman heals orcs")
+
+
+## In the lane and the castle nobody jumps sideways: orcs walk around the corners.
+func test_no_jumps(B: Dictionary) -> void:
+	for castle in [false, true]:
+		var s := BattleSim.new(B, 8)
+		if castle:
+			s.start_castle(B.events.castle, 1)
+		else:
+			s.start_map(1)
+		var far := 0.0
+		for def in B.orcs:
+			for x in [1.2, s.W / 2.0, s.W - 1.2]:
+				var o: Dictionary = s._make_unit(def, -1, x, 0.2, 1.0)
+				var t := 0
+				while o.y < 26.0 and t < 2000:
+					o.px = o.x
+					o.py = o.y
+					s._march(o, o.spd * 0.034)
+					s._clamp(o)
+					far = maxf(far, Vector2(o.x - o.px, o.y - o.py).length() - o.spd * 0.034)
+					t += 1
+				ok(t < 2000, "%s gets down the road from x %.1f (castle %s)" % [def.id, x, castle])
+		ok(far < 0.2, "nobody jumps (%.2f S, castle %s)" % [far, castle])
 
 
 ## Orcs go for the closest troop or hero in sight, in the lane and in the castle.
