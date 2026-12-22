@@ -176,6 +176,27 @@ const IC={
  second:['2nd place',medal('steel','M18.500 26c1-6 11-5 10.500 0-.500 4-10 6-10.500 10h11'),'Silver medal.'],
  third:['3rd place',medal('#c98249','M18.500 24c2-4 10-3 9.500 1.500-.300 3-3 3.500-5 3.500 3 0 6 1 6 4 0 5-9 5.500-11 1'),'Bronze medal.']}
 };
+
+// ---- second round: chests and daily rewards, three designs each
+const band=(d,sh=1.200)=>B(d,'gold',{li:1,sh});
+// 1: shut chest seen from the front, what is inside is the big seal on the lock
+const shut=t=>B('M4 22C4 11 10 6 17 6h14c7 0 13 5 13 16z','wood')+B(R(4,22,40,21,3),'wood')+band('M4 22C4 14 7 9.500 11 7.500V22zM44 22c0-8-3-12.500-7-14.500V22z')+band('M4 22h7v21H7a3 3 0 0 1-3-3zM44 22h-7v21h4a3 3 0 0 0 3-3z')+band(R(3,19.500,42,6,1.500))+t;
+// 2: open chest, lid tipped back, one heap of treasure
+const open=(heap)=>B('M6 21L9 6q.800-3 4-3h22q3.200 0 4 3l3 15z','wood')+F('M11 21l2-11q.500-2.500 3-2.500h16q2.500 0 3 2.500l2 11z','#2a1c14')+heap+B(R(4,25,40,19,3),'wood')+band('M4 25h7v19H7a3 3 0 0 1-3-3zM44 25h-7v19h4a3 3 0 0 0 3-3z')+band(R(3,23,42,6,1.500))+B(R(19.500,24,9,11,2),'gold',{li:1,sh:1.500})+F(O(24,28.500,1.700)+R(23,29,2,3.500),'ink');
+const heapCoin=B('M9 26c1-9 7-14 15-14s14 5 15 14z','gold')+[[15,19],[33,19],[24,13],[24,21]].map(([x,y])=>B(O(x,y,5.200),'gold',{li:1.200,sh:1.300})+L(`M${x} ${y-1.800}v3.600`,'#b97a1c',1.800)).join('');
+const heapGem=at(gem,5.500,10,.36,2.400)+at(gem,25.500,10,.36,2.400)+at(gem,11.500,1.500,.52,2.600);
+// 3: small shut chest behind, one big coin or diamond in front
+const front=t=>at(shut(B(R(20,22,8,9,2),'gold',{li:1,sh:1.500})),-2.500,-3,.86)+sub(t,.62);
+const giftBig=B(R(6,21,36,23,3),'red')+B(R(19.500,21,9,23),'gold',{li:1,sh:1.500})+B('M24 13C19 3 8 0 7.500 7c-.500 6 9 7 16.500 6zM24 13c5-10 16-13 16.500-6 .500 6-9 7-16.500 6z','gold',{li:1.300,sh:1.800})+F('M20 11c-3-4-7.500-5.500-8-3.500-.300 2 4 3.500 8 3.500zM28 11c3-4 7.500-5.500 8-3.500.300 2-4 3.500-8 3.500z','ink')+B(R(3,12.500,42,10,2.500),'red')+B(R(19,12.500,10,10),'gold',{li:1,sh:1.300});
+const cal=t=>B(R(4,7,40,37,5),'bone')+B('M9 7h30a5 5 0 0 1 5 5v6H4v-6a5 5 0 0 1 5-5z','red',{li:1.500,sh:2})+T('M14 3.500v7M34 3.500v7','steel',2.800)+t;
+const seal=(t,r=8.500)=>B(O(24,25,r+1),'gold',{li:1,sh:1.500})+t;
+const D2={
+ chest1:shut(at(gem,13,14.500,.46,2.600)), gold1:shut(at(coin,12.500,13.500,.48,2.600)),
+ chest2:open(heapGem), gold2:open(heapCoin),
+ chest3:front(gem), gold3:front(coin),
+ day1:cal(at(starG,10.500,16.500,.56,2.500)), day2:giftBig, day3:at(giftBig,-1.500,-1.500,.88)+sub(cal(T('M14 30l7 7 13-13','green',4)),.52)};
+for(const i of[1,2,3])D2['war'+i]=at(D2['gold'+i],-1.500,-1,.86)+sub(up,.5);
 const FLAT={};for(const g in IC)for(const k in IC[g])FLAT[k]=IC[g][k];
-const icon=(k,s=24)=>{if(!FLAT[k])throw Error('icon '+k);const u='u'+(++n)+'_';return `<svg width="${s}" height="${s}" viewBox="0 0 48 48" stroke="#0d0f12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" style="flex:none;display:block;overflow:visible">${FLAT[k][1].replace(/id="k/g,`id="${u}k`).replace(/url\(#k/g,`url(#${u}k`)}</svg>`};
-module.exports={IC,FLAT,icon,C};
+const icon=(k,s=24)=>{if(!FLAT[k])throw Error('icon '+k);return raw(FLAT[k][1],s)};
+const raw=(g,s)=>{const u='u'+(++n)+'_';return `<svg width="${s}" height="${s}" viewBox="0 0 48 48" stroke="#0d0f12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" style="flex:none;display:block;overflow:visible">${g.replace(/id="k/g,`id="${u}k`).replace(/url\(#k/g,`url(#${u}k`)}</svg>`};
+module.exports={IC,FLAT,icon,C,D2,raw};
