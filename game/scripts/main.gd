@@ -810,7 +810,7 @@ func _squad_card(d: Dictionary) -> Control:
 func _squad_stats(d: Dictionary) -> Array:
 	var tower := not Game.is_hero(d)
 	var lv := Game.squad_level(d)
-	var mult := BattleSim.squad_mult(Game.B, lv)
+	var mult := BattleSim.squad_mult(Game.B, lv) if tower else BattleSim.hero_mult(Game.B, lv)
 	var items: Array = [["levelup", tr("Lv.%d") % lv], [_role_icon(d), tr("Tier %d %s") % [int(d.tier), _role(d)]]]
 	if not tower:
 		var hps := int(round(float(d.get("hp_share", 0.0)) * 100.0 * (1.0 + float(Game.B.prestige.share_per_level) * lv)))
@@ -1012,7 +1012,7 @@ func _glory_hint(d: Dictionary) -> Label:
 		if Game.is_hero(d):
 			txt = tr("This is the highest level for now: a star raises it.")
 	else:
-		var gain := BattleSim.squad_mult(Game.B, lv + 1) - BattleSim.squad_mult(Game.B, lv)
+		var gain := BattleSim.hero_mult(Game.B, lv + 1) - BattleSim.hero_mult(Game.B, lv) if Game.is_hero(d) else BattleSim.squad_mult(Game.B, lv + 1) - BattleSim.squad_mult(Game.B, lv)
 		var parts: Array = []
 		if Game.is_hero(d):
 			parts.append(tr("+%s life") % Game.fmt(float(d.hp) * gain))

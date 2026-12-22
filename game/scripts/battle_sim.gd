@@ -503,6 +503,11 @@ static func squad_mult(B_: Dictionary, lv: int) -> float:
 	return 1.0 + float(B_.prestige.squad_per_level) * lv
 
 
+## A hero's own life and attack from its level: small, since heroes lean on the army's share.
+static func hero_mult(B_: Dictionary, lv: int) -> float:
+	return 1.0 + float(B_.prestige.get("hero_own_per_level", B_.prestige.squad_per_level)) * lv
+
+
 ## Seconds between orcs: gentle on the first maps, denser from map 8 on.
 func spawn_interval_for(m: int) -> float:
 	if mode == "castle":
@@ -711,7 +716,7 @@ func _spawn_hero(def: Dictionary) -> void:
 		hu.home_x = hu.x
 		units.append(hu)
 		return
-	var u := _make_unit(def, 1, W / 2 + _rng.randf_range(-2, 2), float(field.hero_row) if routes.is_empty() else float(field.base_row) + 1.0, squad_mult(B, int(lv)))
+	var u := _make_unit(def, 1, W / 2 + _rng.randf_range(-2, 2), float(field.hero_row) if routes.is_empty() else float(field.base_row) + 1.0, hero_mult(B, int(lv)))
 	u.hero = true
 	u.share = def.share * (1.0 + float(B.prestige.share_per_level) * lv)
 	# life: its own (small) plus a share of the troops' life on the lane, see _hero_life
@@ -1019,8 +1024,11 @@ func _seek(u: Dictionary, dt: float) -> bool:
 	var o: Variant = u.get("prey")
 	if u.look <= 0.0 or o == null or o.hp <= 0:
 		u.look = LOOK_EVERY
+		var old: Variant = o if o != null and o.hp > 0 else null
 		o = _find_target(u.x, u.y, u.team, u.r, float(B.sight))
-		if o == null and float(u.get("far_look", 0.0)) <= 0.0:
+		if o == null and float(u.get("far_look", 0.0)) > 0.0:
+			o = old  # keep going for the far one until the next far look
+		elif o == null:
 			# nobody in sight: the closest orc anywhere (looked up once a second, it costs more)
 			u.far_look = 1.0
 			var bd := 1e9

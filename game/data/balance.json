@@ -780,7 +780,7 @@
   "min_map": 11,
   "points_pow": 1.2,
   "points_div": 2,
-  "squad_per_level": 0.5,
+  "squad_per_level": 0.5, "hero_own_per_level": 0.1,
   "share_per_level": 0.3,
   "cost_per_tier": 2,
   "army_per_level": 0.03,

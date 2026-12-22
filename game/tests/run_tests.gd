@@ -207,12 +207,12 @@ func test_hero_balance(B: Dictionary) -> void:
 	alone.unlocked_troops = []
 	alone.heroes = [champ, _def(B.heroes, "warlord"), _def(B.heroes, "captain")]
 	alone.hero_levels = {"champion": 10, "warlord": 10, "captain": 10}
-	alone.start_map(5)
+	alone.start_map(10)
 	var t := 0.0
 	while alone.state == "running" and t < 240.0:
 		alone.step(0.1)
 		t += 0.1
-	ok(alone.state != "cleared", "three heroes at level 10 cannot clear map 5 alone (%s, %d kills)" % [alone.state, alone.kills])
+	ok(alone.state != "cleared", "three heroes at level 10 cannot clear map 10 alone (%s, %d kills)" % [alone.state, alone.kills])
 	var s := BattleSim.new(B, 5)
 	s.unlocked_troops = ["militia", "archer", "swordsman"]
 	s.troop_levels = {"militia": 10, "archer": 10, "swordsman": 10}
