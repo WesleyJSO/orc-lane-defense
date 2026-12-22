@@ -658,7 +658,7 @@ func _rank_row(k: int, e: Dictionary) -> Control:
 	var top := k < 3
 	var p := PanelContainer.new()
 	var face: Color = MEDALS[k][0] if top else (Color("3a3424") if e.me else m.CARD)
-	var sb := m._box(face, 10, m.GOLD if e.me and not top else Color(0, 0, 0, 0))
+	var sb: StyleBoxFlat = m._box(face, 10, m.GOLD if e.me and not top else Color(0, 0, 0, 0))
 	if top:
 		sb.border_width_bottom = 8
 		sb.border_color = MEDALS[k][1]
@@ -809,7 +809,7 @@ func _prizes_popup() -> void:
 		var to := int(r.to)
 		var top := from <= 3 and from == to
 		var p := PanelContainer.new()
-		var sb := m._box(MEDALS[from - 1][0] if top else m.CARD, 10)
+		var sb: StyleBoxFlat = m._box(MEDALS[from - 1][0] if top else m.CARD, 10)
 		if top:
 			sb.border_width_bottom = 8
 			sb.border_color = MEDALS[from - 1][1]
