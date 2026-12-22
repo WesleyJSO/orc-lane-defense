@@ -557,9 +557,13 @@ func _build_ranking() -> void:
 			if Events.claim_milestone(idx):
 				_toast(tr("Reward claimed")))
 		_btn_on(c, b)
+		var mark: Control = m._done_mark()
+		b.add_sibling(mark)
 		_dyn.append(func():
 			var done: bool = Events.st.claimed.has(idx)
-			b.text = "✓" if done else tr("Claim")
+			b.visible = not done
+			mark.visible = done
+			b.text = tr("Claim")
 			b.disabled = not Events.milestone_ready(idx))
 	if not st.get("pass_on", false):
 		_note(tr("Castle Pass adds ◆ +30 and +3 Sigils to these milestones."))

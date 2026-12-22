@@ -54,6 +54,10 @@ func _ready() -> void:
 	Game.daily_last_day = -1
 	main._daily_popup()
 	await _shot("daily")
+	for k in 2:  # one taken, one ready to take
+		var mi: Dictionary = Game.daily_missions()[k]
+		Game.mission_add(mi.id, int(mi.goal))
+	Game.claim_mission(0)
 	main._missions_popup()
 	await _shot("missions")
 	main._missions_popup(true)

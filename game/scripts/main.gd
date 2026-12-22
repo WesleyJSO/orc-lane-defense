@@ -1236,26 +1236,38 @@ func _missions_popup(show_weekly := false) -> void:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		h.add_child(l)
-		var b := _button("" if ms.claimed else str(int(cfg.reward)), 28)
+		v.add_child(row)
+		if ms.claimed:
+			h.add_child(_done_mark())
+			continue
+		var b := _button(str(int(cfg.reward)), 28)
 		b.custom_minimum_size = Vector2(130, 70)
 		_paint(b, BTN_GEM)
-		_side_icon(b, "check" if ms.claimed else "diamond")
-		b.disabled = ms.claimed or int(ms.done) < int(ms.goal)
+		_side_icon(b, "diamond")
+		b.disabled = int(ms.done) < int(ms.goal)
 		var idx: int = i
 		b.pressed.connect(func():
 			if (Game.claim_weekly(idx) if show_weekly else Game.claim_mission(idx)):
 				_toast("◆ +%d" % int(cfg.reward))
 				_missions_popup(show_weekly))
 		h.add_child(b)
-		v.add_child(row)
 	var got := Game.weekly_bonus if show_weekly else Game.missions_bonus
+	if got:
+		var line := HBoxContainer.new()
+		var all := _label(tr("All missions"), 24)
+		all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(_gap(4))
+		line.add_child(all)
+		line.add_child(_done_mark())
+		line.add_child(_gap(8))
+		v.add_child(line)
+		v.add_child(_close_button())
+		return
 	var all_done := Game.weekly_all_claimed() if show_weekly else Game.missions_all_claimed()
 	var bonus := _button(tr("All missions") + "  %d" % int(cfg.bonus), 28)
 	_paint(bonus, BTN_GEM)
-	_side_icon(bonus, "check" if got else "diamond")
-	bonus.disabled = got or not all_done
-	if got:
-		bonus.text = tr("All missions")
+	_side_icon(bonus, "diamond")
+	bonus.disabled = not all_done
 	bonus.pressed.connect(func():
 		if (Game.claim_weekly_bonus() if show_weekly else Game.claim_missions_bonus()):
 			_toast("◆ +%d" % int(cfg.bonus))
@@ -1811,6 +1823,13 @@ func _icon(id: String, px: float) -> TextureRect:
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return t
+
+
+## A reward already taken: only the check mark at the right end of the row, no button.
+func _done_mark() -> TextureRect:
+	var t := _icon("check", 48)
+	t.custom_minimum_size.y = 70  # as high as the button it replaces, so the list doesn't jump
 	return t
 
 
