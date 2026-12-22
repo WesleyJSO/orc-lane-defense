@@ -181,7 +181,7 @@ func test_stars(B: Dictionary) -> void:
 			s.troop_levels = {"militia": 20, "archer": 20, "swordsman": 20}
 			s.heroes = [h]
 			s.hero_stars = {h.id: stars}
-			s.start_map(3)
+			s.start_map(1)  # the single lane
 			var hero: Dictionary = {}
 			var banner := false
 			var t := 0.0
