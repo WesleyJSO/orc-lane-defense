@@ -147,7 +147,7 @@ const IC={
  up_walls:['Strong walls',upg(wall,.92),'Towers hit harder.'],
  up_heroes:['Hero training',upg(hero),'Heroes get more damage and life.'],
  up_chest:['War chest',upg(chestCoin),'More event gold.'],
- up_gate:['Iron gate',upg(gate),'The gate has more health.'],
+ up_gate:['Iron gate',at(gate,-1.500,4,.84)+at(heart,20,21,.58,2.600)+at(up,25,-1,.46,2.600),'The gate has more health.'],
  up_start:['Head start',upg(flagS,.92),'Start each Prestige at a higher level.']},
 'Chat and account':{
  send:['Send',B('M3 5l43 19L3 43l7-19z','ember')+L('M11 24h16','ink',3),'Sends the message.'],
@@ -333,7 +333,7 @@ IC['Main screen buttons'].daily=['Daily rewards',D2.day2,'A reward for each day 
 IC.Shop.chest=['Chest of diamonds',D2.chest1,'1,200 diamonds.']; IC.Shop.goldchest=['Gold chest',D2.gold1,'Gold worth 2 hours of battle.'];
 IC['Castle upgrades'].up_chest=['War chest',D2.war1,'More event gold.'];
 // Wesley's picks: 1 or 2 = that design of ALT; icons not listed use the one in IC.
-const PICK={};
+const PICK={castle:2,check:1,crest:1,glory:2,levelup:1,map:1,movespeed:1,prestige:1,prestige_ev:1,range:2,ranking:1,shop:1,sigil:2,star:1,timer:2,towers:1,up_walls:2};
 const FLAT={};for(const g in IC)for(const k in IC[g])FLAT[k]=PICK[k]?[IC[g][k][0],ALT[k][PICK[k]-1][1],IC[g][k][2]]:IC[g][k];
 const icon=(k,s=24)=>{if(!FLAT[k])throw Error('icon '+k);return raw(FLAT[k][1],s)};
 const raw=(g,s)=>{const u='u'+(++n)+'_';return `<svg width="${s}" height="${s}" viewBox="0 0 48 48" stroke="#0d0f12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" style="flex:none;display:block;overflow:visible">${g.replace(/id="k/g,`id="${u}k`).replace(/url\(#k/g,`url(#${u}k`)}</svg>`};
