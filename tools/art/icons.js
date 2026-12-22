@@ -59,7 +59,7 @@ const banner=T('M9 5v39','wood',3.500)+B('M10 6h33v26l-8-5.500-8.500 5.500-8-5.5
 const pencil=B(P([[18,10],[30,10],[30,34],[18,34]],45),'gold')+B(P([[18,3],[30,3],[30,11],[18,11]],45),'red',{li:1,sh:1.500})+B(P([[18,34],[30,34],[24,46]],45),'bone',{li:.8,sh:1})+F(P([[21.500,41],[26.500,41],[24,46]],45),'ink');
 const x2=L('M2 24l13 15M15 24L2 39M21 27c1-7 13-7 13 0 0 5-13 9-13 13h14','ink',10)+L('M2 24l13 15M15 24L2 39M21 27c1-7 13-7 13 0 0 5-13 9-13 13h14','#fff',4.500);
 const plusS=B('M17 4h14v13h13v14H31v13H17V31H4V17h13z','green');
-const army3=at(helm('iron'),-2,4,.62)+at(helm('iron'),20.500,4,.62)+at(helm(),7,9,.74);
+const army3=at(helm(),9.5,-3,.6)+at(helm(),-3.5,18,.6)+at(helm(),22.5,18,.6);  // three separate helmets: overlapping ones looked like horns
 const upg=(g,k=.86)=>at(g,-1.500,-1,k)+sub(up,.5), minis=(g,s,k=.86,q=.52)=>at(g,-1.500,-1,k)+sub(s,q);
 const token=(g,c)=>B(P([[24,2],[43.500,13],[43.500,35],[24,46],[4.500,35],[4.500,13]]),c)+g;
 const starG=B(starD(24,25.500,22,10),'gold');
