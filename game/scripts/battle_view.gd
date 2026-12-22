@@ -90,8 +90,10 @@ func _sync_ground() -> void:
 
 
 func _layout() -> void:
-	sc = min(size.x / sim.W, size.y / sim.H)
-	origin = Vector2((size.x - sim.W * sc) / 2.0, size.y - sim.H * sc)
+	# the bottom lane.hidden_rows S (where troops come in) sit below the screen edge
+	var seen: float = sim.H - float(sim.field.get("hidden_rows", 0.0))
+	sc = min(size.x / sim.W, size.y / seen)
+	origin = Vector2((size.x - sim.W * sc) / 2.0, size.y - seen * sc)
 
 
 func to_screen(x: float, y: float) -> Vector2:

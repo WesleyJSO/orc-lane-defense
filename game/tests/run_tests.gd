@@ -29,6 +29,7 @@ func _init() -> void:
 	test_i18n()
 	test_sage_and_weight(B)
 	test_tower_gap(B)
+	test_spawn_hidden(B)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -252,6 +253,27 @@ func test_seek(B: Dictionary) -> void:
 		s._clamp(me)
 	var d1: float = Vector2(o.x - me.x, o.y - me.y).length()
 	ok(d1 < d0 - 1.0, "a troop walks back to an orc behind it (%.1f -> %.1f S)" % [d0, d1])
+
+
+## New troops and heroes come in below the screen edge on every layout, and can walk up.
+func test_spawn_hidden(B: Dictionary) -> void:
+	var edge := float(B.lane.h) - float(B.lane.hidden_rows)
+	var worst := 0.0
+	var climbed := true
+	for m in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]:
+		var s := BattleSim.new(B, 7)
+		s.unlocked_troops = ["militia"]
+		s.troop_levels = {"militia": 5}
+		s.start_map(m)
+		s._spawn_troop("militia")
+		var u: Dictionary = s.units[-1]
+		worst = maxf(worst, edge - float(u.y))
+		var y0: float = u.y
+		for i in 60:
+			s.step(0.05)
+		climbed = climbed and (u.hp <= 0.0 or float(u.y) < y0 - 1.0)
+	ok(worst < 0.0, "troops start out of sight below the screen edge (worst %.1f S inside)" % worst)
+	ok(climbed, "troops walk up into view on every map")
 
 
 ## Towers land at random but never right next to each other, on every map layout.

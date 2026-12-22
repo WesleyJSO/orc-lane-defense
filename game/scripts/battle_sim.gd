@@ -685,9 +685,16 @@ func troop_rate(id: String) -> float:
 	return float(_troop_def(id).rate) * (1.0 + B.upgrade.rate_per_level * float(troop_levels.get(id, 0)))
 
 
+## Where new troops and heroes come in: just below the bottom edge of the screen
+## (lane.hidden_rows S of the field are under the panel), so they walk into view.
+func spawn_row() -> float:
+	var hide := float(field.get("hidden_rows", 0.0))
+	return H - hide + 0.4 if hide > 0.0 else H - 4.5
+
+
 func _spawn_troop(id: String) -> void:
 	var def: Dictionary = _troop_def(id)
-	var sy := H - 4.5 + _rng.randf() * 1.5
+	var sy := spawn_row() + _rng.randf() * 1.0
 	var r := row(sy)
 	var u := _make_unit(def, 1, r[0] + 0.5 + _rng.randf() * (r[1] - r[0] - 1), sy, troop_mult(def.id))
 	var g := gem_bonus(B, int(troop_ranks.get(id, 0)))
@@ -733,7 +740,7 @@ func _spawn_hero(def: Dictionary) -> void:
 		hu.home_x = hu.x
 		units.append(hu)
 		return
-	var u := _make_unit(def, 1, W / 2 + _rng.randf_range(-2, 2), float(field.hero_row) if routes.is_empty() else float(field.base_row) + 1.0, hero_mult(B, int(lv)))
+	var u := _make_unit(def, 1, W / 2 + _rng.randf_range(-2, 2), spawn_row() + 0.5, hero_mult(B, int(lv)))
 	u.hero = true
 	u.share = def.share * (1.0 + float(B.prestige.share_per_level) * lv)
 	# life: its own (small) plus a share of the troops' life on the lane, see _hero_life

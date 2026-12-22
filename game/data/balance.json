@@ -4,6 +4,7 @@
   "h": 48,
   "base_row": 43,
   "hero_row": 40,
+  "hidden_rows": 3.5,
   "walk": 1.33
  },
  "base_hp": 100,
