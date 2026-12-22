@@ -219,6 +219,7 @@ func _update() -> void:
 	var st: Dictionary = Events.st
 	var live := Events.playing()
 	title_lbl.text = Events.type_name(st.type) if live else tr("Events")
+	title_lbl.add_theme_font_size_override("font_size", clampi(680 / maxi(1, title_lbl.text.length()), 22, 34))  # long names stay between the buttons
 	if live:
 		time_lbl.text = tr("Ends in %s") % m._days_clock(float(st.play_end) - Events.now())
 	elif not i.is_empty():

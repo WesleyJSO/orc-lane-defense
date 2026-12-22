@@ -14,7 +14,7 @@ const heart=p('M24 41C10 31 6 25 6 18c0-6 4-10 9-10 4 0 7 2 9 6 2-4 5-6 9-6 5 0 
 const f=(d,col,x='')=>`<path d="${d}" fill="${col}" stroke="none" ${x}/>`;
 // Red diamond: facets, with a small white glint on the top face.
 const gem=p('M14 8h20l8 11-18 22L6 19z','#d42a41')+f('M14 8L6 19h10z','#f0596a')+f('M14 8h20l-5 11H16z','#e2405a')+f('M34 8l8 11H29z','#8f1428')+f('M16 19h13l-5 22z','#b91f36')+f('M29 19h13L24 41z','#6d0d1e')+'<path d="M6 19h36M14 8l2 11 8 22 5-22 5-11" stroke="#0d0f12" stroke-width="1.4" opacity=".55"/>'+'<circle cx="21" cy="13.5" r="5" fill="#fff" opacity=".18" stroke="none"/><circle cx="21" cy="13.5" r="3" fill="#fff" opacity=".28" stroke="none"/>'+f('M21 8.800l1.100 3.600 3.600 1.100-3.600 1.100-1.100 3.600-1.100-3.600-3.600-1.100 3.600-1.100z','#fff','opacity=".95"')+p('M14 8h20l8 11-18 22L6 19z');
-const coin=c(24,24,18,'gold')+`<circle cx="24" cy="24" r="11.5" fill="${C.goldD}" stroke="none"/>`+p('M24 15l3 6 6 3-6 3-3 6-3-6-6-3 6-3z','gold','stroke-width="0"')+hi('M12 19c2-5 6-7 10-8v2.500c-4 1-6 3-7.500 6.500z',.6);
+const coin=c(24,24,18,'gold')+`<circle cx="24" cy="24" r="11.5" fill="${C.goldD}" stroke="none"/>`+l('M30.500 19.200A8 8 0 1 0 31.800 25.500H25.500','ink',7.500)+l('M30.500 19.200A8 8 0 1 0 31.800 25.500H25.500','#ffe9a8',4)+hi('M12 19c2-5 6-7 10-8v2.500c-4 1-6 3-7.500 6.500z',.6);
 const shield=(f='blue')=>p('M8 9c6 0 12-1 16-4 4 3 10 4 16 4 0 16-4 26-16 34C12 35 8 25 8 9z',f)+hi('M12 13c4 0 7-1 10-2.500V16c-3 1-6 2-9 2z',.4);
 const video=r(5,10,38,28,6,'bone')+p('M20 17l12 7-12 7z','ink');
 const chest=p('M6 20c0-7 4-11 9-11h18c5 0 9 4 9 11v4H6z','wood')+r(6,22,36,18,3,'woodD')+l('M14 9v31M34 9v31','gold',3)+r(19,19,10,11,2,'gold')+c(24,24,1.5,'ink');
