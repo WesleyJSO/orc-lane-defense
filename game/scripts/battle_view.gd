@@ -7,6 +7,7 @@ signal map_ended(cleared: bool)
 
 const HIT_TIME := 0.12     # s a hit flash stays
 const MAX_FLASHES := 14
+const BAR_TIME := 2.0      # s a life bar stays after the last hit
 
 var ground: Ground
 var force_look := ""       # development: always use this look
@@ -127,12 +128,13 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	var sway := sin(now * 9.0 + float(u.x) * 3.0) * 0.07 if walking else 0.0
 	Art.draw_unit(self, u.def, u.team, to_screen(u.x, u.y), sc, u.ang + sway)
 	if float(u.hp) < float(u.get("seen_hp", u.hp)) - 0.01:
+		u.hurt_at = now
 		if now - float(u.get("hit_at", -9.0)) > HIT_TIME:
 			u.hit_at = now + fx.wait_for(u)  # flash when the arrow lands
 	u.seen_hp = u.hp
 
 
-## Hit flashes, and health bars for big units when hurt.
+## Hit flashes, and a life bar for every unit under attack: green = player, red = orcs.
 func _draw_marks(now: float) -> void:
 	var flashes := 0
 	for u in sim.units:
@@ -141,11 +143,14 @@ func _draw_marks(now: float) -> void:
 		if flashes < MAX_FLASHES and since >= 0.0 and since < HIT_TIME:
 			flashes += 1
 			Art.draw_prop(self, "star", c, maxf(0.42, float(u.def.r)) * sc)
-		if (u.hero or u.def.r >= 0.6) and u.hp < u.maxhp:
-			var w := float(u.def.r) * 2.4 * sc
-			var p := Vector2(c.x - w / 2, c.y - float(u.def.r) * sc * 1.5 - 7)
-			draw_rect(Rect2(p - Vector2(2, 2), Vector2(w + 4, 9)), Art.INK)
-			draw_rect(Rect2(p, Vector2(w * clampf(u.hp / u.maxhp, 0.0, 1.0), 5)), Art.HP_ORC if u.team < 0 else Art.HP_TROOP)
+		if u.hp < u.maxhp and now - float(u.get("hurt_at", -9.0)) < BAR_TIME:
+			var big: bool = u.hero or u.def.r >= 0.6
+			var w := maxf(float(u.def.r) * 2.4, 1.0) * sc
+			var h := 5.0 if big else 3.0
+			var p := Vector2(c.x - w / 2, c.y - float(u.def.r) * sc * 1.5 - h - 2.0)
+			var edge := 2.0 if big else 1.5
+			draw_rect(Rect2(p, Vector2(w, h)).grow(edge), Art.INK)
+			draw_rect(Rect2(p, Vector2(w * clampf(u.hp / u.maxhp, 0.0, 1.0), h)), Art.HP_ORC if u.team < 0 else Art.HP_TROOP)
 
 
 ## Debug overlay (menu toggle): target lines and movement arrows for every unit and tower.

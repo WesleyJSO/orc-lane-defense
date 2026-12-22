@@ -11,8 +11,8 @@ const ICONS := preload("res://art/icons.png")
 const INK := Color(0.051, 0.059, 0.071)
 const UNIT_SCALE := 1.28   # units are drawn bigger than their collision circle
 const TOWER_SCALE := 1.05
-const HP_ORC := Color(0.89, 0.31, 0.25)
-const HP_TROOP := Color(0.5, 0.72, 0.4)
+const HP_ORC := Color(0.94, 0.29, 0.22)
+const HP_TROOP := Color(0.42, 0.86, 0.34)
 
 static var _meta: Dictionary = {}
 static var _icons: Dictionary = {}
