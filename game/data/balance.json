@@ -633,6 +633,7 @@
   "min": 0.03
  },
  "hero_min_speed": 2.4,
+ "orc_sight": 5.0,
  "gem_upgrade": {
   "max": 50,
   "cost_base": 3.5,

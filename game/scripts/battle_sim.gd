@@ -4,6 +4,7 @@ extends RefCounted
 ## Ground plane in S units: x across 0..W, y along 0 (top, orc side) .. H (bottom, player base).
 
 const CELL := 2.0
+const LOOK_EVERY := 0.25    # s between looks for someone to attack
 
 var B: Dictionary            # balance.json
 var W := 18.0
@@ -827,11 +828,33 @@ func _find_target(x: float, y: float, team: int, reach_extra: float, rng_: float
 	for o in _near(x, y, rng_ + reach_extra + 1.5):
 		if o.team == team or o.hp <= 0:
 			continue
-		var d := Vector2(o.x - x, o.y - y).length()
-		if d <= rng_ + reach_extra + o.r and d < bd:
+		var d: float = Vector2(o.x - x, o.y - y).length() - o.r  # to its edge: heroes are wider
+		if d <= rng_ + reach_extra and d < bd:
 			bd = d
 			best = o
 	return best
+
+
+## Orcs walk to the closest troop or hero they can see instead of marching past it.
+## Returns false when there is nobody to go for.
+func _hunt(u: Dictionary, dt: float) -> bool:
+	u.look = float(u.get("look", _rng.randf() * LOOK_EVERY)) - dt
+	if u.look <= 0.0:
+		u.look = LOOK_EVERY
+		u.prey = _find_target(u.x, u.y, u.team, u.r, float(B.orc_sight))
+	var o: Variant = u.get("prey")
+	if o == null or o.hp <= 0 or u.y < 0.5:
+		return false
+	# troops already past an orc walk away from it: let them go
+	if mode != "castle" and o.y < u.y - 1.5:
+		return false
+	var to := Vector2(o.x - u.x, o.y - u.y)
+	var n := int(ceil(to.length() * 2.0))
+	for i in range(1, n):
+		if is_high(u.x + to.x * i / n, u.y + to.y * i / n):
+			return false  # another road
+	_walk_to(u, o.x, o.y, dt * (1.0 - u.slow))
+	return true
 
 
 func _act(u: Dictionary, dt: float, army: float) -> void:
@@ -858,7 +881,7 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 				dmg += u.share * army
 			_log_shot(u, u.team, tg)
 			_hit(tg, dmg, max(float(def.get("splash", 0.0)), float(u.get("area", 0.0))), u.team, int(def.get("chain", 0)))
-	else:
+	elif u.team > 0 or not _hunt(u, dt):
 		_advance(u, dt)
 
 
@@ -958,6 +981,8 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 			_walk_to(u, float(near.x), float(near.y), dt)
 		else:
 			_walk_to(u, float(u.home_x), float(cc.hero_row), dt)
+		return
+	if _hunt(u, dt):
 		return
 	if u.y >= float(cc.gate_y) - float(u.range):
 		u.t -= dt

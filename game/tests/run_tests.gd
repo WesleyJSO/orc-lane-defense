@@ -15,6 +15,7 @@ func _init() -> void:
 	test_battle(B)
 	test_powers(B)
 	test_map_end(B)
+	test_hunt(B)
 	test_layouts(B)
 	test_looks(B)
 	test_unlocks(B)
@@ -136,6 +137,32 @@ func test_powers(B: Dictionary) -> void:
 	var before: float = me.hp
 	s._hit(me, 10.0, 0.0, -1)
 	ok(me.hp > before - 10.0, "shield reduces damage")
+
+
+## Orcs go for the closest troop or hero in sight, in the lane and in the castle.
+func test_hunt(B: Dictionary) -> void:
+	for castle in [false, true]:
+		var s := BattleSim.new(B, 4)
+		if castle:
+			s.start_castle(B.events.castle, 1)
+		else:
+			s.start_map(1)
+		s.units.clear()
+		var mid := s.W / 2.0
+		var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, mid - 2.0, 20.0, 1.0)
+		var near: Dictionary = s._make_unit(_def(B.heroes, "captain"), 1, mid + 1.0, 21.0, 1.0)
+		var far: Dictionary = s._make_unit(s._troop_def("militia"), 1, mid - 2.0, 24.8, 1.0)
+		near.hero = true
+		s.units.append_array([o, near, far])
+		for u in [near, far]:
+			u.spd = 0.0
+			u.atk = 0.0
+		var hp: float = near.hp
+		o.look = 0.0
+		for i in 60:
+			s._build_grid()
+			s._act(o, 0.05, 0.0)
+		ok(near.hp < hp and far.hp == far.maxhp, "orc attacks the closest hero (castle %s)" % castle)
 
 
 func test_map_end(B: Dictionary) -> void:
