@@ -3619,13 +3619,6 @@
   "ko": "군대 보너스",
   "zh_TW": "軍隊加成"
  },
- "Damage and life for the whole army, for each level in battle.": {
-  "pt": "Dano e vida para todo o exército, por nível em batalha.",
-  "es": "Daño y vida para todo el ejército, por cada nivel en batalla.",
-  "ja": "戦闘中のレベルごとに、軍隊全体のダメージと体力が上がります。",
-  "ko": "전투 중인 레벨마다 군대 전체의 피해와 체력이 오릅니다.",
-  "zh_TW": "出戰時每一級都提升全軍的傷害和生命。"
- },
  "Heal": {
   "pt": "Cura",
   "es": "Curación",
@@ -3863,5 +3856,12 @@
   "ja": "留守中に軍隊が ● %s を稼ぎました。",
   "ko": "자리를 비운 동안 군대가 ● %s 를 벌었습니다.",
   "zh_TW": "你不在時，軍隊賺了 ● %s。"
+ },
+ "Extra damage and life this unit gives the whole army while it is in battle.": {
+  "pt": "Dano e vida extras que esta unidade dá a todo o exército enquanto está na batalha.",
+  "es": "Daño y vida extra que esta unidad da a todo el ejército mientras está en batalla.",
+  "ja": "このユニットが出撃中、全軍に与える追加ダメージとライフ。",
+  "ko": "이 유닛이 전투 중일 때 전군에 주는 추가 피해와 생명력.",
+  "zh_TW": "此單位出戰時為全軍提供的額外傷害與生命。"
  }
 }

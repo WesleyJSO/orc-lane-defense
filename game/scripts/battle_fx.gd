@@ -18,6 +18,13 @@ const SHOTS := {
 	"cannon": ["ball", 24.0, 0.8, 0.42, "blast"],
 	"fire": ["fireball", 14.0, 2.4, 0.85, "fire"],
 }
+## Where the shot leaves each shooter's weapon, in body radii, drawn facing up (-y is forward,
+## +x is the right hand); taken from tools/art/units.js.
+const MUZZLE := {
+	"stormcaller": Vector2(0.98, -1.3), "sage": Vector2(1.0, -1.8), "mage": Vector2(0.95, -1.6),
+	"ranger": Vector2(0.0, -1.0), "archer": Vector2(0.0, -0.95), "sharpshooter": Vector2(0.4, -2.3),
+	"crossbow": Vector2(0.35, -1.4), "slinger": Vector2(1.45, -1.3),
+}
 const SPIKE := ["spike", 14.0, 0.0, 0.42, "hit"]
 const SPIKE_MISS := ["spike", 14.0, 0.0, 0.42, ""]
 const ICE := ["ice", 14.0, 0.0, 0.5, "ice"]
@@ -106,6 +113,14 @@ func _shot(e: Dictionary) -> void:
 	var def: Dictionary = e.def
 	var from := Vector2(e.x, e.y)
 	var to := Vector2(e.tg.x, e.tg.y)
+	if e.get("team", 0) > 0 and MUZZLE.has(def.id):
+		var ang: float = float(e.get("ang", Vector2.UP.angle_to(to - from)))
+		from += MUZZLE[def.id].rotated(ang) * Art.body(def.id)
+		if int(def.get("chain", 0)) > 0:
+			_jump(from, to)
+			return
+		_add_shot(e, from, to)
+		return
 	if int(def.get("chain", 0)) > 0:
 		if def.id == "lightning":
 			from.y -= float(def.r) * 0.62  # it leaves the ball on top of the coil
@@ -121,6 +136,11 @@ func _shot(e: Dictionary) -> void:
 			_impact(to, "slam", e.splash)
 		return
 	from += (to - from).limit_length(float(def.r) * 0.8)
+	_add_shot(e, from, to)
+
+
+func _add_shot(e: Dictionary, from: Vector2, to: Vector2) -> void:
+	var def: Dictionary = e.def
 	var style: Array = SHOTS.get(def.id, ARROW)
 	var s := {"from": from, "to": to, "tg": e.tg, "t": 0.0, "style": style, "splash": float(e.splash),
 		"time": clampf(from.distance_to(to) / float(style[1]), 0.08, 0.8)}

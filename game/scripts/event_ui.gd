@@ -118,7 +118,7 @@ func _build_stage() -> void:
 	ks_lbl = m._label("", 28)
 	gem_lbl = m._label("", 28)
 	var cy := y + HEAD_H + 6.0
-	for c in [["gold", gold_lbl], ["crest", ks_lbl], ["diamond", gem_lbl]]:
+	for c in [["gold", gold_lbl], ["diamond", gem_lbl], ["crest", ks_lbl]]:
 		var chip: PanelContainer = m._chip(c[0], c[1])
 		chip.position = Vector2(16, cy)
 		cy += 60.0
@@ -360,6 +360,8 @@ func _build_units(kind: String) -> void:
 		ib.add_child(icon)
 		c.get_child(0).add_child(ib)
 		c.get_child(0).move_child(ib, 0)
+		m._on_tap(ib, func(): _unit_popup(d, kind))
+		m._on_tap(tv, func(): _unit_popup(d, kind))
 		var b: Button = m._button("", 24)
 		m._paint(b, m.BTN_GOLD)
 		m._side_icon(b, "gold")
@@ -375,7 +377,7 @@ func _build_units(kind: String) -> void:
 		b.button_up.connect(Callable(m, "_on_hold_end"))
 		_btn_on(c, b)
 		_dyn.append(func():
-			m._fill_stats(stats, [["levelup", str(Events.level(uid) + 1)]] + _stats(d, kind), 22, 3)
+			m._fill_stats(stats, _row_stats(d, kind), 22, 3)
 			var cost := Events.level_cost(uid)
 			b.text = Game.fmt(cost)
 			b.disabled = float(Events.st.gold) < cost)
@@ -399,7 +401,6 @@ func _build_units(kind: String) -> void:
 			var cost := Events.build_cost(kind)
 			b.text = Game.fmt(cost)
 			b.disabled = cost < 0 or float(Events.st.gold) < cost or not Events.st.offer.is_empty())
-	_note(tr("Hold to buy faster. Levels go back to 1 on Prestige and when the event ends. Event towers and heroes are apart from your main game."))
 
 
 ## The 1-of-3 choice for a new pad or hero spot, as cards side by side (main.gd's popup).
@@ -414,6 +415,48 @@ func _show_offer() -> void:
 		var oid: String = id
 		opts.append([d, kind == "tower", kind == "hero", _stats(d, kind), func(): Events.pick_offer(oid)])
 	m._choice_cards(tr("Choose a tower for the new pad") if kind == "tower" else tr("Choose a hero for the gate"), tr("Pick one. It starts at Lv %d.") % (Events.head_start() + 1), opts)
+
+
+## The same three numbers on every row: level, damage per hit and (heroes) life.
+func _row_stats(d: Dictionary, kind: String) -> Array:
+	var mult := _mult(d, kind)
+	var row: Array = [["levelup", str(Events.level(str(d.id)) + 1)], ["damage", Game.fmt(float(d.atk) * mult)]]
+	if kind != "tower":
+		row.append(["life", Game.fmt(float(d.hp) * mult)])
+	return row
+
+
+func _mult(d: Dictionary, kind: String) -> float:
+	var c := Events.castle_cfg()
+	var mult := BattleSim.castle_mult(c, Events.level(str(d.id)))
+	if kind == "tower":
+		return mult * float(c.tower_atk) * (1.0 + Events.up_value("walls") + Events.veteran_bonus())
+	return mult * (1.0 + Events.up_value("heroes") + Events.veteran_bonus())
+
+
+## Tap a tower or hero: its picture and every current stat.
+func _unit_popup(d: Dictionary, kind: String) -> void:
+	var v: VBoxContainer = m._popup_head(tr(d.name))
+	var icon := UnitIcon.make(d, 170, kind == "tower", kind == "hero")
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(icon)
+	var mult := _mult(d, kind)
+	var items: Array = [["levelup", str(Events.level(str(d.id)) + 1)], [m._role_icon(d), ""],
+		["damage", Game.fmt(float(d.atk) * mult)], ["attackspeed", "%.2f/s" % (1.0 / float(d.cd))]]
+	if kind != "tower":
+		items.append(["life", Game.fmt(float(d.hp) * mult)])
+		items.append(["movespeed", "%.1f" % float(d.get("speed", 0.0))])
+	items.append(["range", str(d.range)])
+	if d.has("splash") or d.has("spikes"):
+		items.append(["area", str(d.get("splash", d.range))])
+	if int(d.get("chain", 0)) > 0:
+		items.append(["chain", "+%d" % int(d.chain)])
+	for x in _stats(d, kind):
+		if not ["damage", "life"].has(x[0]):
+			items.append(x)
+	var info := VBoxContainer.new()
+	v.add_child(info)
+	m._fill_stats(info, items, 26)
 
 
 ## Stats of an event tower or hero, for main.gd's _fill_stats.
@@ -448,20 +491,22 @@ func _build_rebuild() -> void:
 	m._paint(rb, m.BTN_GLORY)
 	m._side_icon(rb, "crest")
 	rb.pressed.connect(func():
-		if Events.rebuild():
-			_toast(tr("Prestige! Back to Level 1"))
-			refresh())
+		var body: String = tr("Prestige: the castle goes back to Level 1, towers and heroes to Lv %d, event gold to 0. Your best level stays for the ranking.") % (Events.head_start() + 1)
+		body += "\n\n" + tr("More Crests the higher you got this run (from Level %d).") % int(Events.cfg().castle.rebuild_min)
+		m._popup(tr("Prestige"), body, [[tr("Cancel"), func(): pass], ["+%d" % Events.rebuild_gain(), func():
+			if Events.rebuild():
+				_toast(tr("Prestige! Back to Level 1"))
+				refresh(), m.BTN_GLORY]]))
 	_btn_on(rc, rb)
 	_dyn.append(func():
 		var g := Events.rebuild_gain()
-		rl.text = tr("Prestige: the castle goes back to Level 1, towers and heroes to Lv %d, event gold to 0. Your best level stays for the ranking.") % (Events.head_start() + 1)
+		rl.text = tr("Prestige")
 		if g > 0:
 			rb.text = "+%d" % g
 		else:
 			rb.text = str(int(Events.cfg().castle.rebuild_min))
 		m._side_icon(rb, "crest" if g > 0 else "level")
 		rb.disabled = g <= 0)
-	_note(tr("More Crests the higher you got this run (from Level %d)." ) % int(Events.cfg().castle.rebuild_min))
 	_head(tr("Crest upgrades (kept until the event ends)"))
 	for u in Events.cfg().castle.upgrades:
 		var pc := _card("", 22)

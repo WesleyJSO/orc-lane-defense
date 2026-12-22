@@ -61,7 +61,7 @@ func groups() -> Array:
 			["melee", tr("Melee"), tr("Fights up close.")],
 			["ranged", tr("Ranged"), tr("Shoots from far away.")],
 			["support", tr("Support"), tr("Helps the units near it.")],
-			["armybonus", tr("Army bonus"), tr("Damage and life for the whole army, for each level in battle.")],
+			["armybonus", tr("Army bonus"), tr("Extra damage and life this unit gives the whole army while it is in battle.")],
 			["heal", tr("Heal"), tr("Gives life back.")],
 			["guard", tr("Protection"), tr("Troops take less damage.")],
 			["haste", tr("Faster attacks"), tr("Troops nearby attack faster.")],

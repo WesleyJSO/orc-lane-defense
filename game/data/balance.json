@@ -40,6 +40,7 @@
   "milestone_bonus": 0.5
  },
  "map_clear_gold": 40,
+ "tower_gap": 6.0,
  "offline": {
   "cap_hours": 4,
   "efficiency": 0.5

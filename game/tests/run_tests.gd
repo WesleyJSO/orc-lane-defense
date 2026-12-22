@@ -28,6 +28,7 @@ func _init() -> void:
 	test_events(B)
 	test_i18n()
 	test_sage_and_weight(B)
+	test_tower_gap(B)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -251,6 +252,20 @@ func test_seek(B: Dictionary) -> void:
 		s._clamp(me)
 	var d1: float = Vector2(o.x - me.x, o.y - me.y).length()
 	ok(d1 < d0 - 1.0, "a troop walks back to an orc behind it (%.1f -> %.1f S)" % [d0, d1])
+
+
+## Towers land at random but never right next to each other, on every map layout.
+func test_tower_gap(B: Dictionary) -> void:
+	var worst := 99.0
+	for m in range(1, 21):
+		for seed_v in 4:
+			var s := BattleSim.new(B, 100 + seed_v)
+			s.tower_defs = [_def(B.towers, "arrow"), _def(B.towers, "cannon"), _def(B.towers, "fire")]
+			s.start_map(m)
+			for i in s.towers.size():
+				for j in range(i + 1, s.towers.size()):
+					worst = minf(worst, Vector2(s.towers[i].x, s.towers[i].y).distance_to(Vector2(s.towers[j].x, s.towers[j].y)))
+	ok(worst >= 4.0, "towers stand apart on every map (closest pair %.1f S)" % worst)
 
 
 ## The Sage throws bolts that hurt orcs, and a crowd of orcs can't shove a hero back.

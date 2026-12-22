@@ -633,7 +633,17 @@ func place_towers() -> void:
 					spots.append(Vector2(x + 0.5, y + 0.5))
 		if spots.is_empty():
 			continue
-		var p: Vector2 = spots[_rng.randi() % spots.size()]
+		# keep towers apart: the full gap if any spot allows it, else a smaller one
+		var gap := float(B.get("tower_gap", 6.0))
+		var far: Array = []
+		while far.is_empty():
+			far = spots.filter(func(q: Vector2) -> bool:
+				for t in towers:
+					if q.distance_to(Vector2(t.x, t.y)) < gap:
+						return false
+				return true)
+			gap = 0.0 if gap < 1.0 else gap * 0.75
+		var p: Vector2 = far[_rng.randi() % far.size()]
 		towers.append({"def": d, "x": p.x, "y": p.y, "r": float(d.r), "t": 0.0, "tg": null})
 
 

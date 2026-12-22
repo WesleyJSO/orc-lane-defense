@@ -892,7 +892,8 @@ func _squad_stats(d: Dictionary) -> Array:
 	if float(d.atk) > 0:
 		var share := int(float(d.share) * 100.0 * (1.0 + float(Game.B.prestige.share_per_level) * lv))
 		items.append(["damage", "%s + %d%%" % [Game.fmt(float(d.atk) * mult), share], "army"])
-	items.append(["armybonus", "+%d%% /" % int(round(float(Game.B.prestige.army_per_level) * 100)), "levelup"])
+	# what this unit's level adds to the whole army's damage and life right now
+	items.append(["armybonus", "+%d%%" % int(round(BattleSim.army_bonus_for(Game.B, lv) * 100)), "damage", "life"])
 	return items + _power(d)
 
 
@@ -1215,7 +1216,7 @@ func _power(d: Dictionary) -> Array:
 	if d.has("slow"):
 		items.append(["slow", "-%d%%" % int(d.slow * 100)])
 	if d.has("splash") or d.has("spikes"):
-		items.append(["area", ""])
+		items.append(["area", str(d.get("splash", d.range))])  # how wide the hit is, in S like the range
 	if d.has("chain"):
 		items.append(["chain", "+%d" % int(d.chain)])
 	return items
