@@ -5,6 +5,10 @@ extends SceneTree
 ## cheapest troop rank. Reset when a map fails twice in a row or takes over RESET_SLOW seconds
 ## (and gives points); points level the cheapest selected hero/tower.
 ## Prints each map and a summary of when each 10th map was first reached.
+## Player types (extra args):
+##   pay=USD      spends USD on diamonds before playing (starter pack first, then chests: 1200 / $9.99)
+##   free_gems=N  diamonds per played hour from daily rewards and missions (default 0)
+## e.g. free player with dailies: -- 60 free_gems=25 ; paying player: -- 60 pay=20 free_gems=25
 
 const RESET_SLOW := 150.0
 const MAX_HOURS := 2.5
@@ -21,6 +25,8 @@ var heroes: Array = []
 var towers: Array = []
 var squad_lv := {}
 var rng := RandomNumberGenerator.new()
+var pay := 0.0
+var free_gems := 0.0
 
 
 func _init() -> void:
@@ -34,13 +40,22 @@ func _init() -> void:
 		var kv: PackedStringArray = a.split("=")
 		if kv.size() != 2:
 			continue
+		if kv[0] == "pay":
+			pay = float(kv[1])
+			continue
+		if kv[0] == "free_gems":
+			free_gems = float(kv[1])
+			continue
 		var path := kv[0].split(".")
 		var d: Dictionary = B
 		for i in path.size() - 1:
 			d = d[path[i]]
 		d[path[path.size() - 1]] = float(kv[1])
 		print("override ", a)
-	gems = int(B.diamonds.start)
+	gems = int(B.diamonds.start) + _bought_gems(pay)
+	if pay > 0:
+		print("paying player: $%.2f -> %d diamonds" % [pay, gems - int(B.diamonds.start)])
+	var free_acc := 0.0
 	owned = B.start_troops.duplicate()
 	var total := 0.0
 	var m := 1
@@ -75,6 +90,9 @@ func _init() -> void:
 				_spend_gold()
 		gold += s.take_gold()
 		total += t
+		free_acc += free_gems * t / 3600.0
+		gems += int(free_acc)
+		free_acc -= int(free_acc)
 		print("map %3d  %-7s %-5s %4.0fs  total %5.1f min  gold %s  gems %d  pts %d  resets %d" % [m, s.state, s.end_reason, t, total / 60.0, _fmt(gold), gems, points, resets])
 		var slow := t > RESET_SLOW
 		if s.state == "cleared":
@@ -115,9 +133,25 @@ func _init() -> void:
 	var parts: Array = []
 	for k in keys:
 		parts.append("map %d @ %.0f min" % [k, reached[k]])
-	print("SUMMARY %s best map %d  played %.1f h  resets %d  fails %d  |  %s" % [" ".join(args), best - 1, total / 3600.0, resets, fails, ", ".join(parts)])
+	print("SUMMARY %s paid $%.0f  best map %d  played %.1f h  resets %d  fails %d  |  %s" % [" ".join(args), pay, best - 1, total / 3600.0, resets, fails, ", ".join(parts)])
 	print("ranks: ", ranks, "  squad levels: ", squad_lv, "  troops: ", owned)
 	quit()
+
+
+## Diamonds a player gets for `usd`: the starter pack once, then the best-value pack.
+func _bought_gems(usd: float) -> int:
+	var g := 0
+	var best: Dictionary = {}
+	for it in B.shop:
+		if it.get("id") == "starter" and usd >= float(it.usd):
+			usd -= float(it.usd)
+			g += int(it.diamonds)
+		elif it.has("usd") and it.has("diamonds") and not it.get("once", false):
+			if best.is_empty() or float(it.diamonds) / float(it.usd) > float(best.diamonds) / float(best.usd):
+				best = it
+	if not best.is_empty():
+		g += int(usd / float(best.usd) * float(best.diamonds))
+	return g
 
 
 func _reset_gain(m: int) -> int:

@@ -1231,5 +1231,663 @@
   "ja": "部隊を追加：3つから1つ選ぶ",
   "ko": "부대 추가: 3개 중 1개 선택",
   "zh_TW": "新增部隊：3選1"
+ },
+ "Help improve the game?": {
+  "pt": "Ajudar a melhorar o jogo?",
+  "es": "¿Ayudar a mejorar el juego?",
+  "ja": "ゲームの改善に協力しますか？",
+  "ko": "게임 개선에 도움을 주시겠어요?",
+  "zh_TW": "協助改善遊戲？"
+ },
+ "May we send anonymous gameplay statistics and crash reports (Google Firebase)? They help us fix bugs and balance the game. No name, email or location. You can change this any time in Settings.": {
+  "pt": "Podemos enviar estatísticas de jogo anônimas e relatórios de erro (Google Firebase)? Eles nos ajudam a corrigir erros e equilibrar o jogo. Sem nome, e-mail ou localização. Você pode mudar isso a qualquer momento em Configurações.",
+  "es": "¿Podemos enviar estadísticas de juego anónimas e informes de errores (Google Firebase)? Nos ayudan a corregir fallos y equilibrar el juego. Sin nombre, correo ni ubicación. Puedes cambiarlo cuando quieras en Ajustes.",
+  "ja": "匿名のプレイ統計とクラッシュレポート（Google Firebase）を送信してもよいですか？バグ修正とゲームバランスの調整に役立ちます。名前、メール、位置情報は送りません。設定でいつでも変更できます。",
+  "ko": "익명 플레이 통계와 오류 보고서(Google Firebase)를 보내도 될까요? 버그 수정과 게임 밸런스 조정에 도움이 됩니다. 이름, 이메일, 위치는 보내지 않습니다. 설정에서 언제든지 바꿀 수 있습니다.",
+  "zh_TW": "可以傳送匿名遊戲統計和當機報告（Google Firebase）嗎？這能幫助我們修正錯誤並平衡遊戲。不含姓名、電子郵件或位置。你可以隨時在設定中更改。"
+ },
+ "No, thanks": {
+  "pt": "Não, obrigado",
+  "es": "No, gracias",
+  "ja": "送信しない",
+  "ko": "아니요, 괜찮아요",
+  "zh_TW": "不用了，謝謝"
+ },
+ "Privacy": {
+  "pt": "Privacidade",
+  "es": "Privacidad",
+  "ja": "プライバシー",
+  "ko": "개인정보",
+  "zh_TW": "隱私"
+ },
+ "Privacy policy": {
+  "pt": "Política de privacidade",
+  "es": "Política de privacidad",
+  "ja": "プライバシーポリシー",
+  "ko": "개인정보 처리방침",
+  "zh_TW": "隱私權政策"
+ },
+ "Send anonymous statistics and crash reports": {
+  "pt": "Enviar estatísticas anônimas e relatórios de erro",
+  "es": "Enviar estadísticas anónimas e informes de errores",
+  "ja": "匿名の統計とクラッシュレポートを送信",
+  "ko": "익명 통계와 오류 보고서 보내기",
+  "zh_TW": "傳送匿名統計和當機報告"
+ },
+ "Yes, send": {
+  "pt": "Sim, enviar",
+  "es": "Sí, enviar",
+  "ja": "はい、送信する",
+  "ko": "네, 보낼게요",
+  "zh_TW": "好，傳送"
+ },
+ "Daily": {
+  "pt": "Diárias",
+  "es": "Diarias",
+  "ja": "デイリー",
+  "ko": "일일",
+  "zh_TW": "每日"
+ },
+ "Weekly": {
+  "pt": "Semanais",
+  "es": "Semanales",
+  "ja": "ウィークリー",
+  "ko": "주간",
+  "zh_TW": "每週"
+ },
+ "Weekly missions": {
+  "pt": "Missões semanais",
+  "es": "Misiones semanales",
+  "ja": "ウィークリーミッション",
+  "ko": "주간 미션",
+  "zh_TW": "每週任務"
+ },
+ "New missions every Monday. %d days left.": {
+  "pt": "Novas missões toda segunda-feira. Faltam %d dias.",
+  "es": "Nuevas misiones cada lunes. Quedan %d días.",
+  "ja": "毎週月曜日に新しいミッション。残り%d日。",
+  "ko": "매주 월요일 새 미션. %d일 남음.",
+  "zh_TW": "每週一更新任務。剩餘 %d 天。"
+ },
+ "Orc Rush": {
+  "pt": "Fúria Orc",
+  "es": "Furia Orca",
+  "ja": "オークラッシュ",
+  "ko": "오크 러시",
+  "zh_TW": "獸人狂潮"
+ },
+ "Friday to Sunday: orcs carry %d%% more gold and every orc defeated gives 1 point. Points start over at the next Orc Rush.": {
+  "pt": "De sexta a domingo: os orcs carregam %d%% mais ouro e cada orc derrotado vale 1 ponto. Os pontos recomeçam na próxima Fúria Orc.",
+  "es": "De viernes a domingo: los orcos llevan %d%% más oro y cada orco derrotado da 1 punto. Los puntos empiezan de cero en la próxima Furia Orca.",
+  "ja": "金曜日から日曜日まで：オークの所持ゴールドが%d%%増え、オークを1体倒すごとに1ポイント。ポイントは次のオークラッシュでリセットされます。",
+  "ko": "금요일부터 일요일까지: 오크가 골드를 %d%% 더 가지고 있고, 오크를 처치할 때마다 1점. 점수는 다음 오크 러시에서 초기화됩니다.",
+  "zh_TW": "週五至週日：獸人攜帶的金幣增加 %d%%，每擊敗一個獸人得 1 分。點數在下次獸人狂潮時重新計算。"
+ },
+ "Ends in %s": {
+  "pt": "Termina em %s",
+  "es": "Termina en %s",
+  "ja": "残り %s",
+  "ko": "%s 후 종료",
+  "zh_TW": "%s 後結束"
+ },
+ "Starts in %s": {
+  "pt": "Começa em %s",
+  "es": "Empieza en %s",
+  "ja": "開始まで %s",
+  "ko": "%s 후 시작",
+  "zh_TW": "%s 後開始"
+ },
+ "Points: %d": {
+  "pt": "Pontos: %d",
+  "es": "Puntos: %d",
+  "ja": "ポイント: %d",
+  "ko": "점수: %d",
+  "zh_TW": "點數：%d"
+ },
+ "%d points": {
+  "pt": "%d pontos",
+  "es": "%d puntos",
+  "ja": "%dポイント",
+  "ko": "%d점",
+  "zh_TW": "%d 點"
+ },
+ "Reward claimed": {
+  "pt": "Recompensa resgatada",
+  "es": "Recompensa recibida",
+  "ja": "報酬を受け取りました",
+  "ko": "보상을 받았습니다",
+  "zh_TW": "已領取獎勵"
+ },
+ "%dd %dh": {
+  "pt": "%dd %dh",
+  "es": "%dd %dh",
+  "ja": "%d日%d時間",
+  "ko": "%d일 %d시간",
+  "zh_TW": "%d天%d小時"
+ },
+ "Start a New Campaign": {
+  "pt": "Comece uma Nova Campanha",
+  "es": "Empieza una nueva campaña",
+  "ja": "新たな遠征を始める",
+  "ko": "새 원정 시작",
+  "zh_TW": "開始新戰役"
+ },
+ "Earn %d Orc Rush points": {
+  "pt": "Ganhe %d pontos na Fúria Orc",
+  "es": "Gana %d puntos en la Furia Orca",
+  "ja": "オークラッシュで%dポイント獲得",
+  "ko": "오크 러시 점수 %d점 획득",
+  "zh_TW": "在獸人狂潮中獲得 %d 點"
+ },
+ "Buy %d troop ranks": {
+  "pt": "Compre %d ranks de tropa",
+  "es": "Compra %d rangos de tropa",
+  "ja": "部隊ランクを%d回購入",
+  "ko": "부대 랭크 %d회 구매",
+  "zh_TW": "購買 %d 次部隊階級"
+ },
+ "Start %d Boosts": {
+  "pt": "Ative %d Bônus",
+  "es": "Activa %d Impulsos",
+  "ja": "ブーストを%d回開始",
+  "ko": "부스트 %d회 시작",
+  "zh_TW": "啟動 %d 次加成"
+ },
+ "Claim the daily reward %d times": {
+  "pt": "Resgate a recompensa diária %d vezes",
+  "es": "Recibe la recompensa diaria %d veces",
+  "ja": "デイリー報酬を%d回受け取る",
+  "ko": "일일 보상 %d회 받기",
+  "zh_TW": "領取每日獎勵 %d 次"
+ },
+ "%d h left": {
+  "pt": "%d h restantes",
+  "es": "quedan %d h",
+  "ja": "残り%d時間",
+  "ko": "%d시간 남음",
+  "zh_TW": "剩餘 %d 小時"
+ },
+ "%s room": {
+  "pt": "Sala %s",
+  "es": "Sala %s",
+  "ja": "%sルーム",
+  "ko": "%s 방",
+  "zh_TW": "%s 聊天室"
+ },
+ "3 to 16 letters, numbers or _ · no bad words · every name is unique": {
+  "pt": "3 a 16 letras, números ou _ · sem palavrões · cada nome é único",
+  "es": "3 a 16 letras, números o _ · sin groserías · cada nombre es único",
+  "ja": "3〜16文字の英数字または _ ・不適切な言葉は禁止・名前は重複不可",
+  "ko": "3~16자의 영문, 숫자 또는 _ · 욕설 금지 · 이름은 중복 불가",
+  "zh_TW": "3 到 16 個英文字母、數字或 _ · 禁止髒話 · 名稱不可重複"
+ },
+ "3 to 16 letters, numbers or _": {
+  "pt": "3 a 16 letras, números ou _",
+  "es": "3 a 16 letras, números o _",
+  "ja": "3〜16文字の英数字または _",
+  "ko": "3~16자의 영문, 숫자 또는 _",
+  "zh_TW": "3 到 16 個英文字母、數字或 _"
+ },
+ "A message was hidden after reports.": {
+  "pt": "Uma mensagem foi ocultada após denúncias.",
+  "es": "Un mensaje se ocultó tras varios reportes.",
+  "ja": "通報によりメッセージが非表示になりました。",
+  "ko": "신고로 메시지가 숨겨졌습니다.",
+  "zh_TW": "一則訊息因檢舉已被隱藏。"
+ },
+ "Bad name": {
+  "pt": "Nome ofensivo",
+  "es": "Nombre ofensivo",
+  "ja": "不適切な名前",
+  "ko": "부적절한 이름",
+  "zh_TW": "不當名稱"
+ },
+ "Bad words": {
+  "pt": "Palavrões",
+  "es": "Groserías",
+  "ja": "不適切な言葉",
+  "ko": "욕설",
+  "zh_TW": "髒話"
+ },
+ "Bad-word filter: always on for messages and names": {
+  "pt": "Filtro de palavrões: sempre ativo em mensagens e nomes",
+  "es": "Filtro de groserías: siempre activo en mensajes y nombres",
+  "ja": "不適切な言葉のフィルター：メッセージと名前に常に適用",
+  "ko": "욕설 필터: 메시지와 이름에 항상 적용",
+  "zh_TW": "髒話過濾：訊息與名稱一律啟用"
+ },
+ "Be kind. Hold a message to mute, block or report a player.": {
+  "pt": "Seja gentil. Segure uma mensagem para silenciar, bloquear ou denunciar.",
+  "es": "Sé amable. Mantén pulsado un mensaje para silenciar, bloquear o reportar.",
+  "ja": "思いやりを。メッセージを長押しでミュート・ブロック・通報できます。",
+  "ko": "매너를 지켜 주세요. 메시지를 길게 눌러 음소거, 차단, 신고할 수 있습니다.",
+  "zh_TW": "請友善發言。長按訊息可靜音、封鎖或檢舉玩家。"
+ },
+ "Block": {
+  "pt": "Bloquear",
+  "es": "Bloquear",
+  "ja": "ブロック",
+  "ko": "차단",
+  "zh_TW": "封鎖"
+ },
+ "Blocked": {
+  "pt": "Bloqueado",
+  "es": "Bloqueado",
+  "ja": "ブロックしました",
+  "ko": "차단했습니다",
+  "zh_TW": "已封鎖"
+ },
+ "Blocked players (%d)": {
+  "pt": "Jogadores bloqueados (%d)",
+  "es": "Jugadores bloqueados (%d)",
+  "ja": "ブロック中のプレイヤー (%d)",
+  "ko": "차단한 플레이어 (%d)",
+  "zh_TW": "已封鎖的玩家 (%d)"
+ },
+ "Change (1 ticket)": {
+  "pt": "Trocar (1 ticket)",
+  "es": "Cambiar (1 ticket)",
+  "ja": "変更 (チケット1枚)",
+  "ko": "변경 (티켓 1장)",
+  "zh_TW": "變更（1 張券）"
+ },
+ "Change (free)": {
+  "pt": "Trocar (grátis)",
+  "es": "Cambiar (gratis)",
+  "ja": "変更 (無料)",
+  "ko": "변경 (무료)",
+  "zh_TW": "變更（免費）"
+ },
+ "Change your name again?": {
+  "pt": "Trocar o nome de novo?",
+  "es": "¿Cambiar el nombre otra vez?",
+  "ja": "もう一度名前を変更しますか？",
+  "ko": "이름을 다시 변경할까요?",
+  "zh_TW": "要再次變更名稱嗎？"
+ },
+ "Chat": {
+  "pt": "Chat",
+  "es": "Chat",
+  "ja": "チャット",
+  "ko": "채팅",
+  "zh_TW": "聊天"
+ },
+ "Chat is offline": {
+  "pt": "Chat offline",
+  "es": "Chat sin conexión",
+  "ja": "チャットはオフラインです",
+  "ko": "채팅 오프라인",
+  "zh_TW": "聊天離線中"
+ },
+ "Chat name": {
+  "pt": "Nome no chat",
+  "es": "Nombre en el chat",
+  "ja": "チャット名",
+  "ko": "채팅 이름",
+  "zh_TW": "聊天名稱"
+ },
+ "Chat room": {
+  "pt": "Sala do chat",
+  "es": "Sala del chat",
+  "ja": "チャットルーム",
+  "ko": "채팅방",
+  "zh_TW": "聊天室"
+ },
+ "Chat settings": {
+  "pt": "Configurações do chat",
+  "es": "Ajustes del chat",
+  "ja": "チャット設定",
+  "ko": "채팅 설정",
+  "zh_TW": "聊天設定"
+ },
+ "Connecting...": {
+  "pt": "Conectando...",
+  "es": "Conectando...",
+  "ja": "接続中...",
+  "ko": "연결 중...",
+  "zh_TW": "連線中..."
+ },
+ "Current name": {
+  "pt": "Nome atual",
+  "es": "Nombre actual",
+  "ja": "現在の名前",
+  "ko": "현재 이름",
+  "zh_TW": "目前名稱"
+ },
+ "Follow the game language": {
+  "pt": "Seguir o idioma do jogo",
+  "es": "Seguir el idioma del juego",
+  "ja": "ゲームの言語に合わせる",
+  "ko": "게임 언어 따르기",
+  "zh_TW": "跟隨遊戲語言"
+ },
+ "Harassment": {
+  "pt": "Assédio",
+  "es": "Acoso",
+  "ja": "嫌がらせ",
+  "ko": "괴롭힘",
+  "zh_TW": "騷擾"
+ },
+ "Keep this name": {
+  "pt": "Manter este nome",
+  "es": "Mantener este nombre",
+  "ja": "この名前のままにする",
+  "ko": "이 이름 유지",
+  "zh_TW": "保留此名稱"
+ },
+ "Looks good": {
+  "pt": "Tudo certo",
+  "es": "Se ve bien",
+  "ja": "OKです",
+  "ko": "좋아요",
+  "zh_TW": "可以使用"
+ },
+ "Lv %d": {
+  "pt": "Nv %d",
+  "es": "Nv %d",
+  "ja": "Lv %d",
+  "ko": "Lv %d",
+  "zh_TW": "Lv %d"
+ },
+ "Mute": {
+  "pt": "Silenciar",
+  "es": "Silenciar",
+  "ja": "ミュート",
+  "ko": "음소거",
+  "zh_TW": "靜音"
+ },
+ "Muted (%d)": {
+  "pt": "Silenciados (%d)",
+  "es": "Silenciados (%d)",
+  "ja": "ミュート中 (%d)",
+  "ko": "음소거됨 (%d)",
+  "zh_TW": "已靜音 (%d)"
+ },
+ "Muted for %d h": {
+  "pt": "Silenciado por %d h",
+  "es": "Silenciado por %d h",
+  "ja": "%d時間ミュートしました",
+  "ko": "%d시간 음소거했습니다",
+  "zh_TW": "已靜音 %d 小時"
+ },
+ "Name change ticket": {
+  "pt": "Ticket de troca de nome",
+  "es": "Ticket de cambio de nombre",
+  "ja": "名前変更チケット",
+  "ko": "이름 변경 티켓",
+  "zh_TW": "改名券"
+ },
+ "Name change ticket added": {
+  "pt": "Ticket de troca de nome adicionado",
+  "es": "Ticket de cambio de nombre añadido",
+  "ja": "名前変更チケットを追加しました",
+  "ko": "이름 변경 티켓이 추가되었습니다",
+  "zh_TW": "已新增改名券"
+ },
+ "New name": {
+  "pt": "Novo nome",
+  "es": "Nuevo nombre",
+  "ja": "新しい名前",
+  "ko": "새 이름",
+  "zh_TW": "新名稱"
+ },
+ "No messages yet. Say hello!": {
+  "pt": "Nenhuma mensagem ainda. Diga oi!",
+  "es": "Aún no hay mensajes. ¡Saluda!",
+  "ja": "まだメッセージはありません。あいさつしよう！",
+  "ko": "아직 메시지가 없습니다. 인사해 보세요!",
+  "zh_TW": "還沒有訊息，打聲招呼吧！"
+ },
+ "Not now": {
+  "pt": "Agora não",
+  "es": "Ahora no",
+  "ja": "今はしない",
+  "ko": "나중에",
+  "zh_TW": "暫時不要"
+ },
+ "One room per language.": {
+  "pt": "Uma sala por idioma.",
+  "es": "Una sala por idioma.",
+  "ja": "言語ごとに1つのルームです。",
+  "ko": "언어별로 방이 하나씩 있습니다.",
+  "zh_TW": "每種語言一個聊天室。"
+ },
+ "Other": {
+  "pt": "Outro",
+  "es": "Otro",
+  "ja": "その他",
+  "ko": "기타",
+  "zh_TW": "其他"
+ },
+ "Pick a new chat name. You have %d.": {
+  "pt": "Escolha um novo nome no chat. Você tem %d.",
+  "es": "Elige un nuevo nombre en el chat. Tienes %d.",
+  "ja": "新しいチャット名を選べます。所持数 %d",
+  "ko": "새 채팅 이름을 고를 수 있습니다. 보유: %d",
+  "zh_TW": "可選擇新的聊天名稱。擁有 %d 張"
+ },
+ "Random": {
+  "pt": "Aleatório",
+  "es": "Aleatorio",
+  "ja": "ランダム",
+  "ko": "랜덤",
+  "zh_TW": "隨機"
+ },
+ "Reach Level %d to post. You can read the chat now.": {
+  "pt": "Chegue ao Nível %d para escrever. Você já pode ler o chat.",
+  "es": "Llega al Nivel %d para escribir. Ya puedes leer el chat.",
+  "ja": "レベル%dで投稿できます。今は読むことができます。",
+  "ko": "레벨 %d부터 글을 쓸 수 있습니다. 지금은 읽을 수 있어요.",
+  "zh_TW": "達到等級 %d 才能發言，現在可以先閱讀聊天。"
+ },
+ "Reach Level %d to post": {
+  "pt": "Chegue ao Nível %d para escrever",
+  "es": "Llega al Nivel %d para escribir",
+  "ja": "レベル%dで投稿できます",
+  "ko": "레벨 %d부터 글을 쓸 수 있습니다",
+  "zh_TW": "達到等級 %d 才能發言"
+ },
+ "Report": {
+  "pt": "Denunciar",
+  "es": "Reportar",
+  "ja": "通報",
+  "ko": "신고",
+  "zh_TW": "檢舉"
+ },
+ "Reporting also blocks this player for you. Reports are anonymous.": {
+  "pt": "Denunciar também bloqueia este jogador para você. As denúncias são anônimas.",
+  "es": "Reportar también bloquea a este jugador para ti. Los reportes son anónimos.",
+  "ja": "通報するとこのプレイヤーはブロックされます。通報は匿名です。",
+  "ko": "신고하면 이 플레이어가 차단됩니다. 신고는 익명입니다.",
+  "zh_TW": "檢舉後也會為你封鎖此玩家。檢舉為匿名。"
+ },
+ "Selling or scams": {
+  "pt": "Venda ou golpe",
+  "es": "Ventas o estafas",
+  "ja": "販売・詐欺",
+  "ko": "판매 또는 사기",
+  "zh_TW": "販售或詐騙"
+ },
+ "Send": {
+  "pt": "Enviar",
+  "es": "Enviar",
+  "ja": "送信",
+  "ko": "보내기",
+  "zh_TW": "傳送"
+ },
+ "Send report": {
+  "pt": "Enviar denúncia",
+  "es": "Enviar reporte",
+  "ja": "通報する",
+  "ko": "신고하기",
+  "zh_TW": "送出檢舉"
+ },
+ "Show chat (off hides the bar in battle)": {
+  "pt": "Mostrar chat (desligado esconde a barra na batalha)",
+  "es": "Mostrar chat (apagado oculta la barra en batalla)",
+  "ja": "チャットを表示（オフで戦闘中のバーを隠す）",
+  "ko": "채팅 표시 (끄면 전투 중 바를 숨김)",
+  "zh_TW": "顯示聊天（關閉後戰鬥中隱藏聊天列）"
+ },
+ "Slow mode: 1 message every %d s": {
+  "pt": "Modo lento: 1 mensagem a cada %d s",
+  "es": "Modo lento: 1 mensaje cada %d s",
+  "ja": "スローモード：%d秒に1回",
+  "ko": "슬로 모드: %d초마다 1개",
+  "zh_TW": "慢速模式：每 %d 秒 1 則"
+ },
+ "Spam": {
+  "pt": "Spam",
+  "es": "Spam",
+  "ja": "スパム",
+  "ko": "스팸",
+  "zh_TW": "垃圾訊息"
+ },
+ "Tap to open the chat": {
+  "pt": "Toque para abrir o chat",
+  "es": "Toca para abrir el chat",
+  "ja": "タップしてチャットを開く",
+  "ko": "탭하여 채팅 열기",
+  "zh_TW": "點一下開啟聊天"
+ },
+ "Thanks. The report was sent.": {
+  "pt": "Obrigado. A denúncia foi enviada.",
+  "es": "Gracias. El reporte fue enviado.",
+  "ja": "ありがとうございます。通報を送信しました。",
+  "ko": "감사합니다. 신고가 접수되었습니다.",
+  "zh_TW": "謝謝，檢舉已送出。"
+ },
+ "Unblock": {
+  "pt": "Desbloquear",
+  "es": "Desbloquear",
+  "ja": "解除",
+  "ko": "차단 해제",
+  "zh_TW": "解除封鎖"
+ },
+ "Unmute": {
+  "pt": "Reativar",
+  "es": "Reactivar",
+  "ja": "ミュート解除",
+  "ko": "음소거 해제",
+  "zh_TW": "取消靜音"
+ },
+ "We picked a random name for you. You can change it once for free.": {
+  "pt": "Escolhemos um nome aleatório para você. Você pode trocá-lo uma vez de graça.",
+  "es": "Elegimos un nombre aleatorio para ti. Puedes cambiarlo una vez gratis.",
+  "ja": "ランダムな名前を付けました。1回だけ無料で変更できます。",
+  "ko": "랜덤 이름을 정해 드렸어요. 한 번은 무료로 바꿀 수 있습니다.",
+  "zh_TW": "我們為你選了一個隨機名稱，可免費變更一次。"
+ },
+ "Why are you reporting this message?": {
+  "pt": "Por que você está denunciando esta mensagem?",
+  "es": "¿Por qué reportas este mensaje?",
+  "ja": "このメッセージを通報する理由は？",
+  "ko": "이 메시지를 신고하는 이유는 무엇인가요?",
+  "zh_TW": "你為什麼要檢舉這則訊息？"
+ },
+ "Write a message": {
+  "pt": "Escreva uma mensagem",
+  "es": "Escribe un mensaje",
+  "ja": "メッセージを入力",
+  "ko": "메시지 입력",
+  "zh_TW": "輸入訊息"
+ },
+ "You": {
+  "pt": "Você",
+  "es": "Tú",
+  "ja": "あなた",
+  "ko": "나",
+  "zh_TW": "你"
+ },
+ "You already used your free change. A Name change ticket lets you pick a new name.": {
+  "pt": "Você já usou sua troca grátis. Um Ticket de troca de nome permite escolher um novo nome.",
+  "es": "Ya usaste tu cambio gratis. Un Ticket de cambio de nombre te permite elegir otro nombre.",
+  "ja": "無料の変更は使用済みです。名前変更チケットで新しい名前にできます。",
+  "ko": "무료 변경을 이미 사용했습니다. 이름 변경 티켓으로 새 이름을 고를 수 있습니다.",
+  "zh_TW": "你已用過免費變更。使用改名券即可選擇新名稱。"
+ },
+ "You used your free change. Each new change needs a Name change ticket. You have %d.": {
+  "pt": "Você usou sua troca grátis. Cada nova troca precisa de um Ticket de troca de nome. Você tem %d.",
+  "es": "Usaste tu cambio gratis. Cada nuevo cambio necesita un Ticket de cambio de nombre. Tienes %d.",
+  "ja": "無料の変更は使用済みです。変更には名前変更チケットが必要です。所持数 %d",
+  "ko": "무료 변경을 사용했습니다. 변경할 때마다 이름 변경 티켓이 필요합니다. 보유: %d",
+  "zh_TW": "已用過免費變更。每次變更需要一張改名券。擁有 %d 張"
+ },
+ "Your chat name": {
+  "pt": "Seu nome no chat",
+  "es": "Tu nombre en el chat",
+  "ja": "あなたのチャット名",
+  "ko": "내 채팅 이름",
+  "zh_TW": "你的聊天名稱"
+ },
+ "Your chat name is now %s": {
+  "pt": "Seu nome no chat agora é %s",
+  "es": "Tu nombre en el chat ahora es %s",
+  "ja": "チャット名を %s に変更しました",
+  "ko": "채팅 이름이 %s(으)로 바뀌었습니다",
+  "zh_TW": "你的聊天名稱已改為 %s"
+ },
+ "hide %d h": {
+  "pt": "ocultar %d h",
+  "es": "ocultar %d h",
+  "ja": "%d時間非表示",
+  "ko": "%d시간 숨김",
+  "zh_TW": "隱藏 %d 小時"
+ },
+ "hide forever": {
+  "pt": "ocultar sempre",
+  "es": "ocultar siempre",
+  "ja": "ずっと非表示",
+  "ko": "계속 숨김",
+  "zh_TW": "永久隱藏"
+ },
+ "to moderators": {
+  "pt": "aos moderadores",
+  "es": "a los moderadores",
+  "ja": "運営へ",
+  "ko": "운영자에게",
+  "zh_TW": "給管理員"
+ },
+ "You just sent that": {
+  "pt": "Você acabou de enviar isso",
+  "es": "Acabas de enviar eso",
+  "ja": "同じメッセージを送信したばかりです",
+  "ko": "방금 같은 메시지를 보냈습니다",
+  "zh_TW": "你剛剛已傳送過這則訊息"
+ },
+ "You can't post right now": {
+  "pt": "Você não pode escrever agora",
+  "es": "No puedes escribir ahora",
+  "ja": "今は投稿できません",
+  "ko": "지금은 글을 쓸 수 없습니다",
+  "zh_TW": "目前無法發言"
+ },
+ "Could not connect. Try again.": {
+  "pt": "Sem conexão. Tente de novo.",
+  "es": "No se pudo conectar. Inténtalo de nuevo.",
+  "ja": "接続できませんでした。もう一度お試しください。",
+  "ko": "연결할 수 없습니다. 다시 시도해 주세요.",
+  "zh_TW": "無法連線，請再試一次。"
+ },
+ "That name is not allowed": {
+  "pt": "Esse nome não é permitido",
+  "es": "Ese nombre no está permitido",
+  "ja": "その名前は使用できません",
+  "ko": "사용할 수 없는 이름입니다",
+  "zh_TW": "不允許使用此名稱"
+ },
+ "That name is taken": {
+  "pt": "Esse nome já está em uso",
+  "es": "Ese nombre ya está en uso",
+  "ja": "その名前は使われています",
+  "ko": "이미 사용 중인 이름입니다",
+  "zh_TW": "此名稱已被使用"
+ },
+ "That is already your name": {
+  "pt": "Esse já é o seu nome",
+  "es": "Ese ya es tu nombre",
+  "ja": "すでにその名前です",
+  "ko": "이미 사용 중인 내 이름입니다",
+  "zh_TW": "這已經是你的名稱"
  }
 }

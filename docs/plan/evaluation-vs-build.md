@@ -30,11 +30,11 @@ The core loop, prestige (New Campaign / Glory), premium currency, starter pack, 
 | Offline progression | Done | 50% of gold rate, 4 h cap, x2 by rewarded ad. |
 | Daily login rewards | Done | 7-day streak (3 ads = 1 day). |
 | Daily missions | Done | 5/day, ◆5 each + ◆25 bonus. |
-| Weekly missions | Missing | |
+| Weekly missions | Done (0.9.5) | 4 a week, ◆10 each + ◆40. |
 | Prestige | Done | New Campaign → Glory; army re-picked 1 of 3. |
 | Long-term systems | Partial | 50 diamond ranks per troop, hero/tower levels via Glory. |
 | Equipment collection | Later | Explicit decision: no equipment for now. |
-| Limited-time / 3-day events | Missing | In the original goal, "talk later". |
+| Limited-time / 3-day events | Partial (0.9.5) | Orc Rush every Fri-Sun: +25% gold, point tiers. First version, to refine with Wesley. |
 | Seasonal content | Missing | |
 | Leaderboards | Partial | Play Games sign-in scaffold only, plugin not in build. |
 | Achievements | Missing | Cheap win via Play Games achievements. |
@@ -66,8 +66,8 @@ The core loop, prestige (New Campaign / Glory), premium currency, starter pack, 
 |---|---|---|
 | Consistent formulas | Done | One place (`balance.json`, `BattleSim` helpers) plus the headless sim. |
 | Large numbers | Partial | Gold is a 64-bit float (fine to ~1e308, loses exact digits past ~1e15). Diamonds are int. Need short-scale formatting (K, M, B, aa…) check for late game. |
-| Offline exploit protection | Missing | Uses device clock; changing the clock gives offline gold and new daily rewards/missions. |
-| Remote config | Missing | Balance ships inside the APK. Firebase Remote Config would allow tuning without a release. |
+| Offline exploit protection | Done (0.9.4) | Trusted time from a Google Date header on Android; clock set back never re-opens rewards. Offline phones can still move the clock forward. |
+| Remote config | Done (0.9.5) | Firebase Remote Config parameter `balance` overrides balance.json from the next start. |
 | Late-game check | Partial | Sim covers ~3 campaigns; no 30-day projection. |
 
 ### 6. User acquisition & marketing
@@ -126,9 +126,9 @@ We match "small game, strong loop, no multiplayer" (multiplayer and global chat 
 
 ## Recommended next priorities (in order)
 1. ~~**Real analytics**~~ Done in 0.9.0 (Firebase Analytics). Before a public release: consent prompt (LGPD/GDPR) and Play Data safety form.
-2. **Crash reporting** (Firebase Crashlytics, free).
+2. ~~**Crash reporting**~~ Done in 0.9.4 (Crashlytics + NDK, behind consent).
 3. **Google Play internal/closed testing track** with real **Play Billing** (test purchases) and **AdMob** test ads, behind the current `Ads`/shop interfaces.
-4. **Cheap safety before outside players:** guard offline and daily rewards against clock changes (cap by last-seen time, ignore backward jumps), basic save checksum.
+4. ~~**Cheap safety before outside players**~~ Done in 0.9.4: trusted server time, backward-jump guard, consent prompt + privacy policy. Save checksum still open.
 5. **Cloud save via Play Games** (also unlocks leaderboards and achievements at no backend cost).
 6. **Remote config** for `balance.json` values so balance can change without a release.
 7. **Closed test with 100–500 players for 30 days** (Phase 6); measure D1/D7/D30 against the brief's targets (D1 ≥ 35%, D7 ≥ 12%).

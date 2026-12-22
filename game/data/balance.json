@@ -604,6 +604,12 @@
    "name": "Gold chest",
    "gold_minutes": 120,
    "cost_diamonds": 20
+  },
+  {
+   "id": "name_ticket",
+   "name": "Name change ticket",
+   "name_tickets": 1,
+   "usd": 4.99
   }
  ],
  "orc_burst_interval": 0.06,
@@ -811,5 +817,87 @@
     "goal": 1000
    }
   ]
+ },
+ "weekly": {
+  "per_week": 4,
+  "reward": 10,
+  "bonus": 40,
+  "pool": [
+   {
+    "id": "clear_maps",
+    "goal": 40
+   },
+   {
+    "id": "kill_orcs",
+    "goal": 6000
+   },
+   {
+    "id": "buy_levels",
+    "goal": 150
+   },
+   {
+    "id": "buy_rank",
+    "goal": 5
+   },
+   {
+    "id": "daily",
+    "goal": 5
+   },
+   {
+    "id": "ads",
+    "goal": 15
+   },
+   {
+    "id": "new_campaign",
+    "goal": 1
+   },
+   {
+    "id": "event_points",
+    "goal": 2500
+   }
+  ]
+ },
+ "event": {
+  "id": "orc_rush",
+  "start_weekday": 4,
+  "days": 3,
+  "gold_mult": 1.25,
+  "points_per_kill": 1,
+  "tiers": [
+   {
+    "points": 300,
+    "diamonds": 10
+   },
+   {
+    "points": 1000,
+    "gold_minutes": 60
+   },
+   {
+    "points": 2500,
+    "diamonds": 20
+   },
+   {
+    "points": 5000,
+    "boost_seconds": 7200
+   },
+   {
+    "points": 10000,
+    "diamonds": 40
+   },
+   {
+    "points": 20000,
+    "diamonds": 80
+   }
+  ]
+ },
+ "chat": {
+  "min_level_post": 3,
+  "cooldown_s": 5,
+  "max_len": 120,
+  "history": 100,
+  "poll_open_s": 3,
+  "poll_bar_s": 15,
+  "hide_reports": 3,
+  "mute_hours": 24
  }
 }

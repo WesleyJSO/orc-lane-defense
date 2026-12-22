@@ -16,11 +16,20 @@ func ok(cond: bool, what: String) -> void:
 
 func _ready() -> void:
 	Game.reset()
+	Game.consent = -1
 	Game.pending_offline = 0.0
 	var main: Control = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(main)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	# first launch: ask about statistics before anything else
+	ok(Game.consent == -1 and main.popup != null, "first launch asks about statistics and crash reports")
+	Analytics.set_consent(true)
+	main._close_popup()
+	ok(Game.consent == 1, "consent saved")
+	main._menu_popup()
+	await get_tree().process_frame
+	main._close_popup()
 	ok(Game.owned_troops.size() == 2, "new game starts with 2 troops")
 	ok(Game.diamonds == int(Game.B.diamonds.start), "start diamonds")
 	# gold level-up buttons on the army rows: disabled without gold
@@ -123,7 +132,7 @@ func _ready() -> void:
 	main._boost_popup()
 	await get_tree().process_frame
 	Game.add_boost(3600)
-	ok(Game.boost_left() > 3500 and Game.gold_mult() == 2.0, "boost lasts 1 hour, gold x2")
+	ok(Game.boost_left() > 3500 and Game.gold_mult() == 2.0 * (float(Game.B.event.gold_mult) if Game.event_active() else 1.0), "boost lasts 1 hour, gold x2")
 	main._boost_popup()
 	main._close_popup()
 	# menu
@@ -209,6 +218,71 @@ func _ready() -> void:
 	Game.day_shift = 11
 	var ms2 := Game.daily_missions()
 	ok(ms2[0].id == "ads" and int(ms2[0].done) == 0 and not Game.missions_bonus, "missions reset the next day")
+	# phone clock set back: nothing comes back
+	Game.daily_last_day = Game.today()
+	Game.mission_add("ads", 1)
+	Game.day_shift = 10
+	ok(not Game.daily_ready() and not Game.claim_daily(), "clock set back: daily reward stays claimed")
+	ok(Game.daily_missions()[0].done == 1 and Game.missions_day == Game.today() + 1, "clock set back: missions are not renewed")
+	Game.day_shift = 0
+	Game.pending_offline = 0.0
+	Game.last_seen = Game.now() + 7200.0
+	Game._apply_offline()
+	ok(Game.pending_offline == 0.0 and Game.last_seen > Game.now() + 7000.0, "clock set back: no offline gold, time not counted twice")
+	Game.last_seen = Game.now() + 3 * 86400.0
+	Game.daily_last_day = Game.today() + 3
+	Game.set_trusted_time(Time.get_unix_time_from_system())
+	ok(Game.last_seen <= Game.now() + 1.0 and Game.daily_ready(), "server time fixes dates saved from a clock that ran ahead")
+	ok(Game.parse_http_date("Sun, 20 Dec 2026 19:11:30 GMT") == float(Time.get_unix_time_from_datetime_string("2026-12-20T19:11:30")), "server Date header parsed")
+	ok(Game.parse_http_date("garbage") < 0.0, "bad Date header ignored")
+	Game.time_offset = 0.0
+	# weekly missions: 4, new set only on a later Monday
+	var wk := Game.weekly_missions()
+	ok(wk.size() == 4, "4 weekly missions")
+	var gw := Game.diamonds
+	for m in wk:
+		Game.mission_add(m.id, int(m.goal))
+	for k in 4:
+		ok(Game.claim_weekly(k), "claim weekly %d" % k)
+	ok(not Game.claim_weekly(0) and Game.claim_weekly_bonus() and Game.diamonds == gw + 4 * int(Game.B.weekly.reward) + int(Game.B.weekly.bonus), "weekly rewards and bonus")
+	main._missions_popup(true)
+	await get_tree().process_frame
+	main._close_popup()
+	var w0 := Game.week()
+	Game.day_shift = 7
+	ok(Game.week() == w0 + 1 and not Game.weekly_missions()[0].claimed and not Game.weekly_bonus, "new weekly missions next week")
+	Game.day_shift = 0
+	ok(Game.weekly_week == w0 + 1, "clock set back: weekly missions are not renewed")
+	# Orc Rush: Friday to Sunday, kills give points, tiers give rewards
+	var shift := posmod(4 - posmod(Game.today() + 3, 7), 7)   # days to the next Friday (0 if today)
+	Game.day_shift = shift + 7
+	ok(Game.event_active(), "Orc Rush runs on Friday")
+	Game.day_shift = shift + 7 + 3
+	ok(not Game.event_active() and Game.event_seconds_left() > 3 * 86400.0, "no Orc Rush on Monday; next one in 4 days")
+	Game.day_shift = shift + 7 + 1
+	ok(Game.event_seconds_left() > 86400.0 and Game.event_seconds_left() <= 2 * 86400.0, "Saturday: event ends in 1-2 days")
+	var t0: Dictionary = Game.B.event.tiers[0]
+	ok(not Game.event_tier_ready(0), "no event points yet")
+	Game.event_add_kills(int(t0.points))
+	var g3 := Game.diamonds
+	ok(Game.event_tier_ready(0) and Game.claim_event_tier(0) and Game.diamonds == g3 + int(t0.get("diamonds", 0)), "event tier 1 claimed")
+	ok(not Game.claim_event_tier(0) and not Game.claim_event_tier(1), "no double claim, tier 2 needs more points")
+	main._event_popup()
+	await get_tree().process_frame
+	main._process(0.3)
+	ok(main.event_btn.visible, "event button shown during Orc Rush")
+	main._close_popup()
+	Game.day_shift = shift + 14
+	ok(Game.event_active() and not Game.event_tier_ready(0) and Game.event_points == 0, "next Orc Rush: old points do not count")
+	Game.event_add_kills(1)
+	ok(Game.event_points == 1, "points start over at the next Orc Rush")
+	Game.day_shift = 0
+	Game.weekly_week = -1
+	Game.event_week = -1
+	# Remote Config overrides: only known keys with the same kind of value
+	var bb := {"boost": {"mult": 2.0, "seconds": 3600}, "troops": [{"id": "militia", "cost": 10}], "name": "x"}
+	var n := Game.merge_overrides(bb, {"boost": {"mult": 3, "nope": 1}, "troops": [{"id": "militia", "cost": 12}, {"id": "ghost", "cost": 1}], "name": 5})
+	ok(n == 2 and bb.boost.mult == 3.0 and not bb.boost.has("nope") and bb.troops[0].cost == 12.0 and bb.name == "x", "remote overrides merged safely (%d)" % n)
 	Game.day_shift = 0
 	# local prices
 	ok(Game.local_price(0.99, "USD") == "$0.99", "USD price")
@@ -251,9 +325,100 @@ func _ready() -> void:
 		await get_tree().process_frame
 	ok(Game.map == 2, "map cleared by kill target")
 	await get_tree().create_timer(1.5).timeout
+	await test_chat(main)
 	Game.reset()
 	print("UI TEST %s (%d failed)" % ["PASSED" if fails == 0 else "FAILED", fails])
 	get_tree().quit(1 if fails > 0 else 0)
+
+
+## Global chat (offline in headless runs): filter, names, rooms, rules, and every screen.
+func test_chat(main: Control) -> void:
+	Chat.reset_for_tests()
+	ok(not Chat.online, "chat makes no network calls in headless runs")
+	ok(Chat.mask("you are a shit player") == "you are a *** player", "bad word masked: " + Chat.mask("you are a shit player"))
+	ok(Chat.mask("sh1t happens") == "*** happens" and Chat.mask("shiiit") == "***", "l33t and stretched words masked")
+	ok(Chat.mask("great class, nice grape") == "great class, nice grape", "no false matches inside normal words")
+	ok(Chat.mask("[b]hi[/b] friends") == "[b]hi[/b] friends", "other text unchanged")
+	ok(Chat.name_error("GreyWolf_7341") == "", "random-style name ok")
+	ok(Chat.name_error("ab") != "" and Chat.name_error("way_too_long_name_x") != "" and Chat.name_error("bad name") != "", "name length and characters checked")
+	ok(Chat.name_error("FuckWolf") == "That name is not allowed" and Chat.name_error("B1tch_99") == "That name is not allowed", "bad names refused")
+	for i in 30:
+		var rn := Chat.random_name()
+		if rn.length() > 16 or Chat.name_error(rn) != "":
+			ok(false, "random name fits the rules: " + rn)
+			break
+	var id1 := Chat.push_id(1700000000000)
+	var id2 := Chat.push_id(1700000000001)
+	ok(id1.length() == 20 and id1 < id2, "push ids are 20 chars and sort by time")
+	I18n.set_choice("pt")
+	ok(Chat.room() == "pt-1", "room follows the game language")
+	I18n.set_choice("zh_TW")
+	ok(Chat.room() == "zh-1", "Chinese room")
+	Chat.set_room("ja")
+	ok(Chat.room() == "ja-1", "room picked by hand")
+	Chat.set_room("")
+	I18n.set_choice("auto")
+	# posting needs Level 3 (best map 21+)
+	Game.best_map = 1
+	ok(not Chat.can_post(), "below Level 3: read only")
+	Game.best_map = 21
+	ok(Chat.can_post(), "Level 3: can post")
+	Chat.uid = "me"
+	Chat.my_name = "OrcBreaker"
+	Chat.msgs = [{"id": "a", "u": "p1", "n": "IronTusk_482", "l": 12, "t": "anyone past map 9?", "ts": 1.7e12, "r": 0},
+		{"id": "b", "u": "p2", "n": "Spammer", "l": 3, "t": "buy gold", "ts": 1.7e12, "r": 3},
+		{"id": "c", "u": "me", "n": "OrcBreaker", "l": 3, "t": "hi [all]", "ts": 1.7e12, "r": 0},
+		{"id": "d", "u": "p3", "n": "Rude", "l": 3, "t": "shit", "ts": 1.7e12, "r": 0}]
+	ok(Chat.visible_msgs().size() == 4 and Chat.visible_msgs()[1].get("hidden", false), "message with 3 reports hidden")
+	Chat.block("p3", "Rude")
+	ok(Chat.visible_msgs().size() == 3, "blocked player hidden")
+	Chat.mute("p1", "IronTusk_482")
+	ok(Chat.visible_msgs().size() == 2 and Chat.muted_list().size() == 1, "muted player hidden")
+	Chat.unmute("p1")
+	Chat.unblock("p3")
+	ok(Chat.visible_msgs().size() == 4, "unmute and unblock")
+	var sent: String = await Chat.post("hello")
+	ok(sent == "Connecting...", "offline: nothing sent")
+	# screens
+	main._update_chat_bar()
+	ok(main.chat_bar.visible and main.chat_bar_text.text.contains("Rude"), "chat bar shows the last messages")
+	main.open_chat()
+	await get_tree().process_frame
+	ok(main.chat_ui != null and main.chat_ui.sheet != null, "chat opens with the chat name card the first time")
+	ok(Chat.intro_seen, "name card shown once")
+	main.chat_ui._close_sheet()
+	ok(main.chat_ui.list.get_child_count() >= 4, "messages listed")
+	main.chat_ui.player_sheet(Chat.msgs[0])
+	main.chat_ui.report_sheet(Chat.msgs[0])
+	main.chat_ui._room_sheet()
+	main.chat_ui.settings_sheet()
+	main.chat_ui.name_card()
+	main.chat_ui.ticket_sheet()
+	await get_tree().process_frame
+	ok(main.chat_ui.sheet != null, "chat sheets open")
+	# names: one free change, then tickets from the Shop
+	Chat.free_change_used = true
+	Game.name_tickets = 0
+	var changed: String = await Chat.change_name("NewName")
+	ok(changed == "need_ticket", "second change needs a ticket")
+	var tk: Dictionary = {}
+	for it in Game.B.shop:
+		if it.id == "name_ticket":
+			tk = it
+	ok(tk.has("usd") and not tk.has("cost_diamonds"), "name ticket is a real-money item")
+	ok(Game.shop_buy(tk) and Game.name_tickets == 1, "name ticket bought")
+	main.chat_ui.close()
+	main.chat_ui.close()
+	await get_tree().process_frame
+	ok(main.chat_ui == null, "chat closes")
+	Chat.set_show(false)
+	main._process(0.1)
+	ok(not main.chat_bar.visible, "hide chat setting hides the bar")
+	main._menu_popup()
+	await get_tree().process_frame
+	main._close_popup()
+	Chat.reset_for_tests()
+	Game.best_map = 1
 
 
 func _buttons(n: Node) -> Array:

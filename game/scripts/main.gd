@@ -48,10 +48,17 @@ var _dyn: Array = []            # Callables that refresh texts and buttons in th
 var _refresh_t := 0.0
 var _last_kills := 0             # orcs counted toward the "defeat orcs" mission
 var missions_dot: Control
+var event_btn: Button
+var event_lbl: Label
+var event_dot: Control
 var _hold_btn: Button = null
 var _hold_action: Callable
 var _hold_t := 0.0
 var _hold_gap := HOLD_GAP_START
+var chat_bar: Button
+var chat_bar_text: RichTextLabel
+var chat_badge: Label
+var chat_ui: ChatUI = null
 
 
 func _ready() -> void:
@@ -130,8 +137,11 @@ func _ready() -> void:
 
 	_boost_offer_until = _now() + float(Game.B.boost.offer_seconds)
 	Game.changed.connect(_update_dynamic)
+	Game.offline_ready.connect(_on_offline_ready)
 	_refresh()
-	if Game.pending_offline > 1.0:
+	if Game.consent < 0:
+		_consent_popup()
+	elif Game.pending_offline > 1.0:
 		_offline_popup()
 	elif Game.daily_ready():
 		_daily_popup()
@@ -257,6 +267,34 @@ func _build_hud() -> void:
 	boost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boost_btn.add_child(boost_lbl)
 
+	# 3-day event (Friday to Sunday): red round button below Boost, only while the event runs
+	event_btn = Button.new()
+	event_btn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	event_btn.custom_minimum_size = Vector2(104, 104)
+	event_btn.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	event_btn.position = Vector2(10, 50)
+	event_btn.size = Vector2(104, 104)
+	var ev_c := Color(0.62, 0.16, 0.12)
+	for st in ["normal", "hover", "focus"]:
+		event_btn.add_theme_stylebox_override(st, _box(ev_c, 52, Color(1, 0.6, 0.45)))
+	event_btn.add_theme_stylebox_override("pressed", _box(ev_c.darkened(0.25), 52, Color(1, 0.6, 0.45)))
+	event_btn.pressed.connect(_event_popup)
+	battle.add_child(event_btn)
+	event_lbl = _label("", 18)
+	event_lbl.position = Vector2(0, 14)
+	event_lbl.size = Vector2(104, 76)
+	event_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	event_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	event_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	event_btn.add_child(event_lbl)
+	event_dot = Panel.new()
+	event_dot.add_theme_stylebox_override("panel", _box(Color(0.9, 0.2, 0.15), 9, Color(1, 1, 1)))
+	event_dot.position = Vector2(80, 4)
+	event_dot.size = Vector2(20, 20)
+	event_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	event_btn.add_child(event_dot)
+	event_btn.visible = false
+
 	for c in [gold_lbl, gem_lbl, map_lbl, kw, menu, daily, mis]:
 		c.set_meta("base_y", c.position.y)
 		_top_hud.append(c)
@@ -269,6 +307,7 @@ func _build_hud() -> void:
 	tip_lbl.visible = false
 	tip_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	battle.add_child(tip_lbl)
+	_build_chat_bar()
 
 
 func _process(delta: float) -> void:
@@ -288,6 +327,8 @@ func _process(delta: float) -> void:
 	boost_btn.visible = left > 0 or _now() < _boost_offer_until
 	daily_dot.visible = Game.daily_ready()
 	banner.visible = not Game.no_ads()
+	chat_bar.visible = Chat.show_chat
+	chat_badge.get_parent().visible = Chat.unread > 0
 	_process_hold(delta)
 	_refresh_t += delta
 	if _refresh_t > 0.25:
@@ -296,9 +337,90 @@ func _process(delta: float) -> void:
 			_last_kills = 0
 		if s.kills > _last_kills:
 			Game.mission_add("kill_orcs", s.kills - _last_kills)
+			Game.event_add_kills(s.kills - _last_kills)
 			_last_kills = s.kills
-		missions_dot.visible = Game.missions_ready()
+		missions_dot.visible = Game.missions_ready() or Game.weekly_ready()
+		event_btn.visible = Game.event_active()
+		if event_btn.visible:
+			event_lbl.text = tr("Orc Rush") + "\n" + _days_clock(Game.event_seconds_left())
+			event_dot.visible = Game.event_ready()
 		_update_dynamic()
+
+
+# ---------- chat ----------
+
+## Live chat bar over the bottom of the lane: the last 2 messages and an unread count. Tap to open.
+func _build_chat_bar() -> void:
+	chat_bar = _button("", 20)
+	chat_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	chat_bar.offset_left = 12
+	chat_bar.offset_right = -12
+	chat_bar.offset_top = -104
+	chat_bar.offset_bottom = -10
+	for st in ["normal", "hover", "pressed", "focus"]:
+		chat_bar.add_theme_stylebox_override(st, _box(Color(0.08, 0.09, 0.1, 0.82), 18, Color(0.23, 0.24, 0.26)))
+	chat_bar.pressed.connect(open_chat)
+	battle.add_child(chat_bar)
+	var bubble := Bubble.new()
+	bubble.position = Vector2(16, 26)
+	bubble.size = Vector2(40, 40)
+	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chat_bar.add_child(bubble)
+	chat_bar_text = RichTextLabel.new()
+	chat_bar_text.bbcode_enabled = true
+	chat_bar_text.scroll_active = false
+	chat_bar_text.autowrap_mode = TextServer.AUTOWRAP_OFF
+	chat_bar_text.clip_contents = true
+	chat_bar_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chat_bar_text.add_theme_font_size_override("normal_font_size", 22)
+	chat_bar_text.add_theme_font_size_override("bold_font_size", 22)
+	chat_bar_text.set_anchors_preset(Control.PRESET_FULL_RECT)
+	chat_bar_text.offset_left = 70
+	chat_bar_text.offset_right = -64
+	chat_bar_text.offset_top = 14
+	chat_bar_text.offset_bottom = -8
+	chat_bar.add_child(chat_bar_text)
+	var dot := Panel.new()
+	dot.add_theme_stylebox_override("panel", _box(Color(0.85, 0.29, 0.23), 20))
+	dot.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	dot.position = Vector2(-56, -20)
+	dot.size = Vector2(44, 40)
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chat_bar.add_child(dot)
+	chat_badge = _label("", 20)
+	chat_badge.set_anchors_preset(Control.PRESET_FULL_RECT)
+	chat_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	chat_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dot.add_child(chat_badge)
+	Chat.messages_changed.connect(_update_chat_bar)
+	_update_chat_bar()
+
+
+func _update_chat_bar() -> void:
+	if chat_bar_text == null:
+		return
+	chat_badge.text = str(Chat.unread) if Chat.unread < 99 else "99+"
+	var shown := Chat.visible_msgs().filter(func(x): return not x.get("hidden", false))
+	var lines: Array = []
+	for msg in shown.slice(maxi(0, shown.size() - 2)):
+		lines.append("[b][color=%s]%s[/color][/b] %s" % [ChatUI.name_color(str(msg.u)), ChatUI.esc(str(msg.n)), ChatUI.esc(Chat.mask(str(msg.t)))])
+	if lines.is_empty():
+		lines.append(tr("Chat is offline") if not Chat.online else (tr("Connecting...") if not Chat.connected else tr("No messages yet. Say hello!")))
+		lines.append("[color=#9ea3aa]%s[/color]" % tr("Tap to open the chat"))
+	chat_bar_text.text = "\n".join(lines)
+
+
+func open_chat() -> void:
+	if chat_ui != null and is_instance_valid(chat_ui):
+		return
+	_close_popup()
+	chat_ui = ChatUI.new(self)
+	chat_ui.tree_exited.connect(func(): chat_ui = null)
+	add_child(chat_ui)
+
+
+func make_gear() -> Control:
+	return Gear.new()
 
 
 ## Push the top HUD below the phone's camera cutout (safe area), in canvas units.
@@ -333,6 +455,16 @@ class Bolt extends Control:
 		var h := size.y
 		draw_colored_polygon(PackedVector2Array([Vector2(w * 0.6, 0), Vector2(w * 0.1, h * 0.58), Vector2(w * 0.45, h * 0.58),
 			Vector2(w * 0.3, h), Vector2(w * 0.9, h * 0.38), Vector2(w * 0.55, h * 0.38)]), Color(1, 0.97, 0.75))
+
+
+## Chat icon (speech bubble).
+class Bubble extends Control:
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var col := Color(0.7, 0.72, 0.75)
+		draw_rect(Rect2(w * 0.05, h * 0.1, w * 0.9, h * 0.6), col, false, 3.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(w * 0.22, h * 0.68), Vector2(w * 0.22, h * 0.95), Vector2(w * 0.5, h * 0.68)]), col)
 
 
 ## Settings icon.
@@ -374,6 +506,13 @@ class Gift extends Control:
 		draw_circle(Vector2(w * 0.66, h * 0.16), w * 0.14, gold)
 
 
+## "2d 5h" for long times, else the clock.
+func _days_clock(sec: float) -> String:
+	if sec >= 86400.0:
+		return tr("%dd %dh") % [int(sec / 86400.0), int(fmod(sec, 86400.0) / 3600.0)]
+	return _clock(sec)
+
+
 static func _clock(sec: float) -> String:
 	var s := int(sec)
 	if s >= 3600:
@@ -385,6 +524,9 @@ static func _clock(sec: float) -> String:
 
 func _on_tab(t: String) -> void:
 	tab = t
+	Game.ui_tab = t
+	Analytics.event("tab_open", {"tab": t, "map": Game.map})
+	Analytics.crash_log("tab " + t)
 	scroll.scroll_vertical = 0
 	_refresh()
 
@@ -787,6 +929,7 @@ func _power(d: Dictionary) -> String:
 # ---------- shop ----------
 
 func _build_shop() -> void:
+	Analytics.event("shop_view", {"map": Game.map, "diamonds": Game.diamonds})
 	list.add_child(_label(tr("Shop"), 34))
 	var note := _label(tr("Test build: purchases are free."), 20)
 	note.modulate = DIM
@@ -815,11 +958,13 @@ func _build_shop() -> void:
 				sub = tr("No banner. Ad rewards come at once.") + "\n" + tr("Bonus") + " " + sub
 			if item.get("once", false):
 				sub += "\n" + tr("One time offer")
+			if item.has("name_tickets"):
+				sub = tr("Pick a new chat name. You have %d.") % Game.name_tickets
 			row = _row(tr(item.name), sub)
 			var b := _button(Game.local_price(float(item.usd)), 26)
 			b.pressed.connect(func():
 				if Game.shop_buy(item):
-					_toast(tr("Thank you! Diamonds added"))
+					_toast(tr("Name change ticket added") if item.has("name_tickets") else tr("Thank you! Diamonds added"))
 					_refresh())
 			_add_btn(row, b)
 		list.add_child(row)
@@ -919,6 +1064,37 @@ func _on_map_ended(cleared: bool) -> void:
 		])
 
 
+## Offline gold is worked out after the clock check (a moment after start or return on phones).
+func _on_offline_ready() -> void:
+	if popup == null and Game.consent >= 0 and Game.pending_offline > 1.0:
+		_offline_popup()
+
+
+## First launch: ask before any analytics or crash report leaves the phone.
+func _consent_popup() -> void:
+	var v := _popup_box(tr("Help improve the game?"))
+	var b := _label(tr("May we send anonymous gameplay statistics and crash reports (Google Firebase)? They help us fix bugs and balance the game. No name, email or location. You can change this any time in Settings."), 24)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(b)
+	var link := _button(tr("Privacy policy"), 22)
+	link.add_theme_stylebox_override("normal", _box(CARD, 8))
+	link.pressed.connect(func(): OS.shell_open(Analytics.PRIVACY_URL))
+	v.add_child(link)
+	for spec in [[tr("Yes, send"), true], [tr("No, thanks"), false]]:
+		var btn := _button(spec[0], 26)
+		var yes: bool = spec[1]
+		if yes:
+			btn.add_theme_stylebox_override("normal", _box(Color(0.1, 0.45, 0.3), 8))
+		btn.pressed.connect(func():
+			Analytics.set_consent(yes)
+			_close_popup()
+			if Game.pending_offline > 1.0:
+				_offline_popup()
+			elif Game.daily_ready():
+				_daily_popup())
+		v.add_child(btn)
+
+
 func _offline_popup() -> void:
 	_popup(tr("Welcome back"), tr("Your army earned $ %s while you were away.") % Game.fmt(Game.pending_offline), [
 		[tr("Collect"), func(): Game.collect_offline(1.0)],
@@ -1006,16 +1182,43 @@ const MISSION_TEXT := {
 	"buy_rank": "Buy a troop rank",
 	"boost": "Start a Boost",
 	"daily": "Claim the daily reward",
+	"new_campaign": "Start a New Campaign",
+	"event_points": "Earn %d Orc Rush points",
+}
+## Weekly missions can ask for several of these.
+const MISSION_TEXT_MANY := {
+	"buy_rank": "Buy %d troop ranks",
+	"boost": "Start %d Boosts",
+	"daily": "Claim the daily reward %d times",
 }
 
 
+func _mission_text(ms: Dictionary) -> String:
+	var key: String = MISSION_TEXT.get(ms.id, ms.id)
+	if int(ms.goal) > 1 and MISSION_TEXT_MANY.has(ms.id):
+		key = MISSION_TEXT_MANY[ms.id]
+	var txt: String = tr(key)
+	return txt % int(ms.goal) if txt.contains("%d") else txt
+
+
 ## Daily missions: 5 a day (the ad one is always there), ◆5 each, bonus for all.
-func _missions_popup() -> void:
-	var v := _popup_box(tr("Daily missions"))
-	var note := _label(tr("New missions every day."), 20)
+func _missions_popup(show_weekly := false) -> void:
+	var v := _popup_box(tr("Weekly missions") if show_weekly else tr("Daily missions"))
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	for spec in [[tr("Daily"), false, Game.missions_ready()], [tr("Weekly"), true, Game.weekly_ready()]]:
+		var tb := _button(spec[0] + (" •" if spec[2] else ""), 24)
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.add_theme_stylebox_override("normal", _box(BTN if spec[1] == show_weekly else CARD, 8))
+		var wk: bool = spec[1]
+		tb.pressed.connect(func(): _missions_popup(wk))
+		tabs.add_child(tb)
+	v.add_child(tabs)
+	var note := _label(tr("New missions every Monday. %d days left.") % Game.week_days_left() if show_weekly else tr("New missions every day."), 20)
 	note.modulate = DIM
 	v.add_child(note)
-	var list_m := Game.daily_missions()
+	var list_m := Game.weekly_missions() if show_weekly else Game.daily_missions()
+	var cfg: Dictionary = Game.B.weekly if show_weekly else Game.B.missions
 	for i in list_m.size():
 		var ms: Dictionary = list_m[i]
 		var row := PanelContainer.new()
@@ -1023,35 +1226,75 @@ func _missions_popup() -> void:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 10)
 		row.add_child(h)
-		var txt: String = tr(MISSION_TEXT.get(ms.id, ms.id))
-		if txt.contains("%d"):
-			txt = txt % int(ms.goal)
-		var l := _label(txt + "\n" + "%d / %d" % [int(ms.done), int(ms.goal)], 22)
+		var l := _label(_mission_text(ms) + "\n" + "%d / %d" % [int(ms.done), int(ms.goal)], 22)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		h.add_child(l)
-		var b := _button("✓" if ms.claimed else "◆ %d" % int(Game.B.missions.reward), 24)
+		var b := _button("✓" if ms.claimed else "◆ %d" % int(cfg.reward), 24)
 		b.custom_minimum_size = Vector2(130, 64)
 		b.add_theme_stylebox_override("normal", _box(BTN_GEM, 8))
 		b.disabled = ms.claimed or int(ms.done) < int(ms.goal)
 		var idx: int = i
 		b.pressed.connect(func():
-			if Game.claim_mission(idx):
-				_toast("+◆ %d" % int(Game.B.missions.reward))
-				_missions_popup())
+			if (Game.claim_weekly(idx) if show_weekly else Game.claim_mission(idx)):
+				_toast("+◆ %d" % int(cfg.reward))
+				_missions_popup(show_weekly))
 		h.add_child(b)
 		v.add_child(row)
-	var bonus := _button(tr("All missions") + "  ◆ %d" % int(Game.B.missions.bonus), 26)
+	var got := Game.weekly_bonus if show_weekly else Game.missions_bonus
+	var all_done := Game.weekly_all_claimed() if show_weekly else Game.missions_all_claimed()
+	var bonus := _button(tr("All missions") + "  ◆ %d" % int(cfg.bonus), 26)
 	bonus.size_flags_horizontal = Control.SIZE_FILL
 	bonus.add_theme_stylebox_override("normal", _box(Color(0.3, 0.55, 0.25), 8))
-	bonus.disabled = Game.missions_bonus or not Game.missions_all_claimed()
-	if Game.missions_bonus:
+	bonus.disabled = got or not all_done
+	if got:
 		bonus.text = tr("All missions") + "  ✓"
 	bonus.pressed.connect(func():
-		if Game.claim_missions_bonus():
-			_toast("+◆ %d" % int(Game.B.missions.bonus))
-			_missions_popup())
+		if (Game.claim_weekly_bonus() if show_weekly else Game.claim_missions_bonus()):
+			_toast("+◆ %d" % int(cfg.bonus))
+			_missions_popup(show_weekly))
 	v.add_child(bonus)
+	var close := _button(tr("Close"), 26)
+	close.size_flags_horizontal = Control.SIZE_FILL
+	close.pressed.connect(func():
+		_close_popup()
+		_update_dynamic())
+	v.add_child(close)
+
+
+## Orc Rush (Friday to Sunday): points from every orc defeated, reward tiers.
+func _event_popup() -> void:
+	var e: Dictionary = Game.B.event
+	var v := _popup_box(tr("Orc Rush"))
+	var desc := _label(tr("Friday to Sunday: orcs carry %d%% more gold and every orc defeated gives 1 point. Points start over at the next Orc Rush.") % int(round((float(e.gold_mult) - 1.0) * 100.0)), 22)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.modulate = DIM
+	v.add_child(desc)
+	var left := tr("Ends in %s") % _days_clock(Game.event_seconds_left()) if Game.event_active() else tr("Starts in %s") % _days_clock(Game.event_seconds_left())
+	v.add_child(_label(tr("Points: %d") % (Game.event_points if Game.event_week == Game.week() else 0) + "   ·   " + left, 24))
+	for i in e.tiers.size():
+		var r: Dictionary = e.tiers[i]
+		var row := PanelContainer.new()
+		row.add_theme_stylebox_override("panel", _box(CARD, 10))
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		row.add_child(h)
+		var l := _label(tr("%d points") % int(r.points) + "\n" + _daily_text(r), 22)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		h.add_child(l)
+		var claimed: bool = Game.event_week == Game.week() and Game.event_claimed.has(i)
+		var b := _button("✓" if claimed else tr("Claim"), 24)
+		b.custom_minimum_size = Vector2(130, 64)
+		b.add_theme_stylebox_override("normal", _box(BTN_GEM, 8))
+		b.disabled = not Game.event_tier_ready(i)
+		var idx: int = i
+		b.pressed.connect(func():
+			if Game.claim_event_tier(idx):
+				_toast(tr("Reward claimed"))
+				_event_popup())
+		h.add_child(b)
+		v.add_child(row)
 	var close := _button(tr("Close"), 26)
 	close.size_flags_horizontal = Control.SIZE_FILL
 	close.pressed.connect(func():
@@ -1158,6 +1401,32 @@ func _menu_popup() -> void:
 			get_tree().reload_current_scene())
 		grid.add_child(b)
 
+	v.add_child(_label(tr("Chat"), 26))
+	var chat_on := CheckButton.new()
+	chat_on.text = tr("Show chat (off hides the bar in battle)")
+	chat_on.add_theme_font_size_override("font_size", 22)
+	chat_on.button_pressed = Chat.show_chat
+	chat_on.toggled.connect(func(on): Chat.set_show(on))
+	v.add_child(chat_on)
+	var chat_set := _button(tr("Chat settings"), 22)
+	chat_set.add_theme_stylebox_override("normal", _box(CARD, 8))
+	chat_set.pressed.connect(func():
+		open_chat()
+		chat_ui.settings_sheet.call_deferred())
+	v.add_child(chat_set)
+
+	v.add_child(_label(tr("Privacy"), 26))
+	var stats := CheckButton.new()
+	stats.text = tr("Send anonymous statistics and crash reports")
+	stats.add_theme_font_size_override("font_size", 22)
+	stats.button_pressed = Game.consent == 1
+	stats.toggled.connect(func(on): Analytics.set_consent(on))
+	v.add_child(stats)
+	var pol := _button(tr("Privacy policy"), 22)
+	pol.add_theme_stylebox_override("normal", _box(CARD, 8))
+	pol.pressed.connect(func(): OS.shell_open(Analytics.PRIVACY_URL))
+	v.add_child(pol)
+
 	v.add_child(_label(tr("Account"), 26))
 	var status := _label(tr("Signed in with Google Play Games") if PlayGames.signed_in else tr("Not signed in. Sign in to keep your progress on a new phone."), 20)
 	status.modulate = DIM
@@ -1239,7 +1508,7 @@ func _toast(text: String) -> void:
 func _show_tip() -> void:
 	tip_lbl.text = tr(TIPS[Game.tutorial_step])
 	tip_lbl.visible = true
-	tip_lbl.position = Vector2(-320, -170)
+	tip_lbl.position = Vector2(-320, -290 if Chat.show_chat else -170)
 	tip_lbl.size = Vector2(640, 140)
 
 
@@ -1248,6 +1517,7 @@ func _advance_tip(done_step: int) -> void:
 	var next := 2 if done_step == 1 else 3
 	if Game.tutorial_step < next:
 		Game.tutorial_step = next
+		Analytics.event("tutorial_step", {"step": next, "map": Game.map})
 		if Game.tutorial_step < TIPS.size():
 			_show_tip()
 		else:
