@@ -66,9 +66,12 @@ func _ready() -> void:
 	Events.changed.connect(_on_changed)
 	Events.toast.connect(_toast)
 	Events.tick()
-	var off := Events.apply_offline()
-	if off >= 1.0:
-		_toast(tr("+%s event gold while you were away") % Game.fmt(off))
+	var before: float = float(Events.st.get("gold", 0.0)) if Events.gold_on_leave < 0.0 else Events.gold_on_leave
+	Events.apply_offline()
+	# what the castle earned while you were in the main game or away, like main's "from the event" toast
+	var gained: float = float(Events.st.get("gold", 0.0)) - before
+	if gained >= 1.0:
+		_toast(tr("+ ● %s event gold while you were away") % Game.fmt(gained))
 	Analytics.event("event_open", {"event": str(Events.st.get("type", "")), "phase": str(Events.info().get("phase", ""))})
 	refresh()
 
@@ -180,6 +183,7 @@ func _build_panel() -> void:
 
 
 func close() -> void:
+	Events.gold_on_leave = float(Events.st.get("gold", 0.0))
 	Events.viewing = false
 	Events.save()
 	queue_free()

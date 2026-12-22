@@ -4017,5 +4017,12 @@
   "ja": "達成済みステップの報酬も受け取れます。",
   "ko": "이미 완료한 단계의 보상도 받습니다.",
   "zh_TW": "也會獲得已完成階段的獎勵。"
+ },
+ "+ ● %s event gold while you were away": {
+  "pt": "+ ● %s de ouro do evento enquanto você estava fora",
+  "es": "+ ● %s de oro del evento mientras no estabas",
+  "ja": "不在中にイベントゴールド + ● %s",
+  "ko": "자리 비운 동안 이벤트 골드 + ● %s",
+  "zh_TW": "離開期間活動金幣 + ● %s"
  }
 }

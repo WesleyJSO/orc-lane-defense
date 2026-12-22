@@ -164,6 +164,9 @@ func test_event(type: String) -> void:
 	changed.emit()
 
 
+var gold_on_leave := -1.0   # event gold when the player last left the castle screen (this session)
+
+
 ## Event gold earned while the game was closed: offline_eff of the last rate, up to offline_cap_h.
 func apply_offline() -> float:
 	if st.is_empty() or not playing():
