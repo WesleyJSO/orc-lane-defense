@@ -2051,12 +2051,12 @@
   "ko": "%d위 / %d",
   "zh_TW": "第 %d 名 / %d"
  },
- "%d Keystones": {
-  "pt": "%d Pedras-chave",
-  "es": "%d Piedras clave",
-  "ja": "要石 %d",
-  "ko": "쐐기돌 %d",
-  "zh_TW": "拱心石 %d"
+ "%d Crests": {
+  "pt": "%d Brasões",
+  "es": "%d Blasones",
+  "ja": "盾章 %d",
+  "ko": "문장 %d",
+  "zh_TW": "徽章 %d"
  },
  "(no room)": {
   "pt": "(sem sala)",
@@ -2212,12 +2212,12 @@
   "ko": "철문: 성문 체력 +%d%%",
   "zh_TW": "鐵門: 城門生命 +%d%%"
  },
- "Keystone upgrades (kept until the event ends)": {
-  "pt": "Melhorias de Pedras-chave (valem até o fim do evento)",
-  "es": "Mejoras de Piedras clave (duran hasta el fin del evento)",
-  "ja": "要石の強化 (イベント終了まで有効)",
-  "ko": "쐐기돌 강화 (이벤트가 끝날 때까지 유지)",
-  "zh_TW": "拱心石強化 (保留到活動結束)"
+ "Crest upgrades (kept until the event ends)": {
+  "pt": "Melhorias de Brasões (valem até o fim do evento)",
+  "es": "Mejoras de Blasones (duran hasta el fin del evento)",
+  "ja": "盾章の強化 (イベント終了まで有効)",
+  "ko": "문장 강화 (이벤트가 끝날 때까지 유지)",
+  "zh_TW": "徽章強化 (保留到活動結束)"
  },
  "Level %d (%d%%)": {
   "pt": "Nível %d (%d%%)",
@@ -2387,12 +2387,12 @@
   "ko": "받기",
   "zh_TW": "領取"
  },
- "More Keystones the higher you got this run (from Level %d).": {
-  "pt": "Mais Pedras-chave quanto mais alto você chegou nesta rodada (a partir do Nível %d).",
-  "es": "Más Piedras clave cuanto más alto llegaste en esta partida (desde el Nivel %d).",
-  "ja": "今回の到達レベルが高いほど要石が増える (レベル %d から)。",
-  "ko": "이번 회차에 높이 갈수록 쐐기돌이 늘어납니다 (레벨 %d부터).",
-  "zh_TW": "本輪到達等級越高,拱心石越多 (從等級 %d 起)。"
+ "More Crests the higher you got this run (from Level %d).": {
+  "pt": "Mais Brasões quanto mais alto você chegou nesta rodada (a partir do Nível %d).",
+  "es": "Más Blasones cuanto más alto llegaste en esta partida (desde el Nivel %d).",
+  "ja": "今回の到達レベルが高いほど盾章が増える (レベル %d から)。",
+  "ko": "이번 회차에 높이 갈수록 문장이 늘어납니다 (레벨 %d부터).",
+  "zh_TW": "本輪到達等級越高,徽章越多 (從等級 %d 起)。"
  },
  "Test event (development)": {
   "pt": "Evento de teste (desenvolvimento)",

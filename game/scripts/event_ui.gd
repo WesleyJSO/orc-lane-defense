@@ -476,8 +476,8 @@ func _build_rebuild() -> void:
 		else:
 			rb.text = tr("Level %d") % int(Events.cfg().castle.rebuild_min)
 		rb.disabled = g <= 0)
-	_note(tr("More Keystones the higher you got this run (from Level %d)." ) % int(Events.cfg().castle.rebuild_min))
-	_head(tr("Keystone upgrades (kept until the event ends)"))
+	_note(tr("More Crests the higher you got this run (from Level %d)." ) % int(Events.cfg().castle.rebuild_min))
+	_head(tr("Crest upgrades (kept until the event ends)"))
 	for u in Events.cfg().castle.upgrades:
 		var pc := _card("", 22)
 		var pl: Label = pc.get_child(0).get_child(0)
@@ -598,7 +598,7 @@ func _item_text(it: Dictionary) -> String:
 		"ev_pass":
 			t = tr("Castle Pass: +50% event gold all event, plus extra milestone rewards ( ◆ +30, +3 Sigils)")
 		"ev_ks_s", "ev_ks_l":
-			t = tr("%d Keystones") % int(it.keystones)
+			t = tr("%d Crests") % int(it.keystones)
 		"ev_gold":
 			t = tr("Gold chest: %s event gold (%d minutes of your income)") % [Game.fmt(Events.gold_amount(it)), int(it.gold_minutes)]
 		"ev_drums":

@@ -255,8 +255,10 @@ func test_seek(B: Dictionary) -> void:
 
 ## Diamonds and Glory read 1,234,567 (1.234.567 in Portuguese).
 func test_grouped() -> void:
-	ok(Game.grouped(1234567) == "1,234,567" or Game.grouped(1234567) == "1.234.567", "big numbers get separators (%s)" % Game.grouped(1234567))
-	ok(Game.grouped(999) == "999" and Game.grouped(0) == "0", "small numbers stay as they are")
+	var G: GDScript = load("res://scripts/game.gd")
+	var big: String = G.grouped(1234567)
+	ok(big == "1,234,567" or big == "1.234.567", "big numbers get separators (%s)" % big)
+	ok(G.grouped(999) == "999" and G.grouped(0) == "0", "small numbers stay as they are")
 
 
 ## Every special orc does its own thing.
