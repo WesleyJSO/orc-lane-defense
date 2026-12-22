@@ -1034,7 +1034,7 @@ func _seek(u: Dictionary, dt: float) -> bool:
 	u.far_look = float(u.get("far_look", 0.0)) - dt
 	if o == null:
 		return false
-	var spd := dt * (1.0 - u.slow)
+	var spd: float = dt * (1.0 - float(u.slow))
 	if _way_free(u, o):
 		_walk_to(u, o.x, o.y, spd)
 		return true
