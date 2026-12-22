@@ -14,5 +14,8 @@ rm -f "$ROOT"/build/*.apk
 "$ROOT/tools/sign_ci_apk.sh"
 APK=$(ls -t "$ROOT"/build/*.apk | head -1)
 VER=$(basename "$APK" .apk | sed 's/^orc-lane-defense-//')
-python3 "$ROOT/tools/firebase_distribute.py" "$APK" "$ROOT/docs/test-notes/$VER.md" --groups owner
+# Wesley (group "owner") gets every build; outside testers (group "testers") get only x.x.0 versions.
+GROUPS_TO=owner
+[[ "$VER" =~ ^[0-9]+\.[0-9]+\.0$ ]] && GROUPS_TO=owner,testers
+python3 "$ROOT/tools/firebase_distribute.py" "$APK" "$ROOT/docs/test-notes/$VER.md" --groups "$GROUPS_TO"
 mkdir -p "$B/apk" && cp "$APK" "$B/apk/"
