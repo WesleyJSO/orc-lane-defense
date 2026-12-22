@@ -102,6 +102,8 @@ func _ready() -> void:
 				Events.pick_offer(Events.st.offer.ids[0])
 		for i in 250:
 			Events.castle_step(0.08)
+		Events.sim.fx.clear()  # too many at once: show only what flies now
+		await _frames(25)
 		await _shot("event_" + ty)
 		if ty == "siege":
 			for t in ["heroes", "rebuild", "shop", "ranking"]:

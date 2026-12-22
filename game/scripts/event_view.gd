@@ -1,7 +1,11 @@
 class_name EventView
 extends BattleView
-## Draws the castle event (Events.sim): the road, the wall with its tower pads and gate, the
-## gate's health, event towers and heroes, orcs. Events runs the sim (it keeps going in the main game).
+## Draws the castle event (Events.sim): the whole road from the orc gate to the wall with its tower
+## pads and gate, event towers and heroes, orcs. Events runs the sim (it keeps going in the main game).
+
+const ROWS := 34.0     # rows of the field in view: from the orc gate to the foot of the wall
+
+var top := 0.0         # px kept free above the orc gate for the title
 
 
 func _ready() -> void:
@@ -10,9 +14,13 @@ func _ready() -> void:
 	_add_ground()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if sim != Events.sim:
+		fx.clear()
 	sim = Events.sim
 	_sync_ground()
+	if sim != null:
+		fx.sync(sim, delta)
 	queue_redraw()
 
 
@@ -39,17 +47,7 @@ func draw_wall_extra(l: Control) -> void:
 		Art.draw_prop(l, "emptypad", to_screen(float(p[0]), float(p[1])), 0.95 * sc)
 
 
-func _draw() -> void:
-	super()
-	if sim == null:
-		return
-	# the gate's health
-	var hb := Rect2(to_screen(0.4, sim.H - 1.2), Vector2(sim.W - 0.8, 0.55) * sc)
-	draw_rect(hb.grow(2.0), Art.INK)
-	draw_rect(Rect2(hb.position, Vector2(hb.size.x * clampf(sim.gate_hp / maxf(1.0, sim.gate_max), 0.0, 1.0), hb.size.y)), Art.HP_TROOP)
-
-
-## Fill the width; when the view is short the top of the field (where orcs come in) is cut off.
+## The whole road fits below the title; trees fill the sides.
 func _layout() -> void:
-	sc = size.x / sim.W
-	origin = Vector2(0, minf(0.0, size.y - sim.H * sc))
+	sc = minf(size.x / sim.W, (size.y - top) / ROWS)
+	origin = Vector2((size.x - sim.W * sc) / 2.0, size.y - ROWS * sc)

@@ -59,6 +59,10 @@ var tower_bonus := 0.0       # castle: +damage for towers (Keystone upgrades, ve
 var hero_bonus := 0.0        # castle: +damage and life for heroes
 var tower_pads: Array = []   # castle: pad index for each tower_defs entry
 
+# Log for BattleFx: shots, lightning jumps, deaths. Only filled while a view reads it; never changes the battle.
+const FX_MAX := 160
+var fx_on := false
+var fx: Array = []
 var _grid: Dictionary = {}
 var _next_id := 0
 var _spawn_acc: Dictionary = {}
@@ -834,6 +838,7 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 			var dmg: float = u.atk
 			if u.hero:
 				dmg += u.share * army
+			_log_shot(u, u.team, tg)
 			_hit(tg, dmg, max(float(def.get("splash", 0.0)), float(u.get("area", 0.0))), u.team, int(def.get("chain", 0)))
 	else:
 		_advance(u, dt)
@@ -926,6 +931,7 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 		u.t -= dt * (1.0 + u.haste)
 		if u.t <= 0:
 			u.t = u.cd
+			_log_shot(u, u.team, tg)
 			_hit(tg, u.atk, max(float(def.get("splash", 0.0)), float(u.get("area", 0.0))), u.team, int(def.get("chain", 0)))
 		return
 	if u.team == 1:
@@ -940,6 +946,7 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 		if u.t <= 0:
 			u.t = u.cd
 			gate_hp -= u.atk
+			_log_shot(u, u.team, {"id": -1, "x": u.x, "y": float(cc.gate_y) + 0.6, "r": 0.0, "hp": 0.0})
 		return
 	u.y += u.spd * dt * (1.0 - u.slow)
 
@@ -965,6 +972,18 @@ func _support(u: Dictionary, dt: float) -> void:
 			o.hp = min(o.maxhp, o.hp + o.maxhp * float(u.def.get("heal", 0.0)))
 
 
+func _log(e: Dictionary) -> void:
+	if fx.size() < FX_MAX:
+		fx.append(e)
+
+
+## Call it before the damage: tg is the target (its id is -1 for the castle gate).
+func _log_shot(src: Dictionary, team: int, tg: Dictionary) -> void:
+	if fx_on:
+		_log({"k": "shot", "def": src.def, "team": team, "x": src.x, "y": src.y, "tg": tg,
+			"splash": maxf(float(src.def.get("splash", 0.0)), float(src.get("area", 0.0)))})
+
+
 func _hit(tg: Dictionary, dmg: float, splash: float, team: int, chain: int = 0) -> void:
 	if splash <= 0:
 		tg.hp -= dmg * (1.0 - tg.shield)
@@ -988,6 +1007,8 @@ func _hit(tg: Dictionary, dmg: float, splash: float, team: int, chain: int = 0) 
 		if best == null:
 			break
 		best.hp -= dmg * 0.7
+		if fx_on:
+			_log({"k": "jump", "x": cur.x, "y": cur.y, "x2": best.x, "y2": best.y})
 		hit[best.id] = true
 		cur = best
 
@@ -1008,6 +1029,7 @@ func _towers(dt: float, army: float) -> void:
 			var dmg: float = def.atk * squad_mult(B, int(lv)) + def.share * (1.0 + float(B.prestige.share_per_level) * lv) * army
 			if mode == "castle":
 				dmg = float(def.atk) * float(cc.tower_atk) * castle_mult(cc, int(lv)) * (1.0 + tower_bonus)
+			_log_shot(t, 1, tg)
 			_hit(tg, dmg, float(def.get("splash", 0.0)), 1, int(def.get("chain", 0)))
 
 
@@ -1041,6 +1063,8 @@ func _cleanup() -> void:
 	var keep: Array = []
 	for u in units:
 		if u.hp <= 0:
+			if fx_on:
+				_log({"k": "death", "u": u})
 			if u.team < 0:
 				kills += 1
 				gold_earned += u.gold * gold_mult
@@ -1053,6 +1077,8 @@ func _cleanup() -> void:
 		if u.team < 0 and u.y > H - 1.0:
 			base_hp -= 1
 			escaped += 1
+			if fx_on:
+				_log({"k": "escape", "u": u})
 			continue
 		if u.team > 0 and not u.hero and u.y < 0.5 and state == "running":
 			if routes.is_empty():

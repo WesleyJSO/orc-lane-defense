@@ -14,6 +14,7 @@ var sim: BattleSim
 var sc := 20.0
 var origin := Vector2.ZERO
 var paused := false
+var fx := BattleFx.new()
 
 
 func _ready() -> void:
@@ -47,6 +48,7 @@ func draw_wall_extra(_l: Control) -> void:
 
 
 func start() -> void:
+	fx.clear()
 	Game.setup_map(sim)
 	sim.start_map(Game.map)
 	Analytics.event("level_start", {"map": Game.map})
@@ -68,7 +70,14 @@ func _process(delta: float) -> void:
 			Analytics.event("level_fail", {"map": Game.map, "kills": sim.kills})
 			map_ended.emit(false)
 	_sync_ground()
+	fx.sync(sim, delta)
 	queue_redraw()
+
+
+func _exit_tree() -> void:
+	if sim != null:
+		sim.fx_on = false
+		sim.fx.clear()
 
 
 func _sync_ground() -> void:
@@ -96,11 +105,13 @@ func _draw() -> void:
 		items.append(t)
 	items.sort_custom(func(a, b): return a.y < b.y)
 	var now := Time.get_ticks_msec() / 1000.0
+	fx.draw_bodies(self)
 	for u in items:
 		if u.has("team"):
 			_draw_unit(u, now)
 		else:
 			Art.draw_tower(self, u.def, to_screen(u.x, u.y), sc)
+	fx.draw_shots(self)
 	_draw_marks(now)
 	if Game.debug_lines:
 		_draw_debug()
@@ -116,7 +127,8 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	var sway := sin(now * 9.0 + float(u.x) * 3.0) * 0.07 if walking else 0.0
 	Art.draw_unit(self, u.def, u.team, to_screen(u.x, u.y), sc, u.ang + sway)
 	if float(u.hp) < float(u.get("seen_hp", u.hp)) - 0.01:
-		u.hit_at = now
+		if now - float(u.get("hit_at", -9.0)) > HIT_TIME:
+			u.hit_at = now + fx.wait_for(u)  # flash when the arrow lands
 	u.seen_hp = u.hp
 
 
@@ -125,7 +137,8 @@ func _draw_marks(now: float) -> void:
 	var flashes := 0
 	for u in sim.units:
 		var c := to_screen(u.x, u.y)
-		if flashes < MAX_FLASHES and now - float(u.get("hit_at", -9.0)) < HIT_TIME:
+		var since := now - float(u.get("hit_at", -9.0))
+		if flashes < MAX_FLASHES and since >= 0.0 and since < HIT_TIME:
 			flashes += 1
 			Art.draw_prop(self, "star", c, maxf(0.42, float(u.def.r)) * sc)
 		if (u.hero or u.def.r >= 0.6) and u.hp < u.maxhp:

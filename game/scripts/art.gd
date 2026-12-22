@@ -29,23 +29,23 @@ static func has_unit(id: String) -> bool:
 
 
 ## Draw a unit or tower sprite whose centre is c. r = its radius in px, ang = turn from "up".
-static func _sprite(ci: CanvasItem, id: String, c: Vector2, r: float, ang := 0.0) -> void:
+static func _sprite(ci: CanvasItem, id: String, c: Vector2, r: float, ang := 0.0, tint := Color.WHITE) -> void:
 	var u: Dictionary = meta().units
 	var e: Dictionary = u.ids.get(id, u.ids.militia)
 	var cell := float(u.size)
 	var s := cell * r / float(e.k)
 	var src := Rect2(float(e.at[0]), float(e.at[1]), cell, cell)
 	if ang == 0.0:
-		ci.draw_texture_rect_region(UNITS, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), src)
+		ci.draw_texture_rect_region(UNITS, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), src, tint)
 	else:
 		ci.draw_set_transform(c, ang)
-		ci.draw_texture_rect_region(UNITS, Rect2(-Vector2(s, s) / 2.0, Vector2(s, s)), src)
+		ci.draw_texture_rect_region(UNITS, Rect2(-Vector2(s, s) / 2.0, Vector2(s, s)), src, tint)
 		ci.draw_set_transform(Vector2.ZERO)
 
 
 ## Draw a unit whose ground centre is c (screen px). team > 0 = player, < 0 = orc (turned around).
-static func draw_unit(ci: CanvasItem, def: Dictionary, team: int, c: Vector2, sc: float, turn := 0.0) -> void:
-	_sprite(ci, def.id, c, float(def.r) * sc * UNIT_SCALE, turn + (PI if team < 0 else 0.0))
+static func draw_unit(ci: CanvasItem, def: Dictionary, team: int, c: Vector2, sc: float, turn := 0.0, tint := Color.WHITE) -> void:
+	_sprite(ci, def.id, c, float(def.r) * sc * UNIT_SCALE, turn + (PI if team < 0 else 0.0), tint)
 
 
 ## Draw a tower centred on p (screen px).
@@ -73,6 +73,13 @@ static func draw_prop(ci: CanvasItem, id: String, c: Vector2, r: float, tint := 
 	var cell := float(p.size)
 	var s := Vector2(1.0, squash) * cell * r / float(p.k)
 	ci.draw_texture_rect_region(PROPS, Rect2(c - s / 2.0, s), Rect2(float(at[0]), float(at[1]), cell, cell), tint)
+
+
+## Draw a prop turned by ang from "up" (projectiles).
+static func draw_turned(ci: CanvasItem, id: String, c: Vector2, r: float, ang: float) -> void:
+	ci.draw_set_transform(c, ang)
+	draw_prop(ci, id, Vector2.ZERO, r)
+	ci.draw_set_transform(Vector2.ZERO)
 
 
 ## The castle wall strip (40 S x 5.5 S) in the colours of a look.

@@ -2142,13 +2142,6 @@
   "ko": "DPS %s",
   "zh_TW": "DPS %s"
  },
- "Event gold %s": {
-  "pt": "Ouro do evento %s",
-  "es": "Oro del evento %s",
-  "ja": "イベントゴールド %s",
-  "ko": "이벤트 골드 %s",
-  "zh_TW": "活動金幣 %s"
- },
  "Every level ends with a giant warlord. Your best castle level counts.": {
   "pt": "Cada nível termina com um senhor da guerra gigante. Conta o seu melhor nível do castelo.",
   "es": "Cada nivel termina con un señor de la guerra gigante. Cuenta tu mejor nivel del castillo.",
@@ -2331,26 +2324,12 @@
   "ko": "군자금: 이벤트 골드 +%d%%",
   "zh_TW": "軍費: 活動金幣 +%d%%"
  },
- "gate %d%%": {
-  "pt": "portão %d%%",
-  "es": "puerta %d%%",
-  "ja": "門 %d%%",
-  "ko": "성문 %d%%",
-  "zh_TW": "城門 %d%%"
- },
  "heals": {
   "pt": "cura",
   "es": "cura",
   "ja": "回復",
   "ko": "치유",
   "zh_TW": "治療"
- },
- "orcs %d/%d": {
-  "pt": "orcs %d/%d",
-  "es": "orcos %d/%d",
-  "ja": "オーク %d/%d",
-  "ko": "오크 %d/%d",
-  "zh_TW": "獸人 %d/%d"
  },
  "shield %d%%": {
   "pt": "escudo %d%%",
@@ -2463,5 +2442,12 @@
   "ja": "1つ選んでください。Lv %d から始まります。",
   "ko": "하나를 고르세요. Lv %d에서 시작합니다.",
   "zh_TW": "選一個。從 Lv %d 開始。"
+ },
+ "Gate %s / %s": {
+  "pt": "Portão %s / %s",
+  "es": "Puerta %s / %s",
+  "ja": "門 %s / %s",
+  "ko": "성문 %s / %s",
+  "zh_TW": "城門 %s / %s"
  }
 }

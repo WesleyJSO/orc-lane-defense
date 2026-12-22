@@ -1,12 +1,14 @@
 class_name EventUI
 extends Control
 ## The castle event screen, full screen over the game (built in code with main.gd's widgets):
-## header ("Main game" back button, event, time left, room rank), event gold / Keystones / diamonds,
-## the castle level bar, the castle (EventView) and 5 tabs: Towers, Heroes, Rebuild (event prestige
-## and Keystone upgrades), Shop (event-only items), Ranking (milestones, the room of 50, results).
+## the castle (EventView) as big as the main game's battle, with "Main game", event name, room rank,
+## money and orcs over it, then a panel as high as the main game's: gate health and 5 tabs: Towers,
+## Heroes, Rebuild (event prestige and Keystone upgrades), Shop (event-only items), Ranking
+## (milestones, the room of 50, results).
 ## The main lane pauses while this is open (main.gd pays it as offline gold); the castle runs in Events.
 
 const GREEN := Color("8fc673")
+const HEAD_H := 84.0          # title row over the castle
 
 var m: Control                 # main.gd
 var view: EventView
@@ -16,9 +18,14 @@ var rank_btn: Button
 var gold_lbl: Label
 var ks_lbl: Label
 var gem_lbl: Label
+var chips: Array = []
 var lvl_lbl: Label
-var lvl_bar: ProgressBar
-var pct_lbl: Label
+var orc_bar: ProgressBar
+var gate_bar: ProgressBar
+var gate_lbl: Label
+var stage: Control             # castle and what lies over it
+var root: VBoxContainer
+var bg: ColorRect
 var list: VBoxContainer
 var scroll: ScrollContainer
 var tab := "towers"
@@ -36,112 +43,21 @@ func _init(main: Control) -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var bg := ColorRect.new()
-	bg.color = m.BG
+	bg = ColorRect.new()
+	bg.color = m.PANEL
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var root := VBoxContainer.new()
+	root = VBoxContainer.new()
 	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.offset_top = m._safe_top() + 6
-	root.offset_left = 10
-	root.offset_right = -10
-	root.add_theme_constant_override("separation", 4)
-
-	var head := HBoxContainer.new()
-	head.custom_minimum_size = Vector2(0, 96)
-	head.add_theme_constant_override("separation", 10)
-	root.add_child(head)
-	var back: Button = m._button(tr("Main game"), 24)
-	m._side_icon(back, "back")
-	back.custom_minimum_size = Vector2(200, 76)
-	back.pressed.connect(close)
-	head.add_child(back)
-	var tv := VBoxContainer.new()
-	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tv.add_theme_constant_override("separation", 0)
-	head.add_child(tv)
-	title_lbl = m._label("", 34)
-	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_lbl.add_theme_color_override("font_color", m.GOLD)
-	tv.add_child(title_lbl)
-	time_lbl = m._label("", 20)
-	time_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	time_lbl.modulate = m.DIM
-	tv.add_child(time_lbl)
-	rank_btn = m._button("", 22)
-	rank_btn.custom_minimum_size = Vector2(150, 64)
-	m._paint(rank_btn, m.BTN_OFF)
-	m._side_icon(rank_btn, "ranking")
-	rank_btn.add_theme_color_override("font_color", m.GOLD)
-	rank_btn.pressed.connect(func():
-		tab = "ranking"
-		refresh())
-	head.add_child(rank_btn)
-
-	var res := HBoxContainer.new()
-	res.add_theme_constant_override("separation", 10)
-	root.add_child(res)
-	res.add_child(m._icon("gold", 30))
-	gold_lbl = m._label("", 24)
-	gold_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	res.add_child(gold_lbl)
-	res.add_child(m._icon("keystone", 30))
-	ks_lbl = m._label("", 24)
-	ks_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ks_lbl.add_theme_color_override("font_color", GREEN)
-	res.add_child(ks_lbl)
-	res.add_child(m._icon("diamond", 30))
-	gem_lbl = m._label("", 24)
-	gem_lbl.add_theme_color_override("font_color", m.GEM)
-	res.add_child(gem_lbl)
-
-	var lv := HBoxContainer.new()
-	lv.add_theme_constant_override("separation", 10)
-	root.add_child(lv)
-	lvl_lbl = m._label("", 24)
-	lv.add_child(lvl_lbl)
-	lvl_bar = m._bar(m.GOLD, m.PANEL)
-	lvl_bar.custom_minimum_size = Vector2(0, 18)
-	lvl_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lvl_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	lvl_bar.max_value = 1.0
-	lv.add_child(lvl_bar)
-	pct_lbl = m._label("", 20)
-	pct_lbl.modulate = m.DIM
-	lv.add_child(pct_lbl)
-
-	view = EventView.new()
-	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	view.size_flags_stretch_ratio = 1.0
-	root.add_child(view)
-
-	scroll = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_stretch_ratio = 1.0
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.scroll_deadzone = m.SCROLL_DEADZONE
-	root.add_child(scroll)
-	list = VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 8)
-	scroll.add_child(list)
-
-	var tabs := HBoxContainer.new()
-	tabs.custom_minimum_size = Vector2(0, 100)
-	tabs.add_theme_constant_override("separation", 0)
-	root.add_child(tabs)
-	for t in [["towers", tr("Towers")], ["heroes", tr("Heroes")], ["rebuild", tr("Rebuild")], ["shop", tr("Shop")], ["ranking", tr("Ranking")]]:
-		var b: Button = m._button(t[1], 22)
-		b.custom_minimum_size = Vector2(0, 96)
-		m._top_icon(b, t[0], 56)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func():
-			tab = t[0]
-			refresh())
-		tabs.add_child(b)
-		tab_btns[t[0]] = b
+	root.add_theme_constant_override("separation", 0)
+	stage = Control.new()
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage.size_flags_stretch_ratio = m.battle.size_flags_stretch_ratio
+	root.add_child(stage)
+	_build_stage()
+	_build_panel()
 
 	Events.viewing = true
 	Events.changed.connect(_on_changed)
@@ -154,6 +70,113 @@ func _ready() -> void:
 	refresh()
 
 
+## The castle and, over it, the title row, money (left) and level with the orc counter (right).
+func _build_stage() -> void:
+	var y: float = m._safe_top()
+	view = EventView.new()
+	view.top = y + HEAD_H
+	stage.add_child(view)
+	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	stage.add_child(head)
+	head.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	head.offset_left = 16
+	head.offset_right = -16
+	head.offset_top = y + 10
+	head.offset_bottom = y + HEAD_H - 10
+	var back: Button = m._button(tr("Main game"), 22)
+	m._side_icon(back, "back", 36)
+	back.custom_minimum_size = Vector2(170, 58)
+	back.pressed.connect(close)
+	head.add_child(back)
+	var tv := VBoxContainer.new()
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.alignment = BoxContainer.ALIGNMENT_CENTER
+	tv.add_theme_constant_override("separation", -4)
+	head.add_child(tv)
+	title_lbl = m._outlined(m._label("", 34))
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_color_override("font_color", m.GOLD)
+	tv.add_child(title_lbl)
+	time_lbl = m._outlined(m._label("", 20))
+	time_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tv.add_child(time_lbl)
+	rank_btn = m._button("", 22)
+	rank_btn.custom_minimum_size = Vector2(150, 58)
+	m._paint(rank_btn, m.BTN_OFF)
+	m._side_icon(rank_btn, "ranking", 36)
+	rank_btn.add_theme_color_override("font_color", m.GOLD)
+	rank_btn.pressed.connect(func():
+		tab = "ranking"
+		refresh())
+	head.add_child(rank_btn)
+
+	gold_lbl = m._label("", 28)
+	ks_lbl = m._label("", 28)
+	gem_lbl = m._label("", 28)
+	var cy := y + HEAD_H + 6.0
+	for c in [["gold", gold_lbl], ["keystone", ks_lbl], ["diamond", gem_lbl]]:
+		var chip: PanelContainer = m._chip(c[0], c[1])
+		chip.position = Vector2(16, cy)
+		cy += 60.0
+		stage.add_child(chip)
+		chips.append(chip)
+
+	lvl_lbl = m._outlined(m._label("", 28))
+	lvl_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	stage.add_child(lvl_lbl)
+	lvl_lbl.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	lvl_lbl.offset_left = -220
+	lvl_lbl.offset_right = -20
+	lvl_lbl.offset_top = y + HEAD_H
+	orc_bar = m._orc_bar(stage, y + HEAD_H + 42.0)
+
+
+## Gate health, the list of the open tab, the tabs. Same sizes as the main game's panel.
+func _build_panel() -> void:
+	var panel := PanelContainer.new()
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel", m._box(m.PANEL, 0))
+	root.add_child(panel)
+	var pv := VBoxContainer.new()
+	panel.add_child(pv)
+	gate_bar = m._bar(m.RED, Color("14171b"))
+	gate_bar.custom_minimum_size = Vector2(0, 34)
+	pv.add_child(gate_bar)
+	gate_lbl = m._outlined(m._label("", 24))
+	gate_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	gate_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gate_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	gate_bar.add_child(gate_lbl)
+
+	scroll = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = m.SCROLL_DEADZONE
+	pv.add_child(scroll)
+	list = VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 8)
+	scroll.add_child(list)
+
+	var tabs := HBoxContainer.new()
+	tabs.custom_minimum_size = Vector2(0, 100)
+	tabs.add_theme_constant_override("separation", 0)
+	pv.add_child(tabs)
+	for t in [["towers", tr("Towers")], ["heroes", tr("Heroes")], ["rebuild", tr("Rebuild")], ["shop", tr("Shop")], ["ranking", tr("Ranking")]]:
+		var b: Button = m._button(t[1], 22)
+		b.custom_minimum_size = Vector2(0, 96)
+		m._top_icon(b, t[0], 56)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func():
+			tab = t[0]
+			refresh())
+		tabs.add_child(b)
+		tab_btns[t[0]] = b
+
+
 func close() -> void:
 	Events.viewing = false
 	Events.save()
@@ -164,10 +187,10 @@ func _toast(text: String) -> void:
 	var l: Label = m._outlined(m._label(text, 28))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.position = Vector2(40, 60)
-	l.size = Vector2(maxf(200.0, view.size.x - 80.0), 40)
+	l.position = Vector2(40, view.top + 110.0)
+	l.size = Vector2(maxf(200.0, stage.size.x - 80.0), 40)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	view.add_child(l)
+	stage.add_child(l)
 	var tw := create_tween()
 	tw.tween_interval(1.6)
 	tw.tween_property(l, "modulate:a", 0.0, 0.5)
@@ -204,22 +227,25 @@ func _update() -> void:
 	rank_btn.visible = live
 	rank_btn.text = tr("#%d of %d") % [Events.my_rank, Events.board.size()] if Events.my_rank > 0 else tr("Ranking")
 	gem_lbl.text = str(Game.diamonds)
-	for c in [gold_lbl, ks_lbl, lvl_lbl, lvl_bar, pct_lbl, view]:
+	# the main game's banner stays in view, so both panels have the same height
+	root.offset_bottom = -m.banner.size.y if m.banner.visible else 0.0
+	bg.offset_bottom = root.offset_bottom
+	for c in chips + [lvl_lbl, orc_bar, gate_bar, view]:
 		c.visible = live
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL if live else Control.SIZE_FILL
+	stage.custom_minimum_size.y = view.top
+	var s := Events.sim
 	if live:
-		gold_lbl.text = tr("Event gold %s") % Game.fmt(float(st.gold))
-		ks_lbl.text = tr("%d Keystones") % int(st.keystones)
-		var s := Events.sim
-		var lv: int = int(st.level) if s == null else s.map_index
-		var p := 0.0 if s == null else s.progress()
-		lvl_lbl.text = tr("Level %d") % lv
-		lvl_bar.value = p
-		var extra := ""
-		if s != null:
-			extra = "   " + tr("orcs %d/%d") % [s.kills, s.kill_target] + "   " + tr("gate %d%%") % int(100.0 * clampf(s.gate_hp / maxf(1.0, s.gate_max), 0.0, 1.0))
+		gold_lbl.text = Game.fmt(float(st.gold))
+		ks_lbl.text = str(int(st.keystones))
+		lvl_lbl.text = tr("Level %d") % (int(st.level) if s == null else s.map_index)
 		if Events.drums_left() > 0:
-			extra += "   x2 " + m._clock(Events.drums_left())
-		pct_lbl.text = "%d%%" % int(floor(p * 100.0)) + extra
+			time_lbl.text += "  x2 " + m._clock(Events.drums_left())
+	if live and s != null:
+		m._set_orc_bar(orc_bar, s.kills, s.kill_target)
+		gate_bar.max_value = maxf(1.0, s.gate_max)
+		gate_bar.value = s.gate_hp
+		gate_lbl.text = tr("Gate %s / %s") % [Game.fmt(maxf(0.0, s.gate_hp)), Game.fmt(s.gate_max)]
 	for f in _dyn:
 		f.call()
 
@@ -612,11 +638,14 @@ static func results_popup(main: Control, i: int) -> Control:
 	var tr_ := func(t: String) -> String: return str(TranslationServer.translate(t))
 	var o := Control.new()
 	o.set_anchors_preset(Control.PRESET_FULL_RECT)
-	o.mouse_filter = Control.MOUSE_FILTER_STOP
+	var claim := func():
+		Events.claim_result(i)
+		o.queue_free()
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.65)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	o.add_child(dim)
+	main._on_tap(dim, claim)  # a tap outside claims too, so no reward is lost
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", main._box(main.PANEL, 16, main.GOLD))
 	p.set_anchors_preset(Control.PRESET_CENTER)
@@ -662,8 +691,6 @@ static func results_popup(main: Control, i: int) -> Control:
 	var b: Button = main._button(tr_.call("CLAIM"), 32)
 	b.custom_minimum_size = Vector2(0, 96)
 	main._paint(b, main.BTN_MONEY)
-	b.pressed.connect(func():
-		Events.claim_result(i)
-		o.queue_free())
+	b.pressed.connect(claim)
 	v.add_child(b)
 	return o

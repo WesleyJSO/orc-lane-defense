@@ -315,6 +315,10 @@ func _ready() -> void:
 	main.open_events()
 	await get_tree().process_frame
 	ok(main.event_ui != null and main.battle.paused and Events.viewing, "castle screen opens and the main lane pauses")
+	var panel_y: float = main.event_ui.gate_bar.global_position.y
+	ok(absf(panel_y - main.hp_bar.global_position.y) < 2.0, "castle panel starts as low as the main game's (%.0f vs %.0f)" % [panel_y, main.hp_bar.global_position.y])
+	var ev: EventView = main.event_ui.view
+	ok(ev.to_screen(0.0, 0.0).y >= 0.0 and ev.to_screen(ev.sim.W, 0.0).x <= ev.size.x, "the whole road is in view, orc gate included")
 	ok(main.event_ui.size.x >= main.size.x - 1.0 and main.event_ui.size.y >= main.size.y - 1.0, "castle screen covers the whole game (%s vs %s)" % [main.event_ui.size, main.size])
 	for tname in ["towers", "heroes", "rebuild", "shop", "ranking"]:
 		main.event_ui.tab = tname
@@ -358,10 +362,35 @@ func _ready() -> void:
 	var n := Game.merge_overrides(bb, {"boost": {"mult": 3, "nope": 1}, "troops": [{"id": "militia", "cost": 12}, {"id": "ghost", "cost": 1}], "name": 5})
 	ok(n == 2 and bb.boost.mult == 3.0 and not bb.boost.has("nope") and bb.troops[0].cost == 12.0 and bb.name == "x", "remote overrides merged safely (%d)" % n)
 	Game.day_shift = 0
+	# a tap outside a card closes it, unless the card needs an answer
+	var tap := func():
+		for down in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = down
+			main.popup.get_child(1).gui_input.emit(e)
+	main._troop_popup(Game.B.troops[0])
+	tap.call()
+	ok(main.popup == null, "a tap outside closes the troop card")
+	var gold0: float = Game.gold
+	Game.pending_offline = 50.0
+	main._offline_popup()
+	tap.call()
+	ok(main.popup == null and Game.gold >= gold0 + 50.0, "a tap outside Welcome back collects the gold")
+	main._consent_popup()
+	tap.call()
+	ok(main.popup != null, "the privacy question waits for an answer")
+	main._close_popup()
 	# local prices
 	ok(Game.local_price(0.99, "USD") == "$0.99", "USD price")
-	ok(Game.local_price(0.99, "BRL").begins_with("R$ 5,"), "BRL price " + Game.local_price(0.99, "BRL"))
-	ok(Game.local_price(0.99, "JPY") == "¥160", "JPY price " + Game.local_price(0.99, "JPY"))
+	ok(Game.local_price(0.99, "BRL") == "R$ 5,99", "BRL price " + Game.local_price(0.99, "BRL"))
+	ok(Game.local_price(0.99, "JPY") == "¥169", "JPY price " + Game.local_price(0.99, "JPY"))
+	for code in Game.B.currency.format:
+		for usd in [0.99, 1.99, 4.99, 7.99, 9.99]:
+			var txt: String = Game.local_price(usd, code)
+			var cents: bool = int(Game.B.currency.format[code][1]) == 2
+			ok(txt.ends_with("99") if cents else txt.ends_with("9"), "price ends in 9: " + txt)
+			ok(code != "USD" or txt == "$%.2f" % usd, "USD price stays " + txt)
 	# reset
 	Game.map = 21
 	var pts := Game.points

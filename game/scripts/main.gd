@@ -42,7 +42,6 @@ var gold_lbl: Label
 var gem_lbl: Label
 var map_lbl: Label
 var kill_bar: ProgressBar
-var kill_lbl: Label
 var _top_hud: Array = []        # top HUD controls, moved below the camera notch / status bar
 var _boost_offer_until := 0.0   # boost button shows for a minute after opening/returning to the app
 var boost_btn: Button
@@ -191,22 +190,8 @@ func _build_hud() -> void:
 	map_lbl.size = Vector2(280, 70)
 	battle.add_child(map_lbl)
 
-	# orcs to defeat on this map, troops alive below
-	var kw := Control.new()
-	kw.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	kw.position = Vector2(-300, 84)  # below "Level / Map", right side
-	kw.size = Vector2(280, 30)
-	kw.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	battle.add_child(kw)
-	kill_bar = _bar(Color("5c8c46"), Color("14171b"))
-	kill_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
-	kill_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	kw.add_child(kill_bar)
-	kill_lbl = _outlined(_label("", 21))
-	kill_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
-	kill_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	kill_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	kw.add_child(kill_lbl)
+	# orcs to defeat on this map, below "Level / Map"
+	kill_bar = _orc_bar(battle, 84)
 
 	# settings: gear icon below level and map (top right)
 	var menu := _square("settings", 126)
@@ -259,7 +244,7 @@ func _build_hud() -> void:
 	event_dot = _dot(event_btn)
 	event_btn.visible = false
 
-	for c in [gold_chip, gem_chip, map_lbl, kw, menu, daily, mis]:
+	for c in [gold_chip, gem_chip, map_lbl, kill_bar, menu, daily, mis]:
 		c.set_meta("base_y", c.position.y)
 		_top_hud.append(c)
 	_apply_safe_area.call_deferred()
@@ -274,14 +259,38 @@ func _build_hud() -> void:
 	_build_chat_bar()
 
 
+## Small orc counter at the top right, only as wide as its text (its label is the first child).
+func _orc_bar(on: Control, y: float) -> ProgressBar:
+	var bar := _bar(Color("5c8c46"), Color("14171b"))
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	on.add_child(bar)
+	bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	bar.offset_top = y
+	bar.offset_bottom = y + 26.0
+	var l := _outlined(_label("", 20))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bar.add_child(l)
+	return bar
+
+
+func _set_orc_bar(bar: ProgressBar, kills: int, target: int) -> void:
+	bar.max_value = target
+	bar.value = kills
+	var l: Label = bar.get_child(0)
+	l.text = tr("Orcs %d / %d") % [kills, target]
+	var w := l.get_minimum_size().x + 16.0
+	bar.offset_left = -20.0 - w
+	bar.offset_right = -20.0
+
+
 func _process(delta: float) -> void:
 	var s := battle.sim
 	gold_lbl.text = Game.fmt(Game.gold)
 	gem_lbl.text = str(Game.diamonds)
 	map_lbl.text = tr("Level %d") % Game.level() + "\n" + tr("Map %d") % Game.map
-	kill_bar.max_value = s.kill_target
-	kill_bar.value = s.kills
-	kill_lbl.text = tr("Orcs %d / %d") % [s.kills, s.kill_target]
+	_set_orc_bar(kill_bar, s.kills, s.kill_target)
 	hp_bar.max_value = float(Game.B.base_hp)
 	hp_bar.value = s.base_hp
 	hp_lbl.text = tr("Base %d / %d") % [s.base_hp, int(Game.B.base_hp)]
@@ -1028,7 +1037,7 @@ func _on_map_ended(cleared: bool) -> void:
 						battle.sim.base_hp = int(Game.B.base_hp)
 						battle.sim.state = "running"), BTN_AD],
 			[tr("Retry"), func(): battle.start()],
-		])
+		], func(): pass)  # the battle has stopped: it needs one of the two answers
 
 
 ## Offline gold is worked out after the clock check (a moment after start or return on phones).
@@ -1039,7 +1048,7 @@ func _on_offline_ready() -> void:
 
 ## First launch: ask before any analytics or crash report leaves the phone.
 func _consent_popup() -> void:
-	var v := _popup_box(tr("Help improve the game?"))
+	var v := _popup_box(tr("Help improve the game?"), func(): pass)  # needs a yes or a no
 	var b := _label(tr("May we send anonymous gameplay statistics and crash reports (Google Firebase)? They help us fix bugs and balance the game. No name, email or location. You can change this any time in Settings."), 24)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(b)
@@ -1068,7 +1077,9 @@ func _offline_popup() -> void:
 	_popup(tr("Welcome back"), tr("Your army earned $ %s while you were away.") % Game.fmt(Game.pending_offline), [
 		[tr("Collect"), func(): Game.collect_offline(1.0), BTN_MONEY],
 		[tr("Collect x2 (ad)"), func(): Ads.show_rewarded("offline_x2", func(ok): Game.collect_offline(2.0 if ok else 1.0)), BTN_AD],
-	])
+	], func():  # a tap outside collects too, so no gold is lost
+		_close_popup()
+		Game.collect_offline(1.0))
 
 
 ## Daily rewards: 7-day streak. One day asks for 3 rewarded ads.
@@ -1507,7 +1518,8 @@ func _menu_popup() -> void:
 
 # ---------- popups, tips ----------
 
-func _popup_box(title: String) -> VBoxContainer:
+## A card over the game. A tap outside closes it; `outside` replaces that where the card needs an answer.
+func _popup_box(title: String, outside := Callable()) -> VBoxContainer:
 	_close_popup()
 	popup = Control.new()
 	popup.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1519,6 +1531,11 @@ func _popup_box(title: String) -> VBoxContainer:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	popup.add_child(center)
+	if not outside.is_valid():
+		outside = func():
+			_close_popup()
+			_update_dynamic()
+	_on_tap(center, outside)
 	var box := PanelContainer.new()
 	var frame := _box(PANEL, 12, Color("4a515a"))
 	frame.set_content_margin_all(22)
@@ -1537,6 +1554,17 @@ func _close_popup() -> void:
 	if popup:
 		popup.queue_free()
 		popup = null
+
+
+## Calls cb when the free area of c is tapped (what lies on it takes its own taps).
+func _on_tap(c: Control, cb: Callable) -> void:
+	c.mouse_filter = Control.MOUSE_FILTER_STOP
+	var down := [false]
+	c.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+			if not e.pressed and down[0]:
+				cb.call()
+			down[0] = e.pressed)
 
 
 func _close_button() -> Button:
@@ -1561,8 +1589,8 @@ func _pair(v: VBoxContainer, left: Button, right: Button) -> void:
 
 
 ## buttons: [text, callback, face colour (optional, grey if left out)]. Two go side by side.
-func _popup(title: String, body: String, buttons: Array) -> void:
-	var v := _popup_box(title)
+func _popup(title: String, body: String, buttons: Array, outside := Callable()) -> void:
+	var v := _popup_box(title, outside)
 	var b := _label(body, 26)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(b)

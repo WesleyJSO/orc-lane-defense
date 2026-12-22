@@ -445,7 +445,8 @@ func currency_code() -> String:
 	return c.languages.get(lang, "USD")
 
 
-## A USD price shown in the player's currency (converted with the rates in balance.json).
+## A USD price shown in the player's currency (converted with the rates in balance.json), rounded up
+## to end in .99, or in 9 / 99 where the currency has no cents.
 ## At launch Google Play returns the real local price instead.
 func local_price(usd: float, code := "") -> String:
 	if code == "":
@@ -455,9 +456,10 @@ func local_price(usd: float, code := "") -> String:
 	var f: Array = c.format.get(code, ["$", 2])
 	var txt := ""
 	if int(f[1]) == 0:
-		txt = _group(str(int(round(v))))
+		var step := 10 if v < 1000.0 else 100
+		txt = _group(str(int(ceil((round(v) + 1.0) / step)) * step - 1))
 	else:
-		txt = "%.2f" % v
+		txt = "%.2f" % (ceil(snappedf(v, 0.01) - 0.99 - 0.001) + 0.99)
 		if code in ["BRL", "EUR"]:
 			txt = txt.replace(".", ",")
 	return str(f[0]) + txt

@@ -39,6 +39,15 @@ const SHARED={
  pad:p=>{p.g.fillStyle='rgba(13,15,18,.55)';p.g.beginPath();p.g.arc(0,.1,1.2,0,7);p.g.fill()},
  emptypad:p=>{p.sh(g=>g.rect(-1,-1,2,2),'stoneD',{flat:1,lw:.12});p.sh(g=>g.rect(-.68,-.68,1.36,1.36),'iron',{flat:1,lw:.08})},
  glow:p=>{const q=p.g.createRadialGradient(0,0,0,0,0,1.35);for(let i=0;i<=8;i++){const t=i/8;q.addColorStop(t,`rgba(255,255,255,${(1-t)**2})`)}p.g.fillStyle=q;p.g.fillRect(-1.4,-1.4,2.8,2.8)},
+ // projectiles (they fly up) and the smoke puff
+ arrow:p=>{p.bar(0,1,0,-.75,.15,'wood');p.poly([[-.3,-.6],[0,-1.2],[.3,-.6]],'steel',{lw:.12});p.poly([[0,.55],[-.36,.85],[-.36,1.2],[0,.95],[.36,1.2],[.36,.85]],'cloth',{lw:.1})},
+ bolt:p=>{p.bar(0,.85,0,-.5,.26,'iron');p.poly([[-.44,-.4],[0,-1.22],[.44,-.4]],'steel',{lw:.14});p.poly([[-.12,.5],[-.42,1.1],[.42,1.1],[.12,.5]],'red',{lw:.1})},
+ stone:p=>p.circ(0,0,1,'stone',{lw:.26}),
+ boulder:p=>{p.poly([[-1,.2],[-.75,-.65],[0,-1],[.8,-.7],[1.05,.1],[.6,.85],[-.4,.95]],'stoneD',{lw:.2});p.ln(-.5,-.3,.1,-.1,.1);p.ln(.1,-.1,.3,.45,.1)},
+ ball:p=>p.circ(0,0,1,'dark',{lw:.2}),
+ orb:p=>{p.glow(0,0,1.36,'purple',1);p.circ(0,0,.66,'purple',{lw:.13});p.circ(-.12,-.14,.26,'white',{flat:1,lw:.01})},
+ fireball:p=>{p.glow(0,-.2,1.3,'fire',1);p.sh(g=>{g.moveTo(0,1.2);g.bezierCurveTo(-.3,.5,-.8,.3,-.75,-.3);g.bezierCurveTo(-.7,-1.1,.7,-1.1,.75,-.3);g.bezierCurveTo(.8,.3,.3,.5,0,1.2)},'fire',{flat:1,lw:.13});p.circ(0,-.3,.34,'bolt',{flat:1,lw:.04})},
+ puff:p=>{const q=[[-.5,.2,.5],[.45,.25,.52],[0,-.3,.62]];for(const[x,y,r]of q)p.circ(x,y,r,'#ffffff',{flat:1,lw:.22});for(const[x,y,r]of q){p.g.fillStyle='#fff';p.g.beginPath();p.g.arc(x,y,r-.08,0,7);p.g.fill()}},
  dot:p=>{p.g.fillStyle='#fff';p.g.beginPath();p.g.arc(0,0,1.2,0,7);p.g.fill()}};
 window.props=()=>{const S=128,COL=8,k=45,items=[];for(const l of LOOKS)for(const n in P)items.push([l+'_'+n,p=>P[n](p,C[l])]);for(const n in SHARED)items.push([n,SHARED[n]]);
  const[c,g]=cv(S*COL,S*Math.ceil(items.length/COL)),m={size:S,k,ids:{}};

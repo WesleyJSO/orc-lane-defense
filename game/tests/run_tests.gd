@@ -10,6 +10,7 @@ var checks := 0
 func _init() -> void:
 	var B: Dictionary = JSON.parse_string(FileAccess.open("res://data/balance.json", FileAccess.READ).get_as_text())
 	test_balance(B)
+	test_fx(B)
 	test_terrain(B)
 	test_battle(B)
 	test_powers(B)
@@ -35,6 +36,27 @@ func test_balance(B: Dictionary) -> void:
 	ok(B.troops.size() == 10, "10 troops")
 	ok(B.heroes.size() >= 3, "tier 1 heroes present")
 	ok(B.towers.size() >= 3, "tier 1 towers present")
+
+
+## The log for projectiles and deaths fills up, and never changes the battle.
+func test_fx(B: Dictionary) -> void:
+	var ends: Array = []
+	for on in [false, true]:
+		var s := BattleSim.new(B, 9)
+		s.unlocked_troops = ["militia", "archer", "mage"]
+		s.start_map(1)
+		s.fx_on = on
+		var seen := {}
+		for i in 900:
+			s.step(0.05)
+			for e in s.fx:
+				seen[e.k] = true
+			s.fx.clear()
+		ends.append([s.kills, s.units.size(), snappedf(s.gold_earned, 0.01)])
+		ok((seen.has("shot") and seen.has("death")) == on, "shots and deaths are logged only for a view")
+	ok(ends[0] == ends[1], "the log does not change the battle %s" % [ends])
+	for id in BattleFx.SHOTS:
+		ok(Art.meta().props.ids.has(BattleFx.SHOTS[id][0]) and BattleFx.IMPACT_TIME.has(BattleFx.SHOTS[id][4]), "projectile of " + id)
 
 
 func test_terrain(B: Dictionary) -> void:
