@@ -2933,20 +2933,6 @@
   "ko": "별 %d까지 영웅 인장",
   "zh_TW": "升到 %d 星的英雄紋章"
  },
- "Level up spends Glory (★) from New Campaign. You have %d.": {
-  "pt": "Subir de nível gasta Glória (★) da Nova Campanha. Você tem %d.",
-  "es": "Subir de nivel gasta Gloria (★) de Nueva campaña. Tienes %d.",
-  "ja": "レベルアップには新たな遠征の栄光（★）を使います。所持：%d",
-  "ko": "레벨 업에는 새 원정의 영광(★)을 씁니다. 보유: %d",
-  "zh_TW": "升級會花費新戰役的榮耀（★）。你有%d。"
- },
- "Level up: %d Glory": {
-  "pt": "Subir de nível: %d Glória",
-  "es": "Subir de nivel: %d Gloria",
-  "ja": "レベルアップ：栄光 %d",
-  "ko": "레벨 업: 영광 %d",
-  "zh_TW": "升級：%d 榮耀"
- },
  "Next level: %s.": {
   "pt": "Próximo nível: %s.",
   "es": "Siguiente nivel: %s.",
@@ -2974,5 +2960,26 @@
   "ja": "%sが星%dになった",
   "ko": "%s 별 %d 달성",
   "zh_TW": "%s 達到 %d 星"
+ },
+ "Get more Glory with New Campaign in the Army tab.": {
+  "pt": "Ganhe mais Glória com Nova Campanha na aba Exército.",
+  "es": "Consigue más Gloria con Nueva campaña en la pestaña Ejército.",
+  "ja": "栄光は軍隊タブの新たな遠征で増やせる。",
+  "ko": "영광은 군대 탭의 새 원정으로 더 얻을 수 있습니다.",
+  "zh_TW": "在軍隊分頁進行新戰役以獲得更多榮耀。"
+ },
+ "Glory %s": {
+  "pt": "Glória %s",
+  "es": "Gloria %s",
+  "ja": "栄光 %s",
+  "ko": "영광 %s",
+  "zh_TW": "榮耀 %s"
+ },
+ "Hero Sigils %d": {
+  "pt": "Sigilos de Herói %d",
+  "es": "Sellos de Héroe %d",
+  "ja": "英雄の紋章 %d",
+  "ko": "영웅 인장 %d",
+  "zh_TW": "英雄紋章 %d"
  }
 }

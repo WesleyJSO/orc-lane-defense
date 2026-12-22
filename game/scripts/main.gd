@@ -846,10 +846,8 @@ func _squad_popup(d: Dictionary) -> void:
 		_pair(v, _close_button(), buy)
 	else:
 		var capped: bool = Game.squad_level(d) >= Game.level_cap(d)
-		var up := _button(tr("Max level %d") % Game.level_cap(d) if capped else tr("Level up: %d Glory") % Game.level_cost(d), 28)
-		_paint(up, BTN_GLORY)
-		_side_icon(up, "glory")
-		up.disabled = capped or Game.points < Game.level_cost(d)
+		v.add_child(_wallet(false))
+		var up := _cost_button(tr("Max level %d") % Game.level_cap(d) if capped else tr("Level up"), "" if capped else "glory", Game.level_cost(d), BTN_GLORY, capped or Game.points < Game.level_cost(d))
 		v.add_child(_glory_hint(d))
 		up.pressed.connect(func():
 			if Game.level_squad(d):
@@ -875,6 +873,7 @@ func _squad_popup(d: Dictionary) -> void:
 func _hero_popup(d: Dictionary) -> void:
 	var v := _popup_box(tr(d.name))
 	v.add_theme_constant_override("separation", 10)
+	v.add_child(_wallet(true))
 	var owned := Game.owns(d)
 	var st := Game.stars(d)
 	var top := HBoxContainer.new()
@@ -911,11 +910,8 @@ func _hero_popup(d: Dictionary) -> void:
 		bar.add_child(n)
 		n.set_anchors_preset(Control.PRESET_FULL_RECT)
 		if owned:
-			var sb := _button(tr("Star up"), 22)
+			var sb := _cost_button(tr("Star up"), "sigil", cost, BTN_GEM, Game.sigils < cost, 22)
 			sb.custom_minimum_size = Vector2(0, 58)
-			_paint(sb, BTN_GEM)
-			_side_icon(sb, "sigil", 34)
-			sb.disabled = Game.sigils < cost
 			sb.pressed.connect(func():
 				if Game.star_up(d):
 					_toast(tr("%s reached star %d") % [tr(d.name), Game.stars(d)])
@@ -964,10 +960,7 @@ func _hero_popup(d: Dictionary) -> void:
 		tv.add_child(dl)
 		v.add_child(card)
 	if Game.is_warden(d) and not owned:
-		var ub := _button(tr("Unlock") + "  %d" % cost, 26)
-		_paint(ub, BTN_GEM)
-		_side_icon(ub, "sigil")
-		ub.disabled = Game.sigils < cost
+		var ub := _cost_button(tr("Unlock"), "sigil", cost, BTN_GEM, Game.sigils < cost)
 		ub.pressed.connect(func():
 			if Game.unlock_warden():
 				_toast(tr("The Warden joins your heroes"))
@@ -992,10 +985,7 @@ func _hero_popup(d: Dictionary) -> void:
 		return
 	var capped: bool = Game.squad_level(d) >= Game.level_cap(d)
 	v.add_child(_glory_hint(d))
-	var up := _button(tr("Max level: star up to raise it") if capped else tr("Level up: %d Glory") % Game.level_cost(d), 26)
-	_paint(up, BTN_GLORY)
-	_side_icon(up, "glory")
-	up.disabled = capped or Game.points < Game.level_cost(d)
+	var up := _cost_button(tr("Max level: star up to raise it") if capped else tr("Level up"), "" if capped else "glory", Game.level_cost(d), BTN_GLORY, capped or Game.points < Game.level_cost(d))
 	up.pressed.connect(func():
 		if Game.level_squad(d):
 			_hero_popup(d))
@@ -1016,10 +1006,10 @@ func _hero_popup(d: Dictionary) -> void:
 ## What Level up spends and gives: Glory you have, and the next level's gains.
 func _glory_hint(d: Dictionary) -> Label:
 	var lv := Game.squad_level(d)
-	var txt := tr("Level up spends Glory (★) from New Campaign. You have %d.") % Game.points
+	var txt := ""
 	if lv >= Game.level_cap(d):
 		if Game.is_hero(d):
-			txt += " " + tr("This is the highest level for now: a star raises it.")
+			txt = tr("This is the highest level for now: a star raises it.")
 	else:
 		var gain := BattleSim.squad_mult(Game.B, lv + 1) - BattleSim.squad_mult(Game.B, lv)
 		var parts: Array = []
@@ -1028,11 +1018,52 @@ func _glory_hint(d: Dictionary) -> Label:
 		if float(d.atk) > 0:
 			parts.append(tr("+%s damage") % Game.fmt(float(d.atk) * gain))
 		parts.append(tr("army +%d%% damage and life in battle") % int(round(float(Game.B.prestige.army_per_level) * 100)))
-		txt += " " + tr("Next level: %s.") % ", ".join(parts)
+		txt = tr("Next level: %s.") % ", ".join(parts)
+		if Game.points < Game.level_cost(d):
+			txt += " " + tr("Get more Glory with New Campaign in the Army tab.")
 	var l := _label(txt, 19)
 	l.modulate = DIM
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
+
+
+## What you have to spend on this card: Glory (and Hero Sigils on hero cards).
+func _wallet(sigils: bool) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_END
+	h.add_theme_constant_override("separation", 12)
+	var g := _label(tr("Glory %s") % Game.fmt(Game.points), 22)
+	h.add_child(_chip("glory", g))
+	if sigils:
+		h.add_child(_chip("sigil", _label(tr("Hero Sigils %d") % Game.sigils, 22)))
+	return h
+
+
+## Button that reads "<what>  [icon] <cost>": what you do, then what you pay and how much.
+func _cost_button(what: String, icon_id: String, cost: int, face: Color, off: bool, fs := 26) -> Button:
+	var b := _button("", fs)
+	_paint(b, face)
+	b.disabled = off
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 10)
+	h.set_anchors_preset(Control.PRESET_FULL_RECT)
+	h.offset_bottom = -4
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(h)
+	var ink := Color("9aa2ab") if off else (Color("14110a") if face.get_luminance() > 0.5 else TEXT)
+	var w := _label(what, fs)
+	w.add_theme_color_override("font_color", ink)
+	h.add_child(w)
+	if icon_id != "":
+		var i := _icon(icon_id, fs * 1.5)
+		if off:
+			i.modulate = Color(1, 1, 1, 0.55)
+		h.add_child(i)
+		var n := _label(Game.fmt(cost), fs)
+		n.add_theme_color_override("font_color", ink)
+		h.add_child(n)
+	return b
 
 
 func _section(text: String) -> Label:
