@@ -695,12 +695,12 @@ func _rank_text(id: String) -> String:
 
 ## Reset (prestige): start again from map 1 with troop levels at 0, for points that level heroes and towers.
 func _reset_row() -> Control:
-	var row := _row(tr("New Campaign"), func():
+	var row := _row(tr("Prestige"), func():
 		var g := Game.reset_gain()
 		if g <= 0:
-			return tr("From map %d: start a new campaign at map 1 for glory (★) that levels up heroes and towers.") % int(Game.B.prestige.min_map)
+			return tr("From map %d: Prestige to start again at map 1 and earn glory (★) that levels up heroes and towers.") % int(Game.B.prestige.min_map)
 		return tr("Start over at map 1 (troop levels to 0) for %d glory. You have %d.") % [g, Game.points])
-	var b := _button(tr("New Campaign"), 24)
+	var b := _button(tr("Prestige"), 24)
 	_paint(b, BTN_GLORY)
 	b.pressed.connect(_reset_popup)
 	_dyn.append(func(): b.disabled = Game.reset_gain() <= 0)
@@ -710,7 +710,7 @@ func _reset_row() -> Control:
 
 func _reset_popup() -> void:
 	var g := Game.reset_gain()
-	_popup(tr("New Campaign"), tr("Go back to map 1 with gold at 0. You choose your troops again, 1 of 3 for each slot, at level 1. You keep diamonds, slots, ranks, heroes and towers, and get %d glory (★) to level up heroes and towers.") % g, [
+	_popup(tr("Prestige"), tr("Go back to map 1 with gold at 0. You choose your troops again, 1 of 3 for each slot, at level 1. You keep diamonds, slots, ranks, heroes and towers, and get %d glory (★) to level up heroes and towers.") % g, [
 		[tr("Start for %d glory") % g, func():
 			if Game.do_reset():
 				battle.start()
@@ -1027,7 +1027,7 @@ func _glory_hint(d: Dictionary) -> Label:
 		parts.append(tr("army +%d%% damage and life in battle") % int(round(float(Game.B.prestige.army_per_level) * 100)))
 		txt = tr("Next level: %s.") % ", ".join(parts)
 		if Game.points < Game.level_cost(d):
-			txt += " " + tr("Get more Glory with New Campaign in the Army tab.")
+			txt += " " + tr("Get more Glory with Prestige in the Army tab.")
 	var l := _label(txt, 19)
 	l.modulate = DIM
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1472,7 +1472,7 @@ const MISSION_TEXT := {
 	"buy_rank": "Buy a troop rank",
 	"boost": "Start a Boost",
 	"daily": "Claim the daily reward",
-	"new_campaign": "Start a New Campaign",
+	"new_campaign": "Do a Prestige",
 	"event_points": "Defeat %d orcs in events",
 }
 ## Weekly missions can ask for several of these.

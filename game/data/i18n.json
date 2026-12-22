@@ -1085,33 +1085,12 @@
   "ko": "광고 제거",
   "zh_TW": "移除廣告"
  },
- "New Campaign": {
-  "pt": "Nova Campanha",
-  "es": "Nueva campaña",
-  "ja": "新たな遠征",
-  "ko": "새 원정",
-  "zh_TW": "新戰役"
- },
  "+%d glory": {
   "pt": "+%d de glória",
   "es": "+%d de gloria",
   "ja": "栄光 +%d",
   "ko": "영광 +%d",
   "zh_TW": "榮耀 +%d"
- },
- "From map %d: start a new campaign at map 1 for glory (★) that levels up heroes and towers.": {
-  "pt": "A partir do mapa %d: comece uma nova campanha no mapa 1 e ganhe glória (★) para subir heróis e torres de nível.",
-  "es": "Desde el mapa %d: empieza una nueva campaña en el mapa 1 y gana gloria (★) para subir de nivel héroes y torres.",
-  "ja": "マップ%dから：マップ1から新たな遠征を始め、英雄と塔を強化する栄光（★）を獲得できます。",
-  "ko": "맵 %d부터: 맵 1에서 새 원정을 시작하고 영웅과 탑을 강화할 영광(★)을 얻습니다.",
-  "zh_TW": "從第%d關起：從第1關開始新戰役，獲得用來升級英雄和塔的榮耀（★）。"
- },
- "Glory (★) comes from New Campaign in the Army tab. You have %d.": {
-  "pt": "A glória (★) vem da Nova Campanha na aba Exército. Você tem %d.",
-  "es": "La gloria (★) viene de Nueva campaña en la pestaña Ejército. Tienes %d.",
-  "ja": "栄光（★）は軍隊タブの新たな遠征で手に入ります。所持：%d",
-  "ko": "영광(★)은 군대 탭의 새 원정에서 얻습니다. 보유: %d",
-  "zh_TW": "榮耀（★）來自軍隊分頁的新戰役。你有%d。"
  },
  "Start for %d glory": {
   "pt": "Começar por %d de glória",
@@ -1371,13 +1350,6 @@
   "ja": "%d日%d時間",
   "ko": "%d일 %d시간",
   "zh_TW": "%d天%d小時"
- },
- "Start a New Campaign": {
-  "pt": "Comece uma Nova Campanha",
-  "es": "Empieza una nueva campaña",
-  "ja": "新たな遠征を始める",
-  "ko": "새 원정 시작",
-  "zh_TW": "開始新戰役"
  },
  "Earn %d Orc Rush points": {
   "pt": "Ganhe %d pontos na Fúria Orc",
@@ -2114,13 +2086,6 @@
   "ko": "성 공성전",
   "zh_TW": "城堡圍攻"
  },
- "Castle rebuilt": {
-  "pt": "Castelo reconstruído",
-  "es": "Castillo reconstruido",
-  "ja": "城を再建しました",
-  "ko": "성을 재건했습니다",
-  "zh_TW": "城堡已重建"
- },
  "Choose a hero for the gate": {
   "pt": "Escolha um herói para o portão",
   "es": "Elige un héroe para la puerta",
@@ -2163,13 +2128,6 @@
   "ko": "금 상자: 이벤트 골드 %s (수입 %d분 분량)",
   "zh_TW": "金幣寶箱: 活動金幣 %s (你 %d 分鐘的收入)"
  },
- "Head start: Rebuild with +%d levels on every tower and hero": {
-  "pt": "Vantagem inicial: reconstrua com +%d níveis em cada torre e herói",
-  "es": "Ventaja inicial: reconstruye con +%d niveles en cada torre y héroe",
-  "ja": "先行スタート: 再建時に全タワーと英雄が +%d レベル",
-  "ko": "출발 보너스: 재건 시 모든 탑과 영웅 +%d 레벨",
-  "zh_TW": "搶先起步: 重建時每座塔與英雄 +%d 等級"
- },
  "Hero training: +%d%% hero damage and life": {
   "pt": "Treino de heróis: +%d%% de dano e vida dos heróis",
   "es": "Entrenamiento: +%d%% de daño y vida de los héroes",
@@ -2190,13 +2148,6 @@
   "ja": "終わりなきオークから城を守れ。城の最高レベルがスコア。",
   "ko": "끝없는 오크로부터 성을 지키세요. 최고 성 레벨이 점수입니다.",
   "zh_TW": "抵禦無盡的獸人守住城堡。以城堡最高等級計分。"
- },
- "Hold to buy faster. Levels go back to 0 on Rebuild and when the event ends. Event towers and heroes are apart from your main game.": {
-  "pt": "Segure para comprar mais rápido. Os níveis voltam a 0 ao Reconstruir e no fim do evento. As torres e heróis do evento são separados do jogo principal.",
-  "es": "Mantén pulsado para comprar más rápido. Los niveles vuelven a 0 al Reconstruir y al terminar el evento. Las torres y héroes del evento son aparte del juego principal.",
-  "ja": "長押しで速く購入。レベルは再建時とイベント終了時に 0 に戻る。イベントのタワーと英雄はメインゲームとは別。",
-  "ko": "길게 눌러 빠르게 구매. 레벨은 재건할 때와 이벤트가 끝날 때 0이 됩니다. 이벤트 탑과 영웅은 본 게임과 별개입니다.",
-  "zh_TW": "長按可更快購買。重建與活動結束時等級歸 0。活動的塔與英雄與主遊戲分開。"
  },
  "Horde Night": {
   "pt": "Noite da Horda",
@@ -2253,20 +2204,6 @@
   "ja": "マイルストーン",
   "ko": "목표",
   "zh_TW": "里程碑"
- },
- "Rebuild": {
-  "pt": "Reconstruir",
-  "es": "Reconstruir",
-  "ja": "再建",
-  "ko": "재건",
-  "zh_TW": "重建"
- },
- "Rebuild the castle: back to Level 1, towers and heroes to Lv %d, event gold to 0. Your best level stays for the ranking.": {
-  "pt": "Reconstruir o castelo: volta ao Nível 1, torres e heróis ao Nv %d, ouro do evento a 0. Seu melhor nível continua valendo no ranking.",
-  "es": "Reconstruir el castillo: vuelve al Nivel 1, torres y héroes al Nv %d, oro del evento a 0. Tu mejor nivel sigue contando en el ranking.",
-  "ja": "城を再建: レベル1に戻り、タワーと英雄は Lv %d、イベントゴールドは 0。最高レベルはランキングに残る。",
-  "ko": "성 재건: 레벨 1로 돌아가고 탑과 영웅은 Lv %d, 이벤트 골드는 0이 됩니다. 최고 레벨은 순위에 남습니다.",
-  "zh_TW": "重建城堡: 回到等級 1,塔與英雄回到 Lv %d,活動金幣歸 0。你的最高等級仍計入排名。"
  },
  "Relaxed mode: your ranking is hidden.": {
   "pt": "Modo tranquilo: seu ranking está oculto.",
@@ -2954,13 +2891,6 @@
   "ko": "%s 별 %d 달성",
   "zh_TW": "%s 達到 %d 星"
  },
- "Get more Glory with New Campaign in the Army tab.": {
-  "pt": "Ganhe mais Glória com Nova Campanha na aba Exército.",
-  "es": "Consigue más Gloria con Nueva campaña en la pestaña Ejército.",
-  "ja": "栄光は軍隊タブの新たな遠征で増やせる。",
-  "ko": "영광은 군대 탭의 새 원정으로 더 얻을 수 있습니다.",
-  "zh_TW": "在軍隊分頁進行新戰役以獲得更多榮耀。"
- },
  "Glory %s": {
   "pt": "Glória %s",
   "es": "Gloria %s",
@@ -3024,13 +2954,6 @@
   "ko": "영웅 훈련",
   "zh_TW": "英雄訓練"
  },
- "Hold to buy faster. Levels go back to 1 on Rebuild and when the event ends. Event towers and heroes are apart from your main game.": {
-  "pt": "Segure para comprar mais rápido. Os níveis voltam a 1 ao Reconstruir e no fim do evento. As torres e heróis do evento são separados do jogo principal.",
-  "es": "Mantén pulsado para comprar más rápido. Los niveles vuelven a 1 al Reconstruir y al terminar el evento. Las torres y héroes del evento son aparte del juego principal.",
-  "ja": "長押しで速く購入。レベルは再建時とイベント終了時に 1 に戻る。イベントのタワーと英雄はメインゲームとは別。",
-  "ko": "길게 눌러 빠르게 구매. 레벨은 재건할 때와 이벤트가 끝날 때 1이 됩니다. 이벤트 탑과 영웅은 본 게임과 별개입니다.",
-  "zh_TW": "長按可更快購買。重建與活動結束時等級歸 1。活動的塔與英雄與主遊戲分開。"
- },
  "Iron gate": {
   "pt": "Portão de ferro",
   "es": "Puerta de hierro",
@@ -3065,5 +2988,68 @@
   "ja": "軍資金",
   "ko": "군자금",
   "zh_TW": "軍費"
+ },
+ "Prestige": {
+  "pt": "Prestígio",
+  "es": "Prestigio",
+  "ja": "プレステージ",
+  "ko": "프레스티지",
+  "zh_TW": "聲望重置"
+ },
+ "Do a Prestige": {
+  "pt": "Faça um Prestígio",
+  "es": "Haz un Prestigio",
+  "ja": "プレステージする",
+  "ko": "프레스티지 하기",
+  "zh_TW": "進行聲望重置"
+ },
+ "From map %d: Prestige to start again at map 1 and earn glory (★) that levels up heroes and towers.": {
+  "pt": "A partir do mapa %d: faça Prestígio para recomeçar no mapa 1 e ganhar glória (★) para subir heróis e torres de nível.",
+  "es": "Desde el mapa %d: haz Prestigio para empezar de nuevo en el mapa 1 y ganar gloria (★) que sube de nivel héroes y torres.",
+  "ja": "マップ %d から: プレステージでマップ 1 からやり直し、英雄とタワーを強化する栄光 (★) を獲得。",
+  "ko": "맵 %d부터: 프레스티지로 맵 1부터 다시 시작해 영웅과 탑을 강화하는 영광(★)을 얻습니다.",
+  "zh_TW": "從地圖 %d 起: 聲望重置回到地圖 1,獲得提升英雄與塔的榮耀 (★)。"
+ },
+ "Glory (★) comes from Prestige in the Army tab. You have %d.": {
+  "pt": "A glória (★) vem do Prestígio na aba Exército. Você tem %d.",
+  "es": "La gloria (★) viene del Prestigio en la pestaña Ejército. Tienes %d.",
+  "ja": "栄光 (★) は軍タブのプレステージで手に入る。所持 %d。",
+  "ko": "영광(★)은 군대 탭의 프레스티지로 얻습니다. 보유 %d.",
+  "zh_TW": "榮耀 (★) 來自軍隊分頁的聲望重置。你有 %d。"
+ },
+ "Get more Glory with Prestige in the Army tab.": {
+  "pt": "Ganhe mais Glória com Prestígio na aba Exército.",
+  "es": "Consigue más Gloria con Prestigio en la pestaña Ejército.",
+  "ja": "軍タブのプレステージで栄光をもっと獲得。",
+  "ko": "군대 탭의 프레스티지로 영광을 더 얻으세요.",
+  "zh_TW": "在軍隊分頁聲望重置以獲得更多榮耀。"
+ },
+ "Prestige! Back to Level 1": {
+  "pt": "Prestígio! De volta ao Nível 1",
+  "es": "¡Prestigio! De vuelta al Nivel 1",
+  "ja": "プレステージ! レベル 1 から",
+  "ko": "프레스티지! 레벨 1로",
+  "zh_TW": "聲望重置!回到等級 1"
+ },
+ "Head start: Prestige with +%d levels on every tower and hero": {
+  "pt": "Vantagem inicial: faça Prestígio com +%d níveis em cada torre e herói",
+  "es": "Ventaja inicial: haz Prestigio con +%d niveles en cada torre y héroe",
+  "ja": "先行スタート: プレステージ時に全タワーと英雄が +%d レベル",
+  "ko": "출발 보너스: 프레스티지 시 모든 탑과 영웅 +%d 레벨",
+  "zh_TW": "搶先起步: 聲望重置時每座塔與英雄 +%d 等級"
+ },
+ "Hold to buy faster. Levels go back to 1 on Prestige and when the event ends. Event towers and heroes are apart from your main game.": {
+  "pt": "Segure para comprar mais rápido. Os níveis voltam a 1 no Prestígio e no fim do evento. As torres e heróis do evento são separados do jogo principal.",
+  "es": "Mantén pulsado para comprar más rápido. Los niveles vuelven a 1 con el Prestigio y al terminar el evento. Las torres y héroes del evento son aparte del juego principal.",
+  "ja": "長押しで速く購入。レベルはプレステージ時とイベント終了時に 1 に戻る。イベントのタワーと英雄はメインゲームとは別。",
+  "ko": "길게 눌러 빠르게 구매. 레벨은 프레스티지할 때와 이벤트가 끝날 때 1이 됩니다. 이벤트 탑과 영웅은 본 게임과 별개입니다.",
+  "zh_TW": "長按可更快購買。聲望重置與活動結束時等級歸 1。活動的塔與英雄與主遊戲分開。"
+ },
+ "Prestige: the castle goes back to Level 1, towers and heroes to Lv %d, event gold to 0. Your best level stays for the ranking.": {
+  "pt": "Prestígio: o castelo volta ao Nível 1, torres e heróis ao Nv %d, ouro do evento a 0. Seu melhor nível continua valendo no ranking.",
+  "es": "Prestigio: el castillo vuelve al Nivel 1, torres y héroes al Nv %d, oro del evento a 0. Tu mejor nivel sigue contando para el ranking.",
+  "ja": "プレステージ: 城はレベル 1 へ、タワーと英雄は Lv %d、イベントゴールドは 0。最高レベルはランキングに残る。",
+  "ko": "프레스티지: 성은 레벨 1로, 탑과 영웅은 Lv %d, 이벤트 골드는 0. 최고 레벨은 순위에 남습니다.",
+  "zh_TW": "聲望重置: 城堡回到等級 1,塔與英雄回到 Lv %d,活動金幣歸 0。最佳等級仍計入排名。"
  }
 }

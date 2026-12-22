@@ -180,7 +180,7 @@ func _build_panel() -> void:
 	tabs.custom_minimum_size = Vector2(0, 100)
 	tabs.add_theme_constant_override("separation", 0)
 	pv.add_child(tabs)
-	for t in [["ranking", tr("Ranking")], ["heroes", tr("Heroes")], ["rebuild", tr("Rebuild")], ["towers", tr("Towers")], ["shop", tr("Shop")]]:
+	for t in [["ranking", tr("Ranking")], ["heroes", tr("Heroes")], ["rebuild", tr("Prestige")], ["towers", tr("Towers")], ["shop", tr("Shop")]]:
 		var b: Button = m._button(t[1], 22)
 		b.custom_minimum_size = Vector2(0, 96)
 		m._top_icon(b, t[0], 56)
@@ -415,7 +415,7 @@ func _build_units(kind: String) -> void:
 			var cost := Events.build_cost(kind)
 			b.text = Game.fmt(cost)
 			b.disabled = cost < 0 or float(Events.st.gold) < cost or not Events.st.offer.is_empty())
-	_note(tr("Hold to buy faster. Levels go back to 1 on Rebuild and when the event ends. Event towers and heroes are apart from your main game."))
+	_note(tr("Hold to buy faster. Levels go back to 1 on Prestige and when the event ends. Event towers and heroes are apart from your main game."))
 
 
 ## The 1-of-3 choice for a new pad or hero spot, as cards side by side (main.gd's popup).
@@ -465,14 +465,14 @@ func _build_rebuild() -> void:
 	m._side_icon(rb, "keystone")
 	rb.pressed.connect(func():
 		if Events.rebuild():
-			_toast(tr("Castle rebuilt"))
+			_toast(tr("Prestige! Back to Level 1"))
 			refresh())
 	_btn_on(rc, rb)
 	_dyn.append(func():
 		var g := Events.rebuild_gain()
-		rl.text = tr("Rebuild the castle: back to Level 1, towers and heroes to Lv %d, event gold to 0. Your best level stays for the ranking.") % (Events.head_start() + 1)
+		rl.text = tr("Prestige: the castle goes back to Level 1, towers and heroes to Lv %d, event gold to 0. Your best level stays for the ranking.") % (Events.head_start() + 1)
 		if g > 0:
-			rb.text = tr("Rebuild") + "\n+%d" % g
+			rb.text = tr("Prestige") + "\n+%d" % g
 		else:
 			rb.text = tr("Level %d") % int(Events.cfg().castle.rebuild_min)
 		rb.disabled = g <= 0)
@@ -553,7 +553,7 @@ func _up_text(id: String) -> String:
 		"gate":
 			return tr("Iron gate: +%d%% gate health") % int(round(step * 100))
 		"start":
-			return tr("Head start: Rebuild with +%d levels on every tower and hero") % int(step)
+			return tr("Head start: Prestige with +%d levels on every tower and hero") % int(step)
 	return id
 
 

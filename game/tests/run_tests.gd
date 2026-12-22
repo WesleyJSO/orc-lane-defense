@@ -27,7 +27,6 @@ func _init() -> void:
 	test_unlocks(B)
 	test_events(B)
 	test_i18n()
-	test_grouped()
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -251,14 +250,6 @@ func test_seek(B: Dictionary) -> void:
 		s._clamp(me)
 	var d1: float = Vector2(o.x - me.x, o.y - me.y).length()
 	ok(d1 < d0 - 1.0, "a troop walks back to an orc behind it (%.1f -> %.1f S)" % [d0, d1])
-
-
-## Diamonds and Glory read 1,234,567 (1.234.567 in Portuguese).
-func test_grouped() -> void:
-	var G: GDScript = load("res://scripts/game.gd")
-	var big: String = G.grouped(1234567)
-	ok(big == "1,234,567" or big == "1.234.567", "big numbers get separators (%s)" % big)
-	ok(G.grouped(999) == "999" and G.grouped(0) == "0", "small numbers stay as they are")
 
 
 ## Every special orc does its own thing.

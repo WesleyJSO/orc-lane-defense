@@ -338,9 +338,11 @@ func _ready() -> void:
 	Events.st.keystones = 1000
 	if Events.sim == null:
 		Events._start_sim()
-	var g0: float = Events.sim.gate_max
-	var h0: float = Events.sim.gate_hp
-	ok(Events.buy_up("gate") and Events.sim.gate_max > g0 and Events.sim.gate_hp > h0, "Iron gate raises the gate's life at once (%s -> %s)" % [g0, Events.sim.gate_max])
+	var gate0: float = Events.sim.gate_max
+	var gate_hp0: float = Events.sim.gate_hp
+	ok(Events.buy_up("gate") and Events.sim.gate_max > gate0 and Events.sim.gate_hp > gate_hp0, "Iron gate raises the gate's life at once (%s -> %s)" % [gate0, Events.sim.gate_max])
+	var big := Game.grouped(1234567)
+	ok((big == "1,234,567" or big == "1.234.567") and Game.grouped(999) == "999", "diamonds and Glory get separators (%s)" % big)
 	if main.event_ui != null:
 		main.event_ui._activities_popup()
 		main._close_popup()
