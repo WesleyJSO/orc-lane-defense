@@ -253,7 +253,7 @@ func test_looks(B: Dictionary) -> void:
 		for d in B[k]:
 			ok(Art.has_unit(d.id), "sprite for " + d.id)
 			ok(k == "towers" or Art.body(d.id) > 0.4, "size of " + d.id)
-			ok(k == "towers" or (Art.meta().poses.ids.has(d.id) and Art.meta().poses.ids[d.id].at.size() == 5), "poses of " + d.id)
+			ok(k == "towers" or (Art.meta().poses.ids.has(d.id) and Art.meta().poses.ids[d.id].at.size() == 7), "poses of " + d.id)
 
 
 func test_layouts(B: Dictionary) -> void:

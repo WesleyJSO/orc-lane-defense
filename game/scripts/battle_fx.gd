@@ -135,11 +135,11 @@ func _body(u: Dictionary) -> void:
 		if int(s.tg.id) == int(u.id):
 			dir = (s.to - s.from).normalized()
 	bodies.append({"def": u.def, "team": u.team, "at": at, "dir": dir, "ang": float(u.get("ang", 0.0)),
-		"turn": 1.5 if int(u.id) % 2 == 0 else -1.5, "wait": wait_for(u), "t": 0.0, "hero": u.hero,
+		"turn": 0.7 if int(u.id) % 2 == 0 else -0.7, "wait": wait_for(u), "t": 0.0, "hero": u.hero,
 		"life": 1.8 if u.hero else 1.1, "puffed": false})
 
 
-## Fallen units: knocked back, turned over, grey, then gone.
+## Fallen units: knocked back, on the ground, a bit darker, then gone.
 func draw_bodies(v) -> void:
 	for b in bodies:
 		var t: float = b.t - b.wait
@@ -149,11 +149,11 @@ func draw_bodies(v) -> void:
 		var k := ease(minf(1.0, t / FALL), 0.4)
 		var a := clampf((b.life - t) / FADE, 0.0, 1.0)
 		var p: Vector2 = b.at + b.dir * 0.5 * k
-		var g := 1.0 - 0.45 * k
+		var g := 1.0 - 0.25 * k
 		var c: Vector2 = v.to_screen(p.x, p.y)
 		if b.hero:
 			Art.draw_prop(v, "glow", c, float(b.def.r) * 2.2 * v.sc, Color(1.0, 0.8, 0.4, 0.5 * a))
-		Art.draw_unit(v, b.def, b.team, c, v.sc * (1.0 - 0.12 * k), b.ang + b.turn * k, Color(g, g, g, a))
+		Art.draw_unit(v, b.def, b.team, c, v.sc, b.ang + b.turn * k, Color(g, g, g, a), Art.FALL if t < FALL else Art.DEAD)
 
 
 func draw_shots(v) -> void:

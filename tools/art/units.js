@@ -44,7 +44,8 @@ const W={
  staff(p,x,y,l,c){p.bar(x,y+.9,x,y-l,.13,'wood');p.glow(x,y-l-.25,1.1,c);p.circ(x,y-l-.25,.3,c)},
  xbow(p,x,y,l,s){p.bar(x,y+.4,x,y-l,.2,'wood');p.arc(x,y-l+s*.95,s,Math.PI*1.2,Math.PI*1.8,.14,'steel');if(NOW.pose!='hit')p.poly([[x-.12,y-l-.05],[x,y-l-.4],[x+.12,y-l-.05]],'steel')}
 };
-// ---- poses: '' standing, 'a' and 'b' the two steps, 'wind' and 'hit' the attack (pull back, strike).
+// ---- poses: '' standing, 'a' and 'b' the two steps, 'wind' and 'hit' the attack (pull back, strike),
+// 'fall' and 'dead' the death (knocked back, on the ground).
 // KIND = what each arm does in the attack: [left, right, middle].
 const KIND={militia:[0,'swing'],archer:[0,0,'draw'],spearman:[0,'thrust'],slinger:[0,'swing'],swordsman:[0,'swing'],shield:['push','push','push'],crossbow:['kick','kick','kick'],
  berserker:['swing','swing'],mage:[0,'raise'],knight:[0,'thrust'],captain:[0,'swing'],ranger:[0,0,'draw'],chaplain:[0,'raise'],warlord:[0,'swing'],sharpshooter:['kick','kick','kick'],
@@ -54,6 +55,8 @@ const NOW={pose:'',id:''};
 // draw fn as part of the left (-1), right (1) arm or in front of the body (0)
 const arm=(p,side,fn)=>{const g=p.g,ps=NOW.pose;g.save();
  if(ps=='a'||ps=='b')g.translate(0,(ps=='a'?1:-1)*side*.17);
+ if(ps=='fall'){g.translate(side*.3,side?-.3:-.2);g.rotate(side*.55)}
+ if(ps=='dead'){if(side){g.translate(side*.95,.55);g.rotate(side*1.25);g.translate(-side*.5,.25)}else{g.translate(-.75,-.35);g.rotate(-.7)}}
  if(ps=='wind')switch((KIND[NOW.id]||[])[side<0?0:side>0?1:2]){
   case'swing':g.translate(side*.5,.25);g.rotate(side*.62);g.translate(-side*.5,0);break;
   case'thrust':g.translate(side*.1,.5);break;
@@ -74,9 +77,11 @@ const arm=(p,side,fn)=>{const g=p.g,ps=NOW.pose;g.save();
 for(const k of Object.keys(W)){const f=W[k];W[k]=(p,x,...a)=>arm(p,x>.4?1:x<-.4?-1:0,()=>f(p,x,...a))}
 const MOUNT={knight:'dark',wolf_rider:'stoneD'},BARE=['grunt','orc_archer','brute','warboss','goblin','shield_orc','shaman','drummer','bomber'];
 // feet under the body: one forward and one back in a step; animals move their legs crosswise
-const feet=(p,id)=>{const ps=NOW.pose,d=ps=='a'?1:ps=='b'?-1:0;
- if(MOUNT[id]){for(const s of[-1,1])for(const y of[-.6,1.2])p.ell(s*.46,y-d*s*(y>0?-1:1)*.34,.19,.36,MOUNT[id],{flat:1});return}
- const lunge=ps=='hit'?-.55:ps=='wind'?.3:0;for(const s of[-1,1])p.ell(s*.42,.1+(d?d*s*.72:s*lunge),.24,.34,BARE.includes(id)?'orcD':'leather',{flat:1})};
+const feet=(p,id)=>{const ps=NOW.pose,boot=BARE.includes(id)?'orcD':'leather';
+ if(ps=='dead'&&!MOUNT[id]){for(const s of[-1,1]){p.bar(s*.32,.5,s*(s>0?.62:.4),1.55,.3,boot);p.ell(s*(s>0?.68:.42),1.75,.24,.32,'dark',{flat:1})}return}
+ const d=ps=='a'?1:ps=='b'?-1:0;
+ if(MOUNT[id]){for(const s of[-1,1])for(const y of[-.6,1.2])ps=='dead'?p.bar(.3,y,1.05,y+s*.16+.1,.22,MOUNT[id]):p.ell(s*(ps=='fall'?.62:.46),y-d*s*(y>0?-1:1)*.34,.19,.36,MOUNT[id],{flat:1});return}
+ const lunge=ps=='hit'?-.55:ps=='wind'?.3:0,trip=ps=='fall'?-.5:0;for(const s of[-1,1])p.ell(s*.42,.1+(d?d*s*.72:s*lunge)+trip,.24,.34,boot,{flat:1})};
 const hands=(p,f='skin',lx=-.82,ly=-.4,rx=.82,ry=-.4)=>{arm(p,Math.abs(lx)>.55?-1:0,()=>p.circ(lx,ly,.23,f,{flat:1}));arm(p,Math.abs(rx)>.55?1:0,()=>p.circ(rx,ry,.23,f,{flat:1}))};
 const should=(p,f,a=.98,b=.6)=>p.ell(0,.12,a,b,f);
 const cape=(p,f,w=1,l=1.5)=>{p.g.save();p.g.rotate(NOW.pose=='a'?.12:NOW.pose=='b'?-.12:0);p.sh(g=>{g.moveTo(-.7*w,0);g.quadraticCurveTo(-1.15*w,l*.7,-.85*w,l);g.quadraticCurveTo(-.4*w,l*.86,0,l*1.04);g.quadraticCurveTo(.4*w,l*.86,.85*w,l);g.quadraticCurveTo(1.15*w,l*.7,.7*w,0);g.closePath()},f,{cy:l*.3,b:l*.8});p.g.restore()};
