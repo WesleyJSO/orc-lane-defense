@@ -450,9 +450,9 @@ func test_map_end(B: Dictionary) -> void:
 func test_looks(B: Dictionary) -> void:
 	var s := BattleSim.new(B, 1)
 	var seen := {}
-	for level in range(2, 62):
-		seen[str(s.layout_for((level - 1) * 10 + 1).id) + Looks.for_level(level)] = true
-	ok(seen.size() == 60, "60 levels without the same map and look twice (%d)" % seen.size())
+	for m in range(11, 611):
+		seen[str(s.layout_for(m).id) + Looks.for_level(s.level_of_map(m))] = true
+	ok(seen.size() == 60, "10 maps x 6 looks without a repeat (%d)" % seen.size())
 	for id in Looks.ORDER:
 		ok(Looks.ALL.has(id) and Art.meta().props.ids.has(id + "_tree"), "look " + id)
 	for k in ["troops", "heroes", "towers", "orcs"]:
@@ -466,8 +466,11 @@ func test_looks(B: Dictionary) -> void:
 func test_layouts(B: Dictionary) -> void:
 	ok(B.layouts.size() == 10, "10 layouts")
 	var s := BattleSim.new(B, 5)
-	ok(s.layout_for(10).is_empty(), "level 1 keeps the single lane")
-	ok(s.layout_for(11).id == B.layouts[0].id and s.layout_for(21).id == B.layouts[1].id and s.layout_for(111).id == B.layouts[0].id, "one layout per level, repeating")
+	ok(s.layout_for(1).is_empty(), "the first map is the single lane")
+	var ids := {}
+	for m in range(21, 31):
+		ids[s.layout_for(m).id] = true
+	ok(ids.size() == 10 and s.layout_for(2).id == B.layouts[1].id and s.layout_for(11).id == B.layouts[0].id, "the 10 maps of a level use the 10 layouts")
 	for li in B.layouts.size():
 		s.force_layout = li
 		s.unlocked_troops = []

@@ -82,6 +82,9 @@ var ev_result_popup: Control = null
 var _shown_results: Dictionary = {}
 
 
+var _ads_offer_due := false   # show the Remove ads offer once the start popups are closed
+
+
 func _ready() -> void:
 	theme = Theme.new()
 	theme.default_font = I18n.ui_font()
@@ -159,6 +162,7 @@ func _ready() -> void:
 	Game.offline_ready.connect(_on_offline_ready)
 	Events.toast.connect(func(t: String): _toast(t))
 	_refresh()
+	_ads_offer_due = Game.consent >= 0 and not Game.no_ads()  # not on the very first launch
 	if Game.consent < 0:
 		_consent_popup()
 	elif Game.pending_offline > 1.0:
@@ -315,6 +319,9 @@ func _bar_text(on: Control, id: String) -> Label:
 
 func _process(delta: float) -> void:
 	var s := battle.sim
+	if _ads_offer_due and popup == null and not Game.daily_ready() and Game.pending_offline <= 1.0:
+		_ads_offer_due = false
+		_no_ads_offer()
 	gold_lbl.text = Game.fmt(Game.gold)
 	gem_lbl.text = Game.grouped(Game.diamonds)
 	glory_lbl.text = Game.grouped(Game.points)
@@ -1420,6 +1427,38 @@ func _on_offline_ready() -> void:
 		_offline_popup()
 
 
+## Each time the game starts (not the first launch), after the other start popups: offer Remove ads.
+func _no_ads_offer() -> void:
+	if Game.no_ads():
+		return
+	for item in Game.B.shop:
+		if item.get("no_ads", false):
+			var v := _popup_head(tr(item.name))
+			var icon := _icon("noads", 140)
+			icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			v.add_child(icon)
+			var b := _label(tr("No banner. Ad rewards come at once."), 26)
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.add_child(b)
+			var gems := VBoxContainer.new()
+			_fill_stats(gems, [["diamond", "+%d" % int(item.diamonds)]], 28, 1, true)
+			v.add_child(gems)
+			var later := _button(tr("Not now"), 26)
+			later.pressed.connect(func():
+				_close_popup()
+				_update_dynamic())
+			var buy := _button(Game.local_price(float(item.usd)), 28)
+			_paint(buy, BTN_MONEY)
+			buy.pressed.connect(func():
+				_close_popup()
+				if Game.shop_buy(item):
+					_toast(tr("Thank you! Diamonds added"))
+					_refresh())
+			_pair(v, later, buy)
+			return
+
+
 ## First launch: ask before any analytics or crash report leaves the phone.
 func _consent_popup() -> void:
 	var v := _popup_box(tr("Help improve the game?"), func(): pass)  # needs a yes or a no
@@ -1797,6 +1836,13 @@ func _menu_popup() -> void:
 				_close_popup()
 				_toast(tr("Test event started") if t_ != "" else tr("Test event stopped")))
 			tv.add_child(tb)
+		# development only: wipe the save, events, chat name and settings, like a fresh install
+		var wipe := _button(tr("Reset all data (development)"), 22)
+		_paint(wipe, BTN_RED)
+		wipe.pressed.connect(func():
+			_popup(tr("Reset all data?"), tr("Everything on this phone is erased: progress, diamonds, test purchases, event progress, chat name and settings. The game closes; open it again to start fresh."), [
+				[tr("Cancel"), func(): pass], [tr("Erase"), func(): Game.wipe_all_data(), BTN_RED]]))
+		v.add_child(wipe)
 		# development only: restart the current map on any layout (Auto = the normal one)
 		v.add_child(_label("Test map (development)", 22))
 		var mg := GridContainer.new()

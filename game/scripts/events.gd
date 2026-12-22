@@ -757,6 +757,8 @@ func _req(method: int, url: String, body: String, extra := []) -> Array:
 # ---------- save ----------
 
 func save() -> void:
+	if Game.wiped:
+		return
 	var f := FileAccess.open(STATE_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"st": st, "results": results, "history": history}))

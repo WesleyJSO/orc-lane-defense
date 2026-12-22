@@ -27,6 +27,10 @@ func _ready() -> void:
 	Analytics.set_consent(true)
 	main._close_popup()
 	ok(Game.consent == 1, "consent saved")
+	ok(not main._ads_offer_due, "no Remove ads offer on the very first launch")
+	main._no_ads_offer()
+	ok(main.popup != null, "the Remove ads offer opens")
+	main._close_popup()
 	main._menu_popup()
 	await get_tree().process_frame
 	main._close_popup()

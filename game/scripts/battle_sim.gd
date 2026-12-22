@@ -114,15 +114,17 @@ func _build_terrain() -> void:
 			rows.append([a, min(wi - 1, max(a + 8, b))])
 
 
-## Layout of map m: the single lane on level 1, then one layout per level, repeating.
+## Layout of map m: the 10 maps of a level go through the 10 layouts (the look stays for the
+## whole level); the very first map of the game is the single lane.
 func layout_for(m: int) -> Dictionary:
 	var ls: Array = B.get("layouts", [])
 	if mode == "castle" or ls.is_empty():
 		return {}
 	if force_layout >= 0:
 		return ls[force_layout % ls.size()]
-	var lv := level_of_map(m)
-	return {} if lv < 2 else ls[(lv - 2) % ls.size()]
+	if m <= 1:
+		return {}
+	return ls[(m - 1) % 10 % ls.size()]
 
 
 func _use_layout(l: Dictionary) -> void:

@@ -44,6 +44,7 @@ var weekly_bonus := false
 var sigils := 0                    # Hero Sigils: only from events; they buy hero stars and the Warden
 var hero_stars: Dictionary = {}     # stars per hero id, 0..5 (HeroPowers)
 var spend_log: Array = []          # [[unix seconds, usd]] of store purchases: event rooms group payers
+var wiped := false            # set by wipe_all_data: nothing may be saved after it
 const DEV_TOOLS := true          # test-build tools (Settings > Test event); set false before the store
 var debug_lines := true         # draw target and movement lines on the lane (menu toggle)
 var gold_rate := 0.0            # smoothed gold per second, used for offline earnings
@@ -906,6 +907,8 @@ func _notification(what: int) -> void:
 
 
 func save_game() -> void:
+	if wiped:
+		return
 	last_seen = maxf(last_seen, now())
 	var d := {
 		"gold": gold, "diamonds": diamonds, "map": map, "best_map": best_map,
@@ -1079,3 +1082,23 @@ static func fmt(v: float) -> String:
 	if i == 0:
 		return str(int(v))
 	return ("%.2f" % v) + units[i]
+
+
+## Development only (Settings > Reset all data): erase every file the game keeps on this phone
+## (save, events, chat name, settings, remote config) and close, so the next start is a first launch.
+## Online entries (old chat messages, this event's ranking row) stay under the old anonymous id.
+func wipe_all_data() -> void:
+	wiped = true
+	_wipe_dir("user://")
+	get_tree().quit()
+
+
+func _wipe_dir(path: String) -> void:
+	var d := DirAccess.open(path)
+	if d == null:
+		return
+	for f in d.get_files():
+		d.remove(f)
+	for sub in d.get_directories():
+		_wipe_dir(path.path_join(sub))
+		d.remove(sub)

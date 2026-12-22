@@ -3863,5 +3863,33 @@
   "ja": "このユニットが出撃中、全軍に与える追加ダメージとライフ。",
   "ko": "이 유닛이 전투 중일 때 전군에 주는 추가 피해와 생명력.",
   "zh_TW": "此單位出戰時為全軍提供的額外傷害與生命。"
+ },
+ "Reset all data (development)": {
+  "pt": "Apagar todos os dados (teste)",
+  "es": "Borrar todos los datos (prueba)",
+  "ja": "全データを消去（開発用）",
+  "ko": "모든 데이터 초기화 (개발용)",
+  "zh_TW": "清除所有資料（開發用）"
+ },
+ "Reset all data?": {
+  "pt": "Apagar todos os dados?",
+  "es": "¿Borrar todos los datos?",
+  "ja": "全データを消去しますか？",
+  "ko": "모든 데이터를 초기화할까요?",
+  "zh_TW": "要清除所有資料嗎？"
+ },
+ "Everything on this phone is erased: progress, diamonds, test purchases, event progress, chat name and settings. The game closes; open it again to start fresh.": {
+  "pt": "Tudo neste celular será apagado: progresso, diamantes, compras de teste, progresso do evento, nome no chat e configurações. O jogo fecha; abra de novo para começar do zero.",
+  "es": "Se borra todo en este teléfono: progreso, diamantes, compras de prueba, progreso del evento, nombre del chat y ajustes. El juego se cierra; ábrelo de nuevo para empezar de cero.",
+  "ja": "この端末のすべてが消えます：進行状況、ダイヤ、テスト購入、イベントの進行、チャット名、設定。ゲームは終了します。もう一度開くと最初から始まります。",
+  "ko": "이 휴대폰의 모든 것이 지워집니다: 진행, 다이아몬드, 테스트 구매, 이벤트 진행, 채팅 이름, 설정. 게임이 닫히며, 다시 열면 처음부터 시작합니다.",
+  "zh_TW": "此手機上的一切都會被清除：進度、鑽石、測試購買、活動進度、聊天名稱與設定。遊戲會關閉，重新開啟即可從頭開始。"
+ },
+ "Erase": {
+  "pt": "Apagar",
+  "es": "Borrar",
+  "ja": "消去",
+  "ko": "지우기",
+  "zh_TW": "清除"
  }
 }

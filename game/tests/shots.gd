@@ -33,6 +33,7 @@ func _ready() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(main)
 	await _frames(4)
+	main._ads_offer_due = false
 	main._close_popup()
 	await _shot("army")
 	for t in ["heroes", "towers", "shop"]:
