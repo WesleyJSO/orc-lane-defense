@@ -1257,7 +1257,7 @@ func _log(e: Dictionary) -> void:
 ## Call it before the damage: tg is the target (its id is -1 for the castle gate).
 func _log_shot(src: Dictionary, team: int, tg: Dictionary) -> void:
 	if fx_on:
-		_log({"k": "shot", "def": src.def, "team": team, "x": src.x, "y": src.y, "tg": tg,
+		_log({"k": "shot", "def": src.def, "team": team, "x": src.x, "y": src.y, "tg": tg, "hero": src.get("hero", false), "castle": mode == "castle",
 			"splash": maxf(float(src.def.get("splash", 0.0)), float(src.get("area", 0.0)))})
 
 

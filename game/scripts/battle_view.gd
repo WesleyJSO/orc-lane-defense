@@ -139,7 +139,8 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 		want = up.angle_to(Vector2(u.tg.x - u.x, u.tg.y - u.y))
 	u.ang = lerp_angle(float(u.get("ang", 0.0)), want, 0.15)
 	u.gait = float(u.get("gait", float(u.id) * 0.37)) + (v.length() * get_process_delta_time() / STRIDE if not paused else 0.0)
-	Art.draw_unit(self, u.def, u.team, to_screen(u.x, u.y), sc, u.ang, COLD if u.slow > 0.0 else Color.WHITE, _pose(u, walking))
+	var grow := Art.body_of(u, sim.mode == "castle") / Art.body(u.def.id)
+	Art.draw_unit(self, u.def, u.team, to_screen(u.x, u.y), sc * grow, u.ang, COLD if u.slow > 0.0 else Color.WHITE, _pose(u, walking))
 	if float(u.hp) < float(u.get("seen_hp", u.hp)) - 0.01:
 		u.hurt_at = now
 		if now - float(u.get("hit_at", -9.0)) > HIT_TIME:
@@ -201,12 +202,13 @@ func _draw_marks(now: float) -> void:
 		var since := now - float(u.get("hit_at", -9.0))
 		if flashes < MAX_FLASHES and since >= 0.0 and since < HIT_TIME:
 			flashes += 1
-			Art.draw_prop(self, "star", c, Art.body(u.def.id) * 0.85 * sc)
+			Art.draw_prop(self, "star", c, Art.body_of(u, sim.mode == "castle") * 0.85 * sc)
 		if u.hp < u.maxhp and now - float(u.get("hurt_at", -9.0)) < BAR_TIME:
 			var big: bool = u.hero or u.def.r >= 0.6
-			var w := Art.body(u.def.id) * 2.2 * sc
+			var br := Art.body_of(u, sim.mode == "castle")
+			var w := br * 2.2 * sc
 			var h := 5.0 if big else 4.0
-			var p := Vector2(c.x - w / 2, c.y - Art.body(u.def.id) * sc * 1.15 - h - 2.0)
+			var p := Vector2(c.x - w / 2, c.y - br * sc * 1.15 - h - 2.0)
 			var edge := 2.0 if big else 1.5
 			draw_rect(Rect2(p, Vector2(w, h)).grow(edge), Art.INK)
 			draw_rect(Rect2(p, Vector2(w * clampf(u.hp / u.maxhp, 0.0, 1.0), h)), Art.HP_ORC if u.team < 0 else Art.HP_TROOP)

@@ -115,7 +115,7 @@ func _shot(e: Dictionary) -> void:
 	var to := Vector2(e.tg.x, e.tg.y)
 	if e.get("team", 0) > 0 and MUZZLE.has(def.id):
 		var ang: float = float(e.get("ang", Vector2.UP.angle_to(to - from)))
-		from += MUZZLE[def.id].rotated(ang) * Art.body(def.id)
+		from += MUZZLE[def.id].rotated(ang) * Art.body_of(e, bool(e.get("castle", false)))
 		if int(def.get("chain", 0)) > 0:
 			_jump(from, to)
 			return

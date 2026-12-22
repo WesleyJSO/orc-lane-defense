@@ -34,6 +34,14 @@ static func body(id: String) -> float:
 	return float(_sizes.base) * float(_sizes.pct.get(id, 100)) / 100.0
 
 
+## Drawn body radius of a unit in battle: heroes on the main lane are a bit bigger.
+static func body_of(u: Dictionary, castle: bool) -> float:
+	var b := body(u.def.id)
+	if u.get("hero", false) and not castle and int(u.get("team", 1)) > 0:
+		b += float(_sizes.base) * float(_sizes.get("main_hero_plus", 0)) / 100.0
+	return b
+
+
 static func has_unit(id: String) -> bool:
 	return meta().units.ids.has(id)
 
