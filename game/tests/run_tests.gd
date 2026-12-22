@@ -258,7 +258,7 @@ func test_seek(B: Dictionary) -> void:
 ## New troops and heroes come in below the screen edge on every layout, and can walk up.
 func test_spawn_hidden(B: Dictionary) -> void:
 	var edge := float(B.lane.h) - float(B.lane.hidden_rows)
-	var worst := 0.0
+	var worst := -99.0
 	var climbed := true
 	for m in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]:
 		var s := BattleSim.new(B, 7)
