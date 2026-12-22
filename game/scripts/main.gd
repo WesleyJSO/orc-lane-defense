@@ -530,6 +530,7 @@ func _row(title: String, sub: Variant, icon: Control = null) -> PanelContainer:
 		h.add_child(icon)
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(v)
 	var t := _label(title, 28)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -676,10 +677,7 @@ func _troop_popup(t: Dictionary) -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 24)
 	v.add_child(top)
-	var pic := PanelContainer.new()
-	pic.add_theme_stylebox_override("panel", _box(Color("4a525b"), 10, Color("6b737d")))
-	pic.add_child(UnitIcon.make(t, 166))
-	top.add_child(pic)
+	top.add_child(UnitIcon.make(t, 190))
 	var side := VBoxContainer.new()
 	side.alignment = BoxContainer.ALIGNMENT_CENTER
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -886,7 +884,7 @@ func _squad_stats(d: Dictionary) -> Array:
 	var tower := not Game.is_hero(d)
 	var lv := Game.squad_level(d)
 	var mult := BattleSim.squad_mult(Game.B, lv) if tower else BattleSim.hero_mult(Game.B, lv)
-	var items: Array = [["levelup", str(lv)], [_role_icon(d), ""]]
+	var items: Array = [["levelup", "%d / %d" % [lv, Game.level_cap(d)] if Game.owns(d) else str(lv)], [_role_icon(d), ""]]
 	if not tower:
 		var hps := int(round(float(d.get("hp_share", 0.0)) * 100.0 * (1.0 + float(Game.B.prestige.share_per_level) * lv)))
 		items.append(["life", "%s + %d%%" % [Game.fmt(float(d.hp) * mult), hps], "army"] if hps > 0 else ["life", Game.fmt(float(d.hp) * mult)])  # + a share of the army's life
@@ -998,15 +996,9 @@ func _hero_popup(d: Dictionary) -> void:
 	v.add_child(info)
 	_fill_stats(info, _squad_stats(d), 24)
 	if owned:
-		var line := HBoxContainer.new()
-		var lvl := _stat_box("levelup", 24, 34)
-		lvl.get_child(1).text = "%d / %d" % [Game.squad_level(d), Game.level_cap(d)]
-		lvl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.add_child(lvl)
 		var ob := _label(tr("Owned bonus +%d%%") % int(round(HeroPowers.owned_bonus(Game.B, st) * 100.0)), 20)
 		ob.modulate = GREEN
-		line.add_child(ob)
-		v.add_child(line)
+		v.add_child(ob)
 	v.add_child(_section(tr("STARS")))
 	var rows := _star_rows(d)
 	for i in rows.size():
@@ -2033,14 +2025,14 @@ func _show_hint(at: Control, id: String) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
 	p.add_child(v)
+	add_child(p)
 	for i in 2:
 		var l := _label(_names[id][i], [28, 22][i])
 		l.add_theme_color_override("font_color", [Color("14171b"), Color("454b52")][i])
 		v.add_child(l)
-		l.custom_minimum_size.x = minf(l.get_minimum_size().x, 440.0)
+		l.custom_minimum_size.x = minf(ceilf(l.get_minimum_size().x) + 4.0, 440.0)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_let_touches_scroll(p)
-	add_child(p)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if not is_instance_valid(p) or not is_instance_valid(at):
