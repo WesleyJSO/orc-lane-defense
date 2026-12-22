@@ -512,6 +512,12 @@ func test_chat(main: Control) -> void:
 	main.chat_ui._room_sheet()
 	main.chat_ui.settings_sheet()
 	main.chat_ui.name_card()
+	main.chat_ui.set_process(false)
+	main.chat_ui._lift(500.0)  # as if the phone keyboard were open
+	await get_tree().process_frame
+	var name_box: Control = main.chat_ui.sheet.get_child(1)
+	ok(name_box.get_global_rect().end.y <= main.size.y - 499.0, "name card sits above the keyboard (%.0f of %.0f)" % [name_box.get_global_rect().end.y, main.size.y])
+	main.chat_ui.set_process(true)
 	main.chat_ui.ticket_sheet()
 	await get_tree().process_frame
 	ok(main.chat_ui.sheet != null, "chat sheets open")

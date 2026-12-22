@@ -173,17 +173,23 @@ func _notification(what: int) -> void:
 
 
 func _process(_delta: float) -> void:
-	# keep the post box above the phone keyboard
 	var kb := DisplayServer.virtual_keyboard_get_height() if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) else 0
 	var win := DisplayServer.window_get_size()
 	var px := 0.0
 	if kb > 0 and win.y > 0:
 		px = kb * get_viewport_rect().size.y / float(win.y)
-	root_box.offset_bottom = -px
+	_lift(px)
 	if send_btn:
 		var cd := Chat.cooldown_left()
 		send_btn.disabled = cd > 0.0 or _sending
 		send_btn.text = "%d s" % ceili(cd) if cd > 0.0 else tr("Send")
+
+
+## Keeps the post box and an open sheet (the name card) above the phone keyboard, px high.
+func _lift(px: float) -> void:
+	root_box.offset_bottom = -px
+	if sheet:
+		sheet.offset_bottom = -px
 
 
 func _on_profile() -> void:

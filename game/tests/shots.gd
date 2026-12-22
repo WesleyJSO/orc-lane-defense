@@ -127,7 +127,7 @@ func _ready() -> void:
 		if i == 0:
 			Game.map = 1
 		main.battle.force_look = Looks.ORDER[i % 6]
-		_fight()
+		await _fight()
 		await _shot("map_%02d" % i)
 		if i > 0 and Game.B.layouts[i - 1].id == "fork":
 			for lk in Looks.ORDER:
@@ -190,6 +190,11 @@ func _fight() -> void:
 	main.battle.start()
 	for k in 260:
 		main.battle.sim.step(0.08)
+	main.battle.sim.fx.clear()
+	main.battle.fx.clear()
+	main.battle.paused = false  # a moment of real time, for shots in the air and falling bodies
+	await _frames(25)
+	main.battle.paused = true
 
 
 func _frames(k: int) -> void:

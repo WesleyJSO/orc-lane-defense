@@ -118,6 +118,10 @@ func _jump(a: Vector2, b: Vector2) -> void:
 
 
 func _impact(at: Vector2, kind: String, r: float, dir := Vector2.UP) -> void:
+	if kind == "hit":  # many arrows on one spot: one spark is enough
+		for i in impacts:
+			if i.kind == "hit" and at.distance_to(i.at) < 0.7:
+				return
 	impacts.append({"at": at, "kind": kind, "r": r, "t": 0.0, "dir": dir.normalized()})
 
 
@@ -189,12 +193,12 @@ func _draw_impact(v, i: Dictionary) -> void:
 	match i.kind:
 		"hit":  # sparks thrown on along the shot
 			var back: float = i.dir.angle()
-			for n in 4:
-				var d := Vector2.from_angle(back + (n - 1.5) * 0.6)
+			for n in 3:
+				var d := Vector2.from_angle(back + (n - 1) * 0.7)
 				var a: Vector2 = c + d * (0.25 + 0.5 * k) * v.sc
-				var b: Vector2 = a + d * 0.35 * left * v.sc
-				v.draw_line(a, b, Art.INK, 0.24 * v.sc)
-				v.draw_line(a, b, SPARK, 0.11 * v.sc)
+				var b: Vector2 = a + d * 0.5 * left * v.sc
+				v.draw_line(a, b, Art.INK, 0.32 * v.sc)
+				v.draw_line(a, b, SPARK, 0.17 * v.sc)
 		"magic":
 			Art.draw_prop(v, "glow", c, r * 1.3, Color(VIOLET, 0.8 * left))
 			_ring(v, c, r * ease(k, 0.4), VIOLET, left)

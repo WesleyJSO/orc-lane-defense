@@ -940,7 +940,7 @@ func _shop_icon(item: Dictionary) -> String:
 	if item.has("boost_hours"):
 		return "starter"
 	var d := int(item.get("diamonds", 0))
-	return "pouch" if d < 1000 else ("bag" if d < 3000 else "chest")
+	return "pouch" if d < 500 else ("bag" if d < 1000 else "chest")
 
 
 # ---------- buy buttons ----------
