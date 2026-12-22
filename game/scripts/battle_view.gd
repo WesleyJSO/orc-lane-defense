@@ -7,6 +7,7 @@ signal map_ended(cleared: bool)
 
 const HIT_TIME := 0.12     # s a hit flash stays
 const MAX_FLASHES := 14
+const STRIDE := 1.5         # S walked in two steps
 const BAR_TIME := 2.0      # s a life bar stays after the last hit
 
 var ground: Ground
@@ -125,13 +126,27 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	var walking := v.length() > 0.35
 	var want := clampf(up.angle_to(v), -1.2, 1.2) if walking else 0.0
 	u.ang = lerp_angle(float(u.get("ang", 0.0)), want, 0.12)
-	var sway := sin(now * 9.0 + float(u.x) * 3.0) * 0.07 if walking else 0.0
-	Art.draw_unit(self, u.def, u.team, to_screen(u.x, u.y), sc, u.ang + sway)
+	u.gait = float(u.get("gait", float(u.id) * 0.37)) + (v.length() * get_process_delta_time() / STRIDE if not paused else 0.0)
+	Art.draw_unit(self, u.def, u.team, to_screen(u.x, u.y), sc, u.ang, Color.WHITE, _pose(u, walking))
 	if float(u.hp) < float(u.get("seen_hp", u.hp)) - 0.01:
 		u.hurt_at = now
 		if now - float(u.get("hit_at", -9.0)) > HIT_TIME:
 			u.hit_at = now + fx.wait_for(u)  # flash when the arrow lands
 	u.seen_hp = u.hp
+
+
+## Picture of a unit: pull back just before a strike, strike just after it, else step or stand.
+func _pose(u: Dictionary, walking: bool) -> int:
+	var at_gate: bool = sim.mode == "castle" and u.team < 0 and not walking
+	if u.tg != null or u.def.role == "s" or at_gate:
+		var part := minf(0.2, float(u.cd) * 0.3)
+		if u.t > u.cd - part:
+			return Art.HIT
+		if u.t < part:
+			return Art.WIND
+	if not walking:
+		return Art.STAND
+	return [Art.STEP_A, Art.STAND, Art.STEP_B, Art.STAND][int(floor(u.gait * 4.0)) % 4]
 
 
 ## Hit flashes, and a life bar for every unit under attack: green = player, red = orcs.

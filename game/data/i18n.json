@@ -427,6 +427,13 @@
   "ko": "맵 %d",
   "zh_TW": "地圖 %d"
  },
+ "Not enough diamonds": {
+  "pt": "Diamantes insuficientes",
+  "es": "No tienes suficientes diamantes",
+  "ja": "ダイヤが足りません",
+  "ko": "다이아가 부족합니다",
+  "zh_TW": "鑽石不足"
+ },
  "Map cleared!": {
   "pt": "Mapa concluído!",
   "es": "¡Mapa superado!",

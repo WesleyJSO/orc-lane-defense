@@ -71,6 +71,7 @@ var _hold_gap := HOLD_GAP_START
 var chat_bar: Button
 var chat_bar_text: RichTextLabel
 var chat_badge: Label
+var _packs: Control = null      # first diamond pack in the shop list
 var chat_ui: ChatUI = null
 var event_ui: EventUI = null
 var ev_result_popup: Control = null
@@ -828,9 +829,9 @@ func _squad_popup(d: Dictionary) -> void:
 		var buy := _button(tr("Buy") + "  %d" % int(d.diamonds), 28)
 		_paint(buy, BTN_GEM)
 		_side_icon(buy, "diamond")
-		buy.disabled = Game.diamonds < int(d.diamonds)
+		_dim_poor(buy, int(d.diamonds))
 		buy.pressed.connect(func():
-			if Game.buy_squad(d):
+			if not need_gems(int(d.diamonds)) and Game.buy_squad(d):
 				_refresh()
 				_squad_popup(d))
 		_pair(v, _close_button(), buy)
@@ -883,6 +884,7 @@ func _power(d: Dictionary) -> Array:
 # ---------- shop ----------
 
 func _build_shop() -> void:
+	_packs = null
 	Analytics.event("shop_view", {"map": Game.map, "diamonds": Game.diamonds})
 	list.add_child(_label(tr("Shop"), 34))
 	var note := _label(tr("Test build: purchases are free."), 20)
@@ -930,6 +932,8 @@ func _build_shop() -> void:
 					_refresh())
 			_add_btn(row, b)
 		list.add_child(row)
+		if item.has("diamonds") and not item.get("once", false) and not is_instance_valid(_packs):
+			_packs = row
 
 
 func _shop_icon(item: Dictionary) -> String:
@@ -962,17 +966,46 @@ func _gold_button(cost: Callable, action: Callable, into: Variant = null) -> But
 	return b
 
 
-## Diamond button for unlocks: disabled without enough diamonds.
+## True when the player has too few diamonds for a price: then the shop opens at the diamond packs.
+func need_gems(cost: int) -> bool:
+	if Game.diamonds >= cost:
+		return false
+	_close_popup()
+	if event_ui != null and is_instance_valid(event_ui):
+		event_ui.close()
+	_on_tab("shop")
+	_toast(tr("Not enough diamonds"))
+	Analytics.event("short_of_diamonds", {"cost": cost, "have": Game.diamonds})
+	_show_packs()
+	return true
+
+
+func _show_packs() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(_packs):
+		scroll.scroll_vertical = int(_packs.position.y)
+
+
+## A diamond price the player can't pay looks pale, but the button still works: it opens the shop.
+func _dim_poor(b: Button, cost: int) -> void:
+	b.modulate.a = 0.55 if Game.diamonds < cost else 1.0
+
+
+## Diamond button for unlocks: without enough diamonds it leads to the shop.
 func _gem_button(cost: Callable, action: Callable, prefix := "", into: Variant = null) -> Button:
 	var b := _button("", 26)
 	_paint(b, BTN_GEM)
 	_side_icon(b, "diamond")
-	b.pressed.connect(func(): action.call())
+	b.pressed.connect(func():
+		if not need_gems(cost.call()):
+			action.call())
 	(_dyn if into == null else into).append(func():
 		var c: int = cost.call()
 		var pre := (prefix + "  ") if prefix != "" else ""
 		b.text = pre + (tr("Max") if c < 0 else str(c))
-		b.disabled = c < 0 or Game.diamonds < c)
+		b.disabled = c < 0
+		_dim_poor(b, c))
 	return b
 
 

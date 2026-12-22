@@ -857,6 +857,19 @@ func _hunt(u: Dictionary, dt: float) -> bool:
 	return true
 
 
+## One attack of a unit. charge: the first one hits that many times harder.
+## explode: the attacker dies with it.
+func _strike(u: Dictionary, tg: Dictionary, dmg: float) -> void:
+	var def: Dictionary = u.def
+	if def.has("charge") and not u.get("charged", false):
+		u.charged = true
+		dmg *= float(def.charge)
+	_log_shot(u, u.team, tg)
+	_hit(tg, dmg, maxf(float(def.get("splash", 0.0)), float(u.get("area", 0.0))), u.team, int(def.get("chain", 0)), def.role == "r")
+	if def.get("explode", false):
+		u.hp = 0.0
+
+
 func _act(u: Dictionary, dt: float, army: float) -> void:
 	var def: Dictionary = u.def
 	if mode == "castle":
@@ -864,11 +877,10 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 		return
 	if def.role == "s":
 		_support(u, dt)
-		if u.team == 1:
-			# support heroes keep walking with the army, stopping only when orcs are in reach
-			var near: Variant = _find_target(u.x, u.y, u.team, u.r, u.range * 0.6)
-			if near == null:
-				_advance(u, dt)
+		# support units keep walking with their army, stopping only when enemies are in reach
+		var near: Variant = _find_target(u.x, u.y, u.team, u.r, u.range * 0.6)
+		if near == null:
+			_advance(u, dt)
 		return
 	var tg: Variant = _find_target(u.x, u.y, u.team, u.r, u.range)
 	u.tg = tg
@@ -879,8 +891,7 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 			var dmg: float = u.atk
 			if u.hero:
 				dmg += u.share * army
-			_log_shot(u, u.team, tg)
-			_hit(tg, dmg, max(float(def.get("splash", 0.0)), float(u.get("area", 0.0))), u.team, int(def.get("chain", 0)))
+			_strike(u, tg, dmg)
 	elif not _hunt(u, dt):
 		_advance(u, dt)
 
@@ -942,16 +953,17 @@ func _auras() -> void:
 		u.shield = 0.0
 	var sources: Array = []
 	for u in units:
-		if u.team == 1 and u.def.role == "s":
+		if u.def.role == "s":
 			sources.append(u)
 	sources.append_array(towers)
 	for s in sources:
 		var def: Dictionary = s.def
 		var rad: float = float(def.range)
+		var side: int = s.get("team", 1)
 		for o in _near(s.x, s.y, rad):
 			if Vector2(o.x - s.x, o.y - s.y).length() > rad:
 				continue
-			if o.team == 1:
+			if o.team == side:
 				o.haste = max(o.haste, float(def.get("haste", 0.0)))
 				o.shield = max(o.shield, float(def.get("shield", 0.0)))
 			else:
@@ -966,14 +978,18 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 		_support(u, dt)
 		_walk_to(u, float(u.home_x), float(cc.hero_row) + 0.8, dt)
 		return
+	if def.role == "s":  # orc shaman and drummer stay behind the ones at the gate
+		_support(u, dt)
+		if u.y < float(cc.gate_y) - 3.0 and _find_target(u.x, u.y, u.team, u.r, u.range * 0.6) == null:
+			u.y += u.spd * dt * (1.0 - u.slow)
+		return
 	var tg: Variant = _find_target(u.x, u.y, u.team, u.r, u.range)
 	u.tg = tg
 	if tg != null:
 		u.t -= dt * (1.0 + u.haste)
 		if u.t <= 0:
 			u.t = u.cd
-			_log_shot(u, u.team, tg)
-			_hit(tg, u.atk, max(float(def.get("splash", 0.0)), float(u.get("area", 0.0))), u.team, int(def.get("chain", 0)))
+			_strike(u, tg, u.atk)
 		return
 	if u.team == 1:
 		var near: Variant = _find_target(u.x, u.y, u.team, u.r, float(cc.guard_range))
@@ -989,6 +1005,8 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 		if u.t <= 0:
 			u.t = u.cd
 			gate_hp -= u.atk
+			if def.get("explode", false):
+				u.hp = 0.0
 			_log_shot(u, u.team, {"id": -1, "x": u.x, "y": float(cc.gate_y) + 0.6, "r": 0.0, "hp": 0.0})
 		return
 	u.y += u.spd * dt * (1.0 - u.slow)
@@ -1008,7 +1026,7 @@ func _support(u: Dictionary, dt: float) -> void:
 	if u.t > 0:
 		return
 	u.t = u.cd
-	if mode == "castle":
+	if mode == "castle" and u.team == 1:
 		gate_hp = minf(gate_max, gate_hp + gate_max * float(u.def.get("heal", 0.0)) * float(cc.gate_heal_share))
 	for o in _near(u.x, u.y, u.range):
 		if o.team == u.team and Vector2(o.x - u.x, o.y - u.y).length() <= u.range:
@@ -1027,9 +1045,9 @@ func _log_shot(src: Dictionary, team: int, tg: Dictionary) -> void:
 			"splash": maxf(float(src.def.get("splash", 0.0)), float(src.get("area", 0.0)))})
 
 
-func _hit(tg: Dictionary, dmg: float, splash: float, team: int, chain: int = 0) -> void:
+func _hit(tg: Dictionary, dmg: float, splash: float, team: int, chain: int = 0, shot := false) -> void:
 	if splash <= 0:
-		tg.hp -= dmg * (1.0 - tg.shield)
+		tg.hp -= dmg * (1.0 - tg.shield) * (1.0 - (float(tg.def.get("guard", 0.0)) if shot else 0.0))
 	else:
 		for o in _near(tg.x, tg.y, splash):
 			if o.team != team and Vector2(o.x - tg.x, o.y - tg.y).length() <= splash + o.r:
@@ -1073,7 +1091,7 @@ func _towers(dt: float, army: float) -> void:
 			if mode == "castle":
 				dmg = float(def.atk) * float(cc.tower_atk) * castle_mult(cc, int(lv)) * (1.0 + tower_bonus)
 			_log_shot(t, 1, tg)
-			_hit(tg, dmg, float(def.get("splash", 0.0)), 1, int(def.get("chain", 0)))
+			_hit(tg, dmg, float(def.get("splash", 0.0)), 1, int(def.get("chain", 0)), true)
 
 
 func _separate(e: Dictionary) -> void:

@@ -503,14 +503,14 @@ func ads_left(it: Dictionary) -> int:
 	return int(it.day_limit) - int(st.ads)
 
 
-func can_buy(it: Dictionary) -> bool:
+func can_buy(it: Dictionary, check_gems := true) -> bool:
 	if not playing():
 		return false
 	if it.has("limit") and bought(it.id) >= int(it.limit):
 		return false
 	if it.has("day_limit") and ads_left(it) <= 0:
 		return false
-	if it.has("cost_diamonds") and Game.diamonds < int(it.cost_diamonds):
+	if check_gems and it.has("cost_diamonds") and Game.diamonds < int(it.cost_diamonds):
 		return false
 	return true
 

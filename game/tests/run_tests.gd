@@ -15,6 +15,7 @@ func _init() -> void:
 	test_battle(B)
 	test_powers(B)
 	test_map_end(B)
+	test_orcs(B)
 	test_hunt(B)
 	test_layouts(B)
 	test_looks(B)
@@ -139,6 +140,45 @@ func test_powers(B: Dictionary) -> void:
 	ok(me.hp > before - 10.0, "shield reduces damage")
 
 
+## Every special orc does its own thing.
+func test_orcs(B: Dictionary) -> void:
+	ok(B.orcs.size() == 10, "10 kinds of orcs")
+	var s := BattleSim.new(B, 6)
+	s.start_map(1)
+	s.units.clear()
+	var x := s.W / 2.0
+	var hurt := func(id: String, shot: bool, splash := 0.0) -> float:
+		var o: Dictionary = s._make_unit(s._orc_def(id), -1, x, 20.0, 1.0)
+		s.units = [o]
+		s._build_grid()
+		s._hit(o, 2.0, splash, 1, 0, shot)
+		return o.maxhp - o.hp
+	ok(hurt.call("shield_orc", true) < 1.0 and hurt.call("shield_orc", false) > 1.9 and hurt.call("shield_orc", true, 1.0) > 1.9, "the shield stops shots only")
+	var foe: Dictionary = s._make_unit(_def(B.heroes, "captain"), 1, x, 21.0, 100.0)
+	var bomb: Dictionary = s._make_unit(s._orc_def("bomber"), -1, x, 20.4, 1.0)
+	s.units = [foe, bomb]
+	s._build_grid()
+	s._strike(bomb, foe, bomb.atk)
+	ok(bomb.hp <= 0.0 and foe.hp < foe.maxhp, "a bomber dies with its bomb")
+	var wolf: Dictionary = s._make_unit(s._orc_def("wolf_rider"), -1, x, 20.4, 1.0)
+	var h0: float = foe.hp
+	s._strike(wolf, foe, 1.0)
+	var h1: float = foe.hp
+	s._strike(wolf, foe, 1.0)
+	ok(is_equal_approx(h0 - h1, 3.0) and is_equal_approx(h1 - foe.hp, 1.0), "a wolf rider's first hit is the strong one")
+	var sham: Dictionary = s._make_unit(s._orc_def("shaman"), -1, x, 18.0, 1.0)
+	var drum: Dictionary = s._make_unit(s._orc_def("drummer"), -1, x + 1.0, 18.0, 1.0)
+	var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, x, 19.0, 1.0)
+	o.hp *= 0.5
+	sham.t = 0.0
+	s.units = [foe, sham, drum, o]
+	s._build_grid()
+	s._auras()
+	ok(o.haste > 0.0 and foe.haste == 0.0, "a drummer speeds up orcs only")
+	s._support(sham, 0.1)
+	ok(o.hp > o.maxhp * 0.5, "a shaman heals orcs")
+
+
 ## Orcs go for the closest troop or hero in sight, in the lane and in the castle.
 func test_hunt(B: Dictionary) -> void:
 	for castle in [false, true]:
@@ -213,6 +253,7 @@ func test_looks(B: Dictionary) -> void:
 		for d in B[k]:
 			ok(Art.has_unit(d.id), "sprite for " + d.id)
 			ok(k == "towers" or Art.body(d.id) > 0.4, "size of " + d.id)
+			ok(k == "towers" or (Art.meta().poses.ids.has(d.id) and Art.meta().poses.ids[d.id].at.size() == 5), "poses of " + d.id)
 
 
 func test_layouts(B: Dictionary) -> void:

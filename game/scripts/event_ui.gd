@@ -514,11 +514,15 @@ func _build_shop() -> void:
 					Ads.show_rewarded("event_speed", func(ok: bool):
 						if ok and Events.buy(item):
 							_toast(tr("x2 speed on")))
+			elif m.need_gems(int(item.get("cost_diamonds", 0))):
+				pass  # the main shop is open now
 			elif Events.buy(item):
 				_toast(tr("Bought"))
 				refresh())
 		_btn_on(c, b)
-		_dyn.append(func(): b.disabled = not Events.can_buy(item))
+		_dyn.append(func():
+			b.disabled = not Events.can_buy(item, false)
+			m._dim_poor(b, int(item.get("cost_diamonds", 0))))
 
 
 func _item_text(it: Dictionary) -> String:

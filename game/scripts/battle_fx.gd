@@ -98,6 +98,9 @@ func _shot(e: Dictionary) -> void:
 	if int(def.get("chain", 0)) > 0:
 		_jump(from, to)
 		return
+	if def.get("explode", false):
+		_impact(to, "boom", e.splash)
+		return
 	if def.role == "m":
 		if float(def.get("splash", 0.0)) > 0.0:  # a wide swing or the spikes
 			_impact(from if def.id == "spike" else to, "slam", e.splash)

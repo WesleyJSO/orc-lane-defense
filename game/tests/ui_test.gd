@@ -92,8 +92,18 @@ func _ready() -> void:
 	ok(Game.pick_troop(Game.troop_offer[0]), "pick a troop")
 	ok(Game.owned_troops.size() == 3, "army has 3 troops")
 	main._close_popup()
+	# too few diamonds: the button opens the shop at the diamond packs
+	Game.diamonds = 0
+	main._on_tab("heroes")
+	main._squad_popup(Game.B.heroes[0])
+	ok(main.need_gems(int(Game.B.heroes[0].diamonds)) and main.tab == "shop" and main.popup == null, "no diamonds leads to the shop")
+	for i in 4:
+		await get_tree().process_frame
+	ok(is_instance_valid(main._packs), "the shop shows the diamond packs")
+	main._on_tab("army")
 	# heroes and towers with diamonds
 	Game.diamonds = 100000
+	ok(not main.need_gems(100), "enough diamonds: no shop")
 	for i in 4:
 		ok(Game.buy_squad(Game.B.heroes[i]), "buy hero %d with diamonds" % i)
 		ok(Game.buy_squad(Game.B.towers[i]), "buy tower %d with diamonds" % i)

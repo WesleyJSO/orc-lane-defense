@@ -17,6 +17,12 @@ const bbox=(g,x,y,s)=>{const d=g.getImageData(x,y,s,s).data;let a=s,b=s,c=0,e=0;
 window.units=()=>{const S=224,COL=6,ids=[...Object.keys(U),...Object.keys(T)],[c,g]=cv(S*COL,S*Math.ceil(ids.length/COL)),m={size:S,ids:{}};
  ids.forEach((id,i)=>{const x=i%COL*S,y=(i/COL|0)*S;let k=T[id]?78:64;for(;;){const[c2,g2]=cv(S*2,S*2);unit(g2,'ember',id,S,S,k,0,{k:1.1});const b=bbox(g2,0,0,S*2);if(b[0]>=S/2+2&&b[1]>=S/2+2&&b[0]+b[2]<=S*1.5-2&&b[1]+b[3]<=S*1.5-2){g.drawImage(c2,S/2,S/2,S,S,x,y,S,S);m.ids[id]={at:[x,y],k,box:[b[0]-S/2,b[1]-S/2,b[2],b[3]]};break}k-=1}});
  return[c.toDataURL(),m]};
+// poses: every unit standing, in two steps, pulling back and striking; one scale k for the five of them
+window.poses=()=>{const S=112,COL=15,PO=['','a','b','wind','hit'],ids=Object.keys(U),[c,g]=cv(S*COL,S*Math.ceil(ids.length*5/COL)),m={size:S,ids:{}};let n=0;
+ for(const id of ids){let k=33,all;for(;;k-=.5){all=PO.map(p=>{const[c2,g2]=cv(S*2,S*2);unit(g2,'ember',id,S,S,k,0,{k:1.1,pose:p});return[c2,bbox(g2,0,0,S*2)]});
+  if(all.every(([,b])=>b[0]>=S/2+1&&b[1]>=S/2+1&&b[0]+b[2]<=S*1.5-1&&b[1]+b[3]<=S*1.5-1))break}
+  m.ids[id]={k,at:all.map(([c2])=>{const x=n%COL*S,y=(n/COL|0)*S;n++;g.drawImage(c2,S/2,S/2,S,S,x,y,S,S);return[x,y]})}}
+ return[c.toDataURL(),m]};
 const star=(p,n,a,b,c,ox=0,oy=0,lw=.13)=>p.sh(g=>{for(let i=0;i<n;i++){const A=i/n*6.283,r=i%2?a:b;g[i?'lineTo':'moveTo'](Math.cos(A)*r+ox,Math.sin(A)*r+oy)}g.closePath()},c,{flat:1,lw});
 const shadow=(p,a=1,b=.8)=>{p.g.fillStyle='rgba(0,0,0,.3)';p.g.beginPath();p.g.ellipse(.2,.35,a,b,0,0,7);p.g.fill()};
 const P={

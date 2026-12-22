@@ -5,6 +5,8 @@ extends RefCounted
 ## Unit sprites face up (troops); orcs are drawn turned around.
 
 const UNITS := preload("res://art/units.png")
+const POSES := preload("res://art/poses.png")  # every unit: standing, two steps, pull back, strike
+enum { STAND, STEP_A, STEP_B, WIND, HIT }
 const PROPS := preload("res://art/props.png")
 const WALLS := preload("res://art/base.png")
 const ICONS := preload("res://art/icons.png")
@@ -51,8 +53,14 @@ static func _sprite(ci: CanvasItem, id: String, c: Vector2, r: float, ang := 0.0
 
 
 ## Draw a unit whose ground centre is c (screen px). team > 0 = player, < 0 = orc (turned around).
-static func draw_unit(ci: CanvasItem, def: Dictionary, team: int, c: Vector2, sc: float, turn := 0.0, tint := Color.WHITE) -> void:
-	_sprite(ci, def.id, c, body(def.id) * sc, turn + (PI if team < 0 else 0.0), tint)
+static func draw_unit(ci: CanvasItem, def: Dictionary, team: int, c: Vector2, sc: float, turn := 0.0, tint := Color.WHITE, pose := STAND) -> void:
+	var m: Dictionary = meta().poses
+	var e: Dictionary = m.ids.get(def.id, m.ids.militia)
+	var cell := float(m.size)
+	var s := cell * body(def.id) * sc / float(e.k)
+	ci.draw_set_transform(c, turn + (PI if team < 0 else 0.0))
+	ci.draw_texture_rect_region(POSES, Rect2(-Vector2(s, s) / 2.0, Vector2(s, s)), Rect2(float(e.at[pose][0]), float(e.at[pose][1]), cell, cell), tint)
+	ci.draw_set_transform(Vector2.ZERO)
 
 
 ## Draw a tower centred on p (screen px).

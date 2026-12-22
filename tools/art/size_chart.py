@@ -14,7 +14,7 @@ names = {u["id"]: u["name"] for g in ("troops", "heroes", "orcs") for u in json.
 ROWS = [
     ("Troops", ["archer", "slinger", "crossbow", "mage", "militia", "spearman", "swordsman", "shield", "berserker", "knight"]),
     ("Heroes", ["captain", "ranger", "chaplain", "warlord", "sharpshooter", "sage", "champion", "stormcaller", "oracle"]),
-    ("Orcs", ["orc_archer", "grunt", "brute", "warboss"]),
+    ("Orcs", ["goblin", "bomber", "orc_archer", "grunt", "shaman", "drummer", "shield_orc", "wolf_rider", "brute", "warboss"]),
 ]
 PX = 34  # body radius of a 100% unit
 W, ROW_H = 1800, 330
@@ -32,7 +32,7 @@ for n, (title, ids) in enumerate(ROWS):
     mid = top + 165
     d.rectangle((24, top, W - 24, top + ROW_H - 16), fill="#59616b")
     d.text((40, top + 8), title, font=font(32, True), fill="#f2ede2")
-    step = (W - 80) / max(len(ids), 7)
+    step = (W - 150) / max(len(ids), 7)
     for i, uid in enumerate(ids):
         x = 40 + step * (i + 0.5)
         r = PX * sizes["pct"][uid] / 100
