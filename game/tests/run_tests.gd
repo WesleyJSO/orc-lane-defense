@@ -17,6 +17,7 @@ func _init() -> void:
 	test_map_end(B)
 	test_orcs(B)
 	test_no_jumps(B)
+	test_castle_chase(B)
 	test_hunt(B)
 	test_layouts(B)
 	test_looks(B)
@@ -216,6 +217,27 @@ func test_no_jumps(B: Dictionary) -> void:
 					t += 1
 				ok(t < 2000, "%s gets down the road from x %.1f (castle %s)" % [def.id, x, castle])
 		ok(far < 0.2, "nobody jumps (%.2f S, castle %s)" % [far, castle])
+
+
+## In the castle a hero leaves the gate for an archer that is far out of its reach.
+func test_castle_chase(B: Dictionary) -> void:
+	for id in ["captain", "champion", "ranger"]:
+		var s := BattleSim.new(B, 7)
+		s.start_castle(B.events.castle, 1)
+		s.units.clear()
+		var h: Dictionary = s._make_unit(_def(B.heroes, id), 1, s.W / 2.0, float(B.events.castle.hero_row), 1.0)
+		h.home_x = h.x
+		h.hp = 1e6
+		var o: Dictionary = s._make_unit(s._orc_def("orc_archer"), -1, s.W / 2.0, 6.0, 1.0)
+		o.spd = 0.0
+		s.units.append_array([h, o])
+		var t := 0.0
+		while t < 60.0 and o.hp == o.maxhp:
+			s._build_grid()
+			s._castle_act(h, 0.05)
+			s._clamp(h)
+			t += 0.05
+		ok(o.hp < o.maxhp, "%s goes for a far archer (%.0f s)" % [id, t])
 
 
 ## Orcs go for the closest troop or hero in sight, in the lane and in the castle.

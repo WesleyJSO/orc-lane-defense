@@ -1111,7 +1111,7 @@
   ],
   "castle": {
    "field": {"w": 18, "h": 36, "base_row": 31},
-   "_doc": "Castle map: pads = wall spots [x, y] in S; heroes guard hero_row; orcs hit the gate at gate_y.",
+   "_doc": "Castle map: pads = wall spots [x, y] in S; heroes wait at hero_row; orcs hit the gate at gate_y.",
    "pads": [
     [
      1.8,
@@ -1178,7 +1178,6 @@
    "tower_atk": 3.0,
    "hero_row": 27.5,
    "gate_y": 29.6,
-   "guard_range": 5.0,
    "gate_hp": 150,
    "gate_growth": 1.12,
    "gate_heal": 0.25,

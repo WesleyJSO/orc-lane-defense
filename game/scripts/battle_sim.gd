@@ -874,14 +874,48 @@ func _hunt(u: Dictionary, dt: float) -> bool:
 	# an enemy that is already past walks away: let it go
 	if mode != "castle" and (o.y - u.y) * u.team > 1.5:
 		return false
+	if not _way_free(u, o):
+		return false  # a wall in between: follow the road
+	_walk_to(u, o.x, o.y, dt * (1.0 - u.slow))
+	return true
+
+
+## Is there no wall on the straight line from u to o?
+func _way_free(u: Dictionary, o: Dictionary) -> bool:
 	var to := Vector2(o.x - u.x, o.y - u.y)
 	var n := int(ceil(to.length() * 2.0))
 	for i in range(1, n):
 		var at := Vector2(u.x, u.y) + to * i / n
 		for side in [-0.8, 0.8]:
 			if at.y >= 0.0 and is_high(at.x + side * minf(u.r, 0.6), at.y):
-				return false  # a wall in between: follow the road
-	_walk_to(u, o.x, o.y, dt * (1.0 - u.slow))
+				return false
+	return true
+
+
+## Castle heroes go for the closest orc anywhere on the road, around the corners if needed.
+## Returns false when there is none.
+func _chase(u: Dictionary, dt: float) -> bool:
+	u.look = float(u.get("look", 0.0)) - dt
+	var o: Variant = u.get("prey")
+	if u.look <= 0.0 or o == null or o.hp <= 0:
+		u.look = LOOK_EVERY
+		o = null
+		var bd := 1e9
+		for e in units:
+			if e.team != u.team and e.hp > 0 and e.y > 1.0:
+				var d: float = Vector2(e.x - u.x, e.y - u.y).length()
+				if d < bd:
+					bd = d
+					o = e
+		u.prey = o
+	if o == null:
+		return false
+	if _way_free(u, o):
+		_walk_to(u, o.x, o.y, dt)
+	elif o.y < u.y:
+		_march(u, u.spd * dt)
+	else:
+		_walk_to(u, _lane_x(u, u.y + 1.0), u.y + 1.0, dt)
 	return true
 
 
@@ -1001,7 +1035,7 @@ func _auras() -> void:
 				o.slow = max(o.slow, float(def.get("slow", 0.0)))
 
 
-## Castle: heroes guard the gate (chase orcs that come near, then walk back); orcs march down
+## Castle: heroes go for the closest orc and walk back when there is none; orcs march down
 ## and hit heroes in reach, or the gate once they reach the wall.
 func _castle_act(u: Dictionary, dt: float) -> void:
 	var def: Dictionary = u.def
@@ -1023,10 +1057,7 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 			_strike(u, tg, u.atk)
 		return
 	if u.team == 1:
-		var near: Variant = _find_target(u.x, u.y, u.team, u.r, float(cc.guard_range))
-		if near != null and float(near.y) > float(cc.hero_row) - float(cc.guard_range):
-			_walk_to(u, float(near.x), float(near.y), dt)
-		else:
+		if not _chase(u, dt):
 			_walk_to(u, float(u.home_x), float(cc.hero_row), dt)
 		return
 	if _hunt(u, dt):
