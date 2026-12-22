@@ -65,9 +65,9 @@ func test_terrain(B: Dictionary) -> void:
 		var r: Array = s.row(y)
 		ok(r[1] - r[0] >= 8, "row %d walkable width >= 8" % y)
 	ok(s.is_high(0.5, 20), "left edge is high ground")
-	ok(not s.is_high(9, 20), "lane centre is low ground")
+	ok(not s.is_high(s.W / 2.0, 20), "lane centre is low ground")
 	ok(s.tower_fits(1.5, 22, 0.9), "small tower fits on high ground")
-	ok(not s.tower_fits(9, 20, 0.9), "tower does not fit on the path")
+	ok(not s.tower_fits(s.W / 2.0, 20, 0.9), "tower does not fit on the path")
 
 
 func test_battle(B: Dictionary) -> void:
@@ -143,6 +143,8 @@ func test_map_end(B: Dictionary) -> void:
 	ok(s.kill_target_for(1) == int(B.map_orcs.base), "map 1 kill target = base")
 	ok(s.kill_target_for(10) > s.kill_target_for(1), "kill target grows within a level")
 	ok(s.kill_target_for(11) > s.kill_target_for(1), "kill target grows per level")
+	ok(s.kill_target_for(91) > 1000 and s.kill_target_for(191) > 3 * s.kill_target_for(91), "later levels have far more orcs")
+	ok(s.orc_strength(91) > s.orc_strength(81), "orcs still get stronger every level")
 	ok(s.spawn_interval_for(1) > s.spawn_interval_for(10), "orcs come denser on later maps")
 	# reaching the kill target clears the map
 	s.unlocked_troops = []
@@ -152,13 +154,13 @@ func test_map_end(B: Dictionary) -> void:
 	ok(s.state == "cleared" and s.end_reason == "kills", "kill target clears the map")
 	# a troop at the top of the lane clears the map
 	s.start_map(1)
-	var u: Dictionary = s._make_unit(s._troop_def("militia"), 1, 9, 0.2, 1.0)
+	var u: Dictionary = s._make_unit(s._troop_def("militia"), 1, s.W / 2.0, 0.2, 1.0)
 	s.units.append(u)
 	s.step(0.01)
 	ok(s.state == "cleared" and s.end_reason == "top", "a troop reaching the top clears the map")
 	# escaped orcs cost base hp and are replaced
 	s.start_map(1)
-	var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, 9, s.H - 0.5, 1.0)
+	var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, s.W / 2.0, s.H - 0.5, 1.0)
 	o.gold = 0.0
 	s.units.append(o)
 	s.step(0.01)
@@ -183,6 +185,7 @@ func test_looks(B: Dictionary) -> void:
 	for k in ["troops", "heroes", "towers", "orcs"]:
 		for d in B[k]:
 			ok(Art.has_unit(d.id), "sprite for " + d.id)
+			ok(k == "towers" or Art.body(d.id) > 0.4, "size of " + d.id)
 
 
 func test_layouts(B: Dictionary) -> void:
@@ -204,7 +207,7 @@ func test_layouts(B: Dictionary) -> void:
 			# a warboss walks down and a champion walks up, alone, at 2 S/s
 			for team in [-1, 1]:
 				var g: Array = s.layout.gates[int(s.routes[r].gate)]
-				var u: Dictionary = s._make_unit(s._orc_def("warboss") if team < 0 else _def(B.heroes, "champion"), team, float(g[0]) if team < 0 else s.W / 2.0, -1.0 if team < 0 else 33.0, 1.0)
+				var u: Dictionary = s._make_unit(s._orc_def("warboss") if team < 0 else _def(B.heroes, "champion"), team, float(g[0]) if team < 0 else s.W / 2.0, -1.0 if team < 0 else s.H - 3.0, 1.0)
 				u.route = r
 				var steps := 0
 				var inside := true
@@ -223,7 +226,7 @@ func test_layouts(B: Dictionary) -> void:
 		s.units.clear()
 		var strong := s.routes.size() - 1
 		for k in 12:
-			var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, 13, 5, 1.0)
+			var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, s.W / 2.0, 5, 1.0)
 			o.route = strong if k < 9 else 0
 			s.units.append(o)
 		s._measure_routes()
@@ -231,7 +234,7 @@ func test_layouts(B: Dictionary) -> void:
 		got.resize(s.routes.size())
 		got.fill(0)
 		for k in 40:
-			var t: Dictionary = s._make_unit(s._troop_def("militia"), 1, 13, 33, 1.0)
+			var t: Dictionary = s._make_unit(s._troop_def("militia"), 1, s.W / 2.0, s.H - 3.0, 1.0)
 			s._join_route(t)
 			got[t.route] += 1
 		ok(got[strong] > 20 and got[0] > 3, "%s: most troops go to the stronger side %s" % [id, got])
@@ -261,7 +264,7 @@ func test_layouts(B: Dictionary) -> void:
 			for u in s.units:
 				if u.y > 0.0 and u.y < s.H and s.is_high(u.x, u.y):
 					bad += 1
-		print("layout %-8s %s (%s) after %.0fs, kills %d/%d, base %d, gates %s, peak %d units, %.2f ms/step" % [id, s.state, s.end_reason, tm, s.kills, s.kill_target, s.base_hp, s.gates_taken, peak, (Time.get_ticks_msec() - t0) / (tm / 0.05)])
+		print("layout %-8s %s (%s) after %.0fs, kills %d/%d, base %d, gates %s, peak %d units, %.2f ms/step" % [id, s.state, s.end_reason, tm, s.kills, s.kill_target, int(s.base_hp), s.gates_taken, peak, (Time.get_ticks_msec() - t0) / (tm / 0.05)])
 		ok(bad == 0, "%s: units stay on low ground (%d)" % [id, bad])
 		ok(s.state != "running", "%s: the map ends" % id)
 		s.troop_levels = {}

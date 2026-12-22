@@ -33,7 +33,8 @@ var spawned := 0             # orcs spawned so far this map
 var escaped := 0             # orcs that reached the base (they are replaced)
 var spawn_timer := 0.0
 var end_reason := ""         # "kills" or "top" when cleared
-var base_hp := 20
+var base_hp := 20.0
+var field: Dictionary = {}     # w, h, base_row, hero_row, walk: balance.lane, or the castle's own
 var state := "idle"          # idle, running, cleared, failed
 var gold_earned := 0.0       # gold produced since last take_gold()
 var kills := 0
@@ -72,8 +73,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _init(balance: Dictionary, seed_value: int = 0) -> void:
 	B = balance
-	W = B.lane.w
-	H = B.lane.h
+	_use_field(B.lane)
 	if seed_value != 0:
 		_rng.seed = seed_value
 	else:
@@ -81,18 +81,27 @@ func _init(balance: Dictionary, seed_value: int = 0) -> void:
 	_build_terrain()
 
 
+func _use_field(f: Dictionary) -> void:
+	field = f
+	W = f.w
+	H = f.h
+
+
+## The single lane: a winding road, drawn for 18 x 36 S and stretched to the field.
 func _build_terrain() -> void:
 	rows.clear()
 	var wi := int(W)
 	for y in int(H):
 		if y < 3:
 			rows.append([1, wi - 1])
-		elif y >= B.lane.base_row:
+		elif y >= int(field.base_row):
 			rows.append([3, wi - 3])
 		else:
-			var mid := 1 if (y > 12 and y < 20) else 0
-			var a := int(round(4.5 + 2.0 * sin(y / 4.2) + mid))
-			var b := int(round(W - 4.5 - 2.0 * sin(y / 3.6 + 1.3) - mid))
+			var k := W / 18.0
+			var t := y * 31.0 / float(field.base_row)
+			var mid := 1 if (t > 12 and t < 20) else 0
+			var a := int(round((4.5 + 2.0 * sin(t / 4.2)) * k + mid))
+			var b := int(round(W - (4.5 + 2.0 * sin(t / 3.6 + 1.3)) * k - mid))
 			a = max(1, a)
 			rows.append([a, min(wi - 1, max(a + 8, b))])
 
@@ -112,7 +121,7 @@ func _use_layout(l: Dictionary) -> void:
 	if layout.get("id", "") != l.get("id", ""):
 		layout = l
 		if l.is_empty():
-			W = B.lane.w
+			W = field.w
 			routes = []
 			_build_terrain()
 		else:
@@ -138,7 +147,7 @@ func _build_layout() -> void:
 	routes = layout.routes
 	var wi := int(W)
 	var hi := int(H)
-	var base_row := int(B.lane.base_row)
+	var base_row := int(field.base_row)
 	var n := wi * hi
 	_low.resize(n)
 	_low.fill(0)
@@ -397,22 +406,28 @@ func orc_strength(m: int, progress: float = 0.0) -> float:
 	if mode == "castle":
 		return pow(float(cc.strength_growth), m - 1) * float(cc.get("hp_mult", 1.0))
 	var s: Dictionary = B.scaling
-	return pow(float(s.map_strength), m - 1) * (1.0 + float(s.progress_strength) * progress)
+	return pow(float(s.map_strength), m - 1) / crowd(m) * (1.0 + float(s.progress_strength) * progress)
 
 
 func orc_gold_mult(m: int) -> float:
 	if mode == "castle":
 		return pow(float(cc.gold_growth), m - 1) * float(cc.get("gold_mult", 1.0))
 	var s: Dictionary = B.scaling
-	return pow(float(s.map_gold), m - 1)
+	return pow(float(s.map_gold), m - 1) / crowd(m)
+
+
+## How much bigger the hordes of map m are than on map 1, as a factor that grows by 1 every
+## crowd_maps maps. The number of orcs grows with its square and arrives crowd times as dense, so
+## each orc is that much weaker, gives that much less gold and does that much less to the base.
+func crowd(m: int) -> float:
+	return 1.0 if mode == "castle" else 1.0 + (m - 1) / float(B.map_orcs.crowd_maps)
 
 
 ## Orcs to defeat on map m.
 func kill_target_for(m: int) -> int:
 	if mode == "castle":
 		return int(round(float(cc.orcs_per_level) * float(cc.get("count_mult", 1.0))))
-	var o: Dictionary = B.map_orcs
-	return int(o.base + o.per_map * ((m - 1) % 10) + o.per_level * (level_of_map(m) - 1))
+	return int(round(float(B.map_orcs.base) * pow(crowd(m), 2.0)))
 
 
 ## Army bonus from the summed levels of the heroes and towers in battle.
@@ -430,7 +445,7 @@ func spawn_interval_for(m: int) -> float:
 	if mode == "castle":
 		return float(cc.spawn_s) * float(cc.get("spawn_mult", 1.0))
 	var o: Dictionary = B.orc_spawn
-	return max(float(o.min), float(o.start) - float(o.per_map) * (m - 1))
+	return maxf(float(o.min), (float(o.seconds) + float(o.per_map) * (m - 1)) / kill_target_for(m))
 
 
 ## Troop stats multiplier: +stat_per_level each level, and every milestone_every levels
@@ -466,7 +481,7 @@ func start_map(m: int) -> void:
 	spawn_timer = 1.5
 	end_reason = ""
 	kill_target = kill_target_for(m)
-	base_hp = int(B.base_hp)
+	base_hp = float(B.base_hp)
 	state = "running"
 	for h in heroes:
 		_spawn_hero(h)
@@ -484,6 +499,9 @@ static func castle_mult(c: Dictionary, lv: int) -> float:
 func start_castle(cfg: Dictionary, level: int) -> void:
 	mode = "castle"
 	cc = cfg
+	if field != cc.field:
+		_use_field(cc.field)
+		_build_terrain()
 	unlocked_troops = []
 	start_map(maxi(1, level))
 	gate_max = float(cc.gate_hp) * pow(float(cc.gate_growth), map_index - 1) * (1.0 + float(cc.get("gate_bonus", 0.0)))
@@ -533,7 +551,7 @@ func place_towers() -> void:
 	for d in tower_defs:
 		var rad := float(d.r) * 0.9
 		var spots: Array = []
-		for y in range(6, int(B.lane.base_row) - 1):
+		for y in range(6, int(field.base_row) - 1):
 			for x in int(W):
 				if tower_fits(x + 0.5, y + 0.5, rad) and (routes.is_empty() or _tower_near_path(x + 0.5, y + 0.5, d)):
 					spots.append(Vector2(x + 0.5, y + 0.5))
@@ -551,7 +569,7 @@ func _tower_near_path(x: float, y: float, d: Dictionary) -> bool:
 	for dy in range(-4, 5):
 		for dx in range(-4, 5):
 			var p := Vector2(x + dx, y + dy)
-			if Vector2(dx, dy).length() <= reach + 0.5 and p.y < float(B.lane.base_row) and not is_high(p.x, p.y):
+			if Vector2(dx, dy).length() <= reach + 0.5 and p.y < float(field.base_row) and not is_high(p.x, p.y):
 				return true
 	return false
 
@@ -568,7 +586,7 @@ func _make_unit(def: Dictionary, team: int, x: float, y: float, mult: float) -> 
 		"id": _next_id, "def": def, "team": team, "x": x, "y": y,
 		"hp": def.hp * mult, "maxhp": def.hp * mult, "atk": def.atk * mult,
 		"cd": float(def.cd), "t": _rng.randf() * float(def.cd),
-		"spd": float(def.speed), "r": float(def.r), "range": float(def.range),
+		"spd": float(def.speed) * float(field.get("walk", 1.0)), "r": float(def.r), "range": float(def.range),
 		"hero": false, "tg": null, "haste": 0.0, "slow": 0.0, "shield": 0.0, "area": 0.0,
 		"route": 0, "think": 0.0,
 	}
@@ -627,10 +645,10 @@ func _spawn_hero(def: Dictionary) -> void:
 		hu.home_x = hu.x
 		units.append(hu)
 		return
-	var u := _make_unit(def, 1, W / 2 + _rng.randf_range(-2, 2), float(B.lane.hero_row) if routes.is_empty() else float(B.lane.base_row) + 1.0, squad_mult(B, int(lv)))
+	var u := _make_unit(def, 1, W / 2 + _rng.randf_range(-2, 2), float(field.hero_row) if routes.is_empty() else float(field.base_row) + 1.0, squad_mult(B, int(lv)))
 	u.hero = true
 	u.share = def.share * (1.0 + float(B.prestige.share_per_level) * lv)
-	u.spd = max(u.spd, float(B.get("hero_min_speed", 2.4)))  # heroes walk at the head of the army
+	u.spd = max(u.spd, float(B.get("hero_min_speed", 2.4)) * float(field.walk))  # heroes walk at the head of the army
 	_join_route(u)
 	units.append(u)
 
@@ -763,7 +781,7 @@ func _spawn_orcs(dt: float) -> void:
 	var alive := orcs_alive()
 	# keep a wall of orcs: spawn in a fast burst while few are alive
 	spawn_timer = float(B.orc_burst_interval) if alive < int(B.map_orcs.min_alive) and mode == "" else spawn_interval_for(map_index)
-	var cap := int(cc.max_alive) if mode == "castle" else int(B.map_orcs.max_alive)
+	var cap := int(cc.max_alive) if mode == "castle" else mini(int(B.map_orcs.max_alive_top), int(float(B.map_orcs.max_alive) * crowd(map_index)))
 	if spawned - escaped < kill_target and alive < cap:
 		_spawn_orc()
 		spawned += 1
@@ -772,7 +790,7 @@ func _spawn_orcs(dt: float) -> void:
 func _clear(reason: String) -> void:
 	state = "cleared"
 	end_reason = reason
-	gold_earned += B.map_clear_gold * orc_gold_mult(map_index) * gold_mult
+	gold_earned += B.map_clear_gold * orc_gold_mult(map_index) * crowd(map_index) * gold_mult
 
 
 ## A troop reached an orc gate: it closes. The map is won when every gate is closed.
@@ -1075,7 +1093,7 @@ func _cleanup() -> void:
 			keep.append(u)
 			continue
 		if u.team < 0 and u.y > H - 1.0:
-			base_hp -= 1
+			base_hp -= 1.0 / crowd(map_index)
 			escaped += 1
 			if fx_on:
 				_log({"k": "escape", "u": u})
@@ -1093,7 +1111,7 @@ func _cleanup() -> void:
 		elif kills >= kill_target:
 			_castle_level_up()
 		return
-	if base_hp <= 0:
+	if base_hp <= 0.001:
 		state = "failed"
 	elif state == "running" and kills >= kill_target:
 		_clear("kills")

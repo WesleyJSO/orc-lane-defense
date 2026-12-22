@@ -7,7 +7,7 @@ extends Control
 const GROUND := preload("res://shaders/ground.gdshader")
 const NIGHT := preload("res://shaders/night.gdshader")
 const MASK_PX := 6        # mask pixels per S
-const DECO := 64          # trees, rocks and grass per map
+const DECO := 110         # trees, rocks and grass per map
 const FIRE := Color(1.0, 0.47, 0.18)
 
 var cover := Control.new()
@@ -143,7 +143,7 @@ func _place_deco(s: BattleSim) -> void:
 	var x1: float = x0 + size.x / _view.sc
 	var bottom: float = _view.wall_row() - 0.8
 	var tries := 0
-	while _deco.size() < DECO and tries < 900:
+	while _deco.size() < DECO and tries < 1500:
 		tries += 1
 		var p := Vector2(rng.randf_range(x0, x1), rng.randf_range(y0, bottom))
 		if _near_road(s, p, 1.15):

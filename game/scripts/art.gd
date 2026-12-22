@@ -9,19 +9,26 @@ const PROPS := preload("res://art/props.png")
 const WALLS := preload("res://art/base.png")
 const ICONS := preload("res://art/icons.png")
 const INK := Color(0.051, 0.059, 0.071)
-const UNIT_SCALE := 1.28   # units are drawn bigger than their collision circle
 const TOWER_SCALE := 1.05
 const HP_ORC := Color(0.94, 0.29, 0.22)
 const HP_TROOP := Color(0.42, 0.86, 0.34)
 
 static var _meta: Dictionary = {}
 static var _icons: Dictionary = {}
+static var _sizes: Dictionary = {}
 
 
 static func meta() -> Dictionary:
 	if _meta.is_empty():
 		_meta = JSON.parse_string(FileAccess.get_file_as_string("res://data/atlas.json"))
 	return _meta
+
+
+## Drawn body radius of a unit in S, from the size map (data/unit_sizes.json). Collisions use def.r.
+static func body(id: String) -> float:
+	if _sizes.is_empty():
+		_sizes = JSON.parse_string(FileAccess.get_file_as_string("res://data/unit_sizes.json"))
+	return float(_sizes.base) * float(_sizes.pct.get(id, 100)) / 100.0
 
 
 static func has_unit(id: String) -> bool:
@@ -45,7 +52,7 @@ static func _sprite(ci: CanvasItem, id: String, c: Vector2, r: float, ang := 0.0
 
 ## Draw a unit whose ground centre is c (screen px). team > 0 = player, < 0 = orc (turned around).
 static func draw_unit(ci: CanvasItem, def: Dictionary, team: int, c: Vector2, sc: float, turn := 0.0, tint := Color.WHITE) -> void:
-	_sprite(ci, def.id, c, float(def.r) * sc * UNIT_SCALE, turn + (PI if team < 0 else 0.0), tint)
+	_sprite(ci, def.id, c, body(def.id) * sc, turn + (PI if team < 0 else 0.0), tint)
 
 
 ## Draw a tower centred on p (screen px).

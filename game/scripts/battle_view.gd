@@ -40,7 +40,7 @@ func look() -> String:
 
 ## Row (S) of the top edge of the castle wall.
 func wall_row() -> float:
-	return float(Game.B.lane.base_row) + 0.4
+	return float(sim.field.base_row) + 0.4
 
 
 ## Drawn over the castle wall (the castle event adds its gate and tower pads).
@@ -142,12 +142,12 @@ func _draw_marks(now: float) -> void:
 		var since := now - float(u.get("hit_at", -9.0))
 		if flashes < MAX_FLASHES and since >= 0.0 and since < HIT_TIME:
 			flashes += 1
-			Art.draw_prop(self, "star", c, maxf(0.42, float(u.def.r)) * sc)
+			Art.draw_prop(self, "star", c, Art.body(u.def.id) * 0.85 * sc)
 		if u.hp < u.maxhp and now - float(u.get("hurt_at", -9.0)) < BAR_TIME:
 			var big: bool = u.hero or u.def.r >= 0.6
-			var w := maxf(float(u.def.r) * 2.4, 1.0) * sc
+			var w := Art.body(u.def.id) * 2.2 * sc
 			var h := 5.0 if big else 3.0
-			var p := Vector2(c.x - w / 2, c.y - float(u.def.r) * sc * 1.5 - h - 2.0)
+			var p := Vector2(c.x - w / 2, c.y - Art.body(u.def.id) * sc * 1.15 - h - 2.0)
 			var edge := 2.0 if big else 1.5
 			draw_rect(Rect2(p, Vector2(w, h)).grow(edge), Art.INK)
 			draw_rect(Rect2(p, Vector2(w * clampf(u.hp / u.maxhp, 0.0, 1.0), h)), Art.HP_ORC if u.team < 0 else Art.HP_TROOP)

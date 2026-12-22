@@ -1,0 +1,14 @@
+{
+ "_doc": "Drawn size of every unit, in % of a normal soldier (100 = body radius `base` in S). Looks only: collisions use r in balance.json.",
+ "base": 0.5,
+ "pct": {
+  "archer": 95, "slinger": 95, "crossbow": 95, "mage": 95,
+  "militia": 100, "spearman": 100, "swordsman": 100,
+  "shield": 105, "berserker": 105,
+  "knight": 110,
+  "captain": 120, "ranger": 120, "chaplain": 120,
+  "warlord": 130, "sharpshooter": 130, "sage": 130,
+  "champion": 140, "stormcaller": 140, "oracle": 140,
+  "orc_archer": 95, "grunt": 100, "brute": 130, "warboss": 180
+ }
+}

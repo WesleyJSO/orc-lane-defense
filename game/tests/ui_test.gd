@@ -443,7 +443,7 @@ func _ready() -> void:
 	main.battle.force_look = ""
 	main.battle.sim.force_layout = -1
 	main.battle.start()
-	ok(main.battle.sim.routes.is_empty() and main.battle.sim.W == 18.0, "back to the single lane")
+	ok(main.battle.sim.routes.is_empty() and main.battle.sim.W == float(Game.B.lane.w), "back to the single lane")
 	await test_chat(main)
 	Game.reset()
 	print("UI TEST %s (%d failed)" % ["PASSED" if fails == 0 else "FAILED", fails])

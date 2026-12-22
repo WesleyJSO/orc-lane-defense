@@ -293,7 +293,7 @@ func _process(delta: float) -> void:
 	_set_orc_bar(kill_bar, s.kills, s.kill_target)
 	hp_bar.max_value = float(Game.B.base_hp)
 	hp_bar.value = s.base_hp
-	hp_lbl.text = tr("Base %d / %d") % [s.base_hp, int(Game.B.base_hp)]
+	hp_lbl.text = tr("Base %d / %d") % [ceili(s.base_hp - 0.001), int(Game.B.base_hp)]
 	var left := Game.boost_left()
 	boost_lbl.text = _clock(left) if left > 0 else tr("Boost")
 	# offer for a minute after opening/returning to the app; always while a boost runs
@@ -1034,7 +1034,7 @@ func _on_map_ended(cleared: bool) -> void:
 			[tr("Revive (ad)"), func():
 				Ads.show_rewarded("revive", func(ok):
 					if ok:
-						battle.sim.base_hp = int(Game.B.base_hp)
+						battle.sim.base_hp = float(Game.B.base_hp)
 						battle.sim.state = "running"), BTN_AD],
 			[tr("Retry"), func(): battle.start()],
 		], func(): pass)  # the battle has stopped: it needs one of the two answers
