@@ -110,10 +110,23 @@ func _ready() -> void:
 		await _frames(25)
 		await _shot("event_" + ty)
 		if ty == "siege":
-			for t in ["heroes", "rebuild", "shop", "ranking"]:
+			for t in ["towers", "heroes", "rebuild", "shop", "ranking"]:
 				main.event_ui.tab = t
 				main.event_ui.refresh()
 				await _shot("event_" + t)
+			main.event_ui._activities_popup()
+			await _shot("event_activities")
+			# a made-up room for the ranking
+			var names := ["IronOwl", "Marina", "GreyWolf", "Tobi_77", "You", "StoneFox", "Lena", "OrcEater", "Kenji", "Bruno_R"]
+			Events.board = []
+			for k in names.size():
+				Events.board.append({"n": names[k], "s": 6240 - k * 437, "me": names[k] == "You"})
+			main.event_ui._ranking_popup()
+			await _shot("event_live_ranking")
+			main.event_ui._prizes_popup()
+			await _shot("event_prizes")
+			Events.board = []
+			main._close_popup()
 		main.event_ui.close()
 		await _frames(2)
 	main._shown_results["1"] = true  # no second popup from main
