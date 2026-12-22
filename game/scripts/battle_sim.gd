@@ -407,7 +407,7 @@ func orc_strength(m: int, progress: float = 0.0) -> float:
 	if mode == "castle":
 		return pow(float(cc.strength_growth), m - 1) * float(cc.get("hp_mult", 1.0))
 	var s: Dictionary = B.scaling
-	return pow(float(s.map_strength), m - 1) / crowd(m) * (1.0 + float(s.progress_strength) * progress)
+	return float(s.strength) * pow(float(s.map_strength), m - 1) / crowd(m) * (1.0 + float(s.progress_strength) * progress)
 
 
 func orc_gold_mult(m: int) -> float:
@@ -835,18 +835,18 @@ func _find_target(x: float, y: float, team: int, reach_extra: float, rng_: float
 	return best
 
 
-## Orcs walk to the closest troop or hero they can see instead of marching past it.
+## Everyone walks to the closest enemy in sight instead of marching past it.
 ## Returns false when there is nobody to go for.
 func _hunt(u: Dictionary, dt: float) -> bool:
 	u.look = float(u.get("look", _rng.randf() * LOOK_EVERY)) - dt
 	if u.look <= 0.0:
 		u.look = LOOK_EVERY
-		u.prey = _find_target(u.x, u.y, u.team, u.r, float(B.orc_sight))
+		u.prey = _find_target(u.x, u.y, u.team, u.r, float(B.sight))
 	var o: Variant = u.get("prey")
 	if o == null or o.hp <= 0 or u.y < 0.5:
 		return false
-	# troops already past an orc walk away from it: let them go
-	if mode != "castle" and o.y < u.y - 1.5:
+	# an enemy that is already past walks away: let it go
+	if mode != "castle" and (o.y - u.y) * u.team > 1.5:
 		return false
 	var to := Vector2(o.x - u.x, o.y - u.y)
 	var n := int(ceil(to.length() * 2.0))
@@ -881,7 +881,7 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 				dmg += u.share * army
 			_log_shot(u, u.team, tg)
 			_hit(tg, dmg, max(float(def.get("splash", 0.0)), float(u.get("area", 0.0))), u.team, int(def.get("chain", 0)))
-	elif u.team > 0 or not _hunt(u, dt):
+	elif not _hunt(u, dt):
 		_advance(u, dt)
 
 
