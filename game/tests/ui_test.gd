@@ -346,6 +346,12 @@ func _ready() -> void:
 	if main.event_ui != null:
 		main.event_ui._activities_popup()
 		main._close_popup()
+		main.event_ui._ranking_popup()
+		main._update_dynamic()
+		ok(main.popup != null, "ranking popup opens")
+		main.event_ui._prizes_popup()
+		ok(main.popup != null, "prizes popup opens")
+		main._close_popup()
 	for i in 5:
 		Events.buy_up("start")
 	ok(Events.head_start() == 5 * int(Events.up_def("start").step), "Head start bought")
@@ -373,6 +379,12 @@ func _ready() -> void:
 		await get_tree().process_frame
 	main._process(0.3)
 	ok(main.event_btn.visible, "castle button on the lane")
+	main.event_ui._ranking_popup()
+	main._update_dynamic()
+	ok(main.popup != null, "live ranking opens on the castle screen")
+	main.event_ui._prizes_popup()
+	ok(main.popup != null, "prizes open from the ranking")
+	main._close_popup()
 	main.event_ui.close()
 	await get_tree().process_frame
 	ok(main.event_ui == null and not main.battle.paused and not Events.viewing, "back to the main game, main lane runs again")

@@ -3051,5 +3051,47 @@
   "ja": "プレステージ: 城はレベル 1 へ、タワーと英雄は Lv %d、イベントゴールドは 0。最高レベルはランキングに残る。",
   "ko": "프레스티지: 성은 레벨 1로, 탑과 영웅은 Lv %d, 이벤트 골드는 0. 최고 레벨은 순위에 남습니다.",
   "zh_TW": "聲望重置: 城堡回到等級 1,塔與英雄回到 Lv %d,活動金幣歸 0。最佳等級仍計入排名。"
+ },
+ "Live · %s · ends in %s": {
+  "pt": "Ao vivo · %s · termina em %s",
+  "es": "En vivo · %s · termina en %s",
+  "ja": "ライブ · %s · 残り %s",
+  "ko": "실시간 · %s · %s 후 종료",
+  "zh_TW": "即時 · %s · %s 後結束"
+ },
+ "Lv %d · %d%%": {
+  "pt": "Nv %d · %d%%",
+  "es": "Nv %d · %d%%",
+  "ja": "Lv %d · %d%%",
+  "ko": "Lv %d · %d%%",
+  "zh_TW": "Lv %d · %d%%"
+ },
+ "Open": {
+  "pt": "Abrir",
+  "es": "Abrir",
+  "ja": "開く",
+  "ko": "열기",
+  "zh_TW": "開啟"
+ },
+ "Paid when the event ends, by your final place in the room": {
+  "pt": "Pago no fim do evento, pela sua posição final na sala",
+  "es": "Se paga al terminar el evento, según tu puesto final en la sala",
+  "ja": "イベント終了時、ルームでの最終順位に応じて支払われる",
+  "ko": "이벤트가 끝나면 방의 최종 순위에 따라 지급됩니다",
+  "zh_TW": "活動結束時依你在房間的最終名次發放"
+ },
+ "Prizes": {
+  "pt": "Prêmios",
+  "es": "Premios",
+  "ja": "賞品",
+  "ko": "상품",
+  "zh_TW": "獎品"
+ },
+ "Your place: #%d of %d": {
+  "pt": "Sua posição: #%d de %d",
+  "es": "Tu puesto: #%d de %d",
+  "ja": "あなたの順位: %d 位 / %d",
+  "ko": "내 순위: %d위 / %d",
+  "zh_TW": "你的名次: 第 %d / %d"
  }
 }

@@ -187,7 +187,9 @@ func _build_panel() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func():
 			tab = t[0]
-			refresh())
+			refresh()
+			if tab == "ranking" and Events.playing() and not Events.st.get("relaxed", false):
+				_ranking_popup())
 		tabs.add_child(b)
 		tab_btns[t[0]] = b
 
@@ -616,33 +618,231 @@ func _build_ranking() -> void:
 	rel.text = tr("Relaxed: hide my ranking, milestones only")
 	rel.add_theme_font_size_override("font_size", 22)
 	rel.button_pressed = bool(st.get("relaxed", false))
-	rel.toggled.connect(func(on: bool): Events.set_relaxed(on))
-	list.add_child(rel)
+	rel.toggled.connect(func(on: bool):
+		Events.set_relaxed(on)
+		refresh())
 	if st.get("relaxed", false):
+		list.add_child(rel)
 		_note(tr("Relaxed mode: your ranking is hidden. Event activities still give their rewards."))
 		_build_results()
 		return
+	var me := _my_row()
+	var c := _card(tr("Your place: #%d of %d") % [Events.my_rank, Events.board.size()] if me >= 0 else tr("Ranking"), 24)
+	var ob: Button = m._button(tr("Open"), 24)
+	m._paint(ob, m.BTN_ON)
+	m._side_icon(ob, "ranking")
+	ob.pressed.connect(_ranking_popup)
+	_btn_on(c, ob)
 	if st.get("test", false):
 		_note(tr("Test event: no room or ranking."))
 	elif not Events.online:
 		_note(tr("Ranking needs an internet connection."))
 	elif st.room == "":
 		_note(tr("Joining a room..."))
-	var b: Array = Events.board
+	list.add_child(rel)
+	_build_results()
+
+
+func _my_row() -> int:
+	for k in Events.board.size():
+		if Events.board[k].me:
+			return k
+	return -1
+
+
+const MEDALS := [[Color("f0b03a"), Color("b97a1c")], [Color("c3cad2"), Color("8b939c")], [Color("d08a4e"), Color("9a5f2e")]]
+
+
+## One leaderboard row: place, name, level and how far through it. 1-3 get gold, silver, bronze banners.
+func _rank_row(k: int, e: Dictionary) -> Control:
+	var top := k < 3
+	var p := PanelContainer.new()
+	var face: Color = MEDALS[k][0] if top else (Color("3a3424") if e.me else m.CARD)
+	var sb := m._box(face, 10, m.GOLD if e.me and not top else Color(0, 0, 0, 0))
+	if top:
+		sb.border_width_bottom = 8
+		sb.border_color = MEDALS[k][1]
+	sb.set_content_margin_all(8 if not top else 12)
+	p.add_theme_stylebox_override("panel", sb)
+	p.custom_minimum_size.y = 96 if top else 72
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	p.add_child(h)
+	var n: Label = m._label(str(k + 1), 30 if top else 26)
+	n.custom_minimum_size.x = 56
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if top:
+		var disc := PanelContainer.new()
+		disc.add_theme_stylebox_override("panel", m._box(m.PANEL, 30))
+		disc.custom_minimum_size = Vector2(60, 60)
+		disc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		n.add_theme_color_override("font_color", MEDALS[k][0])
+		n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		disc.add_child(n)
+		h.add_child(disc)
+	else:
+		n.modulate = m.DIM
+		h.add_child(n)
+	var lv := int(e.s) / 100
+	var pct := int(e.s) % 100
+	var name_l: Label = m._label(str(e.n), 26)
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_l.clip_text = true
+	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var lv_l: Label = m._label(tr("Lv %d · %d%%") % [lv, pct], 22)
+	var dark := Color("15181c")
+	if top:
+		var tv := VBoxContainer.new()
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.add_theme_constant_override("separation", -4)
+		tv.alignment = BoxContainer.ALIGNMENT_CENTER
+		name_l.add_theme_color_override("font_color", dark)
+		lv_l.add_theme_color_override("font_color", dark)
+		tv.add_child(name_l)
+		tv.add_child(lv_l)
+		h.add_child(tv)
+	else:
+		h.add_child(name_l)
+		lv_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(lv_l)
+	var bar: ProgressBar = m._bar(dark if top else GREEN, Color(0, 0, 0, 0.35) if top else dark)
+	bar.custom_minimum_size = Vector2(100, 12)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.max_value = 100
+	bar.value = pct
+	h.add_child(bar)
+	return p
+
+
+## The live room ranking (Wesley's approved design): prizes button top left, the 50 players
+## scrolling, your own row pinned under them. Rebuilt when the board changes.
+func _ranking_popup() -> void:
+	var v: VBoxContainer = m._popup_box("")
+	v.get_child(0).queue_free()  # its own title: this one has a header row
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	v.add_child(head)
+	var pz: Button = m._button("", 20)
+	pz.custom_minimum_size = Vector2(72, 72)
+	m._paint(pz, m.BTN_GLORY)
+	m._place_icon(pz, "ranking", Rect2(12, 12, 48, 48))
+	pz.pressed.connect(_prizes_popup)
+	head.add_child(pz)
+	var tv := VBoxContainer.new()
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.add_theme_constant_override("separation", -4)
+	head.add_child(tv)
+	var t: Label = m._label(tr("Ranking"), 40)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tv.add_child(t)
+	var live: Label = m._label("", 20)
+	live.modulate = m.DIM
+	live.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tv.add_child(live)
+	var x: Button = m._button("", 20)
+	x.custom_minimum_size = Vector2(72, 72)
+	m._paint(x, m.BTN_OFF)
+	m._place_icon(x, "close", Rect2(16, 16, 40, 40))
+	x.pressed.connect(m._close_popup)
+	head.add_child(x)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(0, 760)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.scroll_deadzone = m.SCROLL_DEADZONE
+	v.add_child(sc)
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation", 8)
+	sc.add_child(rows)
+	var pin := VBoxContainer.new()
+	v.add_child(pin)
+	var shown := [""]
+	var fill := func():
+		var key := str(Events.board)
+		live.text = tr("Live · %s · ends in %s") % [Events.type_name(str(Events.st.get("type", ""))), m._days_clock(maxf(0.0, float(Events.st.get("play_end", 0)) - Events.now()))]
+		if key == shown[0]:
+			return
+		shown[0] = key
+		for c in rows.get_children() + pin.get_children():
+			c.queue_free()
+		var b: Array = Events.board
+		if b.is_empty():
+			var n: Label = m._label(tr("Joining a room...") if Events.online else tr("Ranking needs an internet connection."), 24)
+			n.modulate = m.DIM
+			rows.add_child(n)
+		for k in b.size():
+			rows.add_child(_rank_row(k, b[k]))
+		var me := _my_row()
+		if me >= 0:
+			pin.add_child(_rank_row(me, b[me]))
+		m._let_touches_scroll(rows)
+	fill.call()
+	m._pop_dyn.append(fill)
+
+
+## What each place wins, the top 3 on the same banners as the ranking.
+func _prizes_popup() -> void:
+	var v: VBoxContainer = m._popup_box("")
+	v.get_child(0).queue_free()
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var back: Button = m._button("", 20)
+	back.custom_minimum_size = Vector2(72, 72)
+	m._paint(back, m.BTN_OFF)
+	m._place_icon(back, "back", Rect2(14, 14, 44, 44))
+	back.pressed.connect(_ranking_popup)
+	head.add_child(back)
+	var t: Label = m._label(tr("Prizes"), 40)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.add_child(t)
+	var sp := Control.new()
+	sp.custom_minimum_size = Vector2(72, 0)
+	head.add_child(sp)
+	var note: Label = m._label(tr("Paid when the event ends, by your final place in the room"), 20)
+	note.modulate = m.DIM
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(note)
 	var from := 1
 	for r in Events.cfg().ranks:
 		var to := int(r.to)
-		_head(_band_title(from, to, r))
-		for k in range(from - 1, mini(to, b.size())):
-			var e: Dictionary = b[k]
-			var row := _card("%d · %s" % [k + 1, e.n], 22)
-			var sl: Label = m._label(Events.score_text(int(e.s)), 22)
-			row.get_child(0).add_child(sl)
-			if e.me:
-				row.add_theme_stylebox_override("panel", m._box(m.CARD.lightened(0.15), 10, m.GOLD))
+		var top := from <= 3 and from == to
+		var p := PanelContainer.new()
+		var sb := m._box(MEDALS[from - 1][0] if top else m.CARD, 10)
+		if top:
+			sb.border_width_bottom = 8
+			sb.border_color = MEDALS[from - 1][1]
+		p.add_theme_stylebox_override("panel", sb)
+		p.custom_minimum_size.y = 96 if top else 72
+		var h := HBoxContainer.new()
+		p.add_child(h)
+		var n: Label = m._label(str(from) if from == to else "%d-%d" % [from, to], 28)
+		n.custom_minimum_size.x = 90
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		if top:
+			var disc := PanelContainer.new()
+			disc.add_theme_stylebox_override("panel", m._box(m.PANEL, 30))
+			disc.custom_minimum_size = Vector2(60, 60)
+			disc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			n.custom_minimum_size.x = 0
+			n.add_theme_color_override("font_color", MEDALS[from - 1][0])
+			disc.add_child(n)
+			h.add_child(disc)
+		else:
+			n.modulate = m.DIM
+			h.add_child(n)
+		var sp2 := Control.new()
+		sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(sp2)
+		var rw: Label = m._label(_reward_text(r), 28)
+		rw.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		if top:
+			rw.add_theme_color_override("font_color", Color("15181c"))
+		h.add_child(rw)
+		v.add_child(p)
 		from = to + 1
-	_note(tr("Room %s · %d players. Score = your best castle level. Ties: whoever got there first. Updated every minute.") % [str(st.room), b.size()])
-	_build_results()
 
 
 ## Event activities (castle levels to reach, with rewards): the main game's daily rewards spot.
