@@ -179,7 +179,7 @@ func _draw_tower(t: Dictionary, now: float) -> void:
 ## Picture of a unit: pull back just before a strike, strike just after it, else step or stand.
 func _pose(u: Dictionary, walking: bool) -> int:
 	var at_gate: bool = sim.mode == "castle" and u.team < 0 and not walking
-	if u.tg != null or u.def.role == "s" or at_gate:
+	if u.tg != null or at_gate:
 		var part := minf(0.2, float(u.cd) * 0.3)
 		if u.t > u.cd - part:
 			return Art.HIT
@@ -202,7 +202,7 @@ func _draw_marks(now: float) -> void:
 		if u.hp < u.maxhp and now - float(u.get("hurt_at", -9.0)) < BAR_TIME:
 			var big: bool = u.hero or u.def.r >= 0.6
 			var w := Art.body(u.def.id) * 2.2 * sc
-			var h := 5.0 if big else 3.0
+			var h := 5.0 if big else 4.0
 			var p := Vector2(c.x - w / 2, c.y - Art.body(u.def.id) * sc * 1.15 - h - 2.0)
 			var edge := 2.0 if big else 1.5
 			draw_rect(Rect2(p, Vector2(w, h)).grow(edge), Art.INK)

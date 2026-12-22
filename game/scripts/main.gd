@@ -40,6 +40,7 @@ var title_font: Font
 var label_font: Font
 var gold_lbl: Label
 var gem_lbl: Label
+var glory_lbl: Label
 var map_lbl: Label
 var kill_bar: ProgressBar
 var _top_hud: Array = []        # top HUD controls, moved below the camera notch / status bar
@@ -183,6 +184,10 @@ func _build_hud() -> void:
 	var gem_chip := _chip("diamond", gem_lbl)
 	gem_chip.position = Vector2(16, 78)
 	battle.add_child(gem_chip)
+	glory_lbl = _label("", 30)
+	var glory_chip := _chip("glory", glory_lbl)
+	glory_chip.position = Vector2(16, 144)
+	battle.add_child(glory_chip)
 	map_lbl = _outlined(_label("", 28))
 	map_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	map_lbl.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -245,7 +250,7 @@ func _build_hud() -> void:
 	event_dot = _dot(event_btn)
 	event_btn.visible = false
 
-	for c in [gold_chip, gem_chip, map_lbl, kill_bar, menu, daily, mis]:
+	for c in [gold_chip, gem_chip, glory_chip, map_lbl, kill_bar, menu, daily, mis]:
 		c.set_meta("base_y", c.position.y)
 		_top_hud.append(c)
 	_apply_safe_area.call_deferred()
@@ -289,7 +294,8 @@ func _set_orc_bar(bar: ProgressBar, kills: int, target: int) -> void:
 func _process(delta: float) -> void:
 	var s := battle.sim
 	gold_lbl.text = Game.fmt(Game.gold)
-	gem_lbl.text = str(Game.diamonds)
+	gem_lbl.text = Game.grouped(Game.diamonds)
+	glory_lbl.text = Game.grouped(Game.points)
 	map_lbl.text = tr("Level %d") % Game.level() + "\n" + tr("Map %d") % Game.map
 	_set_orc_bar(kill_bar, s.kills, s.kill_target)
 	hp_bar.max_value = float(Game.B.base_hp)

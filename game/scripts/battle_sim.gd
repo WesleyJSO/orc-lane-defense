@@ -582,6 +582,10 @@ func start_castle(cfg: Dictionary, level: int) -> void:
 ## Castle: towers built or levels bought while it runs.
 func castle_refresh() -> void:
 	place_towers()
+	var old := gate_max
+	gate_max = float(cc.gate_hp) * pow(float(cc.gate_growth), map_index - 1) * (1.0 + float(cc.get("gate_bonus", 0.0)))
+	if gate_max > old:
+		gate_hp += gate_max - old  # a stronger gate gets the extra life right away
 	for u in units:
 		if u.team == 1 and u.hero:
 			var m := castle_mult(cc, int(hero_levels.get(u.def.id, 0))) * (1.0 + hero_bonus)
@@ -752,7 +756,7 @@ func _spawn_orc() -> void:
 			if pick <= 0:
 				def = pool[i]
 				break
-	var sy := -_rng.randf() * 1.5
+	var sy := -_rng.randf() * 1.5 - (float(cc.get("spawn_above", 0.0)) if mode == "castle" else 0.0)
 	var r := row(0)
 	var route := 0
 	if not routes.is_empty():
@@ -1141,7 +1145,12 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 	var def: Dictionary = u.def
 	if u.team == 1 and def.role == "s":
 		_support(u, dt)
-		_walk_to(u, float(u.home_x), float(cc.hero_row) + 0.8, dt)
+		var o: Variant = _closest_enemy(u)
+		if o != null and o.y > 1.0:
+			if Vector2(o.x - u.x, o.y - u.y).length() > float(u.range) * 0.7:
+				_walk_to(u, o.x, o.y, dt)
+		else:
+			_walk_to(u, float(u.home_x), float(cc.hero_row) + 0.8, dt)
 		return
 	if def.role == "s":  # orc shaman and drummer stay behind the ones at the gate
 		_support(u, dt)
@@ -1174,6 +1183,18 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 	_march(u, u.spd * dt * (1.0 - u.slow))
 
 
+func _closest_enemy(u: Dictionary) -> Variant:
+	var best: Variant = null
+	var bd := 1e9
+	for e in units:
+		if e.team != u.team and e.hp > 0:
+			var d: float = Vector2(e.x - u.x, e.y - u.y).length_squared()
+			if d < bd:
+				bd = d
+				best = e
+	return best
+
+
 func _walk_to(u: Dictionary, x: float, y: float, dt: float) -> void:
 	var d := Vector2(x - u.x, y - u.y)
 	if d.length() < 0.2:
@@ -1184,6 +1205,7 @@ func _walk_to(u: Dictionary, x: float, y: float, dt: float) -> void:
 
 
 func _support(u: Dictionary, dt: float) -> void:
+	u.tg = _find_target(u.x, u.y, u.team, u.r, u.range)  # only for drawing: face it and cast
 	u.t -= dt
 	if u.t > 0:
 		return

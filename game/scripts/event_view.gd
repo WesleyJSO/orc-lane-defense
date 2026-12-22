@@ -49,5 +49,5 @@ func draw_wall_extra(l: Control) -> void:
 
 ## The whole road fits below the title; trees fill the sides.
 func _layout() -> void:
-	sc = minf(size.x / sim.W, (size.y - top) / ROWS)
+	sc = minf(size.x / sim.W, size.y / ROWS)  # the orc gate sits at the top edge, under the title
 	origin = Vector2((size.x - sim.W * sc) / 2.0, size.y - ROWS * sc)

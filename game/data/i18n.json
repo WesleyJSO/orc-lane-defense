@@ -2988,5 +2988,82 @@
   "ja": "%s + 軍の体力の%d%%",
   "ko": "%s + 군대 체력의 %d%%",
   "zh_TW": "%s + 全軍生命的 %d%%"
+ },
+ "+%d levels": {
+  "pt": "+%d níveis",
+  "es": "+%d niveles",
+  "ja": "+%d レベル",
+  "ko": "+%d 레벨",
+  "zh_TW": "+%d 等級"
+ },
+ "Castle Pass adds ◆ +30 and +3 Sigils to these rewards.": {
+  "pt": "O Passe do Castelo adiciona ◆ +30 e +3 Sigilos a estas recompensas.",
+  "es": "El Pase del Castillo añade ◆ +30 y +3 Sellos a estas recompensas.",
+  "ja": "城パスでこれらの報酬に ◆ +30 と紋章 +3。",
+  "ko": "성 패스는 이 보상에 ◆ +30과 인장 +3을 더합니다.",
+  "zh_TW": "城堡通行證為這些獎勵增加 ◆ +30 與 +3 紋章。"
+ },
+ "Event activities": {
+  "pt": "Atividades do evento",
+  "es": "Actividades del evento",
+  "ja": "イベント活動",
+  "ko": "이벤트 활동",
+  "zh_TW": "活動任務"
+ },
+ "Head start": {
+  "pt": "Vantagem inicial",
+  "es": "Ventaja inicial",
+  "ja": "先行スタート",
+  "ko": "출발 보너스",
+  "zh_TW": "搶先起步"
+ },
+ "Hero training": {
+  "pt": "Treino de heróis",
+  "es": "Entrenamiento",
+  "ja": "英雄の訓練",
+  "ko": "영웅 훈련",
+  "zh_TW": "英雄訓練"
+ },
+ "Hold to buy faster. Levels go back to 1 on Rebuild and when the event ends. Event towers and heroes are apart from your main game.": {
+  "pt": "Segure para comprar mais rápido. Os níveis voltam a 1 ao Reconstruir e no fim do evento. As torres e heróis do evento são separados do jogo principal.",
+  "es": "Mantén pulsado para comprar más rápido. Los niveles vuelven a 1 al Reconstruir y al terminar el evento. Las torres y héroes del evento son aparte del juego principal.",
+  "ja": "長押しで速く購入。レベルは再建時とイベント終了時に 1 に戻る。イベントのタワーと英雄はメインゲームとは別。",
+  "ko": "길게 눌러 빠르게 구매. 레벨은 재건할 때와 이벤트가 끝날 때 1이 됩니다. 이벤트 탑과 영웅은 본 게임과 별개입니다.",
+  "zh_TW": "長按可更快購買。重建與活動結束時等級歸 1。活動的塔與英雄與主遊戲分開。"
+ },
+ "Iron gate": {
+  "pt": "Portão de ferro",
+  "es": "Puerta de hierro",
+  "ja": "鉄の門",
+  "ko": "철문",
+  "zh_TW": "鐵門"
+ },
+ "Reach Level %d": {
+  "pt": "Chegue ao nível %d",
+  "es": "Llega al nivel %d",
+  "ja": "レベル %d に到達",
+  "ko": "레벨 %d 도달",
+  "zh_TW": "達到等級 %d"
+ },
+ "Relaxed mode: your ranking is hidden. Event activities still give their rewards.": {
+  "pt": "Modo tranquilo: seu ranking está oculto. As atividades do evento ainda dão recompensas.",
+  "es": "Modo relajado: tu ranking está oculto. Las actividades del evento siguen dando recompensas.",
+  "ja": "のんびりモード: ランキングは非表示。イベント活動の報酬はもらえます。",
+  "ko": "느긋한 모드: 순위가 숨겨집니다. 이벤트 활동 보상은 그대로 받습니다.",
+  "zh_TW": "休閒模式: 你的排名已隱藏。活動任務仍有獎勵。"
+ },
+ "Strong walls": {
+  "pt": "Muralhas fortes",
+  "es": "Murallas fuertes",
+  "ja": "堅固な城壁",
+  "ko": "튼튼한 성벽",
+  "zh_TW": "堅固城牆"
+ },
+ "War chest": {
+  "pt": "Tesouro de guerra",
+  "es": "Cofre de guerra",
+  "ja": "軍資金",
+  "ko": "군자금",
+  "zh_TW": "軍費"
  }
 }

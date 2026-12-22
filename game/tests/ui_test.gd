@@ -336,6 +336,14 @@ func _ready() -> void:
 	ok(ks_gain > 0 and Events.rebuild() and int(Events.st.keystones) == ks_gain and int(Events.st.level) == 1 and Events.level(cc.first_tower) == 0 and Events.score() == 2500, "Rebuild gives Keystones, best score stays")
 	ok(Events.buy_up("walls") and Events.up_level("walls") == 1, "Keystone upgrade bought")
 	Events.st.keystones = 1000
+	if Events.sim == null:
+		Events._start_sim()
+	var g0: float = Events.sim.gate_max
+	var h0: float = Events.sim.gate_hp
+	ok(Events.buy_up("gate") and Events.sim.gate_max > g0 and Events.sim.gate_hp > h0, "Iron gate raises the gate's life at once (%s -> %s)" % [g0, Events.sim.gate_max])
+	if main.event_ui != null:
+		main.event_ui._activities_popup()
+		main._close_popup()
 	for i in 5:
 		Events.buy_up("start")
 	ok(Events.head_start() == 5 * int(Events.up_def("start").step), "Head start bought")

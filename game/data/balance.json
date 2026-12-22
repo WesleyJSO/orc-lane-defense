@@ -1195,7 +1195,7 @@
    "milestone_bonus": 1.0,
    "tower_atk": 3.0,
    "hero_row": 27.5,
-   "gate_y": 29.6,
+   "gate_y": 29.6, "spawn_above": 2.0,
    "gate_hp": 150,
    "gate_growth": 1.12,
    "gate_heal": 0.25,

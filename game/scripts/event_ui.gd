@@ -14,7 +14,9 @@ var m: Control                 # main.gd
 var view: EventView
 var title_lbl: Label
 var time_lbl: Label
-var rank_btn: Button
+var back_btn: Button
+var acts_btn: Button
+var acts_dot: Control
 var gold_lbl: Label
 var ks_lbl: Label
 var gem_lbl: Label
@@ -28,7 +30,7 @@ var root: VBoxContainer
 var bg: ColorRect
 var list: VBoxContainer
 var scroll: ScrollContainer
-var tab := "towers"
+var tab := "heroes"
 var tab_btns: Dictionary = {}
 var _dyn: Array = []
 var _t := 0.0
@@ -86,11 +88,6 @@ func _build_stage() -> void:
 	head.offset_right = -16
 	head.offset_top = y + 10
 	head.offset_bottom = y + HEAD_H - 10
-	var back: Button = m._button(tr("Main game"), 22)
-	m._side_icon(back, "back", 36)
-	back.custom_minimum_size = Vector2(170, 58)
-	back.pressed.connect(close)
-	head.add_child(back)
 	var tv := VBoxContainer.new()
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -103,15 +100,23 @@ func _build_stage() -> void:
 	time_lbl = m._outlined(m._label("", 20))
 	time_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tv.add_child(time_lbl)
-	rank_btn = m._button("", 22)
-	rank_btn.custom_minimum_size = Vector2(150, 58)
-	m._paint(rank_btn, m.BTN_OFF)
-	m._side_icon(rank_btn, "ranking", 36)
-	rank_btn.add_theme_color_override("font_color", m.GOLD)
-	rank_btn.pressed.connect(func():
-		tab = "ranking"
-		refresh())
-	head.add_child(rank_btn)
+	# back to the main game: a red square where the main game has its castle button
+	back_btn = Button.new()
+	back_btn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	back_btn.custom_minimum_size = Vector2(92, 92)
+	back_btn.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	back_btn.position = Vector2(16, 44)
+	back_btn.size = Vector2(92, 92)
+	m._paint(back_btn, Color("9a3a30"))
+	back_btn.pressed.connect(close)
+	stage.add_child(back_btn)
+	m._place_icon(back_btn, "back", Rect2(20, 14, 52, 52))
+	var bl: Label = m._outlined(m._label(tr("Main game"), 20))
+	bl.position = Vector2(-14, 90)
+	bl.size = Vector2(120, 30)
+	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back_btn.add_child(bl)
 
 	gold_lbl = m._label("", 28)
 	ks_lbl = m._label("", 28)
@@ -132,6 +137,16 @@ func _build_stage() -> void:
 	lvl_lbl.offset_right = -20
 	lvl_lbl.offset_top = y + HEAD_H
 	orc_bar = m._orc_bar(stage, y + HEAD_H + 42.0)
+	acts_btn = m._button("", 20)
+	acts_btn.custom_minimum_size = Vector2(72, 72)
+	acts_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	acts_btn.position = Vector2(-88, y + HEAD_H + 84.0)
+	acts_btn.size = Vector2(72, 72)
+	m._paint(acts_btn, m.BTN_OFF)
+	stage.add_child(acts_btn)
+	m._place_icon(acts_btn, "daily", Rect2(13, 11, 46, 46))
+	acts_dot = m._dot(acts_btn)
+	acts_btn.pressed.connect(_activities_popup)
 
 
 ## Gate health, the list of the open tab, the tabs. Same sizes as the main game's panel.
@@ -165,7 +180,7 @@ func _build_panel() -> void:
 	tabs.custom_minimum_size = Vector2(0, 100)
 	tabs.add_theme_constant_override("separation", 0)
 	pv.add_child(tabs)
-	for t in [["towers", tr("Towers")], ["heroes", tr("Heroes")], ["rebuild", tr("Rebuild")], ["shop", tr("Shop")], ["ranking", tr("Ranking")]]:
+	for t in [["ranking", tr("Ranking")], ["heroes", tr("Heroes")], ["rebuild", tr("Rebuild")], ["towers", tr("Towers")], ["shop", tr("Shop")]]:
 		var b: Button = m._button(t[1], 22)
 		b.custom_minimum_size = Vector2(0, 96)
 		m._top_icon(b, t[0], 56)
@@ -225,13 +240,12 @@ func _update() -> void:
 	elif not i.is_empty():
 		var nxt: float = float(i.start) if i.phase == "rest" else float(i.end)
 		time_lbl.text = tr("Next event in %s") % m._days_clock(maxf(0.0, nxt - Events.now()))
-	rank_btn.visible = live
-	rank_btn.text = tr("#%d of %d") % [Events.my_rank, Events.board.size()] if Events.my_rank > 0 else tr("Ranking")
-	gem_lbl.text = str(Game.diamonds)
+	acts_dot.visible = _activity_ready()
+	gem_lbl.text = Game.grouped(Game.diamonds)
 	# the main game's banner stays in view, so both panels have the same height
 	root.offset_bottom = -m.banner.size.y if m.banner.visible else 0.0
 	bg.offset_bottom = root.offset_bottom
-	for c in chips + [lvl_lbl, orc_bar, gate_bar, view]:
+	for c in chips + [lvl_lbl, orc_bar, gate_bar, view, acts_btn]:
 		c.visible = live
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL if live else Control.SIZE_FILL
 	stage.custom_minimum_size.y = view.top
@@ -365,15 +379,21 @@ func _build_units(kind: String) -> void:
 		m._paint(b, m.BTN_GOLD)
 		m._side_icon(b, "gold")
 		var uid: String = id
-		b.pressed.connect(func(): Events.buy_level(uid))
-		b.button_down.connect(Callable(m, "_on_hold_start").bind(b, func(): return Events.buy_level(uid)))
+		var buy := func() -> bool:
+			var before := _stats(d, kind)
+			if not Events.buy_level(uid):
+				return false
+			_pop_gain(uid, before, _stats(d, kind))
+			return true
+		b.pressed.connect(buy)
+		b.button_down.connect(Callable(m, "_on_hold_start").bind(b, buy))
 		b.button_up.connect(Callable(m, "_on_hold_end"))
 		_btn_on(c, b)
 		_dyn.append(func():
-			lv_lbl.text = tr("Lv.%d") % Events.level(uid)
+			lv_lbl.text = tr("Lv.%d") % (Events.level(uid) + 1)
 			m._fill_stats(stats, _stats(d, kind), 22)
 			var cost := Events.level_cost(uid)
-			b.text = tr("Lv +1") + "\n" + Game.fmt(cost)
+			b.text = Game.fmt(cost)
 			b.disabled = float(Events.st.gold) < cost)
 	var offer: Dictionary = st.offer
 	if not offer.is_empty() and offer.kind == kind:
@@ -395,7 +415,7 @@ func _build_units(kind: String) -> void:
 			var cost := Events.build_cost(kind)
 			b.text = Game.fmt(cost)
 			b.disabled = cost < 0 or float(Events.st.gold) < cost or not Events.st.offer.is_empty())
-	_note(tr("Hold to buy faster. Levels go back to 0 on Rebuild and when the event ends. Event towers and heroes are apart from your main game."))
+	_note(tr("Hold to buy faster. Levels go back to 1 on Rebuild and when the event ends. Event towers and heroes are apart from your main game."))
 
 
 ## The 1-of-3 choice for a new pad or hero spot, as cards side by side (main.gd's popup).
@@ -409,7 +429,7 @@ func _show_offer() -> void:
 		var d := Events.def_of(id)
 		var oid: String = id
 		opts.append([d, kind == "tower", kind == "hero", _stats(d, kind), func(): Events.pick_offer(oid)])
-	m._choice_cards(tr("Choose a tower for the new pad") if kind == "tower" else tr("Choose a hero for the gate"), tr("Pick one. It starts at Lv %d.") % Events.head_start(), opts)
+	m._choice_cards(tr("Choose a tower for the new pad") if kind == "tower" else tr("Choose a hero for the gate"), tr("Pick one. It starts at Lv %d.") % (Events.head_start() + 1), opts)
 
 
 ## Stats of an event tower or hero, for main.gd's _fill_stats.
@@ -450,7 +470,7 @@ func _build_rebuild() -> void:
 	_btn_on(rc, rb)
 	_dyn.append(func():
 		var g := Events.rebuild_gain()
-		rl.text = tr("Rebuild the castle: back to Level 1, towers and heroes to Lv %d, event gold to 0. Your best level stays for the ranking.") % Events.head_start()
+		rl.text = tr("Rebuild the castle: back to Level 1, towers and heroes to Lv %d, event gold to 0. Your best level stays for the ranking.") % (Events.head_start() + 1)
 		if g > 0:
 			rb.text = tr("Rebuild") + "\n+%d" % g
 		else:
@@ -461,6 +481,18 @@ func _build_rebuild() -> void:
 	for u in Events.cfg().castle.upgrades:
 		var pc := _card("", 22)
 		var pl: Label = pc.get_child(0).get_child(0)
+		var ic: TextureRect = m._icon("up_" + str(u.id), 64)
+		pc.get_child(0).add_child(ic)
+		pc.get_child(0).move_child(ic, 0)
+		var pv := VBoxContainer.new()
+		pv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pv.alignment = BoxContainer.ALIGNMENT_CENTER
+		pc.get_child(0).remove_child(pl)
+		pc.get_child(0).add_child(pv)
+		pc.get_child(0).move_child(pv, 1)
+		pv.add_child(pl)
+		var ps := VBoxContainer.new()
+		pv.add_child(ps)
 		var pb: Button = m._button("", 22)
 		m._paint(pb, Color("a9b3bd"))
 		m._side_icon(pb, "keystone")
@@ -468,10 +500,45 @@ func _build_rebuild() -> void:
 		pb.pressed.connect(func(): Events.buy_up(pid))
 		_btn_on(pc, pb)
 		_dyn.append(func():
-			pl.text = _up_text(pid) + "   " + "%d/%d" % [Events.up_level(pid), int(Events.up_def(pid).max)]
+			pl.text = _up_name(pid) + "   " + "%d/%d" % [Events.up_level(pid), int(Events.up_def(pid).max)]
+			m._fill_stats(ps, _up_stats(pid), 22)
 			var cost := Events.up_cost(pid)
-			pb.text = tr("Max") if cost < 0 else tr("%d Keystones") % cost
+			pb.text = tr("Max") if cost < 0 else str(cost)
 			pb.disabled = cost < 0 or int(Events.st.keystones) < cost)
+
+
+func _up_name(id: String) -> String:
+	match id:
+		"walls":
+			return tr("Strong walls")
+		"heroes":
+			return tr("Hero training")
+		"chest":
+			return tr("War chest")
+		"gate":
+			return tr("Iron gate")
+		"start":
+			return tr("Head start")
+	return id
+
+
+## What an upgrade gives at its level now, and the next step: [[stat icon, text]].
+func _up_stats(id: String) -> Array:
+	var step := float(Events.up_def(id).step)
+	var now := Events.up_value(id)
+	if id == "start":
+		return [["levelup", tr("+%d levels") % int(now) + "  (+%d)" % int(step)]]
+	var pct := "+%d%%" % int(round(now * 100)) + "  (+%d%%)" % int(round(step * 100))
+	match id:
+		"walls":
+			return [["damage", pct]]
+		"heroes":
+			return [["damage", pct], ["life", pct]]
+		"chest":
+			return [["gold", pct]]
+		"gate":
+			return [["base", pct]]
+	return []
 
 
 func _up_text(id: String) -> String:
@@ -545,28 +612,6 @@ func _item_text(it: Dictionary) -> String:
 
 func _build_ranking() -> void:
 	var st: Dictionary = Events.st
-	_head(tr("Milestones"))
-	var ms: Array = Events.milestones()
-	var rw: Array = Events.cfg().milestone_rewards
-	for i in ms.size():
-		var c := _card(tr("Level %d: %s") % [int(ms[i]), _reward_text(rw[i])], 22)
-		var b: Button = m._button("", 22)
-		var idx: int = i
-		m._paint(b, m.BTN_MONEY)
-		b.pressed.connect(func():
-			if Events.claim_milestone(idx):
-				_toast(tr("Reward claimed")))
-		_btn_on(c, b)
-		var mark: Control = m._done_mark()
-		b.add_sibling(mark)
-		_dyn.append(func():
-			var done: bool = Events.st.claimed.has(idx)
-			b.visible = not done
-			mark.visible = done
-			b.text = tr("Claim")
-			b.disabled = not Events.milestone_ready(idx))
-	if not st.get("pass_on", false):
-		_note(tr("Castle Pass adds ◆ +30 and +3 Sigils to these milestones."))
 	var rel := CheckButton.new()
 	rel.text = tr("Relaxed: hide my ranking, milestones only")
 	rel.add_theme_font_size_override("font_size", 22)
@@ -574,7 +619,7 @@ func _build_ranking() -> void:
 	rel.toggled.connect(func(on: bool): Events.set_relaxed(on))
 	list.add_child(rel)
 	if st.get("relaxed", false):
-		_note(tr("Relaxed mode: your ranking is hidden."))
+		_note(tr("Relaxed mode: your ranking is hidden. Event activities still give their rewards."))
 		_build_results()
 		return
 	if st.get("test", false):
@@ -598,6 +643,97 @@ func _build_ranking() -> void:
 		from = to + 1
 	_note(tr("Room %s · %d players. Score = your best castle level. Ties: whoever got there first. Updated every minute.") % [str(st.room), b.size()])
 	_build_results()
+
+
+## Event activities (castle levels to reach, with rewards): the main game's daily rewards spot.
+func _activities_popup() -> void:
+	var v: VBoxContainer = m._popup_box(tr("Event activities"))
+	var ms: Array = Events.milestones()
+	var rw: Array = Events.cfg().milestone_rewards
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 8)
+	v.add_child(rows)
+	for i in ms.size():
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", m._box(m.CARD, 10))
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		p.add_child(h)
+		var l: Label = m._label(tr("Reach Level %d") % int(ms[i]) + "\n" + _reward_text(rw[i]), 22)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		var idx: int = i
+		if Events.st.claimed.has(idx):
+			h.add_child(m._done_mark())
+		else:
+			var b: Button = m._button(tr("Claim"), 22)
+			b.custom_minimum_size = Vector2(160, 64)
+			m._paint(b, m.BTN_MONEY)
+			b.disabled = not Events.milestone_ready(idx)
+			b.pressed.connect(func():
+				if Events.claim_milestone(idx):
+					_toast(tr("Reward claimed"))
+					_activities_popup())
+			h.add_child(b)
+		rows.add_child(p)
+	if not Events.st.get("pass_on", false):
+		var n: Label = m._label(tr("Castle Pass adds ◆ +30 and +3 Sigils to these rewards."), 20)
+		n.modulate = m.DIM
+		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(n)
+
+
+func _activity_ready() -> bool:
+	for i in Events.milestones().size():
+		if Events.milestone_ready(i) and not Events.st.claimed.has(i):
+			return true
+	return false
+
+
+## "+12" floating up over the tower or hero that was just levelled, for the stat that grew most.
+func _pop_gain(id: String, before: Array, after: Array) -> void:
+	var s := Events.sim
+	if s == null or before.is_empty():
+		return
+	var at: Variant = null
+	for t in s.towers:
+		if str(t.def.id) == id:
+			at = t
+	for u in s.units:
+		if u.team == 1 and str(u.def.id) == id:
+			at = u
+	if at == null:
+		return
+	var txt := ""
+	for k in mini(before.size(), after.size()):
+		var a := _num(str(before[k][1]))
+		var b := _num(str(after[k][1]))
+		if b > a:
+			txt = "+" + Game.fmt(b - a)
+			break
+	if txt == "":
+		return
+	var l: Label = m._outlined(m._label(txt, 30))
+	l.add_theme_color_override("font_color", GREEN)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(160, 40)
+	l.position = view.position + view.to_screen(float(at.x), float(at.y)) - Vector2(80, 70)
+	stage.add_child(l)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(l, "position:y", l.position.y - 60.0, 1.0)
+	tw.tween_property(l, "modulate:a", 0.0, 1.0).set_delay(0.4)
+	tw.chain().tween_callback(l.queue_free)
+
+
+## The number in a stat text like "DPS 1.25K" or "340".
+static func _num(t: String) -> float:
+	var units := {"K": 1e3, "M": 1e6, "B": 1e9, "T": 1e12}
+	var r := RegEx.create_from_string("([0-9]+(?:\\.[0-9]+)?)([KMBT]?)")
+	var mt := r.search(t)
+	if mt == null:
+		return 0.0
+	return float(mt.get_string(1)) * float(units.get(mt.get_string(2), 1.0))
 
 
 func _band_title(from: int, to: int, r: Dictionary) -> String:

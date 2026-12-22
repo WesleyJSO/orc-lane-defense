@@ -1059,6 +1059,17 @@ func reset() -> void:
 
 
 ## Short number format: 1.2K, 3.4M, 5.6B, 7.8T ...
+## Whole number with thousands separators: 1.234.567 (pt, es) or 1,234,567.
+static func grouped(n: int) -> String:
+	var sep := "." if TranslationServer.get_locale().substr(0, 2) in ["pt", "es"] else ","
+	var t := str(absi(n))
+	var out := ""
+	while t.length() > 3:
+		out = sep + t.substr(t.length() - 3) + out
+		t = t.substr(0, t.length() - 3)
+	return ("-" if n < 0 else "") + t + out
+
+
 static func fmt(v: float) -> String:
 	var units := ["", "K", "M", "B", "T", "aa", "ab", "ac", "ad", "ae"]
 	var i := 0
