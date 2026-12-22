@@ -27,6 +27,7 @@ func _init() -> void:
 	test_unlocks(B)
 	test_events(B)
 	test_i18n()
+	test_sage_and_weight(B)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -250,6 +251,39 @@ func test_seek(B: Dictionary) -> void:
 		s._clamp(me)
 	var d1: float = Vector2(o.x - me.x, o.y - me.y).length()
 	ok(d1 < d0 - 1.0, "a troop walks back to an orc behind it (%.1f -> %.1f S)" % [d0, d1])
+
+
+## The Sage throws bolts that hurt orcs, and a crowd of orcs can't shove a hero back.
+func test_sage_and_weight(B: Dictionary) -> void:
+	var s := BattleSim.new(B, 6)
+	s.unlocked_troops = []
+	s.start_map(1)
+	s.units.clear()
+	var mid := s.W / 2.0
+	var sage: Dictionary = s._make_unit(B.heroes.filter(func(h): return h.id == "sage")[0], 1, mid, 20.0, 1.0)
+	sage.hero = true
+	var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, mid, 17.0, 1.0)
+	o.spd = 0.0
+	o.atk = 0.0
+	s.units.append_array([sage, o])
+	var hp0: float = o.hp
+	for i in 80:
+		s._build_grid()
+		s._act(sage, 0.05, 10.0)
+	ok(o.hp < hp0, "the Sage's bolts hurt orcs (%.1f -> %.1f)" % [hp0, o.hp])
+	s.units.clear()
+	var hero: Dictionary = s._make_unit(s._troop_def("militia"), 1, mid, 20.0, 1.0)
+	hero.hero = true
+	s.units.append(hero)
+	for i in 8:
+		var g: Dictionary = s._make_unit(s._orc_def("brute"), -1, mid + (i % 3 - 1) * 0.4, 19.4 - i * 0.1, 1.0)
+		s.units.append(g)
+	var y0: float = hero.y
+	for i in 20:
+		s._build_grid()
+		for u in s.units:
+			s._separate(u)
+	ok(absf(hero.y - y0) < 0.05, "a hero holds its ground against a crowd of orcs (moved %.2f S)" % absf(hero.y - y0))
 
 
 ## Every special orc does its own thing.

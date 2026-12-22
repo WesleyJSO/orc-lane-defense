@@ -181,9 +181,10 @@ func _pose(u: Dictionary, walking: bool) -> int:
 	var at_gate: bool = sim.mode == "castle" and u.team < 0 and not walking
 	if u.tg != null or at_gate:
 		var part := minf(0.2, float(u.cd) * 0.3)
-		if u.t > u.cd - part:
+		var t: float = float(u.get("bolt_t", u.t)) if u.def.role == "s" else float(u.t)
+		if t > u.cd - part:
 			return Art.HIT
-		if u.t < part:
+		if t < part:
 			return Art.WIND
 	if not walking:
 		return Art.STAND

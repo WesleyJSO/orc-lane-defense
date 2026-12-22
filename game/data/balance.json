@@ -295,15 +295,15 @@
    "range": 5,
    "speed": 1.6,
    "hp": 40,
-   "atk": 0,
+   "atk": 3,
    "cd": 1.2,
-   "share": 0.0,
+   "share": 0.05,
    "cost": 6000,
    "respawn": 15,
    "haste": 0.3,
    "diamonds": 720,
    "hp_share": 0.06,
-   "castle": {"hp": 350, "atk": 0, "share": 0.0}
+   "castle": {"hp": 350, "atk": 25, "share": 0.0}
   },
   {
    "id": "champion",

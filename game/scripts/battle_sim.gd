@@ -4,6 +4,7 @@ extends RefCounted
 ## Ground plane in S units: x across 0..W, y along 0 (top, orc side) .. H (bottom, player base).
 
 const CELL := 2.0
+var _army_atk := 0.0         # the army's attack per second this step (support heroes' bolts)
 const NUDGE := 0.12         # S a wall may push a unit in one step
 const LOOK_EVERY := 0.25    # s between looks for someone to attack
 
@@ -838,6 +839,7 @@ func step(dt: float) -> void:
 	_build_grid()
 	_measure_routes()
 	var army := army_attack()
+	_army_atk = army
 	_auras()
 	if mode != "castle":
 		_hero_life()
@@ -1205,7 +1207,18 @@ func _walk_to(u: Dictionary, x: float, y: float, dt: float) -> void:
 
 
 func _support(u: Dictionary, dt: float) -> void:
-	u.tg = _find_target(u.x, u.y, u.team, u.r, u.range)  # only for drawing: face it and cast
+	# attackers among them (the Sage) throw a bolt at the orc in reach; healers only face
+	# an orc when they have something to cast at it, so no empty attack moves
+	var foe: Variant = _find_target(u.x, u.y, u.team, u.r, u.range)
+	u.tg = foe if float(u.atk) > 0.0 else null
+	if foe != null and float(u.atk) > 0.0:
+		u.bolt_t = float(u.get("bolt_t", 0.0)) - dt * (1.0 + u.haste)
+		if u.bolt_t <= 0.0:
+			u.bolt_t = u.cd
+			var dmg: float = u.atk * (1.0 + float(u.get("dmgb", 0.0)))
+			if u.hero and mode != "castle":
+				dmg += float(u.get("share", 0.0)) * _army_atk
+			_strike(u, foe, dmg)
 	u.t -= dt
 	if u.t > 0:
 		return
@@ -1297,6 +1310,14 @@ func _burst(t: Dictionary, dmg: float) -> void:
 		_hit(o, dmg, 0.0, 1, 0, true)
 
 
+## How hard a unit is to shove: by its size; heroes stand like rocks and a unit that is
+## fighting (has a target) plants its feet, so a crowd of orcs can't push it back.
+func _mass(u: Dictionary) -> float:
+	if u.team > 0 and u.hero:
+		return 1e6
+	return u.r * u.r * (4.0 if u.tg != null else 1.0)
+
+
 func _separate(e: Dictionary) -> void:
 	for o in _near(e.x, e.y, 1.5):
 		if is_same(o, e):
@@ -1308,8 +1329,8 @@ func _separate(e: Dictionary) -> void:
 		var ov: float = (e.r + o.r) * (0.7 if same else 1.0) - d
 		if ov <= 0:
 			continue
-		var me: float = e.r * e.r
-		var mo: float = o.r * o.r
+		var me: float = _mass(e)
+		var mo: float = _mass(o)
 		if same and e.hero != o.hero:
 			# heroes push through their own troops instead of getting stuck behind them
 			if e.hero:

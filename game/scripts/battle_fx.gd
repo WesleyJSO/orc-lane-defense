@@ -9,6 +9,7 @@ const SHOTS := {
 	"slinger": ["stone", 17.0, 0.9, 0.2, "hit"],
 	"crossbow": ["bolt", 28.0, 0.0, 0.42, "hit"],
 	"mage": ["orb", 13.0, 0.0, 0.5, "magic"],
+	"sage": ["orb", 13.0, 0.0, 0.55, "magic"],
 	"ranger": ["arrow", 24.0, 0.4, 0.62, "hit"],
 	"sharpshooter": ["bolt", 32.0, 0.0, 0.6, "hit"],
 	"arrow": ["arrow", 24.0, 0.5, 0.6, "hit"],
