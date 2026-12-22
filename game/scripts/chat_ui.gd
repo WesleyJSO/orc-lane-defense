@@ -1,12 +1,14 @@
 class_name ChatUI
 extends Control
-## The open chat, full screen over the game (built in code like main.gd, using its widgets):
+## The open chat, full screen over the game, see-through where the battle is (built in code like main.gd, using its widgets):
 ## header (back, room, settings), message list, post box with slow mode, and the sheets:
 ## player menu (mute, block, report), room picker, chat settings, chat name card, name ticket.
 
 const NAME_COLORS := ["#8fb8e8", "#9fd19a", "#e0a96d", "#c9a3e8", "#e88f8f", "#8fd9d0", "#d9d08f"]  # i18n-ignore
 const HOLD_TIME := 0.45
-const ME_BG := Color("4a4030")
+const ME_BG := Color(0.29, 0.25, 0.19, 0.92)
+const MSG_BG := Color(0.07, 0.08, 0.095, 0.82)
+const SHADE := 0.45            # darkness over the battle: enough to read, the fight still shows
 
 var m: Control                 # main.gd
 var list: VBoxContainer
@@ -33,9 +35,14 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := ColorRect.new()
-	bg.color = m.BG
+	bg.color = Color(m.BG, SHADE)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	var low := ColorRect.new()  # the army list behind the chat would only disturb: almost hidden
+	low.color = Color(m.BG, 0.9)
+	low.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	low.offset_top = m.battle.size.y
+	add_child(low)
 	root_box = VBoxContainer.new()
 	root_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root_box.add_theme_constant_override("separation", 0)
@@ -46,7 +53,7 @@ func _ready() -> void:
 
 	# header: back, title + room, room button, settings
 	var head := PanelContainer.new()
-	head.add_theme_stylebox_override("panel", m._box(m.PANEL, 0))
+	head.add_theme_stylebox_override("panel", m._box(Color(m.PANEL, 0.9), 0))
 	root_box.add_child(head)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 10)
@@ -79,8 +86,7 @@ func _ready() -> void:
 	gear_btn.pressed.connect(settings_sheet)
 	hb.add_child(gear_btn)
 
-	notice = m._label("", 20)
-	notice.modulate = m.DIM
+	notice = m._outlined(m._label("", 20))
 	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notice.custom_minimum_size = Vector2(0, 44)
@@ -98,7 +104,7 @@ func _ready() -> void:
 	scroll.add_child(pad)
 	list = VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 14)
+	list.add_theme_constant_override("separation", 10)
 	pad.add_child(list)
 
 	# post box
@@ -299,12 +305,12 @@ func _msg_row(msg: Dictionary) -> Control:
 		var sb: StyleBoxFlat = m._box(ME_BG, 14)
 		p.add_theme_stylebox_override("panel", sb)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_END
-		p.custom_minimum_size = Vector2(240, 0)
-		rt.custom_minimum_size = Vector2(mini(560, 40 + 15 * str(msg.t).length()), 0)
 	else:
-		var sb2 := StyleBoxEmpty.new()
-		p.add_theme_stylebox_override("panel", sb2)
+		p.add_theme_stylebox_override("panel", m._box(MSG_BG, 14))
+		p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		p.gui_input.connect(_on_msg_input.bind(msg))
+	var chars := maxi(str(msg.t).length(), who.length() + meta.length())
+	rt.custom_minimum_size = Vector2(clampi(40 + 15 * chars, 216, 600), 0)
 	p.add_child(rt)
 	return p
 
