@@ -49,8 +49,8 @@ func _up_cost(u: Dictionary, lv: int) -> int:
 func _play(type: String, minutes: float, spend: float) -> Dictionary:
 	C = B.events.castle.duplicate()
 	C.merge(B.events[type], true)
-	var pads: Array = [C.first_tower]
-	var heroes: Array = [C.first_hero]
+	var pads: Array = []
+	var heroes: Array = []
 	var levels := {}
 	var ups := {}
 	var gold := float(C.start_gold)

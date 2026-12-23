@@ -83,10 +83,10 @@ func type_name(t: String) -> String:
 # ---------- state ----------
 
 func _new_state(i: Dictionary) -> Dictionary:
-	var c: Dictionary = cfg().castle
+	var c: Dictionary = cfg().castle   # no tower or hero yet: the player picks the first ones (free)
 	return {"id": i.id, "type": i.type, "start": i.start, "play_end": i.play_end, "end": i.end,
 		"level": 1, "kills": 0, "top": 1, "best": 100, "gold": float(c.start_gold), "keystones": 0,
-		"ups": {}, "pads": [c.first_tower], "heroes": [c.first_hero], "levels": {}, "offer": {},
+		"ups": {}, "pads": [], "heroes": [], "levels": {}, "offer": {},
 		"rebuilds": 0, "falls": 0, "claimed": [], "pass_on": false, "bought": {}, "drums_until": 0.0,
 		"ad_day": -1, "ads": 0, "secs": 0.0, "rate": 0.0, "last": now(), "room": "", "group": "",
 		"relaxed": false, "archived": false}
@@ -405,6 +405,8 @@ func castle_step(delta: float) -> void:
 		return
 	if sim == null:
 		_start_sim()
+	if st.pads.is_empty() and st.heroes.is_empty():
+		return   # the castle waits until the player has picked a first tower or hero (both free)
 	var s := sim
 	s.gold_mult = gold_mult()
 	var d := minf(delta, 0.1) * speed_mult()

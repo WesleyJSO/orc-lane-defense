@@ -1252,7 +1252,6 @@
     3,
     3
    ],
-   "first_tower": "arrow",
    "hero_costs": [
     0,
     2500,
@@ -1263,7 +1262,6 @@
     2,
     3
    ],
-   "first_hero": "captain",
    "tier_cost": [15, 150, 3000],
    "cost_growth": 1.15,
    "stat_per_level": 0.25,

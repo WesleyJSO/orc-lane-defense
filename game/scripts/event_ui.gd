@@ -77,6 +77,8 @@ func _ready() -> void:
 		_away_popup.call_deferred(gained)
 	else:
 		_offer_popup.call_deferred()
+	if Events.playing() and Events.st.pads.is_empty():
+		tab = "towers"   # a new castle: pick the first tower (free), then the first hero
 	Analytics.event("event_open", {"event": str(Events.st.get("type", "")), "phase": str(Events.info().get("phase", ""))})
 	refresh()
 
@@ -117,7 +119,7 @@ func _away_popup(gained: float) -> void:
 ## Takes turns between the items; the pass (limit 1) is not offered again once bought.
 func _offer_popup() -> void:
 	_idle = 0.0
-	if not is_inside_tree() or m.popup != null or not Events.playing():
+	if not is_inside_tree() or m.popup != null or not Events.playing() or Events.st.pads.is_empty():
 		return
 	var oc: Dictionary = Events.cfg().get("offer_popup", {})
 	var left: Array = []

@@ -316,12 +316,20 @@ func _ready() -> void:
 	Events.tick()
 	ok(Events.info().phase == "play" and Events.playing() and not Events.st.is_empty(), "an event runs on Tuesday")
 	var cc: Dictionary = Game.B.events.castle
-	ok(Events.st.pads == [cc.first_tower] and Events.st.heroes == [cc.first_hero] and Events.level(cc.first_tower) == 0, "castle starts with 1 tower and 1 hero at Lv 0")
+	ok(Events.st.pads.is_empty() and Events.st.heroes.is_empty(), "castle starts with no tower and no hero")
+	Events.castle_step(0.1)
+	ok(float(Events.st.secs) == 0.0, "the castle waits for the first pick")
+	ok(Events.build_cost("tower") == 0.0 and Events.build("tower"), "first tower is free and offers a choice")
+	Events.pick_offer(Events.st.offer.ids[0])
+	ok(Events.build_cost("hero") == 0.0 and Events.build("hero"), "first hero is free")
+	Events.pick_offer(Events.st.offer.ids[0])
+	var t0: String = Events.st.pads[0]
+	ok(Events.level(t0) == 0, "first picks start at Lv 0")
 	for i in 20:
 		Events.castle_step(0.1)
 	ok(Events.sim != null and Events.sim.mode == "castle" and Events.sim.towers.size() == 1, "the castle runs")
 	Events.st.gold = 1e9
-	ok(Events.buy_level(cc.first_tower) and Events.level(cc.first_tower) == 1, "tower level bought with event gold")
+	ok(Events.buy_level(t0) and Events.level(t0) == 1, "tower level bought with event gold")
 	ok(Events.build("tower") and Events.st.offer.ids.size() >= 1, "new pad offers towers")
 	main.open_events()
 	await get_tree().process_frame
@@ -379,7 +387,7 @@ func _ready() -> void:
 	ok(Events.milestone_ready(0) and Events.claim_milestone(0) and Game.diamonds == gm + int(Game.B.events.milestone_rewards[0].diamonds), "milestone 1 claimed")
 	ok(not Events.claim_milestone(0), "no double milestone claim")
 	var ks_gain := Events.rebuild_gain()
-	ok(ks_gain > 0 and Events.rebuild() and int(Events.st.keystones) == ks_gain and int(Events.st.level) == 1 and Events.level(cc.first_tower) == 0 and Events.score() == 2500, "Rebuild gives Keystones, best score stays")
+	ok(ks_gain > 0 and Events.rebuild() and int(Events.st.keystones) == ks_gain and int(Events.st.level) == 1 and Events.level(t0) == 0 and Events.score() == 2500, "Rebuild gives Keystones, best score stays")
 	ok(Events.buy_up("walls") and Events.up_level("walls") == 1, "Keystone upgrade bought")
 	Events.st.keystones = 1000
 	if Events.sim == null:
@@ -405,7 +413,7 @@ func _ready() -> void:
 	Events.st.keystones = int(Events.st.keystones) + 100
 	ok(Events.buy_up("away") and Events.away_cap_h() == cap0 + float(Events.up_def("away").step), "Long watch adds hours of gold while away")
 	Events.st.top = 30
-	ok(Events.rebuild() and Events.level(cc.first_tower) == Events.head_start(), "Rebuild with Head start levels")
+	ok(Events.rebuild() and Events.level(t0) == Events.head_start(), "Rebuild with Head start levels")
 	Game.diamonds = 1000
 	var drums: Dictionary = {}
 	for it in Events.shop_items():
