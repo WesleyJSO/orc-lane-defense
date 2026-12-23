@@ -176,13 +176,38 @@ func _ready() -> void:
 				main.event_ui.tab = t
 				main.event_ui.refresh()
 				await _shot("event_" + t)
+			Events.st.best = 1200
+			Events.st.best_rate = 11.0
+			main.event_ui.tab = "shop"
+			main.event_ui.refresh()
+			await _shot("event_shop")
+			for k in [["event_shop_2", 430], ["event_shop_time", 870], ["event_shop_3", 5000]]:
+				main.event_ui.scroll.scroll_vertical = k[1]
+				await _shot(k[0])
+			for it in Events.shop_items():
+				if it.id == "ev_x5":
+					main.event_ui._offer_card(it)
+					await _shot("event_offer_supreme")
+					main._close_popup()
+			for it in Events.shop_items():
+				if it.id == "ev_x2":
+					Events.buy(it)
+			main.event_ui.refresh()
+			main.event_ui.scroll.scroll_vertical = 0
+			await _shot("event_shop_x2")
+			for it in Events.shop_items():
+				if it.id == "ev_x3":
+					main.event_ui._offer_card(it)
+					await _shot("event_offer_replace")
+					main._close_popup()
 			main.event_ui._activities_popup()
 			await _shot("event_activities")
+			main._close_popup()
 			# a made-up room for the ranking
 			var names := ["IronOwl", "Marina", "GreyWolf", "Tobi_77", "You", "StoneFox", "Lena", "OrcEater", "Kenji", "Bruno_R"]
 			Events.board = []
 			for k in names.size():
-				Events.board.append({"n": names[k], "s": 6240 - k * 437, "me": names[k] == "You"})
+				Events.board.append({"n": names[k], "s": 6240 - k * 437, "me": names[k] == "You", "crown": k in [0, 4]})
 			main.event_ui.tab = "ranking"
 			main.event_ui.refresh()
 			await _shot("event_live_ranking")

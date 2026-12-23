@@ -48,10 +48,10 @@ jobs:
           # balance sim with resets (DT 0.08, up to 2.5 game hours); see docs/STATUS.md
           timeout 2400 $G --headless --script res://tools/sim.gd -- 60 2>&1 | grep -E "^map|RESET|SUMMARY|ranks|SCRIPT ERROR|Parse Error" > /tmp/sim.log & SIM=$!
           (
-            # event balance sim: score per Supplies multiplier (1 free, 1.5 Event Pass, 3 spending)
-            timeout 900 $G --headless --script res://tools/event_sim.gd -- siege 180 1 1.5 3 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error"
-            timeout 600 $G --headless --script res://tools/event_sim.gd -- horde 120 1 3 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error"
-            timeout 600 $G --headless --script res://tools/event_sim.gd -- hunt 120 1 3 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error"
+            # event balance sim: best level per event offer (1 = free, x2, x5)
+            timeout 900 $G --headless --script res://tools/event_sim.gd -- siege 180 1 2 5 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error"
+            timeout 600 $G --headless --script res://tools/event_sim.gd -- horde 120 1 5 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error"
+            timeout 600 $G --headless --script res://tools/event_sim.gd -- hunt 120 1 5 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error"
           ) > /tmp/events.log & EVENTS=$!
           wait $SIM $EVENTS
           cat /tmp/sim.log /tmp/events.log

@@ -4423,5 +4423,180 @@
   "ja": "1回限りの購入",
   "ko": "1회 한정 구매",
   "zh_TW": "限購一次"
+ },
+ "%d d": {
+  "pt": "%d d",
+  "es": "%d d",
+  "ja": "%d日",
+  "ko": "%d일",
+  "zh_TW": "%d 天"
+ },
+ "%d min": {
+  "pt": "%d min",
+  "es": "%d min",
+  "ja": "%d分",
+  "ko": "%d분",
+  "zh_TW": "%d 分鐘"
+ },
+ "After": {
+  "pt": "Depois",
+  "es": "Después",
+  "ja": "購入後",
+  "ko": "구매 후",
+  "zh_TW": "購買後"
+ },
+ "Now": {
+  "pt": "Agora",
+  "es": "Ahora",
+  "ja": "現在",
+  "ko": "현재",
+  "zh_TW": "目前"
+ },
+ "You get": {
+  "pt": "Ganha",
+  "es": "Recibes",
+  "ja": "獲得",
+  "ko": "획득",
+  "zh_TW": "獲得"
+ },
+ "All event gold doubled.": {
+  "pt": "Todo o ouro do evento em dobro.",
+  "es": "Todo el oro del evento al doble.",
+  "ja": "イベントのゴールドがすべて2倍。",
+  "ko": "이벤트 골드가 모두 2배.",
+  "zh_TW": "活動金幣全部加倍。"
+ },
+ "Event Sigils, Crests and gold doubled.": {
+  "pt": "Sigilos, brasões e ouro do evento em dobro.",
+  "es": "Sellos, blasones y oro del evento al doble.",
+  "ja": "イベントの紋章、盾章、ゴールドが2倍。",
+  "ko": "이벤트 인장, 문장, 골드가 2배.",
+  "zh_TW": "活動的英雄紋章、徽章和金幣加倍。"
+ },
+ "Event Sigils, Crests and gold tripled.": {
+  "pt": "Sigilos, brasões e ouro do evento em triplo.",
+  "es": "Sellos, blasones y oro del evento al triple.",
+  "ja": "イベントの紋章、盾章、ゴールドが3倍。",
+  "ko": "이벤트 인장, 문장, 골드가 3배.",
+  "zh_TW": "活動的英雄紋章、徽章和金幣變三倍。"
+ },
+ "Event Sigils, Crests and gold x5, and a crown beside your name in the ranking.": {
+  "pt": "Sigilos, brasões e ouro x5, e uma coroa ao lado do seu nome no ranking.",
+  "es": "Sellos, blasones y oro x5, y una corona junto a tu nombre en la clasificación.",
+  "ja": "イベントの紋章、盾章、ゴールドが5倍。ランキングで名前の横に王冠が付きます。",
+  "ko": "이벤트 인장, 문장, 골드가 5배. 순위표의 이름 옆에 왕관이 붙습니다.",
+  "zh_TW": "活動的英雄紋章、徽章和金幣變五倍，排行榜上你的名字旁會有王冠。"
+ },
+ "Event offers": {
+  "pt": "Ofertas do evento",
+  "es": "Ofertas del evento",
+  "ja": "イベントオファー",
+  "ko": "이벤트 상품",
+  "zh_TW": "活動優惠"
+ },
+ "Not cumulative: only the highest one counts.": {
+  "pt": "Não cumulativo: vale só o maior multiplicador.",
+  "es": "No acumulable: solo cuenta el multiplicador mayor.",
+  "ja": "重複なし：一番高い倍率だけが有効。",
+  "ko": "중복 불가: 가장 높은 배율만 적용.",
+  "zh_TW": "不可疊加：只計算最高倍數。"
+ },
+ "Offers do not add up.": {
+  "pt": "As ofertas não são cumulativas.",
+  "es": "Las ofertas no se acumulan.",
+  "ja": "オファーは重複しません。",
+  "ko": "상품은 중복되지 않습니다.",
+  "zh_TW": "優惠不可疊加。"
+ },
+ "x%d replaces the x%d you have.": {
+  "pt": "O x%d entra no lugar do x%d que você já tem.",
+  "es": "El x%d reemplaza el x%d que ya tienes.",
+  "ja": "x%dが今のx%dに置き換わります。",
+  "ko": "x%d이(가) 지금의 x%d을(를) 대신합니다.",
+  "zh_TW": "x%d 會取代你現有的 x%d。"
+ },
+ "x%d active": {
+  "pt": "x%d ativo",
+  "es": "x%d activo",
+  "ja": "x%d 有効",
+  "ko": "x%d 적용 중",
+  "zh_TW": "x%d 生效中"
+ },
+ "Time skips": {
+  "pt": "Avanço de tempo",
+  "es": "Avance de tiempo",
+  "ja": "時間スキップ",
+  "ko": "시간 건너뛰기",
+  "zh_TW": "時間快轉"
+ },
+ "Time skip": {
+  "pt": "Avanço de tempo",
+  "es": "Avance de tiempo",
+  "ja": "時間スキップ",
+  "ko": "시간 건너뛰기",
+  "zh_TW": "時間快轉"
+ },
+ "The event gold of some hours, at once.": {
+  "pt": "O ouro do evento de algumas horas, na hora.",
+  "es": "El oro del evento de varias horas, al instante.",
+  "ja": "数時間分のイベントゴールドをすぐに獲得。",
+  "ko": "몇 시간 분량의 이벤트 골드를 바로 받습니다.",
+  "zh_TW": "立即獲得數小時的活動金幣。"
+ },
+ "Boosts": {
+  "pt": "Turbos",
+  "es": "Turbos",
+  "ja": "ブースト",
+  "ko": "부스트",
+  "zh_TW": "加速"
+ },
+ "Crown": {
+  "pt": "Coroa",
+  "es": "Corona",
+  "ja": "王冠",
+  "ko": "왕관",
+  "zh_TW": "王冠"
+ },
+ "This player bought the Supreme offer in this event.": {
+  "pt": "Este jogador comprou a Oferta Suprema neste evento.",
+  "es": "Este jugador compró la Oferta Suprema en este evento.",
+  "ja": "このイベントで最上級オファーを購入したプレイヤー。",
+  "ko": "이 이벤트에서 최고급 상품을 구매한 플레이어.",
+  "zh_TW": "這位玩家在本次活動購買了至尊優惠。"
+ },
+ "Gold offer": {
+  "pt": "Oferta de Ouro",
+  "es": "Oferta de Oro",
+  "ja": "ゴールドオファー",
+  "ko": "골드 상품",
+  "zh_TW": "金幣優惠"
+ },
+ "Crest offer": {
+  "pt": "Oferta de Brasões",
+  "es": "Oferta de Blasones",
+  "ja": "盾章オファー",
+  "ko": "문장 상품",
+  "zh_TW": "徽章優惠"
+ },
+ "Deluxe offer": {
+  "pt": "Oferta de Luxo",
+  "es": "Oferta de Lujo",
+  "ja": "豪華オファー",
+  "ko": "디럭스 상품",
+  "zh_TW": "豪華優惠"
+ },
+ "Supreme offer": {
+  "pt": "Oferta Suprema",
+  "es": "Oferta Suprema",
+  "ja": "最上級オファー",
+  "ko": "최고급 상품",
+  "zh_TW": "至尊優惠"
+ },
+ "You still have %s unspent. It is lost.": {
+  "pt": "Você ainda tem %s sem gastar. Esse ouro se perde.",
+  "es": "Aún tienes %s sin gastar. Ese oro se pierde.",
+  "ja": "まだ%sが残っています。このゴールドは失われます。",
+  "ko": "아직 쓰지 않은 %s이(가) 있습니다. 이 골드는 사라집니다.",
+  "zh_TW": "你還有 %s 未使用，這些金幣會消失。"
  }
 }

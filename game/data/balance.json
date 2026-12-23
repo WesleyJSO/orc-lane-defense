@@ -1138,12 +1138,7 @@
   "rotation_offset": 0,
   "close_join_s": 86400,
   "room_size": 50,
-  "quotas": {
-   "payer": 5,
-   "comp": 15,
-   "casual": 30,
-   "high": 50
-  },
+  "quotas": {"_doc": "seats per room of 50 by group; high = spent high_roller_usd or more in spend_days: at most 3 per room, so that they compete (Wesley, 2026-12-23)", "high": 3, "payer": 5, "comp": 14, "casual": 28},
   "high_roller_usd": 50,
   "spend_days": 30,
   "comp_rank": 20,
@@ -1152,7 +1147,7 @@
   "veteran_cap": 0.15,
   "offline_eff": 0.5,
   "away_x2_diamonds": 20,
-  "offer_popup": {"_doc": "Event offer card: shown on entering the event and after idle_s without a tap; takes turns between the paid items. An item with a limit (the pass) stops once bought out; Crest packs keep coming.", "items": ["ev_pass", "ev_ks_s", "ev_ks_l"], "idle_s": 300},
+  "offer_popup": {"_doc": "Event offer card: shown on entering the event and after idle_s without a tap; takes turns between the multiplier offers the player can still buy.", "items": ["ev_x2g", "ev_x2", "ev_x3", "ev_x5"], "idle_s": 300},
   "offline_cap_h": 4,
   "upload_s": 60,
   "poll_s": 60,
@@ -1173,26 +1168,6 @@
    },
    {
     "diamonds": 30
-   },
-   {
-    "sigils": 2
-   }
-  ],
-  "pass_rewards": [
-   {
-    "diamonds": 5
-   },
-   {
-    "diamonds": 5
-   },
-   {
-    "diamonds": 5
-   },
-   {
-    "sigils": 1
-   },
-   {
-    "diamonds": 15
    },
    {
     "sigils": 2
@@ -1238,7 +1213,6 @@
   "reward_days": 7,
   "drums_mult": 2.0,
   "drums_max_s": 14400,
-  "pass_gold_bonus": 0.5,
   "milestones": [
    5,
    10,
@@ -1393,39 +1367,20 @@
    "rate": 10,
    "burst": 300
   },
+  "shop_doc": "Event shop (Wesley, 2026-12-23). Offers (gold_x) multiply gold, Crests per Prestige and Hero Sigils of this event: only the highest one bought counts, and it takes itself and the smaller ones off the shelf. skip_h = hours of gold at the best rate of the event, from skip_level on. boost_x = short gold boosts for diamonds.",
+  "skip_level": 10,
   "shop": [
-   {
-    "id": "ev_pass",
-    "usd": 4.99,
-    "pass": true,
-    "limit": 1
-   },
-   {
-    "id": "ev_ks_s",
-    "usd": 1.99,
-    "keystones": 30
-   },
-   {
-    "id": "ev_ks_l",
-    "usd": 7.99,
-    "keystones": 150
-   },
-   {
-    "id": "ev_gold",
-    "cost_diamonds": 20,
-    "gold_minutes": 120
-   },
-   {
-    "id": "ev_drums",
-    "cost_diamonds": 60,
-    "drums_s": 14400
-   },
-   {
-    "id": "ev_ad",
-    "ad": true,
-    "drums_s": 900,
-    "day_limit": 3
-   }
+   {"id": "ev_x2g", "name": "Gold offer", "usd": 4.99, "gold_x": 2, "diamonds": 100},
+   {"id": "ev_x2", "name": "Crest offer", "usd": 9.99, "gold_x": 2, "crest_x": 2, "sigil_x": 2, "diamonds": 200},
+   {"id": "ev_x3", "name": "Deluxe offer", "usd": 29.99, "gold_x": 3, "crest_x": 3, "sigil_x": 3, "diamonds": 700},
+   {"id": "ev_x5", "name": "Supreme offer", "usd": 99.99, "gold_x": 5, "crest_x": 5, "sigil_x": 5, "diamonds": 2000, "crown": true},
+   {"id": "ev_skip2", "usd": 1.99, "skip_h": 2},
+   {"id": "ev_skip12", "usd": 9.99, "skip_h": 12},
+   {"id": "ev_skip72", "usd": 49.99, "skip_h": 72},
+   {"id": "ev_boost2", "cost_diamonds": 50, "boost_x": 2, "boost_s": 1800},
+   {"id": "ev_boost5", "cost_diamonds": 100, "boost_x": 5, "boost_s": 600},
+   {"id": "ev_drums", "cost_diamonds": 60, "drums_s": 14400},
+   {"id": "ev_ad", "ad": true, "drums_s": 900, "day_limit": 3}
   ]
  },
  "stars": {

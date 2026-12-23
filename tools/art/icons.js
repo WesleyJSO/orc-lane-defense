@@ -333,6 +333,7 @@ const ALT={
  info:[['Question mark',disc('blue',L(qm,'ink',9)+L(qm,'bone',5))],['Magnifying glass',magn]]};
 IC['Main screen buttons'].daily=['Daily rewards',D2.day2,'A reward for each day you come back.'];
 IC.Shop.chest=['Chest of diamonds',D2.chest1,'1,200 diamonds.']; IC.Shop.goldchest=['Gold chest',D2.gold1,'Gold worth 2 hours of battle.'];
+IC.Shop.timeskip=['Time skip',hour,'The gold of some hours at once.']; IC.Shop.crown=['Crown',crown,'Bought the Supreme offer in this event.'];
 IC['Castle upgrades'].up_chest=['War chest',D2.war1,'More event gold.'];
 // Wesley's picks: 1 or 2 = that design of ALT; icons not listed use the one in IC.
 const PICK={castle:2,check:1,crest:1,glory:2,levelup:1,map:1,movespeed:1,prestige:1,prestige_ev:1,range:2,ranking:1,shop:1,sigil:2,star:1,timer:2,towers:1,up_walls:2};
