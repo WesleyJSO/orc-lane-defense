@@ -97,6 +97,28 @@ func _ready() -> void:
 	ok(Game.pick_troop(Game.troop_offer[0]), "pick a troop")
 	ok(Game.owned_troops.size() == 3, "army has 3 troops")
 	main._close_popup()
+	# buy a slot from its row, close the choice without picking (tap outside): the Add stays usable
+	Game.diamonds = 100000
+	main._refresh()
+	await get_tree().process_frame
+	var slot_btn: Array = main.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and b.text.begins_with(tr("Add") + "  "))
+	if not slot_btn.is_empty():
+		slot_btn[0].pressed.emit()
+		await get_tree().process_frame
+		var first_open: bool = main.popup != null and not Game.troop_offer.is_empty()
+		main._close_popup()
+		await get_tree().process_frame
+		var again: Array = main.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and (b.text == tr("Add") or b.text.begins_with(tr("Add") + "  ")))
+		if not again.is_empty():
+			again[0].pressed.emit()
+		await get_tree().process_frame
+		ok(first_open and main.popup != null, "closing the troop choice without picking: Add opens it again")
+		if not Game.troop_offer.is_empty():
+			Game.pick_troop(Game.troop_offer[0])
+		main._close_popup()
+		main._refresh()
+	else:
+		ok(false, "new troop slot row found")
 	# too few diamonds: the button opens the shop at the diamond packs
 	Game.diamonds = 0
 	main._on_tab("heroes")
@@ -479,6 +501,7 @@ func _ready() -> void:
 	var rel_left: bool = main.event_ui.list.find_children("*", "CheckButton", true, false).is_empty()
 	ok(rel_left and main.event_ui.list.find_children("*", "PanelContainer", true, false).size() >= 2, "live ranking rows are in the ranking tab, no Relaxed switch")
 	Events.board = []
+	await _live_ranking_test(main)
 	main.event_ui._prizes_popup()
 	ok(main.popup != null, "prizes open from the ranking")
 	for kind in ["tower", "hero"]:
@@ -991,3 +1014,83 @@ func _hero_pass_test(main: Control) -> void:
 	main._close_popup()
 	Game.boost_until = 0.0
 	hp.from_dict({})
+
+
+## The live ranking against a local stand-in for the database: other players' scores arrive without
+## asking, the own score goes up over one kept connection, and it recovers from lost and refused lines.
+func _live_ranking_test(main) -> void:
+	var db = load("res://tests/fake_db.gd").new()
+	if not db.start():
+		ok(false, "local database for the live ranking test")
+		return
+	var chat0 := [Chat.token, Chat.token_exp, Chat.uid, Chat.my_name]
+	var st0 := [Events.st.room, Events.st.group, Events.st.relaxed, Events.st.best]
+	Chat.token = "t"
+	Chat.token_exp = Time.get_unix_time_from_system() + 9999.0
+	Chat.uid = "me"
+	Chat.my_name = "Me"
+	Events.st.room = "r0"
+	Events.st.group = "casual"
+	Events.st.relaxed = false
+	Events.st.best = 90000   # above what the castle reaches meanwhile, so the score holds still
+	Events._last_up = 90000 - 100
+	Events._up_ms = Time.get_ticks_msec()
+	Events.db_url = "http://127.0.0.1:%d" % db.port
+	db.rows = {"a": {"g": "casual+", "n": "Ana", "s": 95000, "t": 1}, "b": {"g": "casual", "n": "Bia", "s": 100, "t": 2}}
+	main.event_ui.tab = "ranking"
+	main.event_ui.refresh()
+	Events.online = true
+	Events._poll_t = 0.0
+	var until := func(cond: Callable, secs: float) -> bool:
+		var end := Time.get_ticks_msec() + int(secs * 1000.0)
+		while not cond.call() and Time.get_ticks_msec() < end:
+			db.poll()
+			await get_tree().process_frame
+		return cond.call()
+	ok(await until.call(func(): return Events.board.size() == 3 and Events.my_rank == 2, 5.0), "live ranking: the room and my own score arrive")
+	ok(Events.board.size() == 3 and Events.board[0].crown, "live ranking keeps the crown")
+	db.set_row("b", "Bia", 92000)
+	ok(await until.call(func(): return Events.my_rank == 3 and Events.board[1].n == "Bia", 3.0), "live ranking: a rival's new score shows within 3 s, without asking")
+	await get_tree().process_frame
+	main.event_ui._update()
+	var names: Array = main.event_ui.list.find_children("*", "Label", true, false).map(func(l): return l.text).filter(func(t): return t in ["Ana", "Bia", "Me"])
+	ok(names == ["Ana", "Bia", "Me"], "live rows are redrawn in order %s" % [names])
+	# the next score goes over the same connection
+	var c0: int = db.conns
+	Events.st.best = 90050
+	Events._poll_t = 0.0
+	ok(await until.call(func(): return int(db.rows.me.s) == 90050, 3.0) and db.conns == c0, "scores share one kept connection")
+	# the line drops: open again after a few seconds
+	db.drop_streams()
+	ok(await until.call(func(): return db.streams() == 1, 8.0), "a lost live line opens again")
+	# refused (free plan full): ask instead
+	db.refuse = true
+	db.drop_streams()
+	db.rows["c"] = {"g": "casual", "n": "Caio", "s": 5, "t": 3}
+	await until.call(func(): return not Events._stream.is_open(), 3.0)
+	Events._board_age = 999.0
+	Events._poll_t = 0.0
+	ok(await until.call(func(): return Events.board.size() == 4, 12.0), "without the live line the ranking is asked for")
+	db.refuse = false
+	Events._stream_wait = 0.0
+	Events._poll_t = 0.0
+	ok(await until.call(func(): return db.streams() == 1, 5.0), "live again when there is room")
+	Events.viewing = false
+	ok(await until.call(func(): return db.streams() == 0, 3.0), "leaving the event closes the live line")
+	await until.call(func(): return not Events._busy, 5.0)
+	Events.online = false
+	Events.viewing = true
+	db.stop()
+	Events.db_url = Events.DB_URL
+	Events._forget_room()
+	Events._last_up = -1
+	Events.board = []
+	Events.my_rank = -1
+	Events.st.room = st0[0]
+	Events.st.group = st0[1]
+	Events.st.relaxed = st0[2]
+	Events.st.best = st0[3]
+	Chat.token = chat0[0]
+	Chat.token_exp = chat0[1]
+	Chat.uid = chat0[2]
+	Chat.my_name = chat0[3]

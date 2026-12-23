@@ -918,9 +918,14 @@ func _empty_slot_row() -> Control:
 ## Buy a new army slot with diamonds.
 func _troop_slot_row() -> Control:
 	var row := _row(tr("New troop"), "")
+	# a choice closed without picking (tap outside) stays open: the button shows it again,
+	# and the list turns this row into the slot's Add row (Wesley's stuck Add, 2026-12-23)
 	var add := func():
-		if Game.buy_troop_slot():
+		if not Game.troop_offer.is_empty():
+			_troop_choice_popup()
+		elif Game.buy_troop_slot():
 			_advance_tip(3)
+			_refresh()
 			_troop_choice_popup()
 	_add_btn(row, _gem_button(func(): return Game.troop_slot_cost(), add, tr("Add")))
 	return row

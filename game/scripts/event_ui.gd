@@ -1012,25 +1012,41 @@ func _build_ranking() -> void:
 		var rows := VBoxContainer.new()
 		rows.add_theme_constant_override("separation", 8)
 		list.add_child(rows)
-		var shown := [""]
+		var shown := []   # one key per row, so a live change redraws only the rows it touches
+		var empty := [null]
 		var fill := func():
 			live.text = tr("Live · %s · ends in %s") % [Events.type_name(str(Events.st.get("type", ""))), m._days_clock(maxf(0.0, float(Events.st.get("play_end", 0)) - Events.now()))]
-			var key := str(Events.board)
-			if key == shown[0]:
-				return
-			shown[0] = key
-			for c in rows.get_children():
-				c.queue_free()
 			var b: Array = Events.board
-			var me := _my_row()
-			place.text = tr("Your place: #%d of %d") % [Events.my_rank, b.size()] if me >= 0 else tr("Ranking")
-			if b.is_empty() and not st.get("test", false):
-				var n: Label = m._label(tr("Joining a room...") if Events.online else tr("Ranking needs an internet connection."), 24)
-				n.modulate = m.DIM
-				rows.add_child(n)
+			place.text = tr("Your place: #%d of %d") % [Events.my_rank, b.size()] if _my_row() >= 0 else tr("Ranking")
+			if empty[0] != null and not b.is_empty():
+				empty[0].queue_free()
+				empty[0] = null
+			elif empty[0] == null and b.is_empty() and not st.get("test", false):
+				empty[0] = m._label(tr("Joining a room...") if Events.online else tr("Ranking needs an internet connection."), 24)
+				empty[0].modulate = m.DIM
+				list.add_child(empty[0])
+				list.move_child(empty[0], rows.get_index())
+			while shown.size() > b.size():
+				shown.pop_back()
+				var gone := rows.get_child(shown.size())
+				rows.remove_child(gone)
+				gone.queue_free()
 			for k in b.size():
-				rows.add_child(_rank_row(k, b[k]))
-			m._let_touches_scroll(rows)
+				var key := str([b[k].n, b[k].s, b[k].me, b[k].get("crown", false)])
+				if k < shown.size() and shown[k] == key:
+					continue
+				var row := _rank_row(k, b[k])
+				row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				m._let_touches_scroll(row)
+				rows.add_child(row)
+				if k < shown.size():
+					var old := rows.get_child(k)
+					rows.remove_child(old)
+					old.queue_free()
+					rows.move_child(row, k)
+					shown[k] = key
+				else:
+					shown.append(key)
 		fill.call()
 		_dyn.append(fill)
 	_build_results()
