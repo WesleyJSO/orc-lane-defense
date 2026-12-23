@@ -497,8 +497,6 @@ func test_level_gains(B: Dictionary) -> void:
 	ok(not bool(BattleSim.leveled(B, arrow, 500).maxed), "towers that attack never hit Max (damage keeps growing)")
 	ok(float(BattleSim.leveled(B, _def(B.towers, "frost"), 30).slow) > float(_def(B.towers, "frost").slow), "Ice Tower levels slow more")
 	ok(float(BattleSim.leveled(B, _def(B.heroes, "chaplain"), 10).heal) > float(_def(B.heroes, "chaplain").heal), "Chaplain levels heal more")
-	var G: GDScript = load("res://scripts/game.gd")
-	ok(G.pct(0.255) == "25.5%" and G.pct(0.25) == "25%" and G.num(6.0) == "6" and G.num(2.03) == "2.03", "small gains keep a decimal")
 	# in battle: a levelled drum hastes more, and a levelled arrow tower's shots come faster
 	var s := BattleSim.new(B, 3)
 	s.tower_defs = [arrow]

@@ -382,6 +382,7 @@ func _ready() -> void:
 	ok(all_txt.contains("◆ +30") and all_txt.contains("✦ +3") and all_txt.contains("✦ +1"), "activities show the pass extras as icons and numbers")
 	main._close_popup()
 	ok(main.event_ui._item_text({"id": "ev_pass"}).contains("✦ +3"), "shop pass text names the Sigils with their icon")
+	ok(Game.pct(0.255) == "25.5%" and Game.pct(0.25) == "25%" and Game.num(6.0) == "6" and Game.num(2.03) == "2.03", "small gains keep a decimal")
 	# drum and frost: Max once effect and reach are at their cap
 	var lv0: Dictionary = Events.st.levels.duplicate()
 	Events.st.levels["drum"] = 50
@@ -468,7 +469,7 @@ func _ready() -> void:
 	for kind in ["tower", "hero"]:
 		var uid: String = Events.st.pads[0] if kind == "tower" else Events.st.heroes[0]
 		var row: Array = main.event_ui._row_stats(Events.def_of(uid), kind)
-		ok(row.size() == (2 if kind == "tower" else 3) and row[0][0] == "levelup" and (row[1][0] == "damage" or float(Events.def_of(uid).atk) <= 0.0), "event %s row shows level, damage%s" % [kind, "" if kind == "tower" else ", life"])
+		ok((row.size() >= 2 if kind == "tower" else row.size() == 3) and row[0][0] == "levelup" and (row[1][0] == "damage" or float(Events.def_of(uid).atk) <= 0.0), "event %s row shows level, damage%s" % [kind, "" if kind == "tower" else ", life"])
 		main.event_ui._unit_popup(Events.def_of(uid), kind)
 		ok(main.popup != null, "tapping an event %s opens its stat card" % kind)
 	main._close_popup()

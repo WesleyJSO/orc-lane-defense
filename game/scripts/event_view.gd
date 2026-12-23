@@ -42,7 +42,13 @@ func draw_wall_extra(l: Control) -> void:
 		l.draw_rect(Rect2(g.position + Vector2(0.2 + i * 0.74, 0.2) * sc, Vector2(0.64, 3.2) * sc), Color("8a6a4b"))
 	for y in [0.7, 2.4]:
 		l.draw_rect(Rect2(g.position + Vector2(0.2, y) * sc, Vector2(3.6, 0.35) * sc), Color("5a6069"))
-	for i in range(sim.towers.size(), c.pads.size()):
+	# every wall spot without a tower (the player picks the spot, so built ones can be anywhere)
+	var used := {}
+	for i in sim.towers.size():
+		used[int(sim.tower_pads[i]) if i < sim.tower_pads.size() else i] = true
+	for i in c.pads.size():
+		if used.has(i):
+			continue
 		var p: Array = c.pads[i]
 		Art.draw_prop(l, "emptypad", to_screen(float(p[0]), float(p[1])), 0.95 * sc)
 
