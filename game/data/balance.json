@@ -1261,11 +1261,7 @@
     3
    ],
    "first_hero": "captain",
-   "tier_cost": [
-    15,
-    600,
-    25000
-   ],
+   "tier_cost": [15, 80, 600],
    "cost_growth": 1.15,
    "stat_per_level": 0.25,
    "milestone_every": 10,
