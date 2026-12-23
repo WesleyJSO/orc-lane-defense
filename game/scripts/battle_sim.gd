@@ -444,7 +444,7 @@ func _cc_crowd() -> float:
 ## Orc stats multiplier; progress 0..1 through the map makes later orcs a bit stronger.
 func orc_strength(m: int, progress: float = 0.0) -> float:
 	if mode == "castle":
-		return pow(float(cc.strength_growth), m - 1) * float(cc.get("hp_mult", 1.0)) / _cc_crowd()
+		return pow(float(cc.strength_growth), m - 1) * float(cc.get("hp_mult", 1.0)) * float(cc.get("strength", 1.0)) / _cc_crowd()
 	var s: Dictionary = B.scaling
 	return float(s.strength) * pow(float(s.map_strength), m - 1) / crowd(m) * (1.0 + float(s.progress_strength) * progress)
 
