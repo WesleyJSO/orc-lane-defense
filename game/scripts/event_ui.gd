@@ -1194,7 +1194,12 @@ func _rank_row(k: int, e: Dictionary) -> Control:
 		lv_l.add_theme_color_override("font_color", dark)
 	name_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if e.get("crown", false):
-		h.add_child(m._icon("crown", 36))
+		var plate_ := PanelContainer.new()   # dark behind it: the crown is gold like the first row
+		plate_.add_theme_stylebox_override("panel", m._box(m.PANEL, 10))
+		plate_.get_theme_stylebox("panel").set_content_margin_all(5)
+		plate_.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		plate_.add_child(m._icon("crown", 36))
+		h.add_child(plate_)
 	h.add_child(name_l)
 	lv_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(lv_l)
