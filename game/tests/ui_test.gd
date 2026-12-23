@@ -533,21 +533,34 @@ func _ready() -> void:
 	main._offline_popup()
 	tap.call()
 	ok(main.popup == null and Game.gold >= gold0 + 50.0, "a tap outside Welcome back collects the gold")
-	# Welcome back also offers two real-money shop items, different ones next time
+	await get_tree().process_frame
+	main._close_popup()   # the offer card that follows the collect
+	# Welcome back holds only the gold; after collecting, ONE shop offer on its own card,
+	# a different one next time (Wesley, 2026-12-23)
 	var offered := func() -> Array:
 		Game.pending_offline = 50.0
 		main._offline_popup()
-		var names: Array = []
+		var on_welcome := 0
 		for l in main.popup.find_children("*", "Label", true, false):
 			for it in Game.B.shop:
 				if l.text == tr(str(it.get("name", ""))):
-					names.append(it.id)
+					on_welcome += 1
 		main._close_popup()
 		Game.collect_offline(1.0)
-		return names
+		main._offer_card()
+		var names: Array = []
+		if main.popup != null:
+			for l in main.popup.find_children("*", "Label", true, false):
+				for it in Game.B.shop:
+					if l.text == tr(str(it.get("name", ""))):
+						names.append(it.id)
+		main._close_popup()
+		return [on_welcome, names]
+	Game.B["offline_offer_card"] = true   # off in balance until the cards are approved
 	var first: Array = offered.call()
 	var second: Array = offered.call()
-	ok(first.size() == 2 and second.size() == 2 and first != second, "Welcome back offers two shop items and changes them %s %s" % [first, second])
+	ok(first[0] == 0 and first[1].size() == 1 and second[1].size() == 1 and first[1] != second[1], "Welcome back has no offers; one offer card follows, a different one next time %s %s" % [first, second])
+	Game.B["offline_offer_card"] = false
 	main._consent_popup()
 	tap.call()
 	ok(main.popup != null, "the privacy question waits for an answer")

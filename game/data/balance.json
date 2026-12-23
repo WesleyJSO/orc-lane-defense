@@ -713,7 +713,7 @@
   "offer_seconds": 60
  },
  "offers": {
-  "_doc": "Paid offer packs (offers.gd), one at a time for `days` days in the order of `cycle`. units = order in which heroes and towers come up (owned ones are skipped); packs by kind and tier. First prices, to be balanced.",
+  "_doc": "Paid offer packs (offers.gd), one at a time for `days` days in the order of `cycle`. units = order in which heroes and towers come up (owned ones are skipped); packs by kind and tier. Prices approved by Wesley 2026-12-23.",
   "min_map": 5,
   "days": 2,
   "cycle": ["hero", "tower", "glory"],
@@ -802,6 +802,7 @@
    {"sigils": 20}
   ]
  },
+ "offline_offer_card": false,
  "offline_offers": ["starter", "hero_pass", "no_ads", "d_small", "d_medium", "d_large"],
  "shop": [
   {
@@ -821,7 +822,7 @@
   {
    "id": "no_ads",
    "name": "Remove ads",
-   "diamonds": 500,
+   "diamonds": 250,
    "no_ads": true,
    "once": true,
    "usd": 4.99

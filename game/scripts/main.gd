@@ -1135,7 +1135,7 @@ func _hero_popup(d: Dictionary) -> void:
 				_refresh()
 				_hero_popup(d))
 		_pair(v, _close_button(), ub)
-		var where := _label(tr("Hero Sigils come from event ranks and milestones. The Warden takes a 4th hero spot."), 18)
+		var where := _label(tr("Hero Sigils come from event ranks, event activities and the Hero Pass. The Warden takes a 4th hero spot."), 18)
 		where.modulate = DIM
 		where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(where)
@@ -1660,9 +1660,12 @@ func _offline_popup() -> void:
 		if Game.daily_ready():
 			_daily_popup()
 		return
+	# only the gold and the two ways to collect it (Wesley, 2026-12-23); one shop offer follows
+	# on a card of its own once the gold is collected
 	var v := _popup_box(tr("Welcome back"), func():  # a tap outside collects too, so no gold is lost
 		_close_popup()
-		Game.collect_offline(1.0))
+		Game.collect_offline(1.0)
+		_offer_card.call_deferred())
 	var big: Label = _outlined(_label("+ ● %s" % Game.fmt(gained), 64))
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(big)
@@ -1675,15 +1678,25 @@ func _offline_popup() -> void:
 	_paint(keep, BTN_GOLD)
 	keep.pressed.connect(func():
 		_close_popup()
-		Game.collect_offline(1.0))
+		Game.collect_offline(1.0)
+		_offer_card.call_deferred())
 	var twice := _button(tr("Collect x2"), 26)
 	_paint(twice, BTN_AD)
 	_side_icon(twice, "watchad")
 	twice.pressed.connect(func():
 		_close_popup()
-		Ads.show_rewarded("offline_x2", func(ok): Game.collect_offline(2.0 if ok else 1.0)))
+		Ads.show_rewarded("offline_x2", func(ok):
+			Game.collect_offline(2.0 if ok else 1.0)
+			_offer_card.call_deferred()))
 	_pair(v, keep, twice)
-	# two real-money shop items under it, different ones each time (shop.offline_offers)
+
+
+## After Welcome back: ONE real-money offer on its own card, a different one each return
+## (balance offline_offers; owned once-items and a bought Hero Pass are skipped).
+func _offer_card() -> void:
+	# off until Wesley approves the pictures of the offer cards (2026-12-23)
+	if popup != null or not Game.B.get("offline_offer_card", false):
+		return
 	var left: Array = []
 	for id in Game.B.get("offline_offers", []):
 		for it in Game.B.shop:
@@ -1691,33 +1704,34 @@ func _offline_popup() -> void:
 				left.append(it)
 	if left.is_empty():
 		return
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 16)
-	v.add_child(row)
-	for k in mini(2, left.size()):
-		var item: Dictionary = left[(Game.offer_turn + k) % left.size()]
-		var card := VBoxContainer.new()
-		card.custom_minimum_size.x = 250
-		row.add_child(card)
-		var ic := _icon("heropass" if item.get("hero_pass", false) else _shop_icon(item), 80)
-		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		card.add_child(ic)
-		var nm := _label(tr(str(item.name)), 22)
-		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		card.add_child(nm)
-		var b := _button(Game.local_price(float(item.usd)), 24)
-		_paint(b, BTN_MONEY)
-		card.add_child(b)
-		b.pressed.connect(func():
-			if Game.shop_buy(item):
-				b.disabled = true
-				b.text = tr("Bought")
-				_toast(tr("Bought")))
-		Analytics.event("offline_offer_show", {"item": str(item.id)})
-	Game.offer_turn += mini(2, left.size())
+	var item: Dictionary = left[Game.offer_turn % left.size()]
+	Game.offer_turn += 1
 	Game.save_game()
+	var v := _popup_box(tr(str(item.name)))
+	var ic := _icon("heropass" if item.get("hero_pass", false) else ("noads" if item.get("no_ads", false) else _shop_icon(item)), 140)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(ic)
+	if int(item.get("diamonds", 0)) > 0:
+		var gems := VBoxContainer.new()
+		_fill_stats(gems, [["diamond", "+%d" % int(item.diamonds)]], 30, 1, true)
+		v.add_child(gems)
+	if item.get("no_ads", false):
+		var nb := _label(tr("No banner. Ad rewards come at once."), 24)
+		nb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(nb)
+	var later := _button(tr("Later"), 26)
+	_paint(later, BTN_OFF)
+	later.pressed.connect(_close_popup)
+	var buy := _button(Game.local_price(float(item.usd)), 28)
+	_paint(buy, BTN_MONEY)
+	buy.pressed.connect(func():
+		_close_popup()
+		if Game.shop_buy(item):
+			_toast(tr("Bought"))
+			_refresh())
+	_pair(v, later, buy)
+	Analytics.event("offline_offer_show", {"item": str(item.id)})
 
 
 ## Daily rewards: 7-day streak. One day asks for 3 rewarded ads.
