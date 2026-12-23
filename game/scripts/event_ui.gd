@@ -469,7 +469,7 @@ func _build_units(kind: String) -> void:
 		tv.add_child(l)
 		var stats := VBoxContainer.new()
 		tv.add_child(stats)
-		# the picture is a real button, like the main game's army rows, with "Lv N" under it
+		# the picture is a real button, like the main game's army rows, with "Lv N" inside it
 		var ib := VBoxContainer.new()
 		ib.alignment = BoxContainer.ALIGNMENT_CENTER
 		ib.add_theme_constant_override("separation", 2)
@@ -483,15 +483,16 @@ func _build_units(kind: String) -> void:
 		var ic := VBoxContainer.new()
 		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
 		ic.alignment = BoxContainer.ALIGNMENT_CENTER
+		ic.add_theme_constant_override("separation", -4)
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pic.add_child(ic)
-		var icon := UnitIcon.make(d, 84, kind == "tower", kind == "hero")
+		var icon := UnitIcon.make(d, 76, kind == "tower", kind == "hero")
 		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		ic.add_child(icon)
 		pic.pressed.connect(func(): _unit_popup(d, kind))
 		ib.add_child(pic)
-		var lv_l: Label = m._level_label(22)
-		ib.add_child(lv_l)
+		var lv_l: Label = m._level_label(19)   # inside the picture frame, like the army rows
+		ic.add_child(lv_l)
 		c.get_child(0).add_child(ib)
 		c.get_child(0).move_child(ib, 0)
 		var b: Button = m._button("", 24)

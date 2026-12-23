@@ -658,7 +658,7 @@ func _fill_stats(box: VBoxContainer, items: Array, fs: int, cols := 2, centered 
 ## Army row: tap it to open the troop card (details and upgrades).
 func _troop_row(t: Dictionary) -> Control:
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(0, 132)
+	card.custom_minimum_size = Vector2(0, 0)  # as tall as the picture: the level sits inside it
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.add_theme_stylebox_override("panel", _box(CARD, 10))
 	var h := HBoxContainer.new()
@@ -672,22 +672,19 @@ func _troop_row(t: Dictionary) -> Control:
 	ib.add_theme_stylebox_override("normal", _box(CARD.lightened(0.06), 10))
 	ib.add_theme_stylebox_override("hover", _box(CARD.lightened(0.12), 10))
 	ib.add_theme_stylebox_override("pressed", _box(CARD.darkened(0.1), 10))
-	var col := VBoxContainer.new()  # the picture with "Lv N" under it
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 2)
-	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(col)
-	col.add_child(ib)
-	var lv_l := _level_label(22)
-	col.add_child(lv_l)
+	h.add_child(ib)
+	# "Lv N" inside the picture frame, so the row is only as tall as the picture (Wesley, 2026-12-23)
 	var ic := VBoxContainer.new()
 	ic.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ic.alignment = BoxContainer.ALIGNMENT_CENTER
-	ic.add_theme_constant_override("separation", 0)
+	ic.add_theme_constant_override("separation", -4)
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ib.add_child(ic)
-	var icon := UnitIcon.make(t, 84)
+	var icon := UnitIcon.make(t, 76)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ic.add_child(icon)
+	var lv_l := _level_label(19)
+	ic.add_child(lv_l)
 	ib.pressed.connect(_troop_popup.bind(t))
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
