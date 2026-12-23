@@ -4073,5 +4073,19 @@
   "ja": "あとで",
   "ko": "나중에",
   "zh_TW": "稍後"
+ },
+ "Collect x2": {
+  "pt": "Coletar x2",
+  "es": "Recoger x2",
+  "ja": "2倍で受け取る",
+  "ko": "2배 받기",
+  "zh_TW": "領取 x2"
+ },
+ "Gold your army earned while you were away": {
+  "pt": "Ouro que seu exército ganhou enquanto você estava fora",
+  "es": "Oro que tu ejército ganó mientras no estabas",
+  "ja": "留守の間に軍が稼いだゴールド",
+  "ko": "자리를 비운 동안 군대가 번 골드",
+  "zh_TW": "你離開時軍隊賺到的金幣"
  }
 }

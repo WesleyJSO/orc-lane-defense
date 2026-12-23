@@ -1527,12 +1527,65 @@ func _consent_popup() -> void:
 
 
 func _offline_popup() -> void:
-	_popup(tr("Welcome back"), tr("Your army earned ● %s while you were away.") % Game.fmt(Game.pending_offline), [
-		[tr("Collect"), func(): Game.collect_offline(1.0), BTN_MONEY],
-		[tr("Collect x2 (ad)"), func(): Ads.show_rewarded("offline_x2", func(ok): Game.collect_offline(2.0 if ok else 1.0)), BTN_AD],
-	], func():  # a tap outside collects too, so no gold is lost
+	var gained: float = Game.pending_offline
+	var v := _popup_box(tr("Welcome back"), func():  # a tap outside collects too, so no gold is lost
 		_close_popup()
 		Game.collect_offline(1.0))
+	var big: Label = _outlined(_label("+ ● %s" % Game.fmt(gained), 64))
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(big)
+	var note := _label(tr("Gold your army earned while you were away"), 24)
+	note.modulate = DIM
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(note)
+	var keep := _button(tr("Collect"), 26)
+	_paint(keep, BTN_GOLD)
+	keep.pressed.connect(func():
+		_close_popup()
+		Game.collect_offline(1.0))
+	var twice := _button(tr("Collect x2"), 26)
+	_paint(twice, BTN_AD)
+	_side_icon(twice, "watchad")
+	twice.pressed.connect(func():
+		_close_popup()
+		Ads.show_rewarded("offline_x2", func(ok): Game.collect_offline(2.0 if ok else 1.0)))
+	_pair(v, keep, twice)
+	# two real-money shop items under it, different ones each time (shop.offline_offers)
+	var left: Array = []
+	for id in Game.B.get("offline_offers", []):
+		for it in Game.B.shop:
+			if str(it.id) == str(id) and not (it.get("once", false) and Game.bought_once.has(it.id)) and not (it.get("hero_pass", false) and Game.hero_pass.bought):
+				left.append(it)
+	if left.is_empty():
+		return
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	v.add_child(row)
+	for k in mini(2, left.size()):
+		var item: Dictionary = left[(Game.offer_turn + k) % left.size()]
+		var card := VBoxContainer.new()
+		card.custom_minimum_size.x = 250
+		row.add_child(card)
+		var ic := _icon("heropass" if item.get("hero_pass", false) else _shop_icon(item), 80)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		card.add_child(ic)
+		var nm := _label(tr(str(item.name)), 22)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		card.add_child(nm)
+		var b := _button(Game.local_price(float(item.usd)), 24)
+		_paint(b, BTN_MONEY)
+		card.add_child(b)
+		b.pressed.connect(func():
+			if Game.shop_buy(item):
+				b.disabled = true
+				b.text = tr("Bought")
+				_toast(tr("Bought")))
+		Analytics.event("offline_offer_show", {"item": str(item.id)})
+	Game.offer_turn += mini(2, left.size())
+	Game.save_game()
 
 
 ## Daily rewards: 7-day streak. One day asks for 3 rewarded ads.

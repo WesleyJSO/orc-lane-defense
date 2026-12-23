@@ -27,6 +27,7 @@ var hero_selected: Array = []   # heroes in the battle squad (max 3)
 var tower_selected: Array = []  # towers on the map (max 3, random spots)
 var boost_until := 0.0          # unix time; gold x2 while now() < boost_until
 var bought_once: Array = []     # one-time shop items already bought
+var offer_turn := 0             # which shop items the Welcome back card offers next
 var name_tickets := 0           # chat name changes bought in the Shop (the first change is free)
 var points := 0                 # reset points: level up heroes and towers
 var resets := 0                 # how many resets the player did
@@ -923,7 +924,7 @@ func save_game() -> void:
 		"gold": gold, "diamonds": diamonds, "map": map, "best_map": best_map,
 		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer, "troop_slots": troop_slots,
 		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
-		"boost_until": boost_until, "bought_once": bought_once, "name_tickets": name_tickets, "debug_lines": debug_lines, "points": points, "resets": resets, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
+		"boost_until": boost_until, "bought_once": bought_once, "offer_turn": offer_turn, "name_tickets": name_tickets, "debug_lines": debug_lines, "points": points, "resets": resets, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
 		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "weekly_week": weekly_week, "weekly": weekly, "weekly_bonus": weekly_bonus, "sigils": sigils, "hero_stars": hero_stars, "hero_pass": hero_pass.to_dict(), "spend_log": spend_log, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
 		"gold_rate": gold_rate, "last_seen": last_seen, "tutorial_step": tutorial_step, "consent": consent,
 	}
@@ -958,6 +959,7 @@ func load_game() -> void:
 	tower_selected = d.get("tower_selected", [])
 	boost_until = float(d.get("boost_until", 0))
 	bought_once = d.get("bought_once", [])
+	offer_turn = int(d.get("offer_turn", 0))
 	name_tickets = int(d.get("name_tickets", 0))
 	debug_lines = bool(d.get("debug_lines", true))
 	points = int(d.get("points", 0))

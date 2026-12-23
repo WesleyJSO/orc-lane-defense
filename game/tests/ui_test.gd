@@ -491,6 +491,21 @@ func _ready() -> void:
 	main._offline_popup()
 	tap.call()
 	ok(main.popup == null and Game.gold >= gold0 + 50.0, "a tap outside Welcome back collects the gold")
+	# Welcome back also offers two real-money shop items, different ones next time
+	var offered := func() -> Array:
+		Game.pending_offline = 50.0
+		main._offline_popup()
+		var names: Array = []
+		for l in main.popup.find_children("*", "Label", true, false):
+			for it in Game.B.shop:
+				if l.text == tr(str(it.get("name", ""))):
+					names.append(it.id)
+		main._close_popup()
+		Game.collect_offline(1.0)
+		return names
+	var first: Array = offered.call()
+	var second: Array = offered.call()
+	ok(first.size() == 2 and second.size() == 2 and first != second, "Welcome back offers two shop items and changes them %s %s" % [first, second])
 	main._consent_popup()
 	tap.call()
 	ok(main.popup != null, "the privacy question waits for an answer")

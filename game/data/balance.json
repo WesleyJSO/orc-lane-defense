@@ -764,6 +764,7 @@
    {"sigils": 20}
   ]
  },
+ "offline_offers": ["starter", "hero_pass", "no_ads", "d_small", "d_medium", "d_large"],
  "shop": [
   {
    "id": "hero_pass",
