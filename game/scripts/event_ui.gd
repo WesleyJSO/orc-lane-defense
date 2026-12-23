@@ -429,6 +429,10 @@ func _show_offer() -> void:
 func _row_stats(d: Dictionary, kind: String) -> Array:
 	var mult := _mult(d, kind)
 	var row: Array = [["levelup", str(Events.level(str(d.id)) + 1)], ["damage", Game.fmt(float(d.atk) * mult)]]
+	if float(d.atk) <= 0.0:
+		var pw: Array = m._power(d)
+		if not pw.is_empty():
+			row[1] = pw[0]  # no attack: show what it does instead (drum +25%, frost -40%, heal 8%)
 	if kind != "tower":
 		row.append(["life", Game.fmt(float(d.hp) * mult)])
 	return row
