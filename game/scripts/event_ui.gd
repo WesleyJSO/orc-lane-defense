@@ -363,6 +363,8 @@ func _build_units(kind: String) -> void:
 		var icon := UnitIcon.make(d, 84, kind == "tower", kind == "hero")
 		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		ib.add_child(icon)
+		var lv_l: Label = m._level_label(22)
+		ib.add_child(lv_l)
 		c.get_child(0).add_child(ib)
 		c.get_child(0).move_child(ib, 0)
 		m._on_tap(ib, func(): _unit_popup(d, kind))
@@ -382,7 +384,8 @@ func _build_units(kind: String) -> void:
 		b.button_up.connect(Callable(m, "_on_hold_end"))
 		_btn_on(c, b)
 		_dyn.append(func():
-			m._fill_stats(stats, _row_stats(d, kind), 22, 3)
+			lv_l.text = tr("Lv %d") % (Events.level(uid) + 1)
+			m._fill_stats(stats, _row_stats(d, kind).slice(1), 22, 3)
 			var cost := Events.level_cost(uid)
 			b.text = Game.fmt(cost)
 			b.disabled = float(Events.st.gold) < cost)

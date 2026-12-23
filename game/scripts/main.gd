@@ -652,7 +652,14 @@ func _troop_row(t: Dictionary) -> Control:
 	ib.add_theme_stylebox_override("normal", _box(CARD.lightened(0.06), 10))
 	ib.add_theme_stylebox_override("hover", _box(CARD.lightened(0.12), 10))
 	ib.add_theme_stylebox_override("pressed", _box(CARD.darkened(0.1), 10))
-	h.add_child(ib)
+	var col := VBoxContainer.new()  # the picture with "Lv N" under it
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 2)
+	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(col)
+	col.add_child(ib)
+	var lv_l := _level_label(22)
+	col.add_child(lv_l)
 	var ic := VBoxContainer.new()
 	ic.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ic.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -680,8 +687,17 @@ func _troop_row(t: Dictionary) -> Control:
 	up.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(up)
 	_dyn.append(func():
-		_fill_stats(sub, [["levelup", str(Game.troop_level(t.id) + 1)], ["rate", "%.2f" % battle.sim.troop_rate(t.id)], ["damage", Game.fmt(_troop_dmg(t))]], 22, 3))  # level shown from 1
+		lv_l.text = tr("Lv %d") % (Game.troop_level(t.id) + 1)  # level shown from 1
+		_fill_stats(sub, [["rate", "%.2f" % battle.sim.troop_rate(t.id)], ["damage", Game.fmt(_troop_dmg(t))]], 22, 3))
 	return card
+
+
+## "Lv N" shown under a unit's picture in lists (instead of the level icon).
+func _level_label(fs: int) -> Label:
+	var l := _label("", fs)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
 
 
 func _troop_dmg(t: Dictionary) -> float:
@@ -881,6 +897,8 @@ func _squad_card(d: Dictionary) -> Control:
 	var icon := UnitIcon.make(d, 120, tower, not tower)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(icon)
+	var lv_l := _level_label(20)
+	v.add_child(lv_l)
 	var name_l := _label(tr(d.name), 20)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -894,8 +912,9 @@ func _squad_card(d: Dictionary) -> Control:
 		var items: Array = []
 		if not Game.owns(d):
 			items = [["sigil", str(int(Game.B.stars.warden_sigils))] if Game.is_warden(d) else ["diamond", str(int(d.diamonds))]]
-		else:
-			items = [["levelup", str(Game.squad_level(d))]]
+		lv_l.visible = Game.owns(d)
+		lv_l.text = tr("Lv %d") % Game.squad_level(d)
+		if Game.owns(d):
 			if not tower and Game.stars(d) > 0:
 				items.append(["star", str(Game.stars(d))])
 			if Game.is_selected(d):
