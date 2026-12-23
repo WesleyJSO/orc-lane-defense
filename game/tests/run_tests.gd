@@ -658,6 +658,9 @@ func test_events(B: Dictionary) -> void:
 				top = minf(top, u.y)
 				if u.y < float(cc.hero_top):
 					high += 1
+				if u.y < 1.0:
+					var ti: int = s._tile(u.x, u.y)
+					print("  top orc %s x %.2f y %.2f route %d low %d flow %s tg %s slow %.2f spd %.2f" % [u.def.id, u.x, u.y, u.route, s._low[ti] if not s.routes.is_empty() else -1, str(s._flow[u.route][1][ti]) if not s.routes.is_empty() else "-", str(u.tg != null), u.slow, u.spd])
 		print("castle %s: %s, level %d after %.0fs, gate %.0f/%.0f, gold %.0f, kills %d/%d, spawned %d, orcs %d (%d above hero_top, top y %.1f)" % [kind, s.state, s.map_index, t, s.gate_hp, s.gate_max, gold, s.kills, s.kill_target, s.spawned, s.orcs_alive(), high, top])
 		ok(s.map_index >= 4 and s.state == "running", "castle %s: strong defenders climb levels" % kind)
 		ok(gold > 0.0, "castle %s gives event gold" % kind)
