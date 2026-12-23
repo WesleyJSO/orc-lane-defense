@@ -378,7 +378,10 @@ func test_no_jumps(B: Dictionary) -> void:
 				while o.y < 26.0 and t < 2000:
 					o.px = o.x
 					o.py = o.y
-					s._march(o, o.spd * 0.034)
+					if castle:
+						s._castle_walk(o, 0.034)
+					else:
+						s._march(o, o.spd * 0.034)
 					s._clamp(o)
 					far = maxf(far, Vector2(o.x - o.px, o.y - o.py).length() - o.spd * 0.034)
 					t += 1

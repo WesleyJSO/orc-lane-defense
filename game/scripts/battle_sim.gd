@@ -405,6 +405,10 @@ func _advance(u: Dictionary, dt: float) -> void:
 	if u.team > 0:
 		_rethink_route(u, dt)
 	var v: Vector2 = _flow[u.route][0 if u.team > 0 else 1][_tile(u.x, u.y)]
+	if v.length() < 0.1:
+		# shoved onto high ground (a crowd above the gate): step back toward its gate
+		var g: Array = layout.gates[int(routes[u.route].gate)]
+		v = Vector2(float(g[0]) - u.x, -float(u.team)).normalized()
 	u.x += v.x * d
 	u.y += v.y * d
 
