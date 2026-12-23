@@ -17,6 +17,7 @@ var sim: BattleSim
 var sc := 20.0
 var origin := Vector2.ZERO
 var paused := false
+var blink := -1              # mock pictures: 1 / 0 holds the orc speed blink on / off (-1: runs)
 var fx := BattleFx.new()
 
 
@@ -111,6 +112,7 @@ func _draw() -> void:
 	items.sort_custom(func(a, b): return a.y < b.y)
 	var now := Time.get_ticks_msec() / 1000.0
 	fx.draw_bodies(self)
+	_draw_drummers(now)
 	for u in items:
 		if u.has("team"):
 			_draw_unit(u, now)
@@ -127,6 +129,22 @@ func _draw() -> void:
 	_draw_marks(now)
 	if Game.debug_lines:
 		_draw_debug()
+
+
+## PROPOSAL: orc drummers standing on the earth between the roads (cc.drummers = spots in S).
+func _draw_drummers(now: float) -> void:
+	if sim.mode != "castle":
+		return
+	var spots: Array = sim.cc.get("drummers", [])
+	if spots.is_empty():
+		return
+	var d := sim._orc_def("drummer")
+	for p in spots:
+		var at := to_screen(float(p[0]), float(p[1]))
+		var beat := fposmod(now, 0.6) / 0.6
+		draw_arc(at, (1.0 + 1.6 * beat) * sc, 0.0, TAU, 28, Color(1.0, 0.25, 0.15, 0.8 * (1.0 - beat)), maxf(2.0, 0.15 * sc))
+		var pose: int = Art.STEP_A if beat < 0.25 else (Art.STEP_B if beat >= 0.5 and beat < 0.75 else Art.WIND)
+		Art.draw_unit(self, d, -1, at, sc * 1.25, PI, Color.WHITE, pose)
 
 
 ## Units turn toward where they walk and waddle a little; "ang" and "seen_hp" are only for drawing.
@@ -158,6 +176,15 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 		draw_arc(at, rr, 0.0, TAU, 20, Color(glow, 0.7 * pulse), maxf(1.5, 0.12 * sc))
 		if u.slow <= 0.0:
 			tint = Color(1.0 + 0.35 * glow.r, 1.0 + 0.35 * glow.g, 1.0 + 0.35 * glow.b)
+	# PROPOSAL (not on in any event yet): orc drummers on the road dividers make orcs faster;
+	# they blink red, a hard on/off flash with a red rim (the damage glow is a soft steady pulse)
+	if u.team < 0 and sim.mode == "castle" and not sim.cc.get("drummers", []).is_empty():
+		var on := (int(now * 2.5 + float(u.id) * 0.05) % 2 == 0) if blink < 0 else blink == 1
+		if on:
+			var at2 := to_screen(u.x, u.y)
+			var rr2: float = float(u.r) * sc * grow * 1.15
+			draw_arc(at2, rr2, 0.0, TAU, 20, Color("ff2a1a"), maxf(2.0, 0.18 * sc))
+			tint = Color(1.9, 0.55, 0.5)
 	Art.draw_unit(self, u.def, u.team, to_screen(u.x, u.y), sc * grow, u.ang, tint, _pose(u, walking))
 	if float(u.hp) < float(u.get("seen_hp", u.hp)) - 0.01:
 		u.hurt_at = now
