@@ -804,6 +804,10 @@ func _spawn_orc() -> void:
 		r = [float(g[0]) - float(g[1]) / 2.0, float(g[0]) + float(g[1]) / 2.0]
 	var u := _make_unit(def, -1, r[0] + 0.5 + _rng.randf() * (r[1] - r[0] - 1), sy, orc_strength(map_index, progress()))
 	u.gold = def.gold * orc_gold_mult(map_index) * (float(cc.get("orc_gold", 1.0)) if mode == "castle" else 1.0)
+	if mode == "castle":  # event tuning (default 1): orc walk speed and life
+		u.spd = float(u.spd) * float(cc.get("orc_speed", 1.0))
+		u.maxhp = float(u.maxhp) * float(cc.get("orc_hp", 1.0))
+		u.hp = u.maxhp
 	u.route = route
 	units.append(u)
 

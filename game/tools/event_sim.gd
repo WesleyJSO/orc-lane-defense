@@ -24,7 +24,7 @@ func _init() -> void:
 		spends = [1.0, 1.5, 3.0]
 	for sp in spends:
 		var r := _play(type, minutes, sp)
-		print("EVENT %s %.0f min spend x%.1f: best level %d (%s), rebuilds %d, falls %d, keystones %d, pads %d, heroes %d" % [type, minutes, sp, r.best / 100, r.marks, r.rebuilds, r.falls, r.ks_total, r.pads, r.heroes])
+		print("EVENT %s %.0f min spend x%.1f: best level %d (%s), rebuilds %d, falls %d, keystones %d, pads %d, heroes %d, gold/h %s, speed x%s hp x%s" % [type, minutes, sp, r.best / 100, r.marks, r.rebuilds, r.falls, r.ks_total, r.pads, r.heroes, String.num(r.gold_h, 0), OS.get_environment("EV_SPEED"), OS.get_environment("EV_HP")])
 	quit(0)
 
 
@@ -49,6 +49,11 @@ func _up_cost(u: Dictionary, lv: int) -> int:
 func _play(type: String, minutes: float, spend: float) -> Dictionary:
 	C = B.events.castle.duplicate()
 	C.merge(B.events[type], true)
+	# what-if runs: EV_SPEED / EV_HP multiply orc walk speed and life (drummers idea, 2026-12-23)
+	if OS.get_environment("EV_SPEED") != "":
+		C["orc_speed"] = float(OS.get_environment("EV_SPEED"))
+	if OS.get_environment("EV_HP") != "":
+		C["orc_hp"] = float(OS.get_environment("EV_HP"))
 	var pads: Array = []
 	var heroes: Array = []
 	var levels := {}
@@ -64,6 +69,7 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 	var top := 1
 	var marks: Array = []
 	var next_mark := 30.0
+	var gold_total := 0.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var s := BattleSim.new(B, 42)
@@ -88,7 +94,9 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 	var shop_t := 0.0
 	while t < minutes * 60.0:
 		s.step(DT)
-		gold += s.take_gold()
+		var got := s.take_gold()
+		gold += got
+		gold_total += got
 		t += DT
 		if s.state == "failed":
 			falls += 1
@@ -173,4 +181,4 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		if changed:
 			setup.call(s.map_index, false)
 	marks.append("end:L%d" % (best / 100))
-	return {"best": best, "marks": " ".join(marks), "rebuilds": rebuilds, "falls": falls, "ks_total": ks_total, "pads": pads.size(), "heroes": heroes.size()}
+	return {"best": best, "marks": " ".join(marks), "rebuilds": rebuilds, "falls": falls, "ks_total": ks_total, "pads": pads.size(), "heroes": heroes.size(), "gold_h": gold_total / (minutes / 60.0)}

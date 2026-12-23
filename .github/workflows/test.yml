@@ -53,8 +53,14 @@ jobs:
             timeout 600 $G --headless --script res://tools/event_sim.gd -- horde 120 1 3 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error"
             timeout 600 $G --headless --script res://tools/event_sim.gd -- hunt 120 1 3 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error"
           ) > /tmp/events.log & EVENTS=$!
-          wait $SIM $EVENTS
-          cat /tmp/sim.log /tmp/events.log
+          (
+            # what-if (2026-12-23, temporary): orc drummers on the siege road, orcs +20% speed, with less life
+            for v in "1.2 1.0" "1.2 0.85" "1.2 0.75"; do set -- $v
+              EV_SPEED=$1 EV_HP=$2 timeout 900 $G --headless --script res://tools/event_sim.gd -- siege 180 1 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error"
+            done
+          ) > /tmp/whatif.log & WHATIF=$!
+          wait $SIM $EVENTS $WHATIF
+          cat /tmp/sim.log /tmp/events.log /tmp/whatif.log
           exit $TEST
       - name: Publish log
         if: always()
