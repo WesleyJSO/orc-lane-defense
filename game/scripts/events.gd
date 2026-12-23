@@ -858,7 +858,10 @@ func _sync() -> void:
 			await Chat._ensure_name()
 		await _resolve_results()
 		if playing() and not st.relaxed and not st.get("test", false):
-			if st.room == "":
+			var shared := test_room()
+			if shared != "" and st.room != shared:
+				await _enter(shared, group())
+			elif st.room == "":
 				await _join()
 			if st.room != "":
 				_open_stream()
@@ -923,6 +926,12 @@ func _on_stream_closed(reason: String) -> void:
 	print("[events] live ranking closed (%s), again in %d s" % [reason, int(_stream_wait)])
 
 
+## Test builds only (Game.DEV_TOOLS, off in the store build): every tester plays in this one room,
+## so they always meet (Wesley, 2026-12-23). "" = the normal rooms.
+func test_room() -> String:
+	return str(cfg().get("test_room", "")) if Game.DEV_TOOLS else ""
+
+
 ## Take the next seat of this player's group; the seat number gives the room.
 func _join() -> void:
 	var g := group()
@@ -937,19 +946,28 @@ func _join() -> void:
 		var w: Array = await _req(HTTPClient.METHOD_PUT, db_url + path + "?auth=" + Chat.token, str(n + 1), ["if-match: " + str(r[2])])
 		if w[0] == 200:
 			var q := int(cfg().quotas[g])
-			st.room = ("L" if late else "") + "r" + str(n / q)
-			st.group = g
-			save()
-			Analytics.event("event_join", {"event": str(st.type), "group": g, "late": late})
-			# a new row must start low (the rules cap how fast a score grows), then the real score follows
-			var first: Array = await _req(HTTPClient.METHOD_PUT, _row_path(),
-				JSON.stringify({"n": Chat.my_name, "s": 0, "g": _tag(), "t": {".sv": "timestamp"}}))
-			_last_up = 0 if first[0] == 200 else -1
-			_up_ms = Time.get_ticks_msec()
-			await _upload()
+			if await _enter(("L" if late else "") + "r" + str(n / q), g, true):
+				Analytics.event("event_join", {"event": str(st.type), "group": g, "late": late})
 			return
 		if w[0] != 412:
 			return
+
+
+## Go into a room, also from another one: progress and score stay on the phone. A new row must start
+## low (the rules cap how fast a score grows), then the real score follows in steps.
+## Without a connection the player stays where they were, unless the seat is already `taken`.
+func _enter(room: String, g: String, taken := false) -> bool:
+	var first: Array = await _req(HTTPClient.METHOD_PUT, _row_path(room),
+		JSON.stringify({"n": Chat.my_name, "s": 0, "g": g + ("+" if has_crown() else ""), "t": {".sv": "timestamp"}}))
+	if first[0] == 0 and not taken:
+		return false
+	_forget_room()
+	st.room = room
+	st.group = g
+	save()
+	_last_up = 0 if first[0] == 200 else -1   # refused: the row is there already, with a higher score
+	_up_ms = Time.get_ticks_msec()
+	return true
 
 
 ## The row's group; a "+" at the end = crown (kept in the same field, so the database rules stay).
@@ -957,8 +975,8 @@ func _tag() -> String:
 	return str(st.group) + ("+" if has_crown() else "")
 
 
-func _row_path() -> String:
-	return db_url + "/ev/%s/rooms/%s/%s.json?auth=%s" % [st.id, st.room, Chat.uid, Chat.token]
+func _row_path(room := "") -> String:
+	return db_url + "/ev/%s/rooms/%s/%s.json?auth=%s" % [st.id, st.room if room == "" else room, Chat.uid, Chat.token]
 
 
 ## Send the score; the rules cap how fast it may grow, so a big jump goes up in steps.

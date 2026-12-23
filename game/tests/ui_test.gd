@@ -1029,7 +1029,7 @@ func _live_ranking_test(main) -> void:
 	Chat.token_exp = Time.get_unix_time_from_system() + 9999.0
 	Chat.uid = "me"
 	Chat.my_name = "Me"
-	Events.st.room = "r0"
+	Events.st.room = Events.test_room()
 	Events.st.group = "casual"
 	Events.st.relaxed = false
 	Events.st.best = 90000   # above what the castle reaches meanwhile, so the score holds still
@@ -1075,6 +1075,13 @@ func _live_ranking_test(main) -> void:
 	Events._stream_wait = 0.0
 	Events._poll_t = 0.0
 	ok(await until.call(func(): return db.streams() == 1, 5.0), "live again when there is room")
+	# a phone that sits in another room moves to the testers' room; its score climbs there in steps
+	await until.call(func(): return not Events._busy, 5.0)
+	Events.st.room = "Lr2"
+	Events._poll_t = 0.0
+	ok(await until.call(func(): return Events.st.room == Events.test_room() and not Events._busy, 5.0) and db.last_put.contains("/rooms/r9999/me"), "test builds move to the one testers' room (%s)" % db.last_put)
+	ok(int(db.rows.me.s) > 0 and int(db.rows.me.s) <= 270 and Events.score() == 90050, "the score stays and climbs again in the new room")
+	ok(await until.call(func(): return db.streams() == 1 and Events.my_rank > 0, 5.0), "live in the new room")
 	Events.viewing = false
 	ok(await until.call(func(): return db.streams() == 0, 3.0), "leaving the event closes the live line")
 	await until.call(func(): return not Events._busy, 5.0)

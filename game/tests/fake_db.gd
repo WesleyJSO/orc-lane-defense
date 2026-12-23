@@ -6,6 +6,7 @@ var port := 0
 var rows := {}
 var conns := 0        # connections accepted
 var puts := 0
+var last_put := ""    # path of the last write
 var refuse := false   # answer streams with 503, like a full free plan
 var _srv := TCPServer.new()
 var _all: Array = []  # [{peer, buf, stream}]
@@ -81,7 +82,11 @@ func _answer(c: Dictionary) -> void:
 	var out := ""
 	if head.begins_with("PUT"):
 		puts += 1
-		out = "HTTP/1.1 204 No Content\r\nConnection: keep-alive\r\n\r\n"
+		last_put = head.get_slice(" ", 1).get_slice("?", 0)
+		if head.contains("print=silent"):
+			out = "HTTP/1.1 204 No Content\r\nConnection: keep-alive\r\n\r\n"
+		else:
+			out = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}"
 		var d: Dictionary = JSON.parse_string(body)
 		c.peer.put_data(out.to_utf8_buffer())
 		set_row(uid, d.n, int(d.s))

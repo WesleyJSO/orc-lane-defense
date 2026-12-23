@@ -1138,6 +1138,7 @@
   "rotation_offset": 0,
   "close_join_s": 86400,
   "room_size": 50,
+  "test_room": "r9999",
   "quotas": {"_doc": "seats per room of 50 by group; high = spent high_roller_usd or more in spend_days: at most 3 per room, so that they compete (Wesley, 2026-12-23)", "high": 3, "payer": 5, "comp": 14, "casual": 28},
   "high_roller_usd": 50,
   "spend_days": 30,
