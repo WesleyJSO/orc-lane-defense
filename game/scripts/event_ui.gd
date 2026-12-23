@@ -486,13 +486,12 @@ func _build_units(kind: String) -> void:
 		ic.add_theme_constant_override("separation", -4)
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pic.add_child(ic)
-		var icon := UnitIcon.make(d, 76, kind == "tower", kind == "hero")
+		var icon := UnitIcon.make(d, 96, kind == "tower", kind == "hero")
 		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		ic.add_child(icon)
 		pic.pressed.connect(func(): _unit_popup(d, kind))
 		ib.add_child(pic)
-		var lv_l: Label = m._level_label(19)   # inside the picture frame, like the army rows
-		ic.add_child(lv_l)
+		var lv_l: Label = m._corner_level(icon, 19)   # attack type bottom-left, level bottom-right, like the army rows
 		c.get_child(0).add_child(ib)
 		c.get_child(0).move_child(ib, 0)
 		var b: Button = m._button("", 24)
@@ -648,10 +647,13 @@ func _unit_popup(d: Dictionary, kind: String) -> void:
 	var icon := UnitIcon.make(d, 170, kind == "tower", kind == "hero")
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(icon)
+	m._role_hint(icon)
 	var mult := _mult(d, kind)
 	var ld := _ld(d)
-	var items: Array = [["levelup", str(Events.level(str(d.id)) + 1)], [m._role_icon(d), ""],
-		["damage", Game.fmt(float(d.atk) * mult * float(ld.dmg_k))], ["attackspeed", "%.2f/s" % (1.0 / float(ld.cd))]]
+	# arrows and bullets fire faster in the castle (events.castle.shot_haste)
+	var haste := float(Events.castle_cfg().get("shot_haste", 1.0)) if BattleSim.single_shot(d) else 1.0
+	var items: Array = [["levelup", tr("Lv %d") % (Events.level(str(d.id)) + 1)],
+		["damage", Game.fmt(float(d.atk) * mult * float(ld.dmg_k))], ["attackspeed", "%.2f/s" % (haste / float(ld.cd))]]
 	if kind != "tower":
 		items.append(["life", Game.fmt(float(d.hp) * mult)])
 		items.append(["movespeed", "%.1f" % float(d.get("speed", 0.0))])

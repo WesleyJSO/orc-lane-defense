@@ -103,6 +103,22 @@ func _ready() -> void:
 	Game.pending_offline = 84200.0
 	main._offline_popup()
 	await _shot("welcome_back")
+	# one offer per card after Welcome back (Wesley approved the pictures, 2026-12-23)
+	var offers: Array = Game.B.offline_offers
+	for id in ["no_ads", "d_medium", "starter", "hero_pass"]:
+		main._close_popup()
+		Game.B.offline_offers = [id]
+		main._offer_card()
+		await _shot("offer_card_" + id)
+	Game.B.offline_offers = offers
+	main._close_popup()
+	Game.bought_once.append("no_ads")
+	Game.pending_offline = 84200.0
+	main._offline_popup()
+	await _shot("welcome_back_no_ads")
+	Game.bought_once.erase("no_ads")
+	main._close_popup()
+	Game.pending_offline = 84200.0
 	Game.pending_offline = 0.0
 	main._boost_popup()
 	await _shot("boost")

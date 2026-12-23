@@ -4374,5 +4374,54 @@
   "ja": "英雄の紋章はイベントの順位とイベント活動、ヒーローパスで手に入る。守護者は4人目の英雄枠に入る。",
   "ko": "영웅 인장은 이벤트 순위와 이벤트 활동, 영웅 패스에서 얻습니다. 수호자는 4번째 영웅 자리를 차지합니다.",
   "zh_TW": "英雄紋章來自活動排名、活動任務與英雄通行證。守護者佔用第 4 個英雄位置。"
+ },
+ "Double gold: you removed the ads": {
+  "pt": "Ouro em dobro: você removeu os anúncios",
+  "es": "Oro doble: quitaste los anuncios",
+  "ja": "ゴールド2倍：広告を削除済み",
+  "ko": "골드 2배: 광고를 제거했습니다",
+  "zh_TW": "金幣雙倍：你已移除廣告"
+ },
+ "%d h of gold": {
+  "pt": "%d h de ouro",
+  "es": "%d h de oro",
+  "ja": "ゴールド%d時間分",
+  "ko": "골드 %d시간분",
+  "zh_TW": "%d 小時金幣"
+ },
+ "x2 for %d h": {
+  "pt": "x2 por %d h",
+  "es": "x2 por %d h",
+  "ja": "%d時間x2",
+  "ko": "%d시간 x2",
+  "zh_TW": "x2 持續 %d 小時"
+ },
+ "Extra reward every %d maps, %d steps a season.": {
+  "pt": "Recompensa extra a cada %d mapas, %d etapas na temporada.",
+  "es": "Premio extra cada %d mapas, %d etapas por temporada.",
+  "ja": "%dマップごとに追加報酬、シーズン%d段階。",
+  "ko": "%d맵마다 추가 보상, 시즌 %d단계.",
+  "zh_TW": "每 %d 張地圖額外獎勵，每季 %d 階段。"
+ },
+ "Double gold for %d hours.": {
+  "pt": "Ouro em dobro por %d horas.",
+  "es": "Oro doble durante %d horas.",
+  "ja": "%d時間ゴールド2倍。",
+  "ko": "%d시간 동안 골드 2배.",
+  "zh_TW": "金幣雙倍 %d 小時。"
+ },
+ "No banner. Ad rewards come at once, without watching the ad.": {
+  "pt": "Sem banner. As recompensas de anúncio vêm na hora, sem ver o anúncio.",
+  "es": "Sin banner. Los premios de anuncios llegan al instante, sin ver el anuncio.",
+  "ja": "バナーなし。広告を見ずに広告報酬がすぐもらえる。",
+  "ko": "배너 없음. 광고를 보지 않고 광고 보상을 바로 받습니다.",
+  "zh_TW": "沒有橫幅。不看廣告也能立刻拿到廣告獎勵。"
+ },
+ "One-time purchase": {
+  "pt": "Compra única",
+  "es": "Compra única",
+  "ja": "1回限りの購入",
+  "ko": "1회 한정 구매",
+  "zh_TW": "限購一次"
  }
 }

@@ -802,7 +802,7 @@
    {"sigils": 20}
   ]
  },
- "offline_offer_card": false,
+ "offline_offer_card": true,
  "offline_offers": ["starter", "hero_pass", "no_ads", "d_small", "d_medium", "d_large"],
  "shop": [
   {
@@ -1384,6 +1384,7 @@
   },
   "horde": {
    "count_mult": 2.0,
+   "shot_haste": 3.0,
    "spawn_mult": 0.5,
    "hp_mult": 0.5,
    "gold_mult": 0.55,

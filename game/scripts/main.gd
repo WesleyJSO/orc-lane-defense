@@ -683,11 +683,10 @@ func _troop_row(t: Dictionary) -> Control:
 	ic.add_theme_constant_override("separation", -4)
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ib.add_child(ic)
-	var icon := UnitIcon.make(t, 76)
+	var icon := UnitIcon.make(t, 96)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ic.add_child(icon)
-	var lv_l := _level_label(19)
-	ic.add_child(lv_l)
+	var lv_l := _corner_level(icon, 19)   # attack type bottom-left, level bottom-right
 	ib.pressed.connect(_troop_popup.bind(t))
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -710,6 +709,29 @@ func _troop_row(t: Dictionary) -> Control:
 		lv_l.text = tr("Lv %d") % (Game.troop_level(t.id) + 1)  # level shown from 1
 		_fill_stats(sub, [["rate", "%.2f" % battle.sim.troop_rate(t.id)], ["damage", Game.fmt(_troop_dmg(t))]], 22, 3))
 	return card
+
+
+## "Lv N" in the bottom-right corner of a unit's picture (the attack type sits bottom-left).
+func _corner_level(icon: Control, fs: int) -> Label:
+	var l: Label = _outlined(_label("", fs))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	l.set_anchors_preset(Control.PRESET_FULL_RECT)
+	l.offset_right = -icon.custom_minimum_size.x * 0.06
+	l.offset_bottom = -icon.custom_minimum_size.x * 0.02
+	icon.add_child(l)
+	return l
+
+
+## In a unit card, a tap on the attack type in the picture's corner shows its name.
+func _role_hint(icon: UnitIcon) -> void:
+	var t := Control.new()
+	var r := icon.role_rect()
+	t.position = r.position
+	t.size = r.size
+	icon.add_child(t)
+	_hint_on(t, icon.role_id())
 
 
 ## "Lv N" shown under a unit's picture in lists (instead of the level icon).
@@ -739,7 +761,9 @@ func _troop_popup(t: Dictionary) -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 24)
 	v.add_child(top)
-	top.add_child(UnitIcon.make(t, 190))
+	var big := UnitIcon.make(t, 190)
+	top.add_child(big)
+	_role_hint(big)
 	var side := VBoxContainer.new()
 	side.alignment = BoxContainer.ALIGNMENT_CENTER
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -766,9 +790,9 @@ func _troop_popup(t: Dictionary) -> void:
 		var r := Game.troop_rank(t.id)
 		var g := BattleSim.gem_bonus(Game.B, r, t)
 		var area: float = max(float(t.get("splash", 0.0)), float(g.area))
-		_fill_stats(lines[0], [["levelup", str(Game.troop_level(t.id) + 1)]], 32)
+		_fill_stats(lines[0], [["levelup", tr("Lv %d") % (Game.troop_level(t.id) + 1)]], 32)
 		_fill_stats(lines[1], [["rank", "%d / %d" % [r, int(Game.B.gem_upgrade.max)]]], 32)
-		_fill_stats(lines[2], [[_role_icon(t), ""], ["area", "%.2f" % area] if area > 0.0 else ["single", ""]], 32)
+		_fill_stats(lines[2], [["area", "%.2f" % area] if area > 0.0 else ["single", ""]], 32)
 		_fill_stats(info, [
 			["life", Game.fmt(_troop_hp(t))],
 			["damage", Game.fmt(_troop_dmg(t))],
@@ -980,7 +1004,7 @@ func _squad_stats(d: Dictionary) -> Array:
 	var mult := BattleSim.squad_mult(Game.B, lv) if tower else BattleSim.hero_mult(Game.B, lv)
 	var ld := BattleSim.leveled(Game.B, d, lv)
 	var k: float = float(ld.dmg_k) if tower else 1.0
-	var items: Array = [["levelup", "%d / %d" % [lv + 1, Game.level_cap(d) + 1] if Game.owns(d) else str(lv + 1)], [_role_icon(d), ""]]
+	var items: Array = [["levelup", (tr("Lv %d") % (lv + 1)) + (" / %d" % (Game.level_cap(d) + 1) if Game.owns(d) else "")]]
 	if not tower:
 		var hps := int(round(float(d.get("hp_share", 0.0)) * 100.0 * (1.0 + float(Game.B.prestige.share_per_level) * lv)))
 		items.append(["life", "%s + %d%%" % [Game.fmt(float(d.hp) * mult), hps], "army"] if hps > 0 else ["life", Game.fmt(float(d.hp) * mult)])  # + a share of the army's life
@@ -1004,6 +1028,7 @@ func _squad_popup(d: Dictionary) -> void:
 	var icon := UnitIcon.make(d, 180, tower, not tower)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(icon)
+	_role_hint(icon)
 	var info := VBoxContainer.new()
 	v.add_child(info)
 	_fill_stats(info, _squad_stats(d), 26)
@@ -1055,6 +1080,7 @@ func _hero_popup(d: Dictionary) -> void:
 	var icon := UnitIcon.make(d, 150, false, true)
 	icon.locked = not owned
 	top.add_child(icon)
+	_role_hint(icon)
 	var side := VBoxContainer.new()
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1662,18 +1688,32 @@ func _offline_popup() -> void:
 		return
 	# only the gold and the two ways to collect it (Wesley, 2026-12-23); one shop offer follows
 	# on a card of its own once the gold is collected
+	# Remove ads bought: the double comes at once, so one button and the big number already doubled
+	# (Wesley, 2026-12-23); a tap outside gives the double too
+	var free_x2 := Game.no_ads()
+	var mult := 2.0 if free_x2 else 1.0
 	var v := _popup_box(tr("Welcome back"), func():  # a tap outside collects too, so no gold is lost
 		_close_popup()
-		Game.collect_offline(1.0)
+		Game.collect_offline(mult)
 		_offer_card.call_deferred())
-	var big: Label = _outlined(_label("+ ● %s" % Game.fmt(gained), 64))
+	var big: Label = _outlined(_label("+ ● %s" % Game.fmt(gained * mult), 64))
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(big)
-	var note := _label(tr("Gold your army earned while you were away"), 24)
+	var note := _label(tr("Double gold: you removed the ads") if free_x2 else tr("Gold your army earned while you were away"), 24)
 	note.modulate = DIM
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(note)
+	if free_x2:
+		var both := _button(tr("Collect x2"), 26)
+		_paint(both, BTN_GOLD)
+		both.custom_minimum_size = Vector2(0, 84)
+		both.pressed.connect(func():
+			_close_popup()
+			Game.collect_offline(2.0)
+			_offer_card.call_deferred())
+		v.add_child(both)
+		return
 	var keep := _button(tr("Collect"), 26)
 	_paint(keep, BTN_GOLD)
 	keep.pressed.connect(func():
@@ -1711,15 +1751,45 @@ func _offer_card() -> void:
 	var ic := _icon("heropass" if item.get("hero_pass", false) else ("noads" if item.get("no_ads", false) else _shop_icon(item)), 140)
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ic)
-	if int(item.get("diamonds", 0)) > 0:
+	# what you get, as icon + number (Wesley approved the pictures, 2026-12-23)
+	var gets: Array = []
+	var note := ""
+	if item.get("hero_pass", false):
+		var tot := {}
+		for r in Game.B.hero_pass.paid:
+			for k in r:
+				tot[k] = float(tot.get(k, 0.0)) + float(r[k])
+		for k in ["diamonds", "glory", "sigils"]:
+			if tot.has(k):
+				gets.append([{"diamonds": "diamond", "glory": "glory", "sigils": "sigil"}[k], "+" + Game.grouped(int(tot[k]))])
+		if tot.has("gold_minutes"):
+			gets.append(["goldchest", tr("%d h of gold") % int(round(float(tot.gold_minutes) / 60.0))])
+		if tot.has("boost_hours"):
+			gets.append(["boost", tr("x2 for %d h") % int(tot.boost_hours)])
+		note = tr("Extra reward every %d maps, %d steps a season.") % [int(Game.B.hero_pass.step_maps), Game.B.hero_pass.paid.size()]
+	else:
+		if int(item.get("diamonds", 0)) > 0:
+			gets.append(["diamond", "+" + Game.grouped(int(item.diamonds))])
+		if item.has("boost_hours"):
+			gets.append(["boost", tr("x2 for %d h") % int(item.boost_hours)])
+			note = tr("Double gold for %d hours.") % int(item.boost_hours)
+		if item.get("no_ads", false):
+			note = tr("No banner. Ad rewards come at once, without watching the ad.")
+	if not gets.is_empty():
 		var gems := VBoxContainer.new()
-		_fill_stats(gems, [["diamond", "+%d" % int(item.diamonds)]], 30, 1, true)
+		_fill_stats(gems, gets, 30, mini(gets.size(), 3), true)
 		v.add_child(gems)
-	if item.get("no_ads", false):
-		var nb := _label(tr("No banner. Ad rewards come at once."), 24)
+	if note != "":
+		var nb := _label(note, 24)
+		nb.modulate = DIM
 		nb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		nb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(nb)
+	if item.get("once", false):
+		var one := _label(tr("One-time purchase"), 21)
+		one.add_theme_color_override("font_color", GREEN)
+		one.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(one)
 	var later := _button(tr("Later"), 26)
 	_paint(later, BTN_OFF)
 	later.pressed.connect(_close_popup)
@@ -2015,7 +2085,7 @@ func _choice_cards(title: String, body: String, opts: Array) -> void:
 		n.custom_minimum_size = Vector2(170, 0)
 		cv.add_child(n)
 		var st := VBoxContainer.new()
-		_fill_stats(st, [[_role_icon(d), ""]] + o[3], 22, 1, true)
+		_fill_stats(st, o[3], 22, 1, true)
 		st.custom_minimum_size = Vector2(170, 0)
 		st.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		cv.add_child(st)

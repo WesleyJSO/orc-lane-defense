@@ -562,11 +562,23 @@ func _ready() -> void:
 						names.append(it.id)
 		main._close_popup()
 		return [on_welcome, names]
-	Game.B["offline_offer_card"] = true   # off in balance until the cards are approved
 	var first: Array = offered.call()
 	var second: Array = offered.call()
 	ok(first[0] == 0 and first[1].size() == 1 and second[1].size() == 1 and first[1] != second[1], "Welcome back has no offers; one offer card follows, a different one next time %s %s" % [first, second])
-	Game.B["offline_offer_card"] = false
+	# Remove ads bought: one Collect x2 button, the big number already doubled, a tap outside doubles too
+	Game.bought_once.append("no_ads")
+	Game.gold_rate = 0.0
+	var g2: float = Game.gold
+	Game.pending_offline = 50.0
+	main._offline_popup()
+	var btns: Array = main.popup.find_children("*", "Button", true, false).filter(func(b): return b.text != "")
+	var shows_double: bool = main.popup.find_children("*", "Label", true, false).any(func(l): return l.text.contains(Game.fmt(100.0)))
+	ok(btns.size() == 1 and btns[0].text == tr("Collect x2") and shows_double, "no ads: Welcome back has one Collect x2 with the doubled gold %s" % [btns.map(func(b): return b.text)])
+	tap.call()
+	ok(Game.gold >= g2 + 100.0, "no ads: a tap outside Welcome back gives the double")
+	await get_tree().process_frame
+	main._close_popup()
+	Game.bought_once.erase("no_ads")
 	main._consent_popup()
 	tap.call()
 	ok(main.popup != null, "the privacy question waits for an answer")
