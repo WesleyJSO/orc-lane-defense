@@ -144,7 +144,8 @@ func _ready() -> void:
 			Events.board = []
 			for k in names.size():
 				Events.board.append({"n": names[k], "s": 6240 - k * 437, "me": names[k] == "You"})
-			main.event_ui._ranking_popup()
+			main.event_ui.tab = "ranking"
+			main.event_ui.refresh()
 			await _shot("event_live_ranking")
 			main.event_ui._prizes_popup()
 			await _shot("event_prizes")

@@ -86,7 +86,7 @@ func _new_state(i: Dictionary) -> Dictionary:
 	var c: Dictionary = cfg().castle   # no tower or hero yet: the player picks the first ones (free)
 	return {"id": i.id, "type": i.type, "start": i.start, "play_end": i.play_end, "end": i.end,
 		"level": 1, "kills": 0, "top": 1, "best": 100, "gold": float(c.start_gold), "keystones": 0,
-		"ups": {}, "pads": [], "heroes": [], "levels": {}, "offer": {},
+		"ups": {}, "pads": [], "slots": {}, "heroes": [], "levels": {}, "offer": {},
 		"rebuilds": 0, "falls": 0, "claimed": [], "pass_on": false, "bought": {}, "drums_until": 0.0,
 		"ad_day": -1, "ads": 0, "secs": 0.0, "rate": 0.0, "last": now(), "room": "", "group": "",
 		"relaxed": false, "archived": false}
@@ -245,10 +245,50 @@ func build(kind: String) -> bool:
 	return true
 
 
-func pick_offer(id: String) -> void:
+## Wall spot of each built tower, in st.pads order. The player picks the spot (st.slots);
+## towers from older saves without one take the first free spot.
+func pad_of_all() -> Array:
+	var slots: Dictionary = st.get("slots", {})
+	var used := {}
+	for id in st.pads:
+		if slots.has(id):
+			used[int(slots[id])] = true
+	var out: Array = []
+	var next := 0
+	for id in st.pads:
+		if slots.has(id):
+			out.append(int(slots[id]))
+		else:
+			while used.has(next):
+				next += 1
+			used[next] = true
+			out.append(next)
+	return out
+
+
+## Wall spots with no tower yet.
+func free_pads() -> Array:
+	var taken := pad_of_all()
+	var out: Array = []
+	for i in cfg().castle.pads.size():
+		if not taken.has(i):
+			out.append(i)
+	return out
+
+
+## Take the offered tower or hero. A tower goes on wall spot `pad` (-1: the first free one).
+func pick_offer(id: String, pad := -1) -> void:
 	if st.offer.is_empty() or not st.offer.ids.has(id):
 		return
 	if st.offer.kind == "tower":
+		var free := free_pads()
+		if free.is_empty():
+			return
+		if not free.has(pad):
+			pad = int(free[0])
+		if not st.has("slots"):
+			st.slots = {}
+		st.slots[id] = pad
 		st.pads.append(id)
 	else:
 		st.heroes.append(id)
@@ -375,9 +415,10 @@ func _setup(s: BattleSim) -> void:
 	s.cc = c
 	s.tower_defs = []
 	s.tower_pads = []
+	var spots := pad_of_all()
 	for i in st.pads.size():
 		s.tower_defs.append(def_of(st.pads[i]))
-		s.tower_pads.append(i)
+		s.tower_pads.append(spots[i])
 	s.heroes = []
 	for id in st.heroes:
 		s.heroes.append(def_of(id))
@@ -594,12 +635,6 @@ func claim_result(i: int) -> bool:
 	return true
 
 
-func set_relaxed(on: bool) -> void:
-	st.relaxed = on
-	save()
-	changed.emit()
-
-
 # ---------- rooms (Realtime Database) ----------
 
 ## Which share of a room this player fills: high (own rooms), payer, comp (competitive) or casual.
@@ -782,6 +817,8 @@ func _load() -> void:
 	if typeof(d) != TYPE_DICTIONARY:
 		return
 	st = d.get("st", {})
+	if not st.is_empty() and not st.get("test", false):
+		st.relaxed = false   # the Relaxed option is gone (Wesley, 2026-12-23): everyone is ranked again
 	results = d.get("results", [])
 	history = d.get("history", [])
 	# JSON turns ints into floats: fix the arrays used as ids; drop a save from the old event format

@@ -4087,5 +4087,19 @@
   "ja": "留守の間に軍が稼いだゴールド",
   "ko": "자리를 비운 동안 군대가 번 골드",
   "zh_TW": "你離開時軍隊賺到的金幣"
+ },
+ "Choose a spot on the wall": {
+  "pt": "Escolha um lugar na muralha",
+  "es": "Elige un lugar en la muralla",
+  "ja": "城壁の場所を選ぶ",
+  "ko": "성벽 자리를 고르세요",
+  "zh_TW": "選擇城牆上的位置"
+ },
+ "Tap a free spot for %s.": {
+  "pt": "Toque num lugar livre para %s.",
+  "es": "Toca un lugar libre para %s.",
+  "ja": "%sを置く空いた場所をタップ。",
+  "ko": "%s을(를) 둘 빈자리를 누르세요.",
+  "zh_TW": "點一個空位放置%s。"
  }
 }

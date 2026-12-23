@@ -320,7 +320,14 @@ func _ready() -> void:
 	Events.castle_step(0.1)
 	ok(float(Events.st.secs) == 0.0, "the castle waits for the first pick")
 	ok(Events.build_cost("tower") == 0.0 and Events.build("tower"), "first tower is free and offers a choice")
-	Events.pick_offer(Events.st.offer.ids[0])
+	main.open_events()
+	await get_tree().process_frame
+	main.event_ui._pad_popup(Events.st.offer.ids[0])
+	ok(main.popup != null and _buttons(main.popup).size() >= Events.cfg().castle.pads.size(), "choosing a tower shows the wall spots")
+	main._close_popup()
+	main.event_ui.close()
+	Events.pick_offer(Events.st.offer.ids[0], 3)
+	ok(Events.pad_of_all() == [3] and not Events.free_pads().has(3), "the tower goes on the spot the player picked")
 	ok(Events.build_cost("hero") == 0.0 and Events.build("hero"), "first hero is free")
 	Events.pick_offer(Events.st.offer.ids[0])
 	var t0: String = Events.st.pads[0]
@@ -400,9 +407,9 @@ func _ready() -> void:
 	if main.event_ui != null:
 		main.event_ui._activities_popup()
 		main._close_popup()
-		main.event_ui._ranking_popup()
-		main._update_dynamic()
-		ok(main.popup != null, "ranking popup opens")
+		main.event_ui.tab = "ranking"
+		main.event_ui.refresh()
+		ok(main.popup == null and main.event_ui.list.get_child_count() > 0, "ranking shows in its tab, no popup")
 		main.event_ui._prizes_popup()
 		ok(main.popup != null, "prizes popup opens")
 		main._close_popup()
@@ -436,9 +443,12 @@ func _ready() -> void:
 		await get_tree().process_frame
 	main._process(0.3)
 	ok(main.event_btn.visible, "castle button on the lane")
-	main.event_ui._ranking_popup()
-	main._update_dynamic()
-	ok(main.popup != null, "live ranking opens on the castle screen")
+	Events.board = [{"n": "A", "s": 900, "me": false}, {"n": "Me", "s": 500, "me": true}]
+	main.event_ui.tab = "ranking"
+	main.event_ui.refresh()
+	var rel_left := main.event_ui.list.find_children("*", "CheckButton", true, false).is_empty()
+	ok(rel_left and main.event_ui.list.find_children("*", "PanelContainer", true, false).size() >= 2, "live ranking rows are in the ranking tab, no Relaxed switch")
+	Events.board = []
 	main.event_ui._prizes_popup()
 	ok(main.popup != null, "prizes open from the ranking")
 	for kind in ["tower", "hero"]:
