@@ -118,6 +118,7 @@ func _draw() -> void:
 			_draw_unit(u, now)
 		else:
 			_draw_tower(u, now)
+	_reach_ready = true
 	fx.draw_shots(self)
 	for b in sim.banners:  # Warden banners: pole, blue flag, and the area they cover
 		var at := to_screen(b.x, b.y)
@@ -198,6 +199,7 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 func _draw_tower(t: Dictionary, now: float) -> void:
 	var id: String = t.def.id
 	var c := to_screen(t.x, t.y)
+	_draw_reach(t, c, now)
 	if t.tg != null:
 		t.ang = lerp_angle(float(t.get("ang", 0.0)), Vector2.UP.angle_to(Vector2(t.tg.x - t.x, t.tg.y - t.y)), 0.2)
 	if t.t > float(t.get("last_t", 0.0)) + 0.01:
@@ -214,10 +216,7 @@ func _draw_tower(t: Dictionary, now: float) -> void:
 			var r0 := float(t.def.r) * sc
 			var reach := float(t.def.range) * sc
 			fx.ring(self, c, lerpf(r0, reach, ease(k, 0.5)), Color("e4ddc8"), 0.7 * (1.0 - k * k))
-			draw_arc(c, reach, 0, TAU, 64, Color(0.95, 0.85, 0.55, 0.28), 2.0)
 		"spike", "frost":  # empty after the shot, then new ones grow
-			if id == "frost":  # the edge of the slowing
-				draw_arc(c, float(t.def.range) * sc, 0, TAU, 64, Color(0.6, 0.85, 1.0, 0.25), 2.0)
 			if since < 0.5:
 				pose = Art.HIT
 			elif since < 0.9:
@@ -228,6 +227,31 @@ func _draw_tower(t: Dictionary, now: float) -> void:
 			elif t.tg != null and t.t < minf(0.35, float(t.def.cd) * 0.35):
 				pose = Art.WIND
 	Art.draw_tower(self, t.def, c, sc, pose, float(t.get("ang", 0.0)))
+
+
+var _reach_lv := {}       # tower id -> the level last seen, to notice a level-up
+var _reach_at := {}       # tower id -> when its reach started to show
+var _reach_ready := false # the first frame only records the levels (no flash on opening)
+const REACH_SHOW := 1.8   # seconds the reach shows after a level-up or a new tower, fading out
+
+
+## No tower shows its reach all the time (Wesley, 2026-12-23): after a level-up (or when it is
+## built) its reach at the new level shows for a moment and fades out. Quick level-ups restart it.
+func _draw_reach(t: Dictionary, c: Vector2, now: float) -> void:
+	var id := str(t.def.id)
+	var lv := int(t.get("lv", 0))
+	if not _reach_lv.has(id) or int(_reach_lv[id]) != lv:
+		if _reach_ready:
+			_reach_at[id] = now
+		_reach_lv[id] = lv
+	var age := now - float(_reach_at.get(id, -99.0))
+	if age >= REACH_SHOW:
+		return
+	var a := 1.0 - age / REACH_SHOW
+	var col := Color(0.6, 0.85, 1.0) if id == "frost" else Color(0.95, 0.85, 0.55)
+	var r := float(t.def.range) * sc
+	draw_circle(c, r, Color(col, 0.10 * a))
+	draw_arc(c, r, 0, TAU, 72, Color(col, 0.75 * a), 3.0)
 
 
 ## Picture of a unit: pull back just before a strike, strike just after it, else step or stand.
