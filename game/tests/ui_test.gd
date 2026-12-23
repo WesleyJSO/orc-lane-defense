@@ -422,8 +422,18 @@ func _ready() -> void:
 		if it.id == "ev_drums":
 			drums = it
 	ok(Events.buy(drums) and Events.drums_left() > 3000 and Game.diamonds == 1000 - int(drums.cost_diamonds), "War Drums bought with diamonds")
+	# first castle visit after the app was away: the gold paid meanwhile shows on the card, never +0
+	# (Wesley saw "+0" on 0.19.11)
+	var away_g: float = maxf(5000.0, Events.away_card_min() * 2.0)
+	Events.gold_on_leave = -1.0
+	Events.st.gold = float(Events.st.gold) + away_g
+	Events.away_pending = away_g
 	main.open_events()
 	await get_tree().process_frame
+	await get_tree().process_frame
+	var away_txt: Array = main.popup.find_children("*", "Label", true, false).map(func(l): return l.text) if main.popup != null else []
+	ok(away_txt.has("+ ● %s" % Game.fmt(away_g)), "event Welcome back shows the away gold, not 0 %s" % [away_txt.slice(0, 3)])
+	main._close_popup()
 	ok(main.event_ui != null and main.battle.paused and Events.viewing, "castle screen opens and the main lane pauses")
 	var panel_y: float = main.event_ui.gate_bar.global_position.y
 	ok(absf(panel_y - main.hp_bar.global_position.y) < 2.0, "castle panel starts as low as the main game's (%.0f vs %.0f)" % [panel_y, main.hp_bar.global_position.y])

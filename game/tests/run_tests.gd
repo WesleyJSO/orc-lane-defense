@@ -443,6 +443,27 @@ func test_single_shot(B: Dictionary) -> void:
 		dead[shot] = os.filter(func(o): return o.hp <= 0).size()
 	ok(dead[true] == 1 and dead[false] > 1, "castle: a shot kills one orc, a melee hit carries on (%s)" % dead)
 	ok(float(B.events.castle.get("shot_haste", 1.0)) > 1.0, "castle single shots fire faster")
+	# main game: an Archer with many diamond ranks still hits one orc (the area rank gives attack speed)
+	var m := BattleSim.new(B, 7)
+	m.troop_ranks = {"archer": 20, "mage": 20}
+	m.start_map(1)
+	m.units.clear()
+	m._spawn_troop("archer")
+	m._spawn_troop("mage")
+	var ar: Dictionary = m.units[0]
+	var mg: Dictionary = m.units[1]
+	ok(float(ar.area) == 0.0 and float(mg.area) > 0.0 and float(ar.cd) < float(_def(B.troops, "archer").cd), "archer ranks: no area, faster shots; mage keeps its area (%.2f, %.2f)" % [ar.area, mg.area])
+	var grp: Array = []
+	for i in 3:
+		var o: Dictionary = m._make_unit(m._orc_def("grunt"), -1, 10.0 + i * 0.3, 20.0, 1.0)
+		o.shield = 0.0
+		o.hp = 1e5
+		o.maxhp = 1e5
+		grp.append(o)
+	m.units.append_array(grp)
+	m._build_grid()
+	m._hit(grp[0], 100.0, maxf(float(ar.def.get("splash", 0.0)), float(ar.area)), 1, 0, true)
+	ok(grp[1].hp == grp[1].maxhp and grp[2].hp == grp[2].maxhp and grp[0].hp < grp[0].maxhp, "main game: an arrow hurts only the orc it hits")
 
 
 ## Three-gate castle: a hero on the middle road reaches an archer shooting at it from a side road,

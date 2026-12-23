@@ -144,8 +144,10 @@ func _draw_drummers(now: float) -> void:
 		var at := to_screen(float(p[0]), float(p[1]))
 		var beat := fposmod(now, 0.6) / 0.6
 		draw_arc(at, (1.0 + 1.6 * beat) * sc, 0.0, TAU, 28, Color(1.0, 0.25, 0.15, 0.8 * (1.0 - beat)), maxf(2.0, 0.15 * sc))
-		var pose: int = Art.STEP_A if beat < 0.25 else (Art.STEP_B if beat >= 0.5 and beat < 0.75 else Art.WIND)
-		Art.draw_unit(self, d, -1, at, sc * 1.25, PI, Color.WHITE, pose)
+		# they face the castle like every orc and stand still: only the arms beat the drum
+		# (attack poses, never the walking ones; Wesley, 2026-12-23)
+		var pose: int = Art.HIT if beat < 0.25 else (Art.WIND if beat >= 0.5 and beat < 0.75 else Art.STAND)
+		Art.draw_unit(self, d, -1, at, sc * 1.25, 0.0, Color.WHITE, pose)
 
 
 ## Units turn toward where they walk and waddle a little; "ang" and "seen_hp" are only for drawing.
