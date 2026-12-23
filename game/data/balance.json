@@ -1261,7 +1261,7 @@
     3
    ],
    "first_hero": "captain",
-   "tier_cost": [15, 80, 600],
+   "tier_cost": [15, 150, 3000],
    "cost_growth": 1.15,
    "stat_per_level": 0.25,
    "milestone_every": 10,
@@ -1276,7 +1276,7 @@
    "gate_heal_share": 0.25,
    "orcs_per_level": 30,
    "spawn_s": 0.8,
-   "crowd": 3.0, "strength": 2.5,
+   "crowd": 3.0, "strength": 1.0,
    "max_alive": 40,
    "strength_growth": 1.12,
    "gold_growth": 1.11,
