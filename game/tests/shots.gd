@@ -134,16 +134,14 @@ func _ready() -> void:
 		await _frames(25)
 		await _shot("event_" + ty)
 		if ty == "siege":
-			# PROPOSAL pictures: orc drummers on the dividers, orcs blinking red (on / off)
-			Events.sim.cc["drummers"] = [[5.35, 8.0], [12.65, 8.0]]
+			# Castle Siege: orc drummers on the earth between the roads, orcs blinking red (on / off)
 			main.event_ui.view.blink = 1
 			await _frames(3)
-			await _shot("proposal_drummers_on")
+			await _shot("event_drummers_on")
 			main.event_ui.view.blink = 0
 			await _frames(3)
-			await _shot("proposal_drummers_off")
+			await _shot("event_drummers_off")
 			main.event_ui.view.blink = -1
-			Events.sim.cc.erase("drummers")
 			for t in ["towers", "heroes", "rebuild", "shop", "ranking"]:
 				main.event_ui.tab = t
 				main.event_ui.refresh()

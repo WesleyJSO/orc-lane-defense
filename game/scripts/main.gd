@@ -858,7 +858,7 @@ func _reset_popup() -> void:
 		if Game.do_reset():
 			battle.start()
 			_refresh()
-			_toast(tr("+%d glory") % g))
+			_toast("★ +%d" % g))
 	_pair(v, no, yes)
 
 
@@ -969,17 +969,21 @@ func _squad_stats(d: Dictionary) -> Array:
 	var tower := not Game.is_hero(d)
 	var lv := Game.squad_level(d)
 	var mult := BattleSim.squad_mult(Game.B, lv) if tower else BattleSim.hero_mult(Game.B, lv)
+	var ld := BattleSim.leveled(Game.B, d, lv)
+	var k: float = float(ld.dmg_k) if tower else 1.0
 	var items: Array = [["levelup", "%d / %d" % [lv + 1, Game.level_cap(d) + 1] if Game.owns(d) else str(lv + 1)], [_role_icon(d), ""]]
 	if not tower:
 		var hps := int(round(float(d.get("hp_share", 0.0)) * 100.0 * (1.0 + float(Game.B.prestige.share_per_level) * lv)))
 		items.append(["life", "%s + %d%%" % [Game.fmt(float(d.hp) * mult), hps], "army"] if hps > 0 else ["life", Game.fmt(float(d.hp) * mult)])  # + a share of the army's life
-	items.append(["range", str(d.range)])
+	items.append(["range", Game.num(float(ld.range))])
 	if float(d.atk) > 0:
-		var share := int(float(d.share) * 100.0 * (1.0 + float(Game.B.prestige.share_per_level) * lv))
-		items.append(["damage", "%s + %d%%" % [Game.fmt(float(d.atk) * mult), share], "army"])
+		var share := int(float(d.share) * 100.0 * k * (1.0 + float(Game.B.prestige.share_per_level) * lv))
+		items.append(["damage", "%s + %d%%" % [Game.fmt(float(d.atk) * mult * k), share], "army"])
+	if Game.B.get("level_gains", {}).get(str(d.id), {}).has("atk_speed"):
+		items.append(["attackspeed", "%.2f/s" % (1.0 / float(ld.cd))])
 	# what this unit's level adds to the whole army's damage and life right now
 	items.append(["armybonus", "+%d%%" % int(round(BattleSim.army_bonus_for(Game.B, lv) * 100)), "damage", "life"])
-	return items + _power(d)
+	return items + _power(ld)
 
 
 func _squad_popup(d: Dictionary) -> void:
@@ -1166,12 +1170,18 @@ func _glory_hint(d: Dictionary) -> Label:
 		if Game.is_hero(d):
 			txt = tr("This is the highest level for now: a star raises it.")
 	else:
-		var gain := BattleSim.hero_mult(Game.B, lv + 1) - BattleSim.hero_mult(Game.B, lv) if Game.is_hero(d) else BattleSim.squad_mult(Game.B, lv + 1) - BattleSim.squad_mult(Game.B, lv)
+		var hero := Game.is_hero(d)
+		var gain := BattleSim.hero_mult(Game.B, lv + 1) - BattleSim.hero_mult(Game.B, lv) if hero else BattleSim.squad_mult(Game.B, lv + 1) - BattleSim.squad_mult(Game.B, lv)
+		var a := BattleSim.leveled(Game.B, d, lv)
+		var b := BattleSim.leveled(Game.B, d, lv + 1)
 		var parts: Array = []
-		if Game.is_hero(d):
+		if hero:
 			parts.append(tr("+%s life") % Game.fmt(float(d.hp) * gain))
 		if float(d.atk) > 0:
-			parts.append(tr("+%s damage") % Game.fmt(float(d.atk) * gain))
+			var m0 := BattleSim.hero_mult(Game.B, lv) if hero else BattleSim.squad_mult(Game.B, lv) * float(a.dmg_k)
+			var m1 := BattleSim.hero_mult(Game.B, lv + 1) if hero else BattleSim.squad_mult(Game.B, lv + 1) * float(b.dmg_k)
+			parts.append(tr("+%s damage") % Game.fmt(float(d.atk) * (m1 - m0)))
+		parts.append_array(_gain_words(a, b))
 		parts.append(tr("army +%d%% damage and life in battle") % int(round(float(Game.B.prestige.army_per_level) * 100)))
 		txt = tr("Next level: %s.") % ", ".join(parts)
 		if Game.points < Game.level_cost(d):
@@ -1293,17 +1303,78 @@ func _passive_text(e: Dictionary) -> String:
 func _power(d: Dictionary) -> Array:
 	var items: Array = []
 	if d.has("heal"):
-		items.append(["heal", "%d%%" % int(d.heal * 100)])
+		items.append(["heal", Game.pct(float(d.heal))])
 	if d.has("haste"):
-		items.append(["haste", "+%d%%" % int(d.haste * 100)])
+		items.append(["haste", "+" + Game.pct(float(d.haste))])
 	if d.has("shield"):
-		items.append(["guard", "-%d%%" % int(d.shield * 100)])
+		items.append(["guard", "-" + Game.pct(float(d.shield))])
 	if d.has("slow"):
-		items.append(["slow", "-%d%%" % int(d.slow * 100)])
+		items.append(["slow", "-" + Game.pct(float(d.slow))])
+	if d.has("spikes"):
+		items.append(["chain", str(int(d.spikes))])  # spikes per volley, each hits an orc
 	if d.has("splash") or d.has("spikes"):
-		items.append(["area", str(d.get("splash", d.range))])  # how wide the hit is, in S like the range
+		items.append(["area", Game.num(float(d.get("splash", d.range)))])  # how wide the hit is, in S like the range
 	if d.has("chain"):
 		items.append(["chain", "+%d" % int(d.chain)])
+	return items
+
+
+## What one more level adds besides damage and life, in words: a = this level, b = the next
+## (BattleSim.leveled). Small gains keep their decimal (+0.5% faster attacks).
+func _gain_words(a: Dictionary, b: Dictionary) -> Array:
+	var out: Array = []
+	var g: Dictionary = Game.B.get("level_gains", {}).get(str(a.get("id", "")), {})
+	for stat in g:
+		match str(stat):
+			"atk_speed":
+				var d := float(a.cd) / float(b.cd) - 1.0
+				if d > 1e-6:
+					out.append(tr("+%s attack speed") % Game.pct(d))
+			"spikes":
+				if int(b.spikes) > int(a.spikes):
+					out.append(tr("+%d spikes") % (int(b.spikes) - int(a.spikes)))
+			"chain":
+				if int(b.chain) > int(a.chain):
+					out.append(tr("+%d orcs per chain") % (int(b.chain) - int(a.chain)))
+			"range":
+				if float(b.range) > float(a.range) + 1e-6:
+					out.append(tr("+%s range") % Game.num(float(b.range) - float(a.range)))
+			"splash":
+				if float(b.splash) > float(a.splash) + 1e-6:
+					out.append(tr("+%s area") % Game.num(float(b.splash) - float(a.splash)))
+			"haste", "slow", "heal", "shield":
+				var d := float(b[stat]) - float(a[stat])
+				if d > 1e-6:
+					var word := {"haste": tr("+%s faster attacks"), "slow": tr("+%s slow"), "heal": tr("+%s heal"), "shield": tr("+%s less damage taken")}
+					out.append(str(word[stat]) % Game.pct(d))
+	return out
+
+
+## The stats a unit's levels raise besides damage and life (balance.json level_gains), with
+## their value at the unit's level; `d` comes from BattleSim.leveled.
+func _gain_stats(d: Dictionary) -> Array:
+	var items: Array = []
+	var g: Dictionary = Game.B.get("level_gains", {}).get(str(d.get("id", "")), {})
+	for stat in g:
+		match str(stat):
+			"atk_speed":
+				items.append(["attackspeed", "%.2f/s" % (1.0 / float(d.cd))])
+			"spikes":
+				items.append(["chain", str(int(d.spikes))])
+			"chain":
+				items.append(["chain", "+%d" % int(d.chain)])
+			"range":
+				items.append(["range", Game.num(float(d.range))])
+			"splash":
+				items.append(["area", Game.num(float(d.splash))])
+			"haste":
+				items.append(["haste", "+" + Game.pct(float(d.haste))])
+			"slow":
+				items.append(["slow", "-" + Game.pct(float(d.slow))])
+			"heal":
+				items.append(["heal", Game.pct(float(d.heal))])
+			"shield":
+				items.append(["guard", "-" + Game.pct(float(d.shield))])
 	return items
 
 
@@ -2351,10 +2422,10 @@ func _label(text: String, fs: int) -> Label:
 	return l
 
 
-const SIGNS := {"◆": "diamond", "★": "glory", "●": "gold"}
+const SIGNS := {"◆": "diamond", "★": "glory", "●": "gold", "✦": "sigil", "⚑": "crest"}
 
 
-## Paints the diamond, glory and gold icons over the ◆, ★ and ● signs in a label's text.
+## Paints the diamond, glory, gold, Hero Sigil and Crest icons over the ◆, ★, ●, ✦ and ⚑ signs in a label's text.
 func _draw_signs(l: Label) -> void:
 	for k in SIGNS:
 		var at := l.text.find(k)

@@ -373,6 +373,20 @@ func _ready() -> void:
 			pass_again = pass_again or l.text == tr("Castle Pass")
 		main._close_popup()
 	ok(not pass_again, "the pass is not offered once bought")
+	# the pass's extra rewards: icon + number, in total and on each level row (Wesley, 2026-12-23)
+	Events.st.pass_on = false
+	main.event_ui._activities_popup()
+	var all_txt := ""
+	for l in main.popup.find_children("*", "Label", true, false):
+		all_txt += l.text + "\n"
+	ok(all_txt.contains("◆ +30") and all_txt.contains("✦ +3") and all_txt.contains("✦ +1"), "activities show the pass extras as icons and numbers")
+	main._close_popup()
+	ok(main.event_ui._item_text({"id": "ev_pass"}).contains("✦ +3"), "shop pass text names the Sigils with their icon")
+	# drum and frost: Max once effect and reach are at their cap
+	var lv0: Dictionary = Events.st.levels.duplicate()
+	Events.st.levels["drum"] = 50
+	ok(Events.level_maxed("drum") and not Events.buy_level("drum"), "War Drum at its cap is Max, no gold spent")
+	Events.st.levels = lv0
 	main.event_ui.close()
 	await get_tree().process_frame
 	Events.st.offer.ids[0] = "ballista"  # fixed picks: with a random weak pair the climb below can take longer

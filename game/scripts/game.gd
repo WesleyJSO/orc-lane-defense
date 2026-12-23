@@ -1100,6 +1100,19 @@ static func fmt(v: float) -> String:
 	return ("%.2f" % v if v < 10.0 else "%.1f" % v if v < 100.0 else "%d" % int(v)) + units[i]
 
 
+## A fraction as a percent, with one decimal when it isn't whole, so small level gains show: 0.255 -> "25.5%".
+static func pct(v: float) -> String:
+	return num(v * 100.0, 1) + "%"
+
+
+## A plain number with up to `dec` decimals, trailing zeros dropped: 6.0 -> "6", 2.03 -> "2.03".
+static func num(v: float, dec: int = 2) -> String:
+	var t := ("%." + str(dec) + "f") % v
+	if t.contains("."):
+		t = t.rstrip("0").rstrip(".")
+	return t
+
+
 ## Development only (Settings > Reset all data): erase every file the game keeps on this phone
 ## (save, events, chat name, settings, remote config) and close, so the next start is a first launch.
 ## Online entries (old chat messages, this event's ranking row) stay under the old anonymous id.

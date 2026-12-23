@@ -169,6 +169,9 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 			cheapest = ""
 			cheap_c = INF
 			for id in pads + heroes:
+				var lid := _def(B.towers, id)
+				if not lid.is_empty() and bool(BattleSim.leveled(B, lid, int(levels.get(id, 0))).maxed):
+					continue  # drum / frost at their cap: the game shows Max
 				var c := _cost(id, int(levels.get(id, 0)))
 				if c < cheap_c:
 					cheap_c = c

@@ -31,6 +31,7 @@ func _init() -> void:
 	test_sage_and_weight(B)
 	test_tower_gap(B)
 	test_spawn_hidden(B)
+	test_level_gains(B)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -463,6 +464,51 @@ func test_castle_around_divider(B: Dictionary) -> void:
 					stuck += 1
 					print("  stuck: hero from (%.1f, %.1f) to archer at (%.1f, %.1f), ended at (%.1f, %.1f)" % [hp.x, hp.y, ox, oy, h.x, h.y])
 	ok(tried >= 10 and stuck == 0, "castle hero reaches archers on the side roads, around the dividers (%d of %d stuck)" % [stuck, tried])
+
+
+## Every level raises a tower's own thing (balance level_gains) up to its cap, and damage per
+## hit, after its give-back, still never goes down from one level to the next, in both modes.
+func test_level_gains(B: Dictionary) -> void:
+	var c: Dictionary = B.events.castle
+	var drops := []
+	for d in B.towers:
+		var prev_main := 0.0
+		var prev_castle := 0.0
+		for lv in 121:
+			var ld := BattleSim.leveled(B, d, lv)
+			var main_dmg := float(d.atk) * BattleSim.squad_mult(B, lv) * float(ld.dmg_k)
+			var castle_dmg := float(d.atk) * BattleSim.castle_mult(c, lv) * float(ld.dmg_k)
+			if float(d.atk) > 0.0 and (main_dmg < prev_main - 1e-6 or castle_dmg < prev_castle - 1e-6):
+				drops.append("%s %d" % [d.id, lv])
+			prev_main = main_dmg
+			prev_castle = castle_dmg
+	ok(drops.is_empty(), "a level never lowers tower damage per hit (%s)" % str(drops.slice(0, 5)))
+	var arrow := _def(B.towers, "arrow")
+	ok(float(BattleSim.leveled(B, arrow, 10).cd) < float(arrow.cd), "arrow levels attack faster")
+	ok(is_equal_approx(float(BattleSim.leveled(B, arrow, 500).cd), float(arrow.cd) / 2.0), "arrow attack speed stops at its cap")
+	ok(int(BattleSim.leveled(B, _def(B.towers, "spike"), 8).spikes) == int(_def(B.towers, "spike").spikes) + 2, "spike post gets more spikes")
+	ok(float(BattleSim.leveled(B, _def(B.towers, "ballista"), 10).range) > float(_def(B.towers, "ballista").range), "ballista levels reach farther")
+	ok(float(BattleSim.leveled(B, _def(B.towers, "catapult"), 10).splash) > 2.0, "catapult levels hit wider")
+	ok(int(BattleSim.leveled(B, _def(B.towers, "lightning"), 20).chain) > 5, "lightning levels chain more orcs")
+	var drum := _def(B.towers, "drum")
+	var d1 := BattleSim.leveled(B, drum, 1)
+	ok(float(d1.haste) > float(drum.haste) and float(d1.range) > float(drum.range), "War Drum level 1 already adds effect and reach")
+	ok(not bool(BattleSim.leveled(B, drum, 49).maxed) and bool(BattleSim.leveled(B, drum, 50).maxed), "War Drum is Max at level 50")
+	ok(not bool(BattleSim.leveled(B, arrow, 500).maxed), "towers that attack never hit Max (damage keeps growing)")
+	ok(float(BattleSim.leveled(B, _def(B.towers, "frost"), 30).slow) > float(_def(B.towers, "frost").slow), "Ice Tower levels slow more")
+	ok(float(BattleSim.leveled(B, _def(B.heroes, "chaplain"), 10).heal) > float(_def(B.heroes, "chaplain").heal), "Chaplain levels heal more")
+	var G: GDScript = load("res://scripts/game.gd")
+	ok(G.pct(0.255) == "25.5%" and G.pct(0.25) == "25%" and G.num(6.0) == "6" and G.num(2.03) == "2.03", "small gains keep a decimal")
+	# in battle: a levelled drum hastes more, and a levelled arrow tower's shots come faster
+	var s := BattleSim.new(B, 3)
+	s.tower_defs = [arrow]
+	s.tower_levels = {"arrow": 20}
+	s.start_map(1)
+	s.place_towers()
+	ok(not s.towers.is_empty() and float(s.towers[0].def.cd) < float(arrow.cd), "battle towers use their level's numbers")
+	s.tower_levels["arrow"] = 0
+	s._level_towers()
+	ok(is_equal_approx(float(s.towers[0].def.cd), float(arrow.cd)), "battle towers follow a level change")
 
 
 ## Orcs go for the closest troop or hero in sight, in the lane and in the castle.

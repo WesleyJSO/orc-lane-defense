@@ -138,7 +138,7 @@ func _offer_popup() -> void:
 	var ic: TextureRect = m._icon("castle" if pass_on else "crest", 128)
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ic)
-	var t: Label = m._label(_item_text(item).split("\n")[0], 26)
+	var t: Label = m._label(_item_text(item, false), 26)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size.x = 520
@@ -425,7 +425,7 @@ func _build_rest() -> void:
 func _goal_text(t: String) -> String:
 	match t:
 		"siege":
-			return tr("Hold the castle against endless orcs. Your best castle level counts.")
+			return tr("Hold the castle against endless orcs. Orc drummers make them faster. Your best castle level counts.")
 		"hunt":
 			return tr("Every level ends with a giant warlord. Your best castle level counts.")
 		"horde":
@@ -497,8 +497,10 @@ func _build_units(kind: String) -> void:
 			lv_l.text = tr("Lv %d") % (Events.level(uid) + 1)
 			m._fill_stats(stats, _row_stats(d, kind).slice(1), 22, 3)
 			var cost := Events.level_cost(uid)
-			b.text = Game.fmt(cost)
-			b.disabled = float(Events.st.gold) < cost)
+			# drum / frost with effect and reach at their cap: Max, so no gold goes to nothing
+			var maxed := Events.level_maxed(uid)
+			b.text = tr("Max") if maxed else Game.fmt(cost)
+			b.disabled = maxed or float(Events.st.gold) < cost)
 	var offer: Dictionary = st.offer
 	if not offer.is_empty() and offer.kind == kind:
 		var c := _card(tr("Choose a tower for the new pad") if kind == "tower" else tr("Choose a hero for the gate"), 22)
@@ -595,14 +597,25 @@ func _pad_popup(id: String) -> void:
 ## The same three numbers on every row: level, damage per hit and (heroes) life.
 func _row_stats(d: Dictionary, kind: String) -> Array:
 	var mult := _mult(d, kind)
-	var row: Array = [["levelup", str(Events.level(str(d.id)) + 1)], ["damage", Game.fmt(float(d.atk) * mult)]]
+	var ld := _ld(d)
+	var row: Array = [["levelup", str(Events.level(str(d.id)) + 1)], ["damage", Game.fmt(float(d.atk) * mult * float(ld.dmg_k))]]
 	if float(d.atk) <= 0.0:
-		var pw: Array = m._power(d)
+		var pw: Array = m._power(ld)
 		if not pw.is_empty():
 			row[1] = pw[0]  # no attack: show what it does instead (drum +25%, frost -40%, heal 8%)
 	if kind != "tower":
 		row.append(["life", Game.fmt(float(d.hp) * mult)])
+	else:
+		# what else its levels raise (arrow attack speed, ballista range...), drum and frost: reach
+		for x in m._gain_stats(ld):
+			if not row.has(x):
+				row.append(x)
 	return row
+
+
+## The unit's numbers at its event level (BattleSim.leveled).
+func _ld(d: Dictionary) -> Dictionary:
+	return BattleSim.leveled(Game.B, d, Events.level(str(d.id)))
 
 
 func _mult(d: Dictionary, kind: String) -> float:
@@ -620,16 +633,19 @@ func _unit_popup(d: Dictionary, kind: String) -> void:
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(icon)
 	var mult := _mult(d, kind)
+	var ld := _ld(d)
 	var items: Array = [["levelup", str(Events.level(str(d.id)) + 1)], [m._role_icon(d), ""],
-		["damage", Game.fmt(float(d.atk) * mult)], ["attackspeed", "%.2f/s" % (1.0 / float(d.cd))]]
+		["damage", Game.fmt(float(d.atk) * mult * float(ld.dmg_k))], ["attackspeed", "%.2f/s" % (1.0 / float(ld.cd))]]
 	if kind != "tower":
 		items.append(["life", Game.fmt(float(d.hp) * mult)])
 		items.append(["movespeed", "%.1f" % float(d.get("speed", 0.0))])
-	items.append(["range", str(d.range)])
-	if d.has("splash") or d.has("spikes"):
-		items.append(["area", str(d.get("splash", d.range))])
-	if int(d.get("chain", 0)) > 0:
-		items.append(["chain", "+%d" % int(d.chain)])
+	items.append(["range", Game.num(float(ld.range))])
+	if ld.has("spikes"):
+		items.append(["chain", str(int(ld.spikes))])
+	if ld.has("splash") or ld.has("spikes"):
+		items.append(["area", Game.num(float(ld.get("splash", ld.range)))])
+	if int(ld.get("chain", 0)) > 0:
+		items.append(["chain", "+%d" % int(ld.chain)])
 	for x in _stats(d, kind):
 		if not ["damage", "life"].has(x[0]):
 			items.append(x)
@@ -642,7 +658,8 @@ func _unit_popup(d: Dictionary, kind: String) -> void:
 func _stats(d: Dictionary, kind: String) -> Array:
 	var c := Events.castle_cfg()
 	var lv := Events.level(str(d.id))
-	var mult := BattleSim.castle_mult(c, lv)
+	var mult := BattleSim.castle_mult(c, lv) * float(BattleSim.leveled(Game.B, d, lv).dmg_k)
+	d = BattleSim.leveled(Game.B, d, lv)
 	var parts: Array = []
 	if kind == "tower":
 		mult *= float(c.tower_atk) * (1.0 + Events.up_value("walls") + Events.veteran_bonus())
@@ -654,11 +671,11 @@ func _stats(d: Dictionary, kind: String) -> Array:
 	if d.has("heal"):
 		parts.append(["heal", ""])
 	if d.has("haste"):
-		parts.append(["haste", "+%d%%" % int(float(d.haste) * 100)])
+		parts.append(["haste", "+" + Game.pct(float(d.haste))])
 	if d.has("slow"):
-		parts.append(["slow", "-%d%%" % int(float(d.slow) * 100)])
+		parts.append(["slow", "-" + Game.pct(float(d.slow))])
 	if d.has("shield"):
-		parts.append(["guard", "-%d%%" % int(float(d.shield) * 100)])
+		parts.append(["guard", "-" + Game.pct(float(d.shield))])
 	return parts
 
 
@@ -811,20 +828,22 @@ func _build_shop() -> void:
 			m._dim_poor(b, int(item.get("cost_diamonds", 0))))
 
 
-func _item_text(it: Dictionary) -> String:
+func _item_text(it: Dictionary, with_limit := true) -> String:
 	var t := ""
 	match str(it.id):
 		"ev_pass":
-			t = tr("Castle Pass: +50% event gold all event, plus extra milestone rewards ( ◆ +30, +3 Sigils)")
+			# two plain lines (Wesley, 2026-12-23): the gold, then the extra rewards in total, icon + number
+			t = (tr("Castle Pass") + "\n" if with_limit else "") + tr("+%d%% event gold all event") % int(round(float(Events.cfg().pass_gold_bonus) * 100.0))
+			t += "\n" + tr("Up to %s at levels %s") % [_pass_total(), ", ".join(Events.milestones().map(func(x): return str(int(x))))]
 		"ev_ks_s", "ev_ks_l":
-			t = tr("%d Crests") % int(it.keystones)
+			t = "⚑ +%d" % int(it.keystones)
 		"ev_gold":
 			t = tr("Gold chest: %s event gold (%d minutes of your income)") % [Game.fmt(Events.gold_amount(it)), int(it.gold_minutes)]
 		"ev_drums":
 			t = tr("War Drums: the castle fights at x2 speed for %d hours") % int(float(it.drums_s) / 3600.0)
 		"ev_ad":
 			t = tr("x2 speed for %d minutes (%d left today)") % [int(float(it.drums_s) / 60.0), Events.ads_left(it)]
-	if it.has("limit"):
+	if it.has("limit") and with_limit:
 		t += "\n" + tr("%d of %d left") % [int(it.limit) - Events.bought(it.id), int(it.limit)]
 	return t
 
@@ -1032,7 +1051,11 @@ func _activities_popup() -> void:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 10)
 		p.add_child(h)
-		var l: Label = m._label(tr("Reach Level %d") % int(ms[i]) + "\n" + _reward_text(rw[i]), 22)
+		var txt: String = tr("Reach Level %d") % int(ms[i]) + "\n" + _reward_text(rw[i])
+		var pr: Array = Events.cfg().pass_rewards
+		if i < pr.size():
+			txt += "\n" + tr("Castle Pass: %s") % _reward_text(pr[i], true)  # what the pass adds at this level
+		var l: Label = m._label(txt, 22)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(l)
 		var idx: int = i
@@ -1050,10 +1073,19 @@ func _activities_popup() -> void:
 			h.add_child(b)
 		rows.add_child(p)
 	if not Events.st.get("pass_on", false):
-		var n: Label = m._label(tr("Castle Pass adds ◆ +30 and +3 Sigils to these rewards."), 20)
+		var n: Label = m._label(tr("The Castle Pass adds %s in total over all these levels.") % _pass_total(), 20)
 		n.modulate = m.DIM
 		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(n)
+
+
+## Everything the Castle Pass adds over all the reward levels, as icons and numbers: "◆ +30  ✦ +3".
+static func _pass_total() -> String:
+	var tot := {}
+	for r in Events.cfg().pass_rewards:
+		for k in r:
+			tot[k] = int(tot.get(k, 0)) + int(r[k])
+	return _reward_text(tot, true)
 
 
 func _activity_ready() -> bool:
@@ -1083,8 +1115,12 @@ func _pop_gain(id: String, before: Array, after: Array) -> void:
 	for k in range(1, mini(before.size(), after.size())):
 		var a := _num(str(before[k][1]))
 		var b := _num(str(after[k][1]))
-		if b > a:
-			txt = "+" + Game.fmt(b - a)
+		if b > a + 1e-6:
+			var diff := b - a
+			# small gains keep their decimal: "+0.5%" on the drum, "+0.12" range, "+0.03/s"
+			txt = "+" + (Game.fmt(diff) if diff >= 10.0 else Game.num(diff))
+			if str(after[k][1]).ends_with("%"):
+				txt += "%"
 			icon_id = str(after[k][0])
 			break
 	if txt == "":
@@ -1149,14 +1185,19 @@ func _build_results() -> void:
 			_btn_on(c, b)
 
 
-static func _reward_text(r: Dictionary) -> String:
+## A reward as icons and numbers (Wesley, 2026-12-23: icon then amount, never the word):
+## "◆ 10  ✦ 1"; plus = "◆ +10".
+static func _reward_text(r: Dictionary, plus := false) -> String:
 	var parts: Array = []
+	var f := "%s +%d" if plus else "%s %d"
 	if int(r.get("diamonds", 0)) > 0:
-		parts.append("◆ %d" % int(r.diamonds))
+		parts.append(f % ["◆", int(r.diamonds)])
 	if int(r.get("glory", 0)) > 0:
-		parts.append("★ %d" % int(r.glory))
+		parts.append(f % ["★", int(r.glory)])
 	if int(r.get("sigils", 0)) > 0:
-		parts.append(str(TranslationServer.translate("%d Sigils")) % int(r.sigils))
+		parts.append(f % ["✦", int(r.sigils)])
+	if int(r.get("keystones", 0)) > 0:
+		parts.append(f % ["⚑", int(r.keystones)])
 	if r.has("gold_minutes"):
 		parts.append(str(TranslationServer.translate("Gold chest")))
 	return "  ".join(parts) if not parts.is_empty() else "-"

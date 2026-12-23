@@ -17,7 +17,7 @@ var sim: BattleSim
 var sc := 20.0
 var origin := Vector2.ZERO
 var paused := false
-var blink := -1              # mock pictures: 1 / 0 holds the orc speed blink on / off (-1: runs)
+var blink := -1              # screenshots: 1 / 0 holds the orc speed blink on / off (-1: runs)
 var fx := BattleFx.new()
 
 
@@ -131,7 +131,7 @@ func _draw() -> void:
 		_draw_debug()
 
 
-## PROPOSAL: orc drummers standing on the earth between the roads (cc.drummers = spots in S).
+## Castle Siege: orc drummers standing on the earth between the roads (cc.drummers = spots in S).
 func _draw_drummers(now: float) -> void:
 	if sim.mode != "castle":
 		return
@@ -176,8 +176,8 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 		draw_arc(at, rr, 0.0, TAU, 20, Color(glow, 0.7 * pulse), maxf(1.5, 0.12 * sc))
 		if u.slow <= 0.0:
 			tint = Color(1.0 + 0.35 * glow.r, 1.0 + 0.35 * glow.g, 1.0 + 0.35 * glow.b)
-	# PROPOSAL (not on in any event yet): orc drummers on the road dividers make orcs faster;
-	# they blink red, a hard on/off flash with a red rim (the damage glow is a soft steady pulse)
+	# Castle Siege: the orc drummers make every orc faster (balance events.siege orc_speed);
+	# orcs blink red, a hard on/off flash with a red rim (the damage glow is a soft steady pulse)
 	if u.team < 0 and sim.mode == "castle" and not sim.cc.get("drummers", []).is_empty():
 		var on := (int(now * 2.5 + float(u.id) * 0.05) % 2 == 0) if blink < 0 else blink == 1
 		if on:

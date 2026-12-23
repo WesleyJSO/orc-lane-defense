@@ -4185,5 +4185,103 @@
   "ja": "わかった",
   "ko": "알겠어요",
   "zh_TW": "知道了"
+ },
+ "+%s range": {
+  "pt": "+%s de alcance",
+  "es": "+%s de alcance",
+  "ja": "射程+%s",
+  "ko": "사거리 +%s",
+  "zh_TW": "射程 +%s"
+ },
+ "+%s area": {
+  "pt": "+%s de área",
+  "es": "+%s de área",
+  "ja": "範囲+%s",
+  "ko": "범위 +%s",
+  "zh_TW": "範圍 +%s"
+ },
+ "+%s attack speed": {
+  "pt": "+%s de velocidade de ataque",
+  "es": "+%s de velocidad de ataque",
+  "ja": "攻撃速度+%s",
+  "ko": "공격 속도 +%s",
+  "zh_TW": "攻擊速度 +%s"
+ },
+ "+%d spikes": {
+  "pt": "+%d espinhos",
+  "es": "+%d púas",
+  "ja": "トゲ+%d",
+  "ko": "가시 +%d",
+  "zh_TW": "尖刺 +%d"
+ },
+ "+%d orcs per chain": {
+  "pt": "+%d orcs por corrente",
+  "es": "+%d orcos por cadena",
+  "ja": "連鎖するオーク+%d",
+  "ko": "연쇄 오크 +%d",
+  "zh_TW": "連鎖獸人 +%d"
+ },
+ "+%s faster attacks": {
+  "pt": "+%s de ataques mais rápidos",
+  "es": "+%s de ataques más rápidos",
+  "ja": "攻撃の速さ+%s",
+  "ko": "공격 가속 +%s",
+  "zh_TW": "攻擊加速 +%s"
+ },
+ "+%s slow": {
+  "pt": "+%s de lentidão",
+  "es": "+%s de lentitud",
+  "ja": "減速+%s",
+  "ko": "둔화 +%s",
+  "zh_TW": "減速 +%s"
+ },
+ "+%s heal": {
+  "pt": "+%s de cura",
+  "es": "+%s de curación",
+  "ja": "回復+%s",
+  "ko": "치유 +%s",
+  "zh_TW": "治療 +%s"
+ },
+ "+%s less damage taken": {
+  "pt": "+%s menos dano recebido",
+  "es": "+%s menos daño recibido",
+  "ja": "被ダメージ軽減+%s",
+  "ko": "받는 피해 감소 +%s",
+  "zh_TW": "受到傷害減少 +%s"
+ },
+ "+%d%% event gold all event": {
+  "pt": "+%d%% de ouro do evento durante todo o evento",
+  "es": "+%d%% de oro del evento durante todo el evento",
+  "ja": "イベント中ずっとイベントゴールド+%d%%",
+  "ko": "이벤트 내내 이벤트 골드 +%d%%",
+  "zh_TW": "整個活動期間活動金幣 +%d%%"
+ },
+ "Up to %s at levels %s": {
+  "pt": "Até %s ao chegar aos níveis %s",
+  "es": "Hasta %s al llegar a los niveles %s",
+  "ja": "最大%s（レベル%sで）",
+  "ko": "최대 %s (레벨 %s 도달 시)",
+  "zh_TW": "最多 %s（達到等級 %s 時）"
+ },
+ "Castle Pass: %s": {
+  "pt": "Passe do Castelo: %s",
+  "es": "Pase del Castillo: %s",
+  "ja": "城パス：%s",
+  "ko": "성 패스: %s",
+  "zh_TW": "城堡通行證：%s"
+ },
+ "The Castle Pass adds %s in total over all these levels.": {
+  "pt": "O Passe do Castelo adiciona %s no total, somando todos esses níveis.",
+  "es": "El Pase del Castillo añade %s en total, sumando todos estos niveles.",
+  "ja": "城パスはこれらのレベル全体で合計%sを追加します。",
+  "ko": "성 패스는 이 모든 레벨을 합쳐 총 %s를 더해 줍니다.",
+  "zh_TW": "城堡通行證在這些等級總共加上 %s。"
+ },
+ "Hold the castle against endless orcs. Orc drummers make them faster. Your best castle level counts.": {
+  "pt": "Defenda o castelo contra orcs sem fim. Orcs tocando tambor deixam todos mais rápidos. Conta o seu melhor nível do castelo.",
+  "es": "Defiende el castillo de orcos sin fin. Orcos con tambores los hacen más rápidos. Cuenta tu mejor nivel del castillo.",
+  "ja": "終わりなきオークから城を守れ。太鼓のオークが彼らを速くする。城の最高レベルがスコア。",
+  "ko": "끝없는 오크로부터 성을 지키세요. 북 치는 오크가 그들을 빠르게 합니다. 최고 성 레벨이 점수입니다.",
+  "zh_TW": "抵禦無盡的獸人守住城堡。打鼓的獸人讓他們變快。以城堡最高等級計分。"
  }
 }

@@ -204,8 +204,15 @@ func level_cost(id: String) -> float:
 	return float(c.tier_cost[tier - 1]) * pow(float(c.cost_growth), level(id))
 
 
+## A no-attack tower whose effect and reach are both at their cap: more levels would add nothing.
+func level_maxed(id: String) -> bool:
+	return bool(BattleSim.leveled(Game.B, def_of(id), level(id)).maxed)
+
+
 func buy_level(id: String) -> bool:
 	var c := level_cost(id)
+	if level_maxed(id):
+		return false
 	if not playing() or not (st.pads.has(id) or st.heroes.has(id)) or float(st.gold) < c:
 		return false
 	st.gold = float(st.gold) - c

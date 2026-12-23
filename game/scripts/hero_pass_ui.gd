@@ -265,10 +265,10 @@ func buy_popup() -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tv.add_child(l)
-	for spec in [["diamond", m.tr("%s diamonds") % Game.grouped(t.diamonds)],
+	for spec in [["diamond", "+" + Game.grouped(t.diamonds)],
 			["goldchest", m.tr("%d gold chests, %d h of gold each") % [t.chests, int(t.gold_minutes / 60.0 / maxi(1, t.chests))]],
 			["boost", m.tr("%d hours of gold x2") % t.boost_hours],
-			["glory", m.tr("%d Glory") % t.glory]]:
+			["glory", "+%d" % t.glory]]:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 16)
 		h.add_child(m._icon(spec[0], 48))

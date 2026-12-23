@@ -369,6 +369,21 @@
    "castle": {"hp": 2500, "atk": 0, "share": 0.0}
   }
  ],
+ "level_gains": {
+  "_doc": "Besides damage, each level adds `per` to the stat (on top of the base; atk_speed = fraction faster), up to `max`. Damage per hit gives part back: it is divided by 1 + worth x gain / base. Main game and event alike. Supports (drum, frost, healers) only grow their effect. Once every stat of a no-attack tower is at max the level button shows Max.",
+  "arrow": {"atk_speed": {"per": 0.03, "max": 1.0, "worth": 1.0}},
+  "spike": {"spikes": {"per": 0.25, "max": 10, "worth": 0.5}},
+  "ballista": {"range": {"per": 0.12, "max": 4.0, "worth": 0.5}},
+  "catapult": {"splash": {"per": 0.03, "max": 1.0, "worth": 0.8}},
+  "cannon": {"splash": {"per": 0.025, "max": 0.8, "worth": 0.8}},
+  "fire": {"splash": {"per": 0.02, "max": 0.65, "worth": 0.8}},
+  "lightning": {"chain": {"per": 0.15, "max": 5, "worth": 0.6}},
+  "drum": {"haste": {"per": 0.005, "max": 0.25}, "range": {"per": 0.06, "max": 3.0}},
+  "frost": {"slow": {"per": 0.004, "max": 0.2}, "range": {"per": 0.06, "max": 3.0}},
+  "chaplain": {"heal": {"per": 0.001, "max": 0.04}},
+  "sage": {"haste": {"per": 0.004, "max": 0.2}},
+  "oracle": {"shield": {"per": 0.003, "max": 0.15}, "heal": {"per": 0.0008, "max": 0.03}}
+ },
  "towers": [
   {
    "id": "arrow",
@@ -1329,7 +1344,11 @@
   },
   "siege": {
    "rate": 10,
-   "burst": 300
+   "burst": 300,
+   "_doc_drummers": "Two orc drummers on the earth between the roads (spots in S): every orc walks orc_speed x faster with orc_hp x life (Wesley, 2026-12-23).",
+   "drummers": [[5.35, 8.0], [12.65, 8.0]],
+   "orc_speed": 1.2,
+   "orc_hp": 0.75
   },
   "hunt": {
    "boss": true,
