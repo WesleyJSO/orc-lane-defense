@@ -210,8 +210,8 @@ func _ready() -> void:
 	# an arrow or a bullet has no area: the area rank gives attack speed to single shooters (Wesley, 2026-12-23)
 	var archer: Dictionary = Game.troop_def("archer")
 	var ga := BattleSim.gem_bonus(Game.B, 5, archer)
-	var gm := BattleSim.gem_bonus(Game.B, 5, Game.troop_def("mage"))
-	ok(ga.area == 0.0 and ga.atk_speed > BattleSim.gem_bonus(Game.B, 5, Game.troop_def("militia")).atk_speed and gm.area > 0.0, "area rank: archer gets attack speed, mage keeps area %s %s" % [ga, gm])
+	var gmage := BattleSim.gem_bonus(Game.B, 5, Game.troop_def("mage"))
+	ok(ga.area == 0.0 and ga.atk_speed > BattleSim.gem_bonus(Game.B, 5, Game.troop_def("militia")).atk_speed and gmage.area > 0.0, "area rank: archer gets attack speed, mage keeps area %s %s" % [ga, gmage])
 	ok(BattleSim.single_shot(Game.troop_def("archer")) and not BattleSim.single_shot(Game.troop_def("mage")) and not BattleSim.single_shot(Game.troop_def("militia")), "single shots: archer yes, mage and militia no")
 	# daily rewards: one claim a day, streak, 3-ad day, reset after a missed day
 	Game.daily_next = 0
@@ -568,14 +568,14 @@ func _ready() -> void:
 	# Remove ads bought: one Collect x2 button, the big number already doubled, a tap outside doubles too
 	Game.bought_once.append("no_ads")
 	Game.gold_rate = 0.0
-	var g2: float = Game.gold
+	var gold_na: float = Game.gold
 	Game.pending_offline = 50.0
 	main._offline_popup()
 	var btns: Array = main.popup.find_children("*", "Button", true, false).filter(func(b): return b.text != "")
 	var shows_double: bool = main.popup.find_children("*", "Label", true, false).any(func(l): return l.text.contains(Game.fmt(100.0)))
 	ok(btns.size() == 1 and btns[0].text == tr("Collect x2") and shows_double, "no ads: Welcome back has one Collect x2 with the doubled gold %s" % [btns.map(func(b): return b.text)])
 	tap.call()
-	ok(Game.gold >= g2 + 100.0, "no ads: a tap outside Welcome back gives the double")
+	ok(Game.gold >= gold_na + 100.0, "no ads: a tap outside Welcome back gives the double")
 	await get_tree().process_frame
 	main._close_popup()
 	Game.bought_once.erase("no_ads")
