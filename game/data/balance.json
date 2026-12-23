@@ -1276,7 +1276,7 @@
    "gate_heal_share": 0.25,
    "orcs_per_level": 30,
    "spawn_s": 0.8,
-   "crowd": 3.0, "strength": 1.0,
+   "crowd": 3.0, "strength": 1.0, "orc_gold": 2.0,
    "max_alive": 40,
    "strength_growth": 1.12,
    "gold_growth": 1.11,
