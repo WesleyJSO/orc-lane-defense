@@ -21,6 +21,7 @@ func _init() -> void:
 	test_orcs(B)
 	test_no_jumps(B)
 	test_castle_chase(B)
+	test_castle_around_divider(B)
 	test_hunt(B)
 	test_layouts(B)
 	test_looks(B)
@@ -420,6 +421,48 @@ func test_castle_chase(B: Dictionary) -> void:
 			s._castle_act(h, 0.05)
 			s._clamp(h)
 		ok(h.y > float(B.events.castle.hero_top) - 1.0, "%s stays on the lower road (y %.1f, was %.1f)" % [id, h.y, hy])
+
+
+## Three-gate castle: a hero on the middle road reaches an archer shooting at it from a side road,
+## around the divider (Wesley's 0.19.9 bug: the Captain stood under the divider's tip).
+func test_castle_around_divider(B: Dictionary) -> void:
+	var stuck := 0
+	var tried := 0
+	for side in [-1.0, 1.0]:
+		for oy in [6.0, 9.0, 12.0, 14.0, 16.0]:
+			for hp in [Vector2(9.0, 19.0), Vector2(9.0 + side * 1.6, 18.0), Vector2(9.0, 23.0)]:
+				var s := BattleSim.new(B, 7)
+				s.start_castle(B.events.castle, 1)
+				s.units.clear()
+				var r: Dictionary = s.routes[0 if side < 0 else 2]
+				# the side road's x at height oy, on its line from the gate to the join
+				var pts: Array = r.pts
+				var ox: float = float(pts[0][0])
+				for k in pts.size() - 1:
+					var a: Array = pts[k]
+					var b: Array = pts[k + 1]
+					if oy >= float(a[1]) and oy <= float(b[1]) and float(b[1]) > float(a[1]):
+						ox = lerpf(float(a[0]), float(b[0]), (oy - float(a[1])) / (float(b[1]) - float(a[1])))
+				if s.is_high(ox, oy) or s.is_high(hp.x, hp.y):
+					continue
+				var h: Dictionary = s._make_unit(_def(B.heroes, "captain"), 1, hp.x, hp.y, 1.0)
+				h.home_x = h.x
+				h.hp = 1e6
+				var o: Dictionary = s._make_unit(s._orc_def("orc_archer"), -1, ox, oy, 1.0)
+				o.spd = 0.0
+				o.tg = h   # it is shooting at the hero
+				s.units.append_array([h, o])
+				tried += 1
+				var t := 0.0
+				while t < 40.0 and o.hp == o.maxhp:
+					s._build_grid()
+					s._castle_act(h, 0.05)
+					s._clamp(h)
+					t += 0.05
+				if o.hp == o.maxhp:
+					stuck += 1
+					print("  stuck: hero from (%.1f, %.1f) to archer at (%.1f, %.1f), ended at (%.1f, %.1f)" % [hp.x, hp.y, ox, oy, h.x, h.y])
+	ok(tried >= 10 and stuck == 0, "castle hero reaches archers on the side roads, around the dividers (%d of %d stuck)" % [stuck, tried])
 
 
 ## Orcs go for the closest troop or hero in sight, in the lane and in the castle.

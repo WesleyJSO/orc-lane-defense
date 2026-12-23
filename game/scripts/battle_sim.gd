@@ -24,6 +24,7 @@ var _low := PackedByteArray()     # per tile: 1 = low ground
 var _edge := PackedByteArray()    # per tile: 1 = high ground next to it
 var _fork := PackedByteArray()    # per tile: 1 = troops may change route here
 var _flow: Array = []             # per route: [troop directions, orc directions] per tile
+var _paths := {}                  # castle chase: goal tile -> steps to it from every low tile
 var _enemy_power: Array = []      # per route: summed power of its orcs
 var _own_power: Array = []        # per route: summed power of its troops and heroes
 
@@ -163,6 +164,7 @@ func _build_layout() -> void:
 	var n := wi * hi
 	_low.resize(n)
 	_low.fill(0)
+	_paths.clear()
 	_edge.resize(n)
 	_edge.fill(0)
 	_fork.resize(n)
@@ -981,6 +983,65 @@ func _way_free(u: Dictionary, o: Dictionary) -> bool:
 	return true
 
 
+## Walk toward (x, y) over low ground, the shortest way around high ground (8 directions,
+## no cutting corners). Step counts per goal tile are worked out once and kept in _paths.
+func _path_to(u: Dictionary, x: float, y: float, dt: float) -> void:
+	var wi := int(W)
+	var goal := _tile(x, y)
+	if _low[goal] == 0:  # an orc pushed onto the edge: aim at the closest low tile next to it
+		var bd := 1e9
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				var t := _tile(x + dx, y + dy)
+				var dd := Vector2(dx, dy).length()
+				if _low[t] == 1 and dd < bd:
+					bd = dd
+					goal = t
+	if not _paths.has(goal):
+		var dist := PackedInt32Array()
+		dist.resize(_low.size())
+		dist.fill(-1)
+		if _low[goal] == 1:
+			dist[goal] = 0
+			var q: Array = [goal]
+			var head := 0
+			while head < q.size():
+				var c: int = q[head]
+				head += 1
+				for nb in _steps_from(c, wi):
+					if dist[nb] < 0:
+						dist[nb] = dist[c] + 1
+						q.append(nb)
+		_paths[goal] = dist
+	var dist: PackedInt32Array = _paths[goal]
+	var here := _tile(u.x, u.y)
+	if here == goal or dist[here] < 0:
+		_walk_to(u, x, y, dt)
+		return
+	var best := here
+	for nb in _steps_from(here, wi):
+		if dist[nb] >= 0 and dist[nb] < dist[best]:
+			best = nb
+	_walk_to(u, float(best % wi) + 0.5, float(best / wi) + 0.5, dt)
+
+
+## Low tiles one step from tile c: the 4 sides, and diagonals only when both sides are low.
+func _steps_from(c: int, wi: int) -> Array:
+	var out: Array = []
+	var cx := c % wi
+	var cy := c / wi
+	var hi := int(H)
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+		var nx: int = cx + d.x
+		var ny: int = cy + d.y
+		if nx < 0 or ny < 0 or nx >= wi or ny >= hi or _low[ny * wi + nx] == 0:
+			continue
+		if d.x != 0 and d.y != 0 and (_low[cy * wi + nx] == 0 or _low[ny * wi + cx] == 0):
+			continue
+		out.append(ny * wi + nx)
+	return out
+
+
 ## Castle heroes go for the closest orc anywhere on the road, around the corners if needed.
 ## Returns false when there is none.
 func _chase(u: Dictionary, dt: float) -> bool:
@@ -1004,11 +1065,11 @@ func _chase(u: Dictionary, dt: float) -> bool:
 		return false
 	if _way_free(u, o):
 		_walk_to(u, o.x, o.y, dt)
-	elif not routes.is_empty() and o.y < u.y:
-		u.route = int(o.get("route", u.route))  # up the orc's own road, around the high ground
-		_advance(u, dt)
 	elif not routes.is_empty():
-		_walk_to(u, float(u.home_x), float(cc.hero_row), dt)
+		# around the high ground by the shortest way over the road. (It used to follow the orc's
+		# route flow, which has no direction on the tiles where roads join, so a hero just below
+		# a divider's tip walked into the tip and stood there while archers shot it.)
+		_path_to(u, o.x, o.y, dt)
 	elif o.y < u.y:
 		_march(u, u.spd * dt)
 	else:

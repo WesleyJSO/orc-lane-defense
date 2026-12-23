@@ -446,7 +446,7 @@ func _ready() -> void:
 	Events.board = [{"n": "A", "s": 900, "me": false}, {"n": "Me", "s": 500, "me": true}]
 	main.event_ui.tab = "ranking"
 	main.event_ui.refresh()
-	var rel_left := main.event_ui.list.find_children("*", "CheckButton", true, false).is_empty()
+	var rel_left: bool = main.event_ui.list.find_children("*", "CheckButton", true, false).is_empty()
 	ok(rel_left and main.event_ui.list.find_children("*", "PanelContainer", true, false).size() >= 2, "live ranking rows are in the ranking tab, no Relaxed switch")
 	Events.board = []
 	main.event_ui._prizes_popup()
