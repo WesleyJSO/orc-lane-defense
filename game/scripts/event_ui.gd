@@ -114,7 +114,7 @@ func _away_popup(gained: float) -> void:
 
 
 ## Offer card (events.offer_popup): on entering the event and after a few idle minutes.
-## Takes turns between the items; an item bought once is not offered again.
+## Takes turns between the items; the pass (limit 1) is not offered again once bought.
 func _offer_popup() -> void:
 	_idle = 0.0
 	if not is_inside_tree() or m.popup != null or not Events.playing():
@@ -123,7 +123,7 @@ func _offer_popup() -> void:
 	var left: Array = []
 	for id in oc.get("items", []):
 		for it in Events.shop_items():
-			if str(it.id) == str(id) and Events.bought(str(id)) == 0 and Events.can_buy(it, false):
+			if str(it.id) == str(id) and Events.can_buy(it, false):
 				left.append(it)
 	if left.is_empty():
 		return
@@ -131,8 +131,8 @@ func _offer_popup() -> void:
 	Events.st.offer_turn = n + 1
 	var item: Dictionary = left[n % left.size()]
 	var pass_on: bool = item.get("pass", false)
-	var v: VBoxContainer = m._popup_box(tr("Castle Pass") if pass_on else tr("War Drums"))
-	var ic: TextureRect = m._icon("castle" if pass_on else "attackspeed", 128)
+	var v: VBoxContainer = m._popup_box(tr("Castle Pass") if pass_on else tr("Crests"))
+	var ic: TextureRect = m._icon("castle" if pass_on else "crest", 128)
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ic)
 	var t: Label = m._label(_item_text(item).split("\n")[0], 26)

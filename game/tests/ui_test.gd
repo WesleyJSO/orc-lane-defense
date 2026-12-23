@@ -339,22 +339,25 @@ func _ready() -> void:
 			pics[0].pressed.emit()
 			ok(main.popup != null, "pressing a picture in the event %s list opens its card" % t)
 			main._close_popup()
-	# offer card: Castle Pass and War Drums take turns; a bought one is not offered again
+	# offer card: Castle Pass, 30 Crests and 150 Crests take turns; the pass stops once bought
 	main._close_popup()
 	Events.st.bought.erase("ev_pass")
-	Events.st.bought.erase("ev_drums")
-	var titles := {}
-	for i in 2:
+	var seen := {}
+	for i in 3:
 		main.event_ui._offer_popup()
 		ok(main.popup != null, "offer card shows")
 		for l in main.popup.find_children("*", "Label", true, false):
-			titles[l.text] = true
+			seen[l.text] = true
 		main._close_popup()
-	ok(titles.has(tr("Castle Pass")) and titles.has(tr("War Drums")), "offer card takes turns between the pass and the drums")
+	ok(seen.has(tr("Castle Pass")) and seen.has(tr("Crests")), "offer card takes turns between the pass and the Crest packs")
 	Events.st.bought["ev_pass"] = 1
-	Events.st.bought["ev_drums"] = 1
-	main.event_ui._offer_popup()
-	ok(main.popup == null, "no offer card once both are bought")
+	var pass_again := false
+	for i in 3:
+		main.event_ui._offer_popup()
+		for l in main.popup.find_children("*", "Label", true, false):
+			pass_again = pass_again or l.text == tr("Castle Pass")
+		main._close_popup()
+	ok(not pass_again, "the pass is not offered once bought")
 	main.event_ui.close()
 	await get_tree().process_frame
 	Events.st.offer.ids[0] = "ballista"  # fixed picks: with a random weak pair the climb below can take longer
