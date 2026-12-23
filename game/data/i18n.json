@@ -4101,5 +4101,89 @@
   "ja": "オフライン時間：留守中のイベントゴールド +%d 時間",
   "ko": "오프라인 시간: 자리를 비운 동안 이벤트 골드 +%d시간",
   "zh_TW": "離線時間：離開時的活動金幣 +%d 小時"
+ },
+ "Glory to level up heroes and towers": {
+  "pt": "Glória para evoluir heróis e torres",
+  "es": "Gloria para subir de nivel héroes y torres",
+  "ja": "英雄と塔のレベルを上げる栄光",
+  "ko": "영웅과 탑 레벨업에 쓰는 영광",
+  "zh_TW": "用來升級英雄和塔的榮耀"
+ },
+ "Goes back to the start": {
+  "pt": "Volta ao início",
+  "es": "Vuelve al inicio",
+  "ja": "最初に戻る",
+  "ko": "처음으로 돌아감",
+  "zh_TW": "回到起點"
+ },
+ "Map 1": {
+  "pt": "Mapa 1",
+  "es": "Mapa 1",
+  "ja": "マップ1",
+  "ko": "맵 1",
+  "zh_TW": "地圖 1"
+ },
+ "Gold to 0": {
+  "pt": "Ouro volta a 0",
+  "es": "Oro a 0",
+  "ja": "ゴールドは0に",
+  "ko": "골드 0으로",
+  "zh_TW": "金幣歸零"
+ },
+ "Troops: you choose them again, 1 of 3 for each slot, at Lv 1": {
+  "pt": "Tropas: você escolhe de novo, 1 de 3 em cada vaga, no Nv 1",
+  "es": "Tropas: las eliges de nuevo, 1 de 3 por casilla, en Nv 1",
+  "ja": "部隊：各枠で3体から1体を選び直し、Lv 1から",
+  "ko": "부대: 칸마다 3개 중 1개를 다시 골라 Lv 1부터",
+  "zh_TW": "部隊：每格重新三選一，從 Lv 1 開始"
+ },
+ "You keep": {
+  "pt": "Você mantém",
+  "es": "Conservas",
+  "ja": "そのまま残る",
+  "ko": "유지됨",
+  "zh_TW": "保留"
+ },
+ "Troop slots and ranks": {
+  "pt": "Vagas e patentes das tropas",
+  "es": "Casillas y rangos de tropas",
+  "ja": "部隊の枠とランク",
+  "ko": "부대 칸과 계급",
+  "zh_TW": "部隊格位與階級"
+ },
+ "Heroes and towers with their levels": {
+  "pt": "Heróis e torres com seus níveis",
+  "es": "Héroes y torres con sus niveles",
+  "ja": "英雄と塔とそのレベル",
+  "ko": "영웅과 탑, 그리고 레벨",
+  "zh_TW": "英雄和塔及其等級"
+ },
+ "Confirm": {
+  "pt": "Confirmar",
+  "es": "Confirmar",
+  "ja": "決定",
+  "ko": "확인",
+  "zh_TW": "確認"
+ },
+ "Prestige is open": {
+  "pt": "O Prestígio está liberado",
+  "es": "El Prestigio está abierto",
+  "ja": "プレステージ解放",
+  "ko": "프레스티지 열림",
+  "zh_TW": "聲望已開放"
+ },
+ "You can now start again from map 1 for Glory (★). The farther you got, the more Glory you get. Glory levels up heroes and towers, and their levels stay forever, so every run goes farther. Gold and troop levels start over; diamonds, slots, ranks, heroes and towers stay. Find it in the Army tab.": {
+  "pt": "Agora você pode recomeçar do mapa 1 em troca de Glória (★). Quanto mais longe você chegou, mais Glória ganha. A Glória evolui heróis e torres, e esses níveis ficam para sempre, então cada rodada vai mais longe. O ouro e os níveis das tropas recomeçam; diamantes, vagas, patentes, heróis e torres ficam. Está na aba Exército.",
+  "es": "Ahora puedes empezar de nuevo desde el mapa 1 a cambio de Gloria (★). Cuanto más lejos llegaste, más Gloria ganas. La Gloria sube de nivel a héroes y torres, y esos niveles se quedan para siempre, así que cada partida llega más lejos. El oro y los niveles de las tropas empiezan de nuevo; diamantes, casillas, rangos, héroes y torres se quedan. Está en la pestaña Ejército.",
+  "ja": "マップ1からやり直して栄光（★）を得られるようになりました。遠くまで進むほど多くの栄光がもらえます。栄光で英雄と塔のレベルを上げられ、そのレベルはずっと残るので、毎回もっと先へ進めます。ゴールドと部隊のレベルは最初から。ダイヤ、枠、ランク、英雄、塔は残ります。軍隊タブにあります。",
+  "ko": "이제 맵 1부터 다시 시작해 영광(★)을 얻을 수 있습니다. 멀리 갈수록 영광을 더 얻습니다. 영광으로 영웅과 탑을 레벨업하며, 그 레벨은 계속 남아 매번 더 멀리 갈 수 있습니다. 골드와 부대 레벨은 처음부터, 다이아·칸·계급·영웅·탑은 유지됩니다. 군대 탭에 있습니다.",
+  "zh_TW": "現在你可以從地圖 1 重新開始來換取榮耀（★）。走得越遠，榮耀越多。榮耀可升級英雄和塔，這些等級永久保留，所以每一輪都能走得更遠。金幣和部隊等級重來；鑽石、格位、階級、英雄和塔都保留。在軍隊分頁。"
+ },
+ "Got it": {
+  "pt": "Entendi",
+  "es": "Entendido",
+  "ja": "わかった",
+  "ko": "알겠어요",
+  "zh_TW": "知道了"
  }
 }

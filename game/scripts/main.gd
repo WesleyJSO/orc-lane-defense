@@ -41,6 +41,7 @@ var label_font: Font
 var gold_lbl: Label
 var gem_lbl: Label
 var glory_lbl: Label
+var sigil_lbl: Label
 var level_lbl: Label
 var map_lbl: Label
 var orcs_lbl: Label
@@ -191,6 +192,11 @@ func _build_hud() -> void:
 	var glory_chip := _chip("glory", glory_lbl)
 	glory_chip.position = Vector2(16, 144)
 	battle.add_child(glory_chip)
+	# Hero Sigils, always in view under Glory (Wesley, 2026-12-23)
+	sigil_lbl = _label("", 30)
+	var sigil_chip := _chip("sigil", sigil_lbl)
+	sigil_chip.position = Vector2(16, 210)
+	battle.add_child(sigil_chip)
 	# level, map and the orcs to defeat
 	var plate := _plate(battle, 12.0, ["level", "map"])
 	level_lbl = plate.get_meta("level")
@@ -258,7 +264,7 @@ func _build_hud() -> void:
 	event_dot = _dot(event_btn)
 	event_btn.visible = false
 
-	for c in [gold_chip, gem_chip, glory_chip, plate, menu, daily, mis, pass_btn]:
+	for c in [gold_chip, gem_chip, glory_chip, sigil_chip, plate, menu, daily, mis, pass_btn]:
 		c.set_meta("base_y", c.position.y)
 		_top_hud.append(c)
 	_apply_safe_area.call_deferred()
@@ -332,12 +338,17 @@ func _bar_text(on: Control, id: String) -> Label:
 
 func _process(delta: float) -> void:
 	var s := battle.sim
+	if not Game.prestige_told and Game.map >= int(Game.B.prestige.min_map) and popup == null and event_ui == null:
+		Game.prestige_told = true
+		Game.save_game()
+		_prestige_intro()
 	if _ads_offer_due and popup == null and not Game.daily_ready() and Game.pending_offline <= 1.0:
 		_ads_offer_due = false
 		_no_ads_offer()
 	gold_lbl.text = Game.fmt(Game.gold)
 	gem_lbl.text = Game.grouped(Game.diamonds)
 	glory_lbl.text = Game.grouped(Game.points)
+	sigil_lbl.text = Game.grouped(Game.sigils)
 	level_lbl.text = str(Game.level())
 	map_lbl.text = str(Game.map)
 	orcs_lbl.text = "%d / %d" % [s.kills, s.kill_target]
@@ -803,32 +814,58 @@ func _button_row(b: Button) -> HBoxContainer:
 
 ## Reset (prestige): start again from map 1 with troop levels at 0, for points that level heroes and towers.
 func _reset_row() -> Control:
-	var row := _row(tr("Prestige"), func():
-		var g := Game.reset_gain()
-		if g <= 0:
-			return tr("From map %d: Prestige to start again at map 1 and earn glory (★) that levels up heroes and towers.") % int(Game.B.prestige.min_map)
-		return "", _icon("prestige", 72))  # the button says what you get, its card explains the rest
+	# no text: the button shows the Glory you would get now; its card explains the rest
+	var row := _row(tr("Prestige"), func(): return "", _icon("prestige", 72))
 	var b := _button("", 28)
 	_paint(b, BTN_GLORY)
 	b.pressed.connect(_reset_popup)
+	_side_icon(b, "glory")
 	_dyn.append(func():
 		var g := Game.reset_gain()
-		b.disabled = g <= 0
-		_side_icon(b, "glory" if g > 0 else "map")
-		b.text = "+%s" % Game.fmt(g) if g > 0 else str(int(Game.B.prestige.min_map)))
+		b.disabled = g <= 0   # on only when there is Glory to take
+		b.text = "+%s" % Game.fmt(g))
 	_add_btn(row, b)
 	return row
 
 
+## Prestige card: what you get, what goes back to the start, what you keep, then Cancel / Confirm.
 func _reset_popup() -> void:
 	var g := Game.reset_gain()
-	_popup(tr("Prestige"), tr("Go back to map 1 with gold at 0. You choose your troops again, 1 of 3 for each slot, at level 1. You keep diamonds, slots, ranks, heroes and towers, and get %d glory (★) to level up heroes and towers.") % g, [
-		[tr("Start for %d glory") % g, func():
-			if Game.do_reset():
-				battle.start()
-				_refresh()
-				_toast(tr("+%d glory") % g), BTN_GLORY],
-		[tr("Cancel"), func(): pass],
+	var v := _popup_box(tr("Prestige"))
+	var big: Label = _outlined(_label("+ ★ %s" % Game.grouped(g), 60))
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(big)
+	var gl := _label(tr("Glory to level up heroes and towers"), 22)
+	gl.modulate = DIM
+	gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(gl)
+	for part in [[tr("Goes back to the start"), [tr("Map 1"), tr("Gold to 0"), tr("Troops: you choose them again, 1 of 3 for each slot, at Lv 1")], Color("e07a5f")],
+			[tr("You keep"), [tr("Diamonds"), tr("Troop slots and ranks"), tr("Heroes and towers with their levels"), tr("Glory")], GREEN]]:
+		var t := _label(part[0], 26)
+		t.add_theme_color_override("font_color", part[2])
+		v.add_child(t)
+		for line in part[1]:
+			var l := _label("•  " + line, 22)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(l)
+	var no := _button(tr("Cancel"), 26)
+	_paint(no, BTN_OFF)
+	no.pressed.connect(_close_popup)
+	var yes := _button(tr("Confirm"), 26)
+	_paint(yes, BTN_GLORY)
+	yes.pressed.connect(func():
+		_close_popup()
+		if Game.do_reset():
+			battle.start()
+			_refresh()
+			_toast(tr("+%d glory") % g))
+	_pair(v, no, yes)
+
+
+## Once, when Prestige first opens (map min_map reached): what it is and how it works.
+func _prestige_intro() -> void:
+	_popup(tr("Prestige is open"), tr("You can now start again from map 1 for Glory (★). The farther you got, the more Glory you get. Glory levels up heroes and towers, and their levels stay forever, so every run goes farther. Gold and troop levels start over; diamonds, slots, ranks, heroes and towers stay. Find it in the Army tab."), [
+		[tr("Got it"), func(): pass, BTN_GLORY],
 	])
 
 
@@ -885,7 +922,7 @@ func _build_squad(defs: Array, icon_id: String) -> void:
 func _squad_card(d: Dictionary) -> Control:
 	var tower := not Game.is_hero(d)
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(0, 230)
+	b.custom_minimum_size = Vector2(0, 200)   # shorter: the level sits in the top corner (Wesley, 2026-12-23)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	b.add_theme_stylebox_override("hover", _box(CARD.lightened(0.08), 10))
@@ -899,7 +936,9 @@ func _squad_card(d: Dictionary) -> Control:
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(icon)
 	var lv_l := _level_label(20)
-	v.add_child(lv_l)
+	lv_l.position = Vector2(10, 6)
+	lv_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(lv_l)   # top-left corner of the card, beside the picture
 	var name_l := _label(tr(d.name), 20)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -914,7 +953,7 @@ func _squad_card(d: Dictionary) -> Control:
 		if not Game.owns(d):
 			items = [["sigil", str(int(Game.B.stars.warden_sigils))] if Game.is_warden(d) else ["diamond", str(int(d.diamonds))]]
 		lv_l.visible = Game.owns(d)
-		lv_l.text = tr("Lv %d") % Game.squad_level(d)
+		lv_l.text = tr("Lv %d") % (Game.squad_level(d) + 1)  # shown from 1, like troops
 		if Game.owns(d):
 			if not tower and Game.stars(d) > 0:
 				items.append(["star", str(Game.stars(d))])
@@ -930,7 +969,7 @@ func _squad_stats(d: Dictionary) -> Array:
 	var tower := not Game.is_hero(d)
 	var lv := Game.squad_level(d)
 	var mult := BattleSim.squad_mult(Game.B, lv) if tower else BattleSim.hero_mult(Game.B, lv)
-	var items: Array = [["levelup", "%d / %d" % [lv, Game.level_cap(d)] if Game.owns(d) else str(lv)], [_role_icon(d), ""]]
+	var items: Array = [["levelup", "%d / %d" % [lv + 1, Game.level_cap(d) + 1] if Game.owns(d) else str(lv + 1)], [_role_icon(d), ""]]
 	if not tower:
 		var hps := int(round(float(d.get("hp_share", 0.0)) * 100.0 * (1.0 + float(Game.B.prestige.share_per_level) * lv)))
 		items.append(["life", "%s + %d%%" % [Game.fmt(float(d.hp) * mult), hps], "army"] if hps > 0 else ["life", Game.fmt(float(d.hp) * mult)])  # + a share of the army's life
@@ -968,7 +1007,7 @@ func _squad_popup(d: Dictionary) -> void:
 	else:
 		var capped: bool = Game.squad_level(d) >= Game.level_cap(d)
 		v.add_child(_wallet(false))
-		var up := _cost_button(tr("Max level %d") % Game.level_cap(d) if capped else tr("Level up"), "" if capped else "glory", Game.level_cost(d), BTN_GLORY, capped or Game.points < Game.level_cost(d))
+		var up := _cost_button(tr("Max level %d") % (Game.level_cap(d) + 1) if capped else tr("Level up"), "" if capped else "glory", Game.level_cost(d), BTN_GLORY, capped or Game.points < Game.level_cost(d))
 		v.add_child(_glory_hint(d))
 		up.pressed.connect(func():
 			if Game.level_squad(d):

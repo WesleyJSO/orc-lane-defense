@@ -12,6 +12,7 @@ func _ready() -> void:
 		out = args[0]
 	print("unit sprites have mipmaps: ", Art.UNITS.get_image().has_mipmaps())
 	Game.reset()
+	Game.prestige_told = true
 	Game.consent = 0
 	Game.debug_lines = false
 	Game.tutorial_step = 9
@@ -187,6 +188,7 @@ func _ready() -> void:
 				await _shot("look_" + lk)
 		Game.map = 55
 	Game.reset()
+	Game.prestige_told = true
 	print("SHOTS DONE")
 	get_tree().quit()
 

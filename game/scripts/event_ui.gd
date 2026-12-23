@@ -680,11 +680,8 @@ func _build_rebuild() -> void:
 	_dyn.append(func():
 		var g := Events.rebuild_gain()
 		rl.text = tr("Prestige")
-		if g > 0:
-			rb.text = "+%d" % g
-		else:
-			rb.text = str(int(Events.cfg().castle.rebuild_min))
-		m._side_icon(rb, "crest" if g > 0 else "level")
+		rb.text = "+%d" % g   # the Crests you would get now; off at 0 (Wesley, 2026-12-23)
+		m._side_icon(rb, "crest")
 		rb.disabled = g <= 0)
 	_head(tr("Crest upgrades (kept until the event ends)"))
 	for u in Events.cfg().castle.upgrades:

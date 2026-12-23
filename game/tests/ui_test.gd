@@ -16,6 +16,7 @@ func ok(cond: bool, what: String) -> void:
 
 func _ready() -> void:
 	Game.reset()
+	Game.prestige_told = true   # the one-time Prestige card is tested on its own below
 	Game.consent = -1
 	Game.pending_offline = 0.0
 	var main: Control = load("res://scenes/main.tscn").instantiate()
@@ -477,7 +478,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	Events.time_shift += 86400.0
 	Events.tick()
-	ok(Events.playing() and Events.st.levels.is_empty() and Events.st.pads.size() == 1 and int(Events.st.keystones) == 0, "next event: fresh castle")
+	ok(Events.playing() and Events.st.levels.is_empty() and Events.st.pads.is_empty() and int(Events.st.keystones) == 0, "next event: fresh castle")
 	Events.test_event("horde")
 	ok(Events.playing() and Events.st.type == "horde" and Events.st.test, "dev test event starts now")
 	Events.tick()
@@ -567,7 +568,17 @@ func _ready() -> void:
 	main._on_tab("army")
 	await get_tree().process_frame
 	main._reset_popup()
+	ok(main.popup != null and _buttons(main.popup).size() == 2, "Prestige card: Cancel and Confirm")
 	main._close_popup()
+	var map0: int = Game.map
+	Game.prestige_told = false
+	Game.map = int(Game.B.prestige.min_map)
+	main._process(0.016)
+	ok(main.popup != null and Game.prestige_told, "Prestige is open card shows once when it opens")
+	main._close_popup()
+	main._process(0.016)
+	ok(main.popup == null, "and not again")
+	Game.map = map0
 	# map end by kill target
 	main.battle.sim.kills = main.battle.sim.kill_target
 	for i in 5:
