@@ -11,7 +11,7 @@ const DECO := 110         # trees, rocks and grass per map
 const FIRE := Color(1.0, 0.47, 0.18)
 const TORCH_TOP := 11.0    # first row (S) with road torches
 const TORCH_STEP := 8.0    # rows between them
-const TORCH_GAP := 7.0     # least distance between two
+const TORCH_GAP := 9.0     # least distance between two
 
 var cover := Control.new()
 var look := ""
