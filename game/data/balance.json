@@ -1111,6 +1111,7 @@
   "veteran_cap": 0.15,
   "offline_eff": 0.5,
   "away_x2_diamonds": 20,
+  "offer_popup": {"_doc": "Event offer card: shown on entering the event and after idle_s without a tap; takes turns between the items, each offered only until bought once.", "items": ["ev_pass", "ev_drums"], "idle_s": 300},
   "offline_cap_h": 4,
   "upload_s": 60,
   "poll_s": 60,

@@ -339,6 +339,22 @@ func _ready() -> void:
 			pics[0].pressed.emit()
 			ok(main.popup != null, "pressing a picture in the event %s list opens its card" % t)
 			main._close_popup()
+	# offer card: Castle Pass and War Drums take turns; a bought one is not offered again
+	main._close_popup()
+	Events.st.bought.erase("ev_pass")
+	Events.st.bought.erase("ev_drums")
+	var titles := {}
+	for i in 2:
+		main.event_ui._offer_popup()
+		ok(main.popup != null, "offer card shows")
+		for l in main.popup.find_children("*", "Label", true, false):
+			titles[l.text] = true
+		main._close_popup()
+	ok(titles.has(tr("Castle Pass")) and titles.has(tr("War Drums")), "offer card takes turns between the pass and the drums")
+	Events.st.bought["ev_pass"] = 1
+	Events.st.bought["ev_drums"] = 1
+	main.event_ui._offer_popup()
+	ok(main.popup == null, "no offer card once both are bought")
 	main.event_ui.close()
 	await get_tree().process_frame
 	Events.st.offer.ids[0] = "ballista"  # fixed picks: with a random weak pair the climb below can take longer

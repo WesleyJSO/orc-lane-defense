@@ -43,6 +43,9 @@ func _init(main: Control) -> void:
 	m = main
 
 
+var _idle := 0.0   # seconds without a tap, for the offer card
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -72,6 +75,8 @@ func _ready() -> void:
 	var gained: float = float(Events.st.get("gold", 0.0)) - before
 	if gained >= 1.0:
 		_away_popup.call_deferred(gained)
+	else:
+		_offer_popup.call_deferred()
 	Analytics.event("event_open", {"event": str(Events.st.get("type", "")), "phase": str(Events.info().get("phase", ""))})
 	refresh()
 
@@ -106,6 +111,58 @@ func _away_popup(gained: float) -> void:
 		m._close_popup()
 		Events.changed.emit())
 	m._pair(v, keep, twice)
+
+
+## Offer card (events.offer_popup): on entering the event and after a few idle minutes.
+## Takes turns between the items; an item bought once is not offered again.
+func _offer_popup() -> void:
+	_idle = 0.0
+	if not is_inside_tree() or m.popup != null or not Events.playing():
+		return
+	var oc: Dictionary = Events.cfg().get("offer_popup", {})
+	var left: Array = []
+	for id in oc.get("items", []):
+		for it in Events.shop_items():
+			if str(it.id) == str(id) and Events.bought(str(id)) == 0 and Events.can_buy(it, false):
+				left.append(it)
+	if left.is_empty():
+		return
+	var n := int(Events.st.get("offer_turn", 0))
+	Events.st.offer_turn = n + 1
+	var item: Dictionary = left[n % left.size()]
+	var pass_on: bool = item.get("pass", false)
+	var v: VBoxContainer = m._popup_box(tr("Castle Pass") if pass_on else tr("War Drums"))
+	var ic: TextureRect = m._icon("castle" if pass_on else "attackspeed", 128)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(ic)
+	var t: Label = m._label(_item_text(item).split("\n")[0], 26)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size.x = 520
+	v.add_child(t)
+	Analytics.event("event_offer_show", {"item": str(item.id)})
+	var later: Button = m._button(tr("Later"), 26)
+	m._paint(later, m.BTN_OFF)
+	later.pressed.connect(func(): m._close_popup())
+	var buy: Button
+	if item.has("usd"):
+		buy = m._button(Game.local_price(float(item.usd)), 26)
+		m._paint(buy, m.BTN_MONEY)
+	else:
+		buy = m._cost_button(tr("Buy"), "diamond", int(item.cost_diamonds), m.BTN_GEM, false)
+	buy.pressed.connect(func():
+		if m.need_gems(int(item.get("cost_diamonds", 0))):
+			return
+		if Events.buy(item):
+			m._close_popup()
+			_toast(tr("Bought"))
+			refresh())
+	m._pair(v, later, buy)
+
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch or e is InputEventMouseButton:
+		_idle = 0.0
 
 
 ## The castle and, over it, the title row, money (left) and level with the orc counter (right).
@@ -250,6 +307,9 @@ func _on_changed() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_idle += delta
+	if _idle >= float(Events.cfg().get("offer_popup", {}).get("idle_s", 300)):
+		_offer_popup()
 	if _t >= 0.25:
 		_t = 0.0
 		_update()

@@ -4052,5 +4052,26 @@
   "ja": "2倍",
   "ko": "2배",
   "zh_TW": "加倍"
+ },
+ "Castle Pass": {
+  "pt": "Passe do Castelo",
+  "es": "Pase del Castillo",
+  "ja": "城パス",
+  "ko": "성 패스",
+  "zh_TW": "城堡通行證"
+ },
+ "War Drums": {
+  "pt": "Tambores de Guerra",
+  "es": "Tambores de Guerra",
+  "ja": "戦太鼓",
+  "ko": "전쟁 북",
+  "zh_TW": "戰鼓"
+ },
+ "Later": {
+  "pt": "Depois",
+  "es": "Luego",
+  "ja": "あとで",
+  "ko": "나중에",
+  "zh_TW": "稍後"
  }
 }
