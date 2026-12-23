@@ -781,6 +781,7 @@
    {"sigils": 20}
   ]
  },
+ "offline_offer_card": false,
  "offline_offers": ["starter", "hero_pass", "no_ads", "d_small", "d_medium", "d_large"],
  "shop": [
   {
@@ -800,7 +801,7 @@
   {
    "id": "no_ads",
    "name": "Remove ads",
-   "diamonds": 500,
+   "diamonds": 250,
    "no_ads": true,
    "once": true,
    "usd": 4.99

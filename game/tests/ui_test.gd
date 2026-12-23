@@ -555,9 +555,11 @@ func _ready() -> void:
 						names.append(it.id)
 		main._close_popup()
 		return [on_welcome, names]
+	Game.B["offline_offer_card"] = true   # off in balance until the cards are approved
 	var first: Array = offered.call()
 	var second: Array = offered.call()
 	ok(first[0] == 0 and first[1].size() == 1 and second[1].size() == 1 and first[1] != second[1], "Welcome back has no offers; one offer card follows, a different one next time %s %s" % [first, second])
+	Game.B["offline_offer_card"] = false
 	main._consent_popup()
 	tap.call()
 	ok(main.popup != null, "the privacy question waits for an answer")

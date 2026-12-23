@@ -1132,7 +1132,7 @@ func _hero_popup(d: Dictionary) -> void:
 				_refresh()
 				_hero_popup(d))
 		_pair(v, _close_button(), ub)
-		var where := _label(tr("Hero Sigils come from event ranks and milestones. The Warden takes a 4th hero spot."), 18)
+		var where := _label(tr("Hero Sigils come from event ranks, event activities and the Hero Pass. The Warden takes a 4th hero spot."), 18)
 		where.modulate = DIM
 		where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(where)
@@ -1689,7 +1689,8 @@ func _offline_popup() -> void:
 ## After Welcome back: ONE real-money offer on its own card, a different one each return
 ## (balance offline_offers; owned once-items and a bought Hero Pass are skipped).
 func _offer_card() -> void:
-	if popup != null:
+	# off until Wesley approves the pictures of the offer cards (2026-12-23)
+	if popup != null or not Game.B.get("offline_offer_card", false):
 		return
 	var left: Array = []
 	for id in Game.B.get("offline_offers", []):

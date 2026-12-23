@@ -2590,13 +2590,6 @@
   "ko": "체력 +%d%%",
   "zh_TW": "生命 +%d%%"
  },
- "Hero Sigils come from event ranks and milestones. The Warden takes a 4th hero spot.": {
-  "pt": "Sigilos de Herói vêm das posições e marcos dos eventos. O Guardião ocupa uma 4ª vaga de herói.",
-  "es": "Los Sellos de Héroe se ganan con puestos e hitos de eventos. El Guardián ocupa un 4.º puesto de héroe.",
-  "ja": "英雄の紋章はイベントの順位とマイルストーンで手に入る。守護者は4人目の英雄枠に入る。",
-  "ko": "영웅 인장은 이벤트 순위와 달성 보상으로 얻습니다. 수호자는 4번째 영웅 자리를 차지합니다.",
-  "zh_TW": "英雄紋章來自活動排名與里程碑。守護者佔用第 4 個英雄位置。"
- },
  "Hero Sigils to unlock": {
   "pt": "Sigilos de Herói para desbloquear",
   "es": "Sellos de Héroe para desbloquear",
@@ -4297,5 +4290,12 @@
   "ja": "+ ● %s（留守中）",
   "ko": "+ ● %s (자리를 비운 동안)",
   "zh_TW": "+ ● %s（離開期間）"
+ },
+ "Hero Sigils come from event ranks, event activities and the Hero Pass. The Warden takes a 4th hero spot.": {
+  "pt": "Sigilos de Herói vêm das posições e atividades dos eventos e do Passe de Herói. O Guardião ocupa uma 4ª vaga de herói.",
+  "es": "Los Sellos de Héroe vienen de los puestos y actividades de los eventos y del Pase de Héroe. El Guardián ocupa un 4.º puesto de héroe.",
+  "ja": "英雄の紋章はイベントの順位とイベント活動、ヒーローパスで手に入る。守護者は4人目の英雄枠に入る。",
+  "ko": "영웅 인장은 이벤트 순위와 이벤트 활동, 영웅 패스에서 얻습니다. 수호자는 4번째 영웅 자리를 차지합니다.",
+  "zh_TW": "英雄紋章來自活動排名、活動任務與英雄通行證。守護者佔用第 4 個英雄位置。"
  }
 }
