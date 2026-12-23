@@ -193,8 +193,10 @@ func _toast(text: String) -> void:
 	var l: Label = m._outlined(m._label(text, 28))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.position = Vector2(40, view.top + 110.0)
-	l.size = Vector2(maxf(200.0, stage.size.x - 80.0), 40)
+	# the stage may not have its size yet when the event opens: use the screen width
+	var w: float = maxf(stage.size.x, get_viewport_rect().size.x)
+	l.position = Vector2(40, view.top + 300.0)
+	l.size = Vector2(w - 80.0, 40)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(l)
 	var tw := create_tween()
