@@ -25,7 +25,7 @@ func _init() -> void:
 		spends = [1.0, 2.0, 3.0, 5.0]
 	for sp in spends:
 		var r := _play(type, minutes, sp)
-		print("EVENT %s %.0f min spend x%.1f: best level %d (%s), rebuilds %d, falls %d, keystones %d, pads %d, heroes %d, gold/h %s, speed x%s hp x%s shot x%s, skip %s h" % [type, minutes, sp, r.best / 100, r.marks, r.rebuilds, r.falls, r.ks_total, r.pads, r.heroes, String.num(r.gold_h, 0), OS.get_environment("EV_SPEED"), OS.get_environment("EV_HP"), OS.get_environment("EV_SHOT"), OS.get_environment("EV_SKIP")])
+		print("EVENT %s %.0f min spend x%.1f: best level %d (%s), rebuilds %d, falls %d, keystones %d, pads %d, heroes %d, gold/h %s, speed x%s hp x%s shot x%s, skip %s h, 2h skip pays %s" % [type, minutes, sp, r.best / 100, r.marks, r.rebuilds, r.falls, r.ks_total, r.pads, r.heroes, String.num(r.gold_h, 0), OS.get_environment("EV_SPEED"), OS.get_environment("EV_HP"), OS.get_environment("EV_SHOT"), OS.get_environment("EV_SKIP"), r.pay])
 	quit(0)
 
 
@@ -70,6 +70,7 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 	var min_gold := 0.0       # gold of the last minute, and the best minute so far
 	var min_t := 0.0
 	var best_min := 0.0
+	var pay: Array = []       # what a 2 h time skip pays when the castle first reaches these levels
 	var rebuilds := 0
 	var falls := 0
 	var stuck_t := 0.0
@@ -109,6 +110,9 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		min_t += DT
 		if min_t >= 60.0:
 			best_min = maxf(best_min, min_gold)
+			for l in [5, 10, 15, 20, 30]:
+				if top >= l and pay.size() < [5, 10, 15, 20, 30].find(l) + 1:
+					pay.append("L%d(%dm)=%s" % [l, int(t / 60.0), String.num(best_min * 120.0, 0)])
 			min_gold = 0.0
 			min_t = 0.0
 		if skip_h > 0.0 and skips < 3 and t >= minutes * 15.0 * (skips + 1):
@@ -201,4 +205,4 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		if changed:
 			setup.call(s.map_index, false)
 	marks.append("end:L%d" % (best / 100))
-	return {"best": best, "marks": " ".join(marks), "rebuilds": rebuilds, "falls": falls, "ks_total": ks_total, "pads": pads.size(), "heroes": heroes.size(), "gold_h": gold_total / (minutes / 60.0)}
+	return {"best": best, "marks": " ".join(marks), "rebuilds": rebuilds, "falls": falls, "ks_total": ks_total, "pads": pads.size(), "heroes": heroes.size(), "pay": " ".join(pay), "gold_h": gold_total / (minutes / 60.0)}

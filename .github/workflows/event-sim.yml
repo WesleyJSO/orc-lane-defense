@@ -27,13 +27,8 @@ jobs:
           cd game && ($G --headless --import > /dev/null 2>&1 || true)
           cat > /tmp/jobs <<'J'
           0 siege 180 1
-          0 siege 360 1
-          0 siege 180 2
-          0 siege 180 3
-          0 siege 90 5
           0 siege 180 5
           72 siege 180 5
-          72 siege 180 1
           0 horde 180 1
           0 horde 180 5
           0 hunt 180 1

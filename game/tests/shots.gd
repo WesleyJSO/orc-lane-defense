@@ -181,7 +181,7 @@ func _ready() -> void:
 			main.event_ui.tab = "shop"
 			main.event_ui.refresh()
 			await _shot("event_shop")
-			for k in [["event_shop_2", 430], ["event_shop_3", 5000]]:
+			for k in [["event_shop_2", 430], ["event_shop_time", 870], ["event_shop_3", 5000]]:
 				main.event_ui.scroll.scroll_vertical = k[1]
 				await _shot(k[0])
 			for it in Events.shop_items():
@@ -202,6 +202,7 @@ func _ready() -> void:
 					main._close_popup()
 			main.event_ui._activities_popup()
 			await _shot("event_activities")
+			main._close_popup()
 			# a made-up room for the ranking
 			var names := ["IronOwl", "Marina", "GreyWolf", "Tobi_77", "You", "StoneFox", "Lena", "OrcEater", "Kenji", "Bruno_R"]
 			Events.board = []

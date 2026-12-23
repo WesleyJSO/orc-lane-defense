@@ -1049,12 +1049,18 @@ func _build_shop() -> void:
 	for it in items.filter(func(x): return x.has("boost_x") or x.has("drums_s")):
 		var ad: bool = it.get("ad", false)
 		var drums: bool = it.has("drums_s")
-		var b: Button = m._button(tr("Watch ad") if ad else "", 26)
-		m._paint(b, m.BTN_AD if ad else m.BTN_GEM)
+		var b: Button = m._cost_button(tr("Watch ad"), "", 0, m.BTN_AD, false) if ad else m._button("", 26)
+		if not ad:
+			m._paint(b, m.BTN_GEM)
+		# icon and text side by side in the middle
+		var in_b: HBoxContainer = b.get_child(0) if ad else m._button_row(b)
+		in_b.add_child(m._icon("watchad" if ad else "diamond", 40))
 		if ad:
-			m._side_icon(b, "watchad")
+			in_b.move_child(in_b.get_child(in_b.get_child_count() - 1), 0)
 		else:
-			m.set_price(b, "◆ %d" % int(it.cost_diamonds))
+			var n: Label = m._label(str(int(it.cost_diamonds)), 28)
+			n.add_theme_color_override("font_color", Color("14110a"))
+			in_b.add_child(n)
 		var x := int(Events.cfg().drums_mult) if drums else int(it.boost_x)
 		var secs := int(it.drums_s if drums else it.boost_s)
 		var time := _shop_tile(bg_, ["attackspeed" if drums else "gold", "x%d" % x], "timer", b)
