@@ -24,7 +24,7 @@ func _init() -> void:
 		spends = [1.0, 1.5, 3.0]
 	for sp in spends:
 		var r := _play(type, minutes, sp)
-		print("EVENT %s %.0f min spend x%.1f: best level %d (%s), rebuilds %d, falls %d, keystones %d, pads %d, heroes %d, gold/h %s, speed x%s hp x%s" % [type, minutes, sp, r.best / 100, r.marks, r.rebuilds, r.falls, r.ks_total, r.pads, r.heroes, String.num(r.gold_h, 0), OS.get_environment("EV_SPEED"), OS.get_environment("EV_HP")])
+		print("EVENT %s %.0f min spend x%.1f: best level %d (%s), rebuilds %d, falls %d, keystones %d, pads %d, heroes %d, gold/h %s, speed x%s hp x%s shot x%s" % [type, minutes, sp, r.best / 100, r.marks, r.rebuilds, r.falls, r.ks_total, r.pads, r.heroes, String.num(r.gold_h, 0), OS.get_environment("EV_SPEED"), OS.get_environment("EV_HP"), OS.get_environment("EV_SHOT")])
 	quit(0)
 
 
@@ -54,6 +54,8 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		C["orc_speed"] = float(OS.get_environment("EV_SPEED"))
 	if OS.get_environment("EV_HP") != "":
 		C["orc_hp"] = float(OS.get_environment("EV_HP"))
+	if OS.get_environment("EV_SHOT") != "":
+		C["shot_haste"] = float(OS.get_environment("EV_SHOT"))
 	var pads: Array = []
 	var heroes: Array = []
 	var levels := {}

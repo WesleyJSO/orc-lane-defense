@@ -774,7 +774,7 @@ func _spawn_troop(id: String) -> void:
 	var sy := spawn_row() + _rng.randf() * 1.0
 	var r := row(sy)
 	var u := _make_unit(def, 1, r[0] + 0.5 + _rng.randf() * (r[1] - r[0] - 1), sy, troop_mult(def.id))
-	var g := gem_bonus(B, int(troop_ranks.get(id, 0)))
+	var g := gem_bonus(B, int(troop_ranks.get(id, 0)), def)
 	u.atk *= (1.0 + g.atk) * (1.0 + army_bonus)
 	u.hp *= (1.0 + g.hp) * (1.0 + army_bonus) * (1.0 + army_hp_bonus)
 	u.maxhp = u.hp
@@ -798,13 +798,33 @@ static func squad_level_price(B_: Dictionary, tier: int, lvl: int) -> int:
 	return int(ceil(tier * float(p.cost_per_tier) * pow(lvl + 1, float(p.get("level_pow", 1.0)))))
 
 
-static func gem_bonus(B_: Dictionary, rank: int) -> Dictionary:
+static func gem_bonus(B_: Dictionary, rank: int, def := {}) -> Dictionary:
 	var out := {"atk": 0.0, "hp": 0.0, "speed": 0.0, "atk_speed": 0.0, "area": 0.0}
-	var st: Array = B_.gem_upgrade.stats
 	for k in rank:
-		var e: Array = st[k % st.size()]
+		var e: Array = rank_stat(B_, k, def)
 		out[e[0]] += float(e[1])
 	return out
+
+
+## [stat, step] of rank k+1. An arrow or a bullet has no area (Wesley, 2026-12-23): for
+## single-shot troops the area rank raises attack speed instead (gem_upgrade.single_area).
+static func rank_stat(B_: Dictionary, k: int, def := {}) -> Array:
+	var st: Array = B_.gem_upgrade.stats
+	var e: Array = st[k % st.size()]
+	if e[0] == "area" and not def.is_empty() and single_shot(def):
+		return B_.gem_upgrade.get("single_area", ["atk_speed", 0.04])
+	return e
+
+
+## Arrows, bullets and spikes: one shot hits one orc, never several (no area, no chain).
+static func single_shot(def: Dictionary) -> bool:
+	return float(def.get("splash", 0.0)) <= 0.0 and int(def.get("chain", 0)) <= 0 and (str(def.get("role", "")) == "r" or def.has("spikes"))
+
+
+## Castle crowd makes orcs small and many; single shots get faster instead of hitting
+## several of them (events.castle.shot_haste).
+func _shot_haste(def: Dictionary) -> float:
+	return float(cc.get("shot_haste", 1.0)) if mode == "castle" and single_shot(def) else 1.0
 
 
 func _spawn_hero(def: Dictionary) -> void:
@@ -814,6 +834,7 @@ func _spawn_hero(def: Dictionary) -> void:
 		var hu := _make_unit(leveled(B, castle_def(def), int(lv)), 1, W / 2 + _rng.randf_range(-2, 2), float(cc.hero_row), hm)
 		hu.hero = true
 		hu.share = 0.0
+		hu.cd /= _shot_haste(def)
 		hu.home_x = hu.x
 		units.append(hu)
 		return
@@ -1424,7 +1445,8 @@ func _hit(tg: Dictionary, dmg: float, splash: float, team: int, chain: int = 0, 
 		var k: float = (1.0 - tg.shield) * (1.0 - (float(tg.def.get("guard", 0.0)) if shot else 0.0))
 		var before: float = tg.hp
 		tg.hp -= dmg * k
-		if mode == "castle" and team > 0 and before > 0.0 and tg.hp < 0.0 and _cc_crowd() > 1.0:
+		# a sword cuts through the small castle orcs; an arrow or a bullet stops at the first (Wesley, 2026-12-23)
+		if mode == "castle" and team > 0 and not shot and before > 0.0 and tg.hp < 0.0 and _cc_crowd() > 1.0:
 			_carry(tg, dmg - before / maxf(k, 0.05), team)
 	else:
 		for o in _near(tg.x, tg.y, splash):
@@ -1489,7 +1511,7 @@ func _towers(dt: float, army: float) -> void:
 			continue
 		t.t -= dt
 		if t.t <= 0:
-			t.t = def.cd
+			t.t = float(def.cd) / _shot_haste(def)
 			var lv := float(tower_levels.get(def.id, 0))
 			var dmg: float = def.atk * squad_mult(B, int(lv)) + def.share * (1.0 + float(B.prestige.share_per_level) * lv) * army
 			if mode == "castle":

@@ -468,8 +468,7 @@ func rank_cost(id: String) -> int:
 
 ## [stat id, step] that the next rank improves.
 func next_rank_stat(id: String) -> Array:
-	var st: Array = B.gem_upgrade.stats
-	return st[troop_rank(id) % st.size()]
+	return BattleSim.rank_stat(B, troop_rank(id), troop_def(id))
 
 
 func buy_rank(id: String) -> bool:

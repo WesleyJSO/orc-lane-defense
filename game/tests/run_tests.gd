@@ -32,6 +32,7 @@ func _init() -> void:
 	test_tower_gap(B)
 	test_spawn_hidden(B)
 	test_level_gains(B)
+	test_single_shot(B)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -422,6 +423,26 @@ func test_castle_chase(B: Dictionary) -> void:
 			s._castle_act(h, 0.05)
 			s._clamp(h)
 		ok(h.y > float(B.events.castle.hero_top) - 1.0, "%s stays on the lower road (y %.1f, was %.1f)" % [id, h.y, hy])
+
+
+## Castle: an arrow or a bullet stops at the first small orc; a sword still cuts through (Wesley, 2026-12-23).
+func test_single_shot(B: Dictionary) -> void:
+	var dead := {}
+	for shot in [true, false]:
+		var s := BattleSim.new(B, 7)
+		s.start_castle(B.events.castle, 1)
+		s.units.clear()
+		var os: Array = []
+		for i in 3:
+			var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, s.W / 2.0 + i * 0.3, 20.0, 1.0)
+			o.shield = 0.0
+			os.append(o)
+		s.units.append_array(os)
+		s._build_grid()
+		s._hit(os[0], float(os[0].hp) * 10.0, 0.0, 1, 0, shot)
+		dead[shot] = os.filter(func(o): return o.hp <= 0).size()
+	ok(dead[true] == 1 and dead[false] > 1, "castle: a shot kills one orc, a melee hit carries on (%s)" % dead)
+	ok(float(B.events.castle.get("shot_haste", 1.0)) > 1.0, "castle single shots fire faster")
 
 
 ## Three-gate castle: a hero on the middle road reaches an archer shooting at it from a side road,

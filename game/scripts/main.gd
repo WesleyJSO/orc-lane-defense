@@ -721,12 +721,12 @@ func _level_label(fs: int) -> Label:
 
 
 func _troop_dmg(t: Dictionary) -> float:
-	var g := BattleSim.gem_bonus(Game.B, Game.troop_rank(t.id))
+	var g := BattleSim.gem_bonus(Game.B, Game.troop_rank(t.id), t)
 	return float(t.atk) * battle.sim.troop_mult(t.id) * (1.0 + g.atk) * (1.0 + battle.sim.army_bonus)
 
 
 func _troop_hp(t: Dictionary) -> float:
-	var g := BattleSim.gem_bonus(Game.B, Game.troop_rank(t.id))
+	var g := BattleSim.gem_bonus(Game.B, Game.troop_rank(t.id), t)
 	return float(t.hp) * battle.sim.troop_mult(t.id) * (1.0 + g.hp) * (1.0 + battle.sim.army_bonus)
 
 
@@ -764,7 +764,7 @@ func _troop_popup(t: Dictionary) -> void:
 	foot.add_child(next)
 	_pop_dyn.append(func():
 		var r := Game.troop_rank(t.id)
-		var g := BattleSim.gem_bonus(Game.B, r)
+		var g := BattleSim.gem_bonus(Game.B, r, t)
 		var area: float = max(float(t.get("splash", 0.0)), float(g.area))
 		_fill_stats(lines[0], [["levelup", str(Game.troop_level(t.id) + 1)]], 32)
 		_fill_stats(lines[1], [["rank", "%d / %d" % [r, int(Game.B.gem_upgrade.max)]]], 32)

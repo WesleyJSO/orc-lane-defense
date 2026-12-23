@@ -207,6 +207,12 @@ func _ready() -> void:
 	ok(Game.buy_rank(id) and Game.troop_rank(id) == 1, "troop rank bought with diamonds")
 	ok(BattleSim.gem_bonus(Game.B, 1).atk > 0.0, "rank 1 raises damage")
 	ok(BattleSim.gem_bonus(Game.B, 5).area > 0.0, "rank 5 raises damage area")
+	# an arrow or a bullet has no area: the area rank gives attack speed to single shooters (Wesley, 2026-12-23)
+	var archer: Dictionary = Game.troop_def("archer")
+	var ga := BattleSim.gem_bonus(Game.B, 5, archer)
+	var gm := BattleSim.gem_bonus(Game.B, 5, Game.troop_def("mage"))
+	ok(ga.area == 0.0 and ga.atk_speed > BattleSim.gem_bonus(Game.B, 5, Game.troop_def("militia")).atk_speed and gm.area > 0.0, "area rank: archer gets attack speed, mage keeps area %s %s" % [ga, gm])
+	ok(BattleSim.single_shot(Game.troop_def("archer")) and not BattleSim.single_shot(Game.troop_def("mage")) and not BattleSim.single_shot(Game.troop_def("militia")), "single shots: archer yes, mage and militia no")
 	# daily rewards: one claim a day, streak, 3-ad day, reset after a missed day
 	Game.daily_next = 0
 	Game.daily_last_day = -1
