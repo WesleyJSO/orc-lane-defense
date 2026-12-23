@@ -35,3 +35,30 @@ static func sort_board(d: Dictionary, me: String) -> Array:
 			"crown": str(e.get("g", "")).ends_with("+")})
 	out.sort_custom(func(a, b): return a.s > b.s or (a.s == b.s and a.t < b.t))
 	return out
+
+
+## The room after one pushed change. kind "put" replaces what is at path, "patch" merges into it;
+## path is "/" (the room), "/uid" (a row) or "/uid/s" (one field); null deletes.
+static func apply_change(rows: Dictionary, kind: String, path: String, data: Variant) -> Dictionary:
+	var at := path.split("/", false)
+	if at.is_empty():
+		var room: Dictionary = data if typeof(data) == TYPE_DICTIONARY else {}
+		if kind == "put":
+			return room
+		for k in room:   # a patch of the room: its keys are paths too
+			rows = apply_change(rows, "put", str(k), room[k])
+		return rows
+	var out := rows.duplicate()
+	var uid := at[0]
+	var row: Dictionary = out[uid].duplicate() if typeof(out.get(uid)) == TYPE_DICTIONARY else {}
+	if at.size() > 1:
+		row[at[1]] = data
+	elif kind == "patch" and typeof(data) == TYPE_DICTIONARY:
+		row.merge(data, true)
+	else:
+		row = data if typeof(data) == TYPE_DICTIONARY else {}
+	if row.is_empty():
+		out.erase(uid)
+	else:
+		out[uid] = row
+	return out
