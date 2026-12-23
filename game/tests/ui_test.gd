@@ -97,6 +97,28 @@ func _ready() -> void:
 	ok(Game.pick_troop(Game.troop_offer[0]), "pick a troop")
 	ok(Game.owned_troops.size() == 3, "army has 3 troops")
 	main._close_popup()
+	# buy a slot from its row, close the choice without picking (tap outside): the Add stays usable
+	Game.diamonds = 100000
+	main._refresh()
+	await get_tree().process_frame
+	var slot_btn: Array = main.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and b.text.begins_with(tr("Add") + "  "))
+	if not slot_btn.is_empty():
+		slot_btn[0].pressed.emit()
+		await get_tree().process_frame
+		var first_open: bool = main.popup != null and not Game.troop_offer.is_empty()
+		main._close_popup()
+		await get_tree().process_frame
+		var again: Array = main.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and (b.text == tr("Add") or b.text.begins_with(tr("Add") + "  ")))
+		if not again.is_empty():
+			again[0].pressed.emit()
+		await get_tree().process_frame
+		ok(first_open and main.popup != null, "closing the troop choice without picking: Add opens it again")
+		if not Game.troop_offer.is_empty():
+			Game.pick_troop(Game.troop_offer[0])
+		main._close_popup()
+		main._refresh()
+	else:
+		ok(false, "new troop slot row found")
 	# too few diamonds: the button opens the shop at the diamond packs
 	Game.diamonds = 0
 	main._on_tab("heroes")
