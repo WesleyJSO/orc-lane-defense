@@ -22,9 +22,23 @@ var history: Array = []       # last events played: {id, rank, secs} (for the co
 var board: Array = []         # the room: [{u, n, s, me}], best first
 var my_rank := -1
 var sim: BattleSim = null      # the castle, running while the event plays (also in the main game)
-var viewing := false           # the event screen is open
-var _up_t := 0.0
-var _poll_t := 0.0
+var viewing := false:          # the event screen is open: the ranking is live
+	set(v):
+		if v != viewing:
+			viewing = v
+			_poll_t = 0.0   # opening: join the live ranking now; leaving: send the last score
+var db_url := DB_URL           # tests: a local server
+var _poll_t := 0.0             # seconds to the next _sync
+var _stream := SseStream.new() # the room's changes, pushed by the database while the screen is open
+var _stream_room := ""         # "event/room" of the open stream
+var _stream_wait := 0.0        # seconds until the stream may be opened again
+var _stream_fails := 0
+var _live_s := 0.0             # how long the open stream has been live
+var _up_http := KeptHttp.new()
+var _rows := {}                # the room as the database has it: {uid: {n, s, g, t}}
+var _rows_new := false         # _rows changed and is not in `board` yet
+var _show_t := 0.0
+var _board_age := INF          # seconds since the room was last known to be right
 var _save_t := 0.0
 var _tick_t := 0.0
 var _busy := false
@@ -38,6 +52,8 @@ var _rate_t := 0.0
 
 func _ready() -> void:
 	online = DisplayServer.get_name() != "headless"
+	_stream.event.connect(_on_stream_event)
+	_stream.closed.connect(_on_stream_closed)
 	_load()
 
 
@@ -104,6 +120,7 @@ func tick() -> void:
 	if i.phase != "rest" and (st.is_empty() or st.id != i.id) and not testing:
 		st = _new_state(i)
 		sim = null
+		_forget_room()
 		board = []
 		my_rank = -1
 		_last_up = -1
@@ -112,6 +129,13 @@ func tick() -> void:
 	if sim != null and not playing():
 		sim = null
 	_expire_results()
+
+
+func _forget_room() -> void:
+	_stream.close()
+	_rows = {}
+	_rows_new = false
+	_board_age = INF
 
 
 func score() -> int:
@@ -152,6 +176,7 @@ func _expire_results() -> void:
 ## room or rewards; "" stops it and goes back to the real schedule.
 func test_event(type: String) -> void:
 	sim = null
+	_forget_room()
 	board = []
 	my_rank = -1
 	if type == "":
@@ -805,12 +830,24 @@ func _process(delta: float) -> void:
 	if _save_t >= 15.0:
 		_save_t = 0.0
 		save()
-	if not online or _busy:
+	if not online:
+		return
+	_stream_step(delta)
+	if _busy:
 		return
 	_poll_t -= delta
 	if _poll_t <= 0.0:
-		_poll_t = float(cfg().poll_s) if viewing else float(cfg().poll_bg_s)
+		_poll_t = float(cfg().upload_s) if viewing else float(cfg().poll_bg_s)
 		_sync()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:   # no connection is held while the app is away
+		_stream.close()
+		_up_http.close()
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		_stream_wait = 0.0
+		_poll_t = 0.0
 
 
 func _sync() -> void:
@@ -824,9 +861,66 @@ func _sync() -> void:
 			if st.room == "":
 				await _join()
 			if st.room != "":
+				_open_stream()
 				await _upload()
-				await _fetch_board()
+				# without the stream (background, or refused: the free plan takes 100 at once), ask now and then
+				var opening := _stream.is_open() and _stream_fails == 0   # the first try brings the room itself
+				if not _stream.live and not opening and _board_age >= float(cfg().poll_s if viewing else cfg().poll_bg_s) - 1.0:
+					await _fetch_board()
 	_busy = false
+
+
+# ---------- live ranking: the database pushes each change of the room (server-sent events) ----------
+
+func _room_key() -> String:
+	return "%s/%s" % [st.get("id", ""), st.get("room", "")]
+
+
+func _open_stream() -> void:
+	if not viewing or _stream.is_open() or _stream_wait > 0.0:
+		return
+	_stream_room = _room_key()
+	_live_s = 0.0
+	_stream.open(db_url + "/ev/%s/rooms/%s.json?auth=%s" % [st.id, st.room, Chat.token])
+
+
+func _stream_step(delta: float) -> void:
+	_board_age += delta
+	_stream_wait = maxf(0.0, _stream_wait - delta)
+	if _stream.is_open():
+		if not viewing or not playing() or _room_key() != _stream_room:
+			_stream.close()
+		else:
+			_stream.poll(delta)
+	if _stream.live:
+		_board_age = 0.0
+		_live_s += delta
+		if _live_s >= 60.0:
+			_stream_fails = 0
+	_show_t -= delta
+	if _rows_new and _show_t <= 0.0:   # a busy room changes several times a second: show it once a second
+		_show_t = float(cfg().live_show_s)
+		_rows_new = false
+		_show_rows()
+
+
+func _on_stream_event(kind: String, data: Variant) -> void:
+	match kind:
+		"put", "patch":
+			if typeof(data) == TYPE_DICTIONARY:
+				_rows = EventSchedule.apply_change(_rows, kind, str(data.get("path", "/")), data.get("data"))
+				_rows_new = true
+		"cancel", "auth_revoked":   # the sign-in expires after an hour: open again with the new one
+			_stream.close()
+			_on_stream_closed(kind)
+
+
+## Lost or refused: try again after 2, 4, 8... up to 5 minutes (not all phones at the same moment).
+func _on_stream_closed(reason: String) -> void:
+	_stream_fails += 1
+	_stream_wait = minf(300.0, pow(2.0, _stream_fails)) * randf_range(1.0, 1.5)
+	_poll_t = minf(_poll_t, _stream_wait + 0.1)
+	print("[events] live ranking closed (%s), again in %d s" % [reason, int(_stream_wait)])
 
 
 ## Take the next seat of this player's group; the seat number gives the room.
@@ -836,11 +930,11 @@ func _join() -> void:
 	var bucket := ("L" if late else "") + g
 	var path := "/ev/%s/seats/%s.json" % [st.id, bucket]
 	for _a in 6:
-		var r: Array = await _req(HTTPClient.METHOD_GET, DB_URL + path + "?auth=" + Chat.token, "", ["X-Firebase-ETag: true"])
+		var r: Array = await _req(HTTPClient.METHOD_GET, db_url + path + "?auth=" + Chat.token, "", ["X-Firebase-ETag: true"])
 		if r[0] != 200:
 			return
 		var n := int(r[1]) if r[1] != null else 0
-		var w: Array = await _req(HTTPClient.METHOD_PUT, DB_URL + path + "?auth=" + Chat.token, str(n + 1), ["if-match: " + str(r[2])])
+		var w: Array = await _req(HTTPClient.METHOD_PUT, db_url + path + "?auth=" + Chat.token, str(n + 1), ["if-match: " + str(r[2])])
 		if w[0] == 200:
 			var q := int(cfg().quotas[g])
 			st.room = ("L" if late else "") + "r" + str(n / q)
@@ -864,7 +958,7 @@ func _tag() -> String:
 
 
 func _row_path() -> String:
-	return DB_URL + "/ev/%s/rooms/%s/%s.json?auth=%s" % [st.id, st.room, Chat.uid, Chat.token]
+	return db_url + "/ev/%s/rooms/%s/%s.json?auth=%s" % [st.id, st.room, Chat.uid, Chat.token]
 
 
 ## Send the score; the rules cap how fast it may grow, so a big jump goes up in steps.
@@ -878,20 +972,30 @@ func _upload() -> void:
 		var secs := (Time.get_ticks_msec() - _up_ms) / 1000.0
 		s = mini(s, _last_up + int(float(tc.rate) * maxf(0.0, secs - 2.0) + float(tc.burst) * 0.9))
 	var body := JSON.stringify({"n": Chat.my_name, "s": s, "g": tag, "t": {".sv": "timestamp"}})
-	var r: Array = await _req(HTTPClient.METHOD_PUT, _row_path(), body)
-	if r[0] == 200:
+	var code: int = await _up_http.put(get_tree(), _row_path() + "&print=silent", body)
+	if code == 200 or code == 204:
 		_last_up = s
 		_last_tag = tag
 		_up_ms = Time.get_ticks_msec()
+	if not viewing:
+		_up_http.close()   # the next one is minutes away
 
 
 func _fetch_board() -> void:
-	var r: Array = await _req(HTTPClient.METHOD_GET, DB_URL + "/ev/%s/rooms/%s.json?auth=%s" % [st.id, st.room, Chat.token], "")
+	var r: Array = await _req(HTTPClient.METHOD_GET, db_url + "/ev/%s/rooms/%s.json?auth=%s" % [st.id, st.room, Chat.token], "")
 	if r[0] != 200 or typeof(r[1]) != TYPE_DICTIONARY:
 		return
+	_rows = r[1]
+	_rows_new = false
+	_board_age = 0.0
+	_show_rows()
+
+
+## _rows -> board and my_rank, with a message when someone passed the player.
+func _show_rows() -> void:
 	var old_rank := my_rank
 	var above_before: String = str(board[my_rank - 2].u) if my_rank >= 2 and my_rank - 2 < board.size() else ""
-	board = EventSchedule.sort_board(r[1], Chat.uid)
+	board = EventSchedule.sort_board(_rows, Chat.uid)
 	my_rank = -1
 	for i in board.size():
 		if board[i].me:
@@ -909,7 +1013,7 @@ func _resolve_results() -> void:
 	for r in results:
 		if int(r.rank) >= 0 or r.room == "":
 			continue
-		var q: Array = await _req(HTTPClient.METHOD_GET, DB_URL + "/ev/%s/rooms/%s.json?auth=%s" % [r.id, r.room, Chat.token], "")
+		var q: Array = await _req(HTTPClient.METHOD_GET, db_url + "/ev/%s/rooms/%s.json?auth=%s" % [r.id, r.room, Chat.token], "")
 		if q[0] != 200:
 			continue
 		var b := EventSchedule.sort_board(q[1] if typeof(q[1]) == TYPE_DICTIONARY else {}, Chat.uid)
@@ -991,3 +1095,4 @@ func reset_for_tests() -> void:
 	my_rank = -1
 	sim = null
 	viewing = false
+	_forget_room()

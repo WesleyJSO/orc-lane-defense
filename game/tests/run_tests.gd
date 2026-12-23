@@ -34,6 +34,7 @@ func _init() -> void:
 	test_spawn_hidden(B)
 	test_level_gains(B)
 	test_single_shot(B)
+	test_live_ranking()
 	test_healer_alone(B)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
@@ -845,6 +846,30 @@ func test_events(B: Dictionary) -> void:
 
 
 ## Night maps: a few torches beside the road on every layout, all on the high ground.
+## The pushed room changes: event texts cut anywhere, and what each change does to the rows.
+func test_live_ranking() -> void:
+	var got: Array = []
+	var sse := SseStream.new()
+	sse.event.connect(func(k, d): got.append([k, d]))
+	var text := "event: put\ndata: {\"path\":\"/\",\"data\":{\"a\":{\"n\":\"Zoë\",\"s\":5}}}\n\nevent: keep-alive\ndata: null\n\nevent: patch\r\ndata: {\"path\":\"/a\",\"data\":{\"s\":7}}\r\n\r\n"
+	var raw := text.to_utf8_buffer()
+	for i in raw.size():
+		sse.feed(raw.slice(i, i + 1))
+	ok(got.size() == 3 and got[0][0] == "put" and got[0][1].data.a.n == "Zoë" and got[1] == ["keep-alive", null] and got[2][0] == "patch", "live events are read byte by byte")
+	var u := SseStream.split_url("https://x.io/ev/1.json?auth=a:b")
+	ok(u.host == "x.io" and u.port == 443 and u.tls and u.path == "/ev/1.json?auth=a:b" and SseStream.split_url("http://h:81/p").port == 81, "live url parts")
+	var rows := EventSchedule.apply_change({"old": {"s": 1}}, "put", "/", {"a": {"n": "A", "s": 5}, "b": {"n": "B", "s": 9}})
+	ok(rows.keys() == ["a", "b"], "a put of the room replaces it")
+	rows = EventSchedule.apply_change(rows, "patch", "/a", {"s": 12})
+	ok(rows.a.n == "A" and int(rows.a.s) == 12, "a patch of a row merges")
+	rows = EventSchedule.apply_change(rows, "put", "/b/s", 20)
+	ok(rows.b.n == "B" and int(rows.b.s) == 20, "a put of one field")
+	rows = EventSchedule.apply_change(rows, "patch", "/", {"c": {"n": "C", "s": 1}})
+	ok(rows.size() == 3, "a patch of the room adds a row")
+	rows = EventSchedule.apply_change(rows, "put", "/a", null)
+	ok(not rows.has("a") and EventSchedule.apply_change(rows, "put", "/", null).is_empty(), "null deletes")
+
+
 func test_road_torches(B: Dictionary) -> void:
 	for li in range(-1, B.layouts.size()):
 		var s := BattleSim.new(B, 3)
