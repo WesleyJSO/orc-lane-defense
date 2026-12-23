@@ -484,10 +484,10 @@ func _build_units(kind: String) -> void:
 		m._side_icon(b, "gold")
 		var uid: String = id
 		var buy := func() -> bool:
-			var before := _stats(d, kind)
+			var before := _row_stats(d, kind)
 			if not Events.buy_level(uid):
 				return false
-			_pop_gain(uid, before, _stats(d, kind))
+			_pop_gain(uid, before, _row_stats(d, kind))
 			return true
 		b.pressed.connect(buy)
 		b.button_down.connect(Callable(m, "_on_hold_start").bind(b, buy))
@@ -1080,26 +1080,39 @@ func _pop_gain(id: String, before: Array, after: Array) -> void:
 			at = u
 	if at == null:
 		return
+	# what went up, as on the list row: damage per hit (sword), else the stat that rose (heroes: life)
 	var txt := ""
-	for k in mini(before.size(), after.size()):
+	var icon_id := ""
+	for k in range(1, mini(before.size(), after.size())):
 		var a := _num(str(before[k][1]))
 		var b := _num(str(after[k][1]))
 		if b > a:
 			txt = "+" + Game.fmt(b - a)
+			icon_id = str(after[k][0])
 			break
 	if txt == "":
 		return
+	var box := Control.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.size = Vector2(160, 56)
 	var l: Label = m._outlined(m._label(txt, 30))
 	l.add_theme_color_override("font_color", GREEN)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.size = Vector2(160, 40)
-	l.position = view.position + view.to_screen(float(at.x), float(at.y)) - Vector2(80, 70)
-	stage.add_child(l)
+	box.add_child(l)
+	# a small icon at the number's lower right (Wesley, 2026-12-23)
+	var w: float = l.get_theme_font("font").get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+	var ic: TextureRect = m._icon(icon_id, 26)
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ic.position = Vector2(80.0 + w / 2.0 - 4.0, 24)
+	box.add_child(ic)
+	box.position = view.position + view.to_screen(float(at.x), float(at.y)) - Vector2(80, 70)
+	stage.add_child(box)
 	var tw := create_tween().set_parallel()
-	tw.tween_property(l, "position:y", l.position.y - 60.0, 1.0)
-	tw.tween_property(l, "modulate:a", 0.0, 1.0).set_delay(0.4)
-	tw.chain().tween_callback(l.queue_free)
+	tw.tween_property(box, "position:y", box.position.y - 60.0, 1.0)
+	tw.tween_property(box, "modulate:a", 0.0, 1.0).set_delay(0.4)
+	tw.chain().tween_callback(box.queue_free)
 
 
 ## The number in a stat text like "DPS 1.25K" or "340".

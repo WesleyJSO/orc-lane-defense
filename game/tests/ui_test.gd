@@ -337,7 +337,7 @@ func _ready() -> void:
 	ok(Events.sim != null and Events.sim.mode == "castle" and Events.sim.towers.size() == 1, "the castle runs")
 	Events.st.gold = 1e9
 	ok(Events.buy_level(t0) and Events.level(t0) == 1, "tower level bought with event gold")
-	ok(Events.build("tower") and Events.st.offer.ids.size() >= 1, "new pad offers towers")
+	ok(Events.build("tower") and Events.st.offer.ids.size() == 3, "new pad offers 3 different towers")
 	main.open_events()
 	await get_tree().process_frame
 	main.event_ui._show_offer()

@@ -231,15 +231,27 @@ func build(kind: String) -> bool:
 	var c: Dictionary = cfg().castle
 	var n: int = st.pads.size() if kind == "tower" else st.heroes.size()
 	var tier := int((c.pad_tiers if kind == "tower" else c.hero_tiers)[n])
-	var pool: Array = []
+	# always 3 different, in random order: the spot's tier first, then the nearest tiers when
+	# it has fewer than 3 left (Wesley, 2026-12-23)
+	var by_tier := {}
 	for d in (Game.B.towers if kind == "tower" else Game.B.heroes):
-		if int(d.tier) == tier and not st.pads.has(d.id) and not st.heroes.has(d.id):
-			pool.append(d.id)
+		if not st.pads.has(d.id) and not st.heroes.has(d.id):
+			var t := int(d.tier)
+			if not by_tier.has(t):
+				by_tier[t] = []
+			by_tier[t].append(d.id)
+	var pool: Array = []
+	for dist in 3:
+		for t in ([tier - dist, tier + dist] if dist > 0 else [tier]):
+			if by_tier.has(t) and pool.size() < 3:
+				var more: Array = by_tier[t].duplicate()
+				more.shuffle()
+				pool.append_array(more.slice(0, 3 - pool.size()))
 	if pool.is_empty():
 		return false
 	st.gold = float(st.gold) - cost
 	pool.shuffle()
-	st.offer = {"kind": kind, "ids": pool.slice(0, 3)}
+	st.offer = {"kind": kind, "ids": pool}
 	save()
 	changed.emit()
 	return true
