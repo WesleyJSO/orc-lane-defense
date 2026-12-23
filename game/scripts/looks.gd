@@ -9,14 +9,14 @@ const EVENT := {"siege": "day", "hunt": "lava", "horde": "night"}
 
 ## high/high2 = high ground, floor/floor2 = road, cliff = wall of the road, base = castle ground.
 ## dark = night cover (colour + strength), fire = glow strength, pool = pools on the road,
-## rim = snow on the road edge, weather = moving particles.
+## torches = torches along the road, rim = snow on the road edge, weather = moving particles.
 const ALL := {
 	"day": {"high": Color("626e60"), "high2": Color("586455"), "floor": Color("a3a59f"), "floor2": Color("94968f"),
 		"cliff": Color("3b423c"), "base": Color("b4b9bd"), "dark": Color(0, 0, 0, 0), "fire": 0.35,
 		"sun": Color(1.0, 0.94, 0.8, 0.2)},
 	"night": {"high": Color("2b323e"), "high2": Color("242b36"), "floor": Color("667080"), "floor2": Color("586272"),
 		"cliff": Color("171c25"), "base": Color("8a93a1"), "dark": Color(0.024, 0.04, 0.1, 0.6), "fire": 1.15,
-		"weather": "fireflies"},
+		"torches": true, "weather": "fireflies"},
 	"snow": {"high": Color("d3dde6"), "high2": Color("bccad6"), "floor": Color("8593a2"), "floor2": Color("768595"),
 		"cliff": Color("4c5a68"), "base": Color("b3bec9"), "dark": Color(0.08, 0.13, 0.27, 0.08), "fire": 0.4,
 		"pool": Color("a9d3e6"), "rim": 1.0, "weather": "snow"},

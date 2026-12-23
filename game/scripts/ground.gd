@@ -9,6 +9,9 @@ const NIGHT := preload("res://shaders/night.gdshader")
 const MASK_PX := 6        # mask pixels per S
 const DECO := 110         # trees, rocks and grass per map
 const FIRE := Color(1.0, 0.47, 0.18)
+const TORCH_TOP := 11.0    # first row (S) with road torches
+const TORCH_STEP := 8.0    # rows between them
+const TORCH_GAP := 7.0     # least distance between two
 
 var cover := Control.new()
 var look := ""
@@ -20,6 +23,7 @@ var _dark := Layer.new()
 var _glow := Layer.new()
 var _weather := Layer.new()
 var _deco: Array = []     # [sprite, x, y, size]
+var _torches: Array = []  # Vector2, torches along the road (night)
 var _lights: Array = []   # [x, y, radius, colour, strength]
 
 
@@ -93,6 +97,7 @@ func _rebuild() -> void:
 	gm.set_shader_parameter("origin", _view.origin)
 	gm.set_shader_parameter("sc", _view.sc)
 	gm.set_shader_parameter("mask", _mask(low, int(s.W), int(s.H)))
+	_torches = road_torches(s, _view.wall_row()) if lk.get("torches", false) and s.mode != "castle" else []
 	_place_deco(s)
 	_place_lights(s, lk)
 	var dark: Color = lk.dark
@@ -150,6 +155,8 @@ func _place_deco(s: BattleSim) -> void:
 			continue
 		if s.towers.any(func(t): return Vector2(t.x, t.y).distance_to(p) < float(t.def.r) + 1.0):
 			continue
+		if _torches.any(func(t): return t.distance_to(p) < 1.6):
+			continue
 		if _deco.any(func(d): return Vector2(d[1], d[2]).distance_to(p) < 1.1):
 			continue
 		var k := rng.randf()
@@ -174,6 +181,38 @@ static func _near_road(s: BattleSim, p: Vector2, r: float) -> bool:
 	return false
 
 
+## A few torches on the high ground beside the road, so the middle of a night map is not all dark.
+## Sides alternate from row to row and between two roads; none near a tower or another torch.
+static func road_torches(s: BattleSim, wall: float) -> Array:
+	var out: Array = []
+	var y := TORCH_TOP
+	var n := 0
+	while y < wall - TORCH_TOP * 0.6:
+		var x := 0
+		var k := n
+		while x < int(s.W):
+			if s.is_high(x + 0.5, y):
+				x += 1
+				continue
+			var a := x
+			while x < int(s.W) and not s.is_high(x + 0.5, y):
+				x += 1
+			var sides := [a - 0.9, x + 0.9, a - 1.7, x + 1.7]  # the farther ones are for slanted roads
+			if k % 2 == 1:
+				sides = [sides[1], sides[0], sides[3], sides[2]]
+			k += 1
+			for sx in sides:
+				var p := Vector2(sx, y)
+				if sx > 0.8 and sx < s.W - 0.8 and s.is_high(sx, y) and not _near_road(s, p, 0.6) \
+						and not s.towers.any(func(t): return Vector2(t.x, t.y).distance_to(p) < float(t.def.r) + 2.5) \
+						and not out.any(func(q): return q.distance_to(p) < TORCH_GAP):
+					out.append(p)
+					break
+		n += 1
+		y += TORCH_STEP
+	return out
+
+
 ## Orc gates as [centre x, width, taken]. The single lane and the castle have one, as wide as the road.
 func _gates(s: BattleSim) -> Array:
 	var out: Array = []
@@ -193,6 +232,8 @@ func _place_lights(s: BattleSim, lk: Dictionary) -> void:
 			_lights.append([g[0] + d * (g[1] / 2.0 + 0.6), 3.4, 5.0, FIRE, 0.85])
 	for d in [-3.2, 3.2]:
 		_lights.append([s.W / 2.0 + d, _view.wall_row() + 0.2, 10.0, Color(1.0, 0.6, 0.25), 1.0])
+	for p in _torches:
+		_lights.append([p.x, p.y, 5.5, FIRE, 0.8])
 	for t in s.towers:
 		match str(t.def.id):
 			"fire":
@@ -232,6 +273,8 @@ func _draw_props(l: Control) -> void:
 	var sc: float = _view.sc
 	for d in _deco:
 		Art.draw_prop(l, d[0], _view.to_screen(d[1], d[2]), d[3] * sc)
+	for p in _torches:
+		Art.draw_prop(l, "torch", _view.to_screen(p.x, p.y), 0.6 * sc)
 	# orc gates: stakes, a beam with a skull (a blue flag once taken), torches
 	for g in _gates(s):
 		var half: float = g[1] / 2.0

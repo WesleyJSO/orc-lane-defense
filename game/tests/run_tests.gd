@@ -24,6 +24,7 @@ func _init() -> void:
 	test_castle_around_divider(B)
 	test_hunt(B)
 	test_layouts(B)
+	test_road_torches(B)
 	test_looks(B)
 	test_unlocks(B)
 	test_events(B)
@@ -799,6 +800,18 @@ func test_events(B: Dictionary) -> void:
 	print("castle fresh: %s, level %d after %.0fs, gate %.0f/%.0f, kills %d/%d" % [fresh.state, fresh.map_index, tf, fresh.gate_hp, fresh.gate_max, fresh.kills, fresh.kill_target])
 	ok(fresh.map_index >= 2, "castle: a fresh castle clears level 1")
 	ok(BattleSim.castle_mult(cas, 10) > BattleSim.castle_mult(cas, 9) * 1.5, "castle stats jump every 10 levels")
+
+
+## Night maps: a few torches beside the road on every layout, all on the high ground.
+func test_road_torches(B: Dictionary) -> void:
+	for li in range(-1, B.layouts.size()):
+		var s := BattleSim.new(B, 3)
+		s.force_layout = li
+		s.start_map(1 if li < 0 else 12)
+		var spots := Ground.road_torches(s, float(s.field.base_row) + 0.4)
+		var id: String = s.layout.get("id", "lane")
+		ok(spots.size() >= 3 and spots.size() <= 10, "%s: a few road torches (%d)" % [id, spots.size()])
+		ok(spots.all(func(p): return s.is_high(p.x, p.y)), "%s: road torches stay off the road" % id)
 
 
 func _def(arr: Array, id: String) -> Dictionary:

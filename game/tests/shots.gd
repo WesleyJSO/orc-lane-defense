@@ -209,6 +209,8 @@ func _ready() -> void:
 		main.battle.force_look = Looks.ORDER[i % 6]
 		await _fight()
 		await _shot("map_%02d" % i)
+		main.battle.force_look = "night"
+		await _shot("night_%02d" % i)
 		main.battle.paused = true
 		if i > 0 and Game.B.layouts[i - 1].id == "fork":
 			for lk in Looks.ORDER:
