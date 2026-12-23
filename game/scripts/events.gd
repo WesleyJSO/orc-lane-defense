@@ -844,7 +844,8 @@ func _sync() -> void:
 				_open_stream()
 				await _upload()
 				# without the stream (background, or refused: the free plan takes 100 at once), ask now and then
-				if not _stream.is_open() and _board_age >= float(cfg().poll_s if viewing else cfg().poll_bg_s) - 1.0:
+				var opening := _stream.is_open() and _stream_fails == 0   # the first try brings the room itself
+				if not _stream.live and not opening and _board_age >= float(cfg().poll_s if viewing else cfg().poll_bg_s) - 1.0:
 					await _fetch_board()
 	_busy = false
 
