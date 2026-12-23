@@ -348,7 +348,7 @@ func up_value(id: String) -> float:
 	return float(up_def(id).step) * up_level(id)
 
 
-## Hours of event gold kept while away: offline_cap_h plus the Long watch upgrade.
+## Hours of event gold kept while away: offline_cap_h plus the Offline time upgrade.
 func away_cap_h() -> float:
 	return float(cfg().offline_cap_h) + up_value("away")
 

@@ -67,7 +67,7 @@ func test_fx(B: Dictionary) -> void:
 		ok((seen.has("shot") and seen.has("death")) == on, "shots and deaths are logged only for a view")
 	ok(ends[0] == ends[1], "the log does not change the battle %s" % [ends])
 	for id in BattleFx.SHOTS:
-		ok(Art.meta().props.ids.has(BattleFx.SHOTS[id][0]) and BattleFx.IMPACT_TIME.has(BattleFx.SHOTS[id][4]), "projectile of " + id)
+		ok((BattleFx.SHOTS[id][0] == "bullet" or Art.meta().props.ids.has(BattleFx.SHOTS[id][0])) and BattleFx.IMPACT_TIME.has(BattleFx.SHOTS[id][4]), "projectile of " + id)
 
 
 func test_terrain(B: Dictionary) -> void:

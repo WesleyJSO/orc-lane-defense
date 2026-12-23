@@ -730,7 +730,7 @@ func _up_name(id: String) -> String:
 		"start":
 			return tr("Head start")
 		"away":
-			return tr("Long watch")
+			return tr("Offline time")
 	return id
 
 
@@ -769,7 +769,7 @@ func _up_text(id: String) -> String:
 		"start":
 			return tr("Head start: Prestige with +%d levels on every tower and hero") % int(step)
 		"away":
-			return tr("Long watch: +%d hours of event gold while you are away") % int(step)
+			return tr("Offline time: +%d hours of event gold while you are away") % int(step)
 	return id
 
 

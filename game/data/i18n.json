@@ -4025,20 +4025,6 @@
   "ko": "자리 비운 동안 이벤트 골드 + ● %s",
   "zh_TW": "離開期間活動金幣 + ● %s"
  },
- "Long watch": {
-  "pt": "Vigília longa",
-  "es": "Guardia larga",
-  "ja": "長い見張り",
-  "ko": "긴 경계",
-  "zh_TW": "長久守望"
- },
- "Long watch: +%d hours of event gold while you are away": {
-  "pt": "Vigília longa: +%d horas de ouro do evento enquanto você está fora",
-  "es": "Guardia larga: +%d horas de oro del evento mientras no estás",
-  "ja": "長い見張り: 不在中のイベントゴールド +%d 時間",
-  "ko": "긴 경계: 자리를 비운 동안 이벤트 골드 +%d시간",
-  "zh_TW": "長久守望: 離開時的活動金幣 +%d 小時"
- },
  "Event gold earned while you were away": {
   "pt": "Ouro do evento ganho enquanto você estava fora",
   "es": "Oro del evento ganado mientras no estabas",
@@ -4101,5 +4087,19 @@
   "ja": "%sを置く空いた場所をタップ。",
   "ko": "%s을(를) 둘 빈자리를 누르세요.",
   "zh_TW": "點一個空位放置%s。"
+ },
+ "Offline time": {
+  "pt": "Tempo offline",
+  "es": "Tiempo sin conexión",
+  "ja": "オフライン時間",
+  "ko": "오프라인 시간",
+  "zh_TW": "離線時間"
+ },
+ "Offline time: +%d hours of event gold while you are away": {
+  "pt": "Tempo offline: +%d horas de ouro do evento enquanto você está fora",
+  "es": "Tiempo sin conexión: +%d horas de oro del evento mientras no estás",
+  "ja": "オフライン時間：留守中のイベントゴールド +%d 時間",
+  "ko": "오프라인 시간: 자리를 비운 동안 이벤트 골드 +%d시간",
+  "zh_TW": "離線時間：離開時的活動金幣 +%d 小時"
  }
 }

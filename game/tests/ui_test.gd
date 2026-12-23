@@ -417,7 +417,7 @@ func _ready() -> void:
 	ok(Events.head_start() == 5 * int(Events.up_def("start").step), "Head start bought")
 	var cap0: float = Events.away_cap_h()
 	Events.st.keystones = int(Events.st.keystones) + 100
-	ok(Events.buy_up("away") and Events.away_cap_h() == cap0 + float(Events.up_def("away").step), "Long watch adds hours of gold while away")
+	ok(Events.buy_up("away") and Events.away_cap_h() == cap0 + float(Events.up_def("away").step), "Offline time adds hours of gold while away")
 	Events.st.top = 30
 	ok(Events.rebuild() and Events.level(t0) == Events.head_start(), "Rebuild with Head start levels")
 	Game.diamonds = 1000
