@@ -83,9 +83,6 @@ func _build_stage() -> void:
 	view.top = y + HEAD_H
 	stage.add_child(view)
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	view.unit_tapped.connect(func(d: Dictionary, kind: String):
-		if kind != "troop":
-			_unit_popup(Events.def_of(str(d.id)), kind))
 
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
@@ -363,18 +360,31 @@ func _build_units(kind: String) -> void:
 		tv.add_child(l)
 		var stats := VBoxContainer.new()
 		tv.add_child(stats)
+		# the picture is a real button, like the main game's army rows, with "Lv N" under it
 		var ib := VBoxContainer.new()
 		ib.alignment = BoxContainer.ALIGNMENT_CENTER
-		ib.add_theme_constant_override("separation", 0)
+		ib.add_theme_constant_override("separation", 2)
+		ib.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var pic := Button.new()
+		pic.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		pic.custom_minimum_size = Vector2(108, 108)
+		pic.add_theme_stylebox_override("normal", m._box(m.CARD.lightened(0.06), 10))
+		pic.add_theme_stylebox_override("hover", m._box(m.CARD.lightened(0.12), 10))
+		pic.add_theme_stylebox_override("pressed", m._box(m.CARD.darkened(0.1), 10))
+		var ic := VBoxContainer.new()
+		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+		ic.alignment = BoxContainer.ALIGNMENT_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pic.add_child(ic)
 		var icon := UnitIcon.make(d, 84, kind == "tower", kind == "hero")
 		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		ib.add_child(icon)
+		ic.add_child(icon)
+		pic.pressed.connect(func(): _unit_popup(d, kind))
+		ib.add_child(pic)
 		var lv_l: Label = m._level_label(22)
 		ib.add_child(lv_l)
 		c.get_child(0).add_child(ib)
 		c.get_child(0).move_child(ib, 0)
-		m._on_tap(ib, func(): _unit_popup(d, kind))
-		m._on_tap(tv, func(): _unit_popup(d, kind))
 		var b: Button = m._button("", 24)
 		m._paint(b, m.BTN_GOLD)
 		m._side_icon(b, "gold")

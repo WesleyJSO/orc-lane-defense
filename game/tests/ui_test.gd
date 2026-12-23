@@ -329,22 +329,16 @@ func _ready() -> void:
 	await get_tree().process_frame
 	ok(main.popup != null and _buttons(main.popup).size() >= Events.st.offer.ids.size(), "offer shows as cards with Choose buttons")
 	main._close_popup()
-	# tapping a tower on the wall opens its card too
-	var evw: EventView = main.event_ui.view
-	ok(not Events.sim.towers.is_empty(), "event has a tower on the wall")
-	if not Events.sim.towers.is_empty():
-		var t0: Dictionary = Events.sim.towers[0]
-		var hit: Dictionary = evw.unit_at(evw.to_screen(float(t0.x), float(t0.y)))
-		ok(not hit.is_empty() and hit.kind == "tower", "tap on a wall tower finds it")
-		var tap := InputEventMouseButton.new()
-		tap.button_index = MOUSE_BUTTON_LEFT
-		tap.position = evw.to_screen(float(t0.x), float(t0.y))
-		tap.pressed = true
-		evw._gui_input(tap)
-		tap.pressed = false
-		evw._gui_input(tap)
-		ok(main.popup != null, "tapping a wall tower opens its stat card")
-		main._close_popup()
+	# a real press on a unit's picture in the event's Heroes and Towers lists opens its card
+	for t in ["heroes", "towers"]:
+		main.event_ui.tab = t
+		main.event_ui.refresh()
+		var pics: Array = main.event_ui.list.find_children("*", "Button", true, false).filter(func(b): return b.custom_minimum_size == Vector2(108, 108))
+		ok(not pics.is_empty(), "event %s list has picture buttons" % t)
+		if not pics.is_empty():
+			pics[0].pressed.emit()
+			ok(main.popup != null, "pressing a picture in the event %s list opens its card" % t)
+			main._close_popup()
 	main.event_ui.close()
 	await get_tree().process_frame
 	Events.st.offer.ids[0] = "ballista"  # fixed picks: with a random weak pair the climb below can take longer

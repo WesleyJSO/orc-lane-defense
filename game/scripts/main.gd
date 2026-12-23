@@ -109,13 +109,6 @@ func _ready() -> void:
 	battle.size_flags_stretch_ratio = 1.6
 	root.add_child(battle)
 	battle.map_ended.connect(_on_map_ended)
-	battle.unit_tapped.connect(func(d: Dictionary, kind: String):
-		if popup != null and is_instance_valid(popup):
-			return
-		if kind == "troop":
-			_troop_popup(d)
-		else:
-			_squad_popup(d))
 	_build_hud()
 
 	var panel := PanelContainer.new()
