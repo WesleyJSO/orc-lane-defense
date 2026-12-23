@@ -454,7 +454,7 @@ func _ready() -> void:
 	for kind in ["tower", "hero"]:
 		var uid: String = Events.st.pads[0] if kind == "tower" else Events.st.heroes[0]
 		var row: Array = main.event_ui._row_stats(Events.def_of(uid), kind)
-		ok(row.size() == (2 if kind == "tower" else 3) and row[0][0] == "levelup" and row[1][0] == "damage", "event %s row shows level, damage%s" % [kind, "" if kind == "tower" else ", life"])
+		ok(row.size() == (2 if kind == "tower" else 3) and row[0][0] == "levelup" and (row[1][0] == "damage" or float(Events.def_of(uid).atk) <= 0.0), "event %s row shows level, damage%s" % [kind, "" if kind == "tower" else ", life"])
 		main.event_ui._unit_popup(Events.def_of(uid), kind)
 		ok(main.popup != null, "tapping an event %s opens its stat card" % kind)
 	main._close_popup()

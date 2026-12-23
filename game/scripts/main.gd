@@ -378,7 +378,7 @@ func _process(delta: float) -> void:
 			Game.hero_pass.rolled = false
 			_toast(tr("New season! The rewards you had not claimed were added."))
 		pass_dot.visible = Game.hero_pass.any_ready()
-		pass_lbl.text = "%d / %d" % [Game.hero_pass.step_progress(), int(Game.B.hero_pass.step_maps)]
+		pass_lbl.text = ""   # progress shows inside the pass card (Wesley, 2026-12-23)
 		var ei := Events.info()
 		event_btn.visible = not ei.is_empty()
 		if event_btn.visible:
