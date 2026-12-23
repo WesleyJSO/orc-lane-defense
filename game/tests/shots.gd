@@ -7,6 +7,10 @@ var main: Control
 
 
 func _ready() -> void:
+	# these runs have a screen, so the game thinks it is a phone: stay off the real database, or
+	# every run takes a seat in the live event room and makes a new account
+	Events.online = false
+	Chat.online = false
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
 		out = args[0]
