@@ -648,7 +648,14 @@ func test_events(B: Dictionary) -> void:
 			s.step(0.05)
 			gold += s.take_gold()
 			t += 0.05
-		print("castle %s: %s, level %d after %.0fs, gate %.0f/%.0f, gold %.0f" % [kind, s.state, s.map_index, t, s.gate_hp, s.gate_max, gold])
+		var high := 0
+		var top := 99.0
+		for u in s.units:
+			if u.team < 0:
+				top = minf(top, u.y)
+				if u.y < float(cc.hero_top):
+					high += 1
+		print("castle %s: %s, level %d after %.0fs, gate %.0f/%.0f, gold %.0f, kills %d/%d, spawned %d, orcs %d (%d above hero_top, top y %.1f)" % [kind, s.state, s.map_index, t, s.gate_hp, s.gate_max, gold, s.kills, s.kill_target, s.spawned, s.orcs_alive(), high, top])
 		ok(s.map_index >= 4 and s.state == "running", "castle %s: strong defenders climb levels" % kind)
 		ok(gold > 0.0, "castle %s gives event gold" % kind)
 		ok(s.towers.size() == 3 and is_equal_approx(s.towers[0].x, float(cas.pads[0][0])), "towers stand on their wall pads")
@@ -674,7 +681,7 @@ func test_events(B: Dictionary) -> void:
 	while fresh.state == "running" and tf < 120.0:
 		fresh.step(0.05)
 		tf += 0.05
-	print("castle fresh: %s, level %d, gate %.0f/%.0f" % [fresh.state, fresh.map_index, fresh.gate_hp, fresh.gate_max])
+	print("castle fresh: %s, level %d after %.0fs, gate %.0f/%.0f, kills %d/%d" % [fresh.state, fresh.map_index, tf, fresh.gate_hp, fresh.gate_max, fresh.kills, fresh.kill_target])
 	ok(fresh.map_index >= 2, "castle: a fresh castle clears level 1")
 	ok(BattleSim.castle_mult(cas, 10) > BattleSim.castle_mult(cas, 9) * 1.5, "castle stats jump every 10 levels")
 

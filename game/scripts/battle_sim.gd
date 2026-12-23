@@ -987,7 +987,8 @@ func _chase(u: Dictionary, dt: float) -> bool:
 		# castle heroes hold the lower road (cc.hero_top): no camping at the orc gate
 		var top: float = maxf(1.0, float(cc.get("hero_top", 1.0))) if mode == "castle" else 1.0
 		for e in units:
-			if e.team != u.team and e.hp > 0 and e.y > top:
+			# above it only orcs that are already fighting (archers shooting down), so none hide there
+			if e.team != u.team and e.hp > 0 and e.y > 1.0 and (e.y > top or e.tg != null):
 				var d: float = Vector2(e.x - u.x, e.y - u.y).length()
 				if d < bd:
 					bd = d
@@ -1270,7 +1271,11 @@ func _log_shot(src: Dictionary, team: int, tg: Dictionary) -> void:
 
 func _hit(tg: Dictionary, dmg: float, splash: float, team: int, chain: int = 0, shot := false) -> void:
 	if splash <= 0:
-		tg.hp -= dmg * (1.0 - tg.shield) * (1.0 - (float(tg.def.get("guard", 0.0)) if shot else 0.0))
+		var k: float = (1.0 - tg.shield) * (1.0 - (float(tg.def.get("guard", 0.0)) if shot else 0.0))
+		var before: float = tg.hp
+		tg.hp -= dmg * k
+		if mode == "castle" and team > 0 and before > 0.0 and tg.hp < 0.0 and _cc_crowd() > 1.0:
+			_carry(tg, dmg - before / maxf(k, 0.05), team)
 	else:
 		for o in _near(tg.x, tg.y, splash):
 			if o.team != team and Vector2(o.x - tg.x, o.y - tg.y).length() <= splash + o.r:
@@ -1295,6 +1300,32 @@ func _hit(tg: Dictionary, dmg: float, splash: float, team: int, chain: int = 0, 
 			_log({"k": "jump", "x": cur.x, "y": cur.y, "x2": best.x, "y2": best.y})
 		hit[best.id] = true
 		cur = best
+
+
+## Castle crowd: one old orc is now crowd small ones, so what a single hit has left after a kill
+## goes on to the closest orcs next to it (up to crowd - 1 of them), and a hit still clears
+## as much of the horde as before.
+func _carry(tg: Dictionary, left: float, team: int) -> void:
+	var done := {tg.id: true}
+	for i in int(_cc_crowd()) - 1:
+		if left <= 0.0:
+			return
+		var best: Variant = null
+		var bd := 1.6
+		for o in _near(tg.x, tg.y, 1.6):
+			if o.team == team or o.hp <= 0 or done.has(o.id):
+				continue
+			var d := Vector2(o.x - tg.x, o.y - tg.y).length() - float(o.r)
+			if d < bd:
+				bd = d
+				best = o
+		if best == null:
+			return
+		done[best.id] = true
+		var k: float = 1.0 - float(best.shield)
+		var hp: float = best.hp
+		best.hp -= left * k
+		left -= hp / maxf(k, 0.05)
 
 
 func _towers(dt: float, army: float) -> void:
