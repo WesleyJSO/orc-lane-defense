@@ -190,13 +190,14 @@ func close() -> void:
 
 
 func _toast(text: String) -> void:
-	var l: Label = m._outlined(m._label(text, 28))
+	var l: Label = m._outlined(m._label(text, 30))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	# the stage may not have its size yet when the event opens: use the screen width
+	# same place and size as the main game's toast: one line across the top of the road.
+	# The stage may not have its size yet when the event opens, so use the screen width.
 	var w: float = maxf(stage.size.x, get_viewport_rect().size.x)
-	l.position = Vector2(40, view.top + 300.0)
-	l.size = Vector2(w - 80.0, 40)
+	l.position = Vector2((w - 600.0) / 2.0, 160.0)
+	l.size = Vector2(600, 40)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(l)
 	var tw := create_tween()
