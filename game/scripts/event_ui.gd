@@ -83,6 +83,9 @@ func _build_stage() -> void:
 	view.top = y + HEAD_H
 	stage.add_child(view)
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	view.unit_tapped.connect(func(d: Dictionary, kind: String):
+		if kind != "troop":
+			_unit_popup(Events.def_of(str(d.id)), kind))
 
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)

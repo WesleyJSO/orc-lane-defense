@@ -10,7 +10,7 @@ var top := 0.0         # px kept free above the orc gate for the title
 
 func _ready() -> void:
 	clip_contents = true
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_PASS
 	_add_ground()
 
 

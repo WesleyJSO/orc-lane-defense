@@ -4,6 +4,8 @@ extends Control
 ## weather are in Ground; this node draws what moves: units, towers, health bars and hit flashes.
 
 signal map_ended(cleared: bool)
+## A tap on a tower or one of our units on the field: show its card. kind = "tower", "hero" or "troop".
+signal unit_tapped(def: Dictionary, kind: String)
 
 const COLD := Color(0.62, 0.86, 1.25)  # orcs slowed by ice
 const HIT_TIME := 0.12     # s a hit flash stays
@@ -23,7 +25,7 @@ var fx := BattleFx.new()
 func _ready() -> void:
 	sim = BattleSim.new(Game.B)
 	clip_contents = true
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_PASS  # taps on units open their card; the rest goes on
 	_add_ground()
 	start()
 
@@ -94,6 +96,44 @@ func _layout() -> void:
 	var seen: float = sim.H - float(sim.field.get("hidden_rows", 0.0))
 	sc = min(size.x / sim.W, size.y / seen)
 	origin = Vector2((size.x - sim.W * sc) / 2.0, size.y - seen * sc)
+
+
+var _press_at := Vector2(-999, -999)
+
+
+func _gui_input(e: InputEvent) -> void:
+	if not (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT):
+		return
+	if e.pressed:
+		_press_at = e.position
+		return
+	if e.position.distance_to(_press_at) > 24.0:
+		return  # a drag, not a tap
+	var hit := unit_at(e.position)
+	if not hit.is_empty():
+		unit_tapped.emit(hit.def, hit.kind)
+		accept_event()
+
+
+## The tower, hero or troop of ours closest to a point on the screen, within a finger's reach.
+func unit_at(p: Vector2) -> Dictionary:
+	if sim == null:
+		return {}
+	var w := (p - origin) / sc
+	var best := {}
+	var bd := 1.6  # S
+	for t in sim.towers:
+		var d := Vector2(float(t.x), float(t.y)).distance_to(w) - float(t.r)
+		if d < bd:
+			bd = d
+			best = {"def": t.def, "kind": "tower"}
+	for u in sim.units:
+		if u.team > 0 and u.hp > 0:
+			var d := Vector2(float(u.x), float(u.y)).distance_to(w) - float(u.r) - (0.4 if u.hero else 0.0)
+			if d < bd:
+				bd = d
+				best = {"def": u.def, "kind": "hero" if u.hero else "troop"}
+	return best
 
 
 func to_screen(x: float, y: float) -> Vector2:
