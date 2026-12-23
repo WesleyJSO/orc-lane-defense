@@ -35,6 +35,7 @@ func _init() -> void:
 	test_level_gains(B)
 	test_single_shot(B)
 	test_live_ranking()
+	test_healer_alone(B)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -466,6 +467,26 @@ func test_single_shot(B: Dictionary) -> void:
 	m._build_grid()
 	m._hit(grp[0], 100.0, maxf(float(ar.def.get("splash", 0.0)), float(ar.area)), 1, 0, true)
 	ok(grp[1].hp == grp[1].maxhp and grp[2].hp == grp[2].maxhp and grp[0].hp < grp[0].maxhp, "main game: an arrow hurts only the orc it hits")
+
+
+## A castle with only a healer (Chaplain or Oracle) still kills orcs, slowly (Wesley, 2026-12-23).
+func test_healer_alone(B: Dictionary) -> void:
+	for id in ["chaplain", "oracle"]:
+		var cc: Dictionary = B.events.castle.duplicate()
+		cc.merge(B.events.siege, true)
+		var s := BattleSim.new(B, 3)
+		s.cc = cc
+		s.tower_defs = []
+		s.tower_pads = []
+		s.heroes = [_def(B.heroes, id)]
+		s.hero_levels = {id: 0}
+		s.start_castle(cc, 1)
+		var t := 0.0
+		while s.state == "running" and t < 300.0:
+			s.step(0.05)
+			t += 0.05
+		print("castle %s alone: %s, level %d, kills %d/%d after %.0f s" % [id, s.state, s.map_index, s.kills, s.kill_target, t])
+		ok(s.kills > 0, "castle: a %s alone kills orcs" % id)
 
 
 ## Three-gate castle: a hero on the middle road reaches an archer shooting at it from a side road,

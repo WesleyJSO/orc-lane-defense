@@ -328,6 +328,18 @@ func _ready() -> void:
 	Events.castle_step(0.1)
 	ok(float(Events.st.secs) == 0.0, "the castle waits for the first pick")
 	ok(Events.build_cost("tower") == 0.0 and Events.build("tower"), "first tower is free and offers a choice")
+	# the first picks always fight: never a healer or an aura tower alone (Wesley's stuck castle, 2026-12-23)
+	ok(Events.st.offer.ids.all(func(id): return Events.fighter(Events.def_of(id))), "first tower choices all fight %s" % [Events.st.offer.ids])
+	var fight_ok := true
+	for i in 30:
+		var keep_offer: Dictionary = Events.st.offer
+		Events.st.offer = {}
+		for kind in ["tower", "hero"]:
+			Events.st.offer = {}
+			Events.build(kind)
+			fight_ok = fight_ok and Events.st.offer.ids.all(func(id): return Events.fighter(Events.def_of(id)))
+		Events.st.offer = keep_offer
+	ok(fight_ok, "every first tower and hero choice fights (30 tries)")
 	main.open_events()
 	await get_tree().process_frame
 	main.event_ui._pad_popup(Events.st.offer.ids[0])
@@ -342,6 +354,20 @@ func _ready() -> void:
 	for i in 20:
 		Events.castle_step(0.1)
 	ok(Events.sim != null and Events.sim.mode == "castle" and Events.sim.towers.size() == 1, "the castle runs")
+	# a save already stuck with only a Chaplain and a War Drum: the next tower is free and fights
+	var kept := {"pads": Events.st.pads.duplicate(), "heroes": Events.st.heroes.duplicate(), "slots": Events.st.get("slots", {}).duplicate(), "gold": Events.st.gold}
+	Events.st.pads = ["drum"]
+	Events.st.heroes = ["chaplain"]
+	Events.st.slots = {"drum": 0}
+	Events.st.gold = 0.0
+	Events.st.offer = {}
+	ok(not Events.has_fighter() and Events.build_cost("tower") == 0.0 and Events.build("tower") and Events.st.offer.ids.all(func(id): return Events.fighter(Events.def_of(id))), "stuck castle (Chaplain + War Drum): a free tower that fights")
+	Events.st.offer = {}
+	for k in kept:
+		Events.st[k] = kept[k]
+	ok(Events.has_fighter() and Events.build_cost("tower") > 0.0, "with a fighter the next tower costs gold again")
+	# healers now have a small attack of their own
+	ok(float(Events.def_of("chaplain").atk) > 0.0 and float(Events.def_of("oracle").atk) > 0.0 and not Events.fighter(Events.def_of("chaplain")), "Chaplain and Oracle hit a little, but are not counted as fighters")
 	Events.st.gold = 1e9
 	ok(Events.buy_level(t0) and Events.level(t0) == 1, "tower level bought with event gold")
 	ok(Events.build("tower") and Events.st.offer.ids.size() == 3, "new pad offers 3 different towers")

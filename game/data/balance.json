@@ -240,7 +240,7 @@
    "range": 4,
    "speed": 1.6,
    "hp": 20,
-   "atk": 0,
+   "atk": 0.8,
    "cd": 1.5,
    "share": 0.0,
    "cost": 250,
@@ -248,7 +248,7 @@
    "heal": 0.08,
    "diamonds": 120,
    "hp_share": 0.04,
-   "castle": {"hp": 80, "atk": 0, "share": 0.0}
+   "castle": {"hp": 80, "atk": 2, "share": 0.0}
   },
   {
    "id": "warlord",
@@ -359,7 +359,7 @@
    "range": 6,
    "speed": 1.6,
    "hp": 90,
-   "atk": 0,
+   "atk": 1.5,
    "cd": 1.0,
    "share": 0.0,
    "cost": 120000.0,
@@ -368,7 +368,7 @@
    "heal": 0.05,
    "diamonds": 3000,
    "hp_share": 0.08,
-   "castle": {"hp": 2500, "atk": 0, "share": 0.0}
+   "castle": {"hp": 2500, "atk": 30, "share": 0.0}
   }
  ],
  "level_gains": {

@@ -256,12 +256,29 @@ func buy_level(id: String) -> bool:
 	return true
 
 
-## Event gold for the next wall pad or hero spot (-1 = all built).
+## A unit that really fights: not a healer and not an aura tower (Chaplain, Oracle, War Drum,
+## Ice Tower only help). The first picks are always fighters, so a castle can never get stuck
+## with nothing that kills orcs (Wesley, 2026-12-23).
+static func fighter(d: Dictionary) -> bool:
+	return str(d.get("role", "")) != "s" or (float(d.get("atk", 0.0)) > 0.0 and not d.has("heal"))
+
+
+func has_fighter() -> bool:
+	for id in st.get("pads", []) + st.get("heroes", []):
+		if fighter(def_of(str(id))):
+			return true
+	return false
+
+
+## Event gold for the next wall pad or hero spot (-1 = all built). Free while the castle has
+## no fighter yet, so a stuck save (a healer and a drum only) gets out.
 func build_cost(kind: String) -> float:
 	var c: Dictionary = cfg().castle
 	var costs: Array = c.pad_costs if kind == "tower" else c.hero_costs
 	var n: int = st.pads.size() if kind == "tower" else st.heroes.size()
-	return -1.0 if n >= costs.size() else float(costs[n])
+	if n >= costs.size():
+		return -1.0
+	return 0.0 if not st.is_empty() and not has_fighter() else float(costs[n])
 
 
 ## Pay for a new pad or hero spot and roll 1 of 3 of its tier to choose from.
@@ -275,7 +292,10 @@ func build(kind: String) -> bool:
 	# always 3 different, in random order: the spot's tier first, then the nearest tiers when
 	# it has fewer than 3 left (Wesley, 2026-12-23)
 	var by_tier := {}
+	var need_fighter := not has_fighter()
 	for d in (Game.B.towers if kind == "tower" else Game.B.heroes):
+		if need_fighter and not fighter(d):
+			continue
 		if not st.pads.has(d.id) and not st.heroes.has(d.id):
 			var t := int(d.tier)
 			if not by_tier.has(t):
