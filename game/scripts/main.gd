@@ -1737,9 +1737,10 @@ func _offline_popup() -> void:
 		_close_popup()
 		Game.collect_offline(1.0)
 		_offer_card.call_deferred())
-	var twice := _button(tr("Collect x2"), 26)
-	_paint(twice, BTN_AD)
-	_side_icon(twice, "watchad")
+	var twice := _cost_button(tr("Collect x2"), "", 0, BTN_AD, false)
+	var in_twice: Control = twice.get_child(0)
+	in_twice.add_child(_icon("watchad", 38))
+	in_twice.move_child(in_twice.get_child(1), 0)
 	twice.pressed.connect(func():
 		_close_popup()
 		Ads.show_rewarded("offline_x2", func(ok):

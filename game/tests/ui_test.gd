@@ -459,7 +459,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var away_txt: Array = main.popup.find_children("*", "Label", true, false).map(func(l): return l.text) if main.popup != null else []
-	ok(away_txt.has("+ ● %s" % Game.fmt(away_g)), "event Welcome back shows the away gold, not 0 %s" % [away_txt.slice(0, 3)])
+	ok(away_txt.has("+" + Game.fmt(away_g)), "event Welcome back shows the away gold, not 0 %s" % [away_txt.slice(0, 3)])
 	main._close_popup()
 	ok(main.event_ui != null and main.battle.paused and Events.viewing, "castle screen opens and the main lane pauses")
 	var panel_y: float = main.event_ui.gate_bar.global_position.y
