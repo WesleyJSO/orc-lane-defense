@@ -44,6 +44,7 @@ var weekly_week := -1              # week number the weekly missions belong to (
 var weekly: Array = []             # [{id, goal, done, claimed}], 4 a week
 var weekly_bonus := false
 var hero_pass := HeroPass.new()     # season pass of the main game
+var offers := Offers.new()          # paid offer packs, one at a time
 var sigils := 0                    # Hero Sigils: from events and the Hero Pass; they buy hero stars and the Warden
 var hero_stars: Dictionary = {}     # stars per hero id, 0..5 (HeroPowers)
 var spend_log: Array = []          # [[unix seconds, usd]] of store purchases: event rooms group payers
@@ -168,6 +169,7 @@ func set_trusted_time(t: float) -> void:
 	if weekly_week > week():
 		weekly_week = -1
 	hero_pass.fix_dates()
+	offers.fix_dates()
 
 
 ## "Sun, 20 Dec 2026 19:11:30 GMT" -> unix seconds, or -1.
@@ -343,13 +345,18 @@ func buy_squad(d: Dictionary) -> bool:
 	if owns(d) or diamonds < int(d.diamonds):
 		return false
 	diamonds -= int(d.diamonds)
+	grant_squad(d)
+	save_game()
+	changed.emit()
+	return true
+
+
+## Unlocks a hero or tower and sends it to battle if there is a free spot.
+func grant_squad(d: Dictionary) -> void:
 	(hero_owned if is_hero(d) else tower_unlocked).append(d.id)
 	var sel := selection(d)
 	if sel.size() < MAX_SQUAD:
 		sel.append(d.id)
-	save_game()
-	changed.emit()
-	return true
 
 
 func level_squad(d: Dictionary) -> bool:
@@ -931,7 +938,7 @@ func save_game() -> void:
 		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer, "troop_slots": troop_slots,
 		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
 		"boost_until": boost_until, "bought_once": bought_once, "offer_turn": offer_turn, "prestige_told": prestige_told, "name_tickets": name_tickets, "debug_lines": debug_lines, "points": points, "resets": resets, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
-		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "weekly_week": weekly_week, "weekly": weekly, "weekly_bonus": weekly_bonus, "sigils": sigils, "hero_stars": hero_stars, "hero_pass": hero_pass.to_dict(), "spend_log": spend_log, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
+		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "weekly_week": weekly_week, "weekly": weekly, "weekly_bonus": weekly_bonus, "sigils": sigils, "hero_stars": hero_stars, "hero_pass": hero_pass.to_dict(), "offers": offers.to_dict(), "spend_log": spend_log, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
 		"gold_rate": gold_rate, "last_seen": last_seen, "tutorial_step": tutorial_step, "consent": consent,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -984,6 +991,7 @@ func load_game() -> void:
 	sigils = int(d.get("sigils", 0))
 	hero_stars = d.get("hero_stars", {})
 	hero_pass.from_dict(d.get("hero_pass", {}))
+	offers.from_dict(d.get("offers", {}))
 	spend_log = d.get("spend_log", [])
 	if d.has("owned_troops"):
 		owned_troops = d.owned_troops
@@ -1065,6 +1073,7 @@ func _new_game() -> void:
 	sigils = 0
 	hero_stars = {}
 	hero_pass.from_dict({})
+	offers.from_dict({})
 	spend_log = []
 	boost_until = 0.0
 	bought_once = []

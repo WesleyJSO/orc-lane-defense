@@ -67,6 +67,7 @@ var _refresh_t := 0.0
 var _last_kills := 0             # orcs counted toward the "defeat orcs" mission
 var missions_dot: Control
 var pass_ui := HeroPassUI.new(self)
+var offers_ui := OffersUI.new(self)
 var pass_lbl: Label
 var pass_dot: Control
 var event_btn: Button
@@ -224,6 +225,7 @@ func _build_hud() -> void:
 	pass_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pass_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pass_btn.add_child(pass_lbl)
+	var offer_btn := offers_ui.build_button()
 
 	# quick purchases (left side of the lane)
 	# gold button with a lightning bolt; shows the time left while a boost runs
@@ -264,7 +266,7 @@ func _build_hud() -> void:
 	event_dot = _dot(event_btn)
 	event_btn.visible = false
 
-	for c in [gold_chip, gem_chip, glory_chip, sigil_chip, plate, menu, daily, mis, pass_btn]:
+	for c in [gold_chip, gem_chip, glory_chip, sigil_chip, plate, menu, daily, mis, pass_btn, offer_btn]:
 		c.set_meta("base_y", c.position.y)
 		_top_hud.append(c)
 	_apply_safe_area.call_deferred()
@@ -379,6 +381,7 @@ func _process(delta: float) -> void:
 			_toast(tr("New season! The rewards you had not claimed were added."))
 		pass_dot.visible = Game.hero_pass.any_ready()
 		pass_lbl.text = ""   # progress shows inside the pass card (Wesley, 2026-12-23)
+		offers_ui.update()
 		var ei := Events.info()
 		event_btn.visible = not ei.is_empty()
 		if event_btn.visible:
@@ -1393,6 +1396,8 @@ func _build_shop() -> void:
 	var note := _label(tr("Test build: purchases are free."), 20)
 	note.modulate = DIM
 	list.add_child(note)
+	if Game.offers.active():
+		list.add_child(offers_ui.shop_row())
 	list.add_child(pass_ui.shop_row())
 	var boost := _row(tr("Boost: gold x2"), tr("Watch an ad: all gold x2 for 1 hour"), _icon("boost", 72))
 	var bb := _button(tr("Watch ad"), 26)

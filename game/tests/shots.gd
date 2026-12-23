@@ -68,6 +68,20 @@ func _ready() -> void:
 	await _shot("missions")
 	main._missions_popup(true)
 	await _shot("missions_weekly")
+	# offer packs: one of each kind, and the Shop with the offer on top
+	for k in ["tower", "glory", "hero"]:
+		Game.offers.bought = false
+		Game.offers.kind = k
+		Game.offers.unit = {"hero": "oracle", "tower": "cannon", "glory": ""}[k]
+		main.offers_ui.update()
+		main._close_popup()
+		await _shot("offer_button_" + k)
+		main.offers_ui.open()
+		await _shot("offer_" + k)
+	main._close_popup()
+	main._on_tab("shop")
+	await _shot("offer_shop")
+	main._on_tab("army")
 	Game.hero_pass.roll()
 	Game.hero_pass.day = Game.today()
 	Game.hero_pass.day_maps = 17

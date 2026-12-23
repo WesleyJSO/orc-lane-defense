@@ -3955,13 +3955,6 @@
   "ko": "무료",
   "zh_TW": "免費"
  },
- "From events and the Hero Pass. Buys hero stars.": {
-  "pt": "De eventos e do Passe de Herói. Compram estrelas de herói.",
-  "es": "De eventos y del Pase de Héroe. Compran estrellas de héroe.",
-  "ja": "イベントとヒーローパスで獲得。英雄の星を買えます。",
-  "ko": "이벤트와 영웅 패스에서 얻습니다. 영웅의 별을 삽니다.",
-  "zh_TW": "來自活動與英雄通行證，用來購買英雄星級。"
- },
  "Hero Pass": {
   "pt": "Passe de Herói",
   "es": "Pase de Héroe",
@@ -4297,5 +4290,89 @@
   "ja": "+ ● %s（留守中）",
   "ko": "+ ● %s (자리를 비운 동안)",
   "zh_TW": "+ ● %s（離開期間）"
+ },
+ "From events, the Hero Pass and offers. Buys hero stars.": {
+  "pt": "Vêm dos eventos, do Passe de Herói e das ofertas. Compram estrelas de herói.",
+  "es": "De los eventos, el Pase de Héroe y las ofertas. Compran estrellas de héroe.",
+  "ja": "イベント、ヒーローパス、オファーで獲得。英雄の星を買えます。",
+  "ko": "이벤트, 영웅 패스, 특가 상품에서 얻습니다. 영웅의 별을 삽니다.",
+  "zh_TW": "來自活動、英雄通行證與優惠，用來購買英雄星級。"
+ },
+ "Special offer": {
+  "pt": "Oferta especial",
+  "es": "Oferta especial",
+  "ja": "スペシャルオファー",
+  "ko": "특가 상품",
+  "zh_TW": "特別優惠"
+ },
+ "A pack for real money. A new one comes every 2 days.": {
+  "pt": "Um pacote pago com dinheiro real. A cada 2 dias chega outro.",
+  "es": "Un paquete de dinero real. Cada 2 días llega otro.",
+  "ja": "現金で購入するパック。2日ごとに入れ替わります。",
+  "ko": "현금으로 구매하는 패키지. 2일마다 바뀝니다.",
+  "zh_TW": "以現金購買的禮包，每 2 天更換一次。"
+ },
+ "%s pack": {
+  "pt": "Pacote: %s",
+  "es": "Paquete: %s",
+  "ja": "%sパック",
+  "ko": "%s 패키지",
+  "zh_TW": "%s禮包"
+ },
+ "Prestige pack": {
+  "pt": "Pacote de Prestígio",
+  "es": "Paquete de Prestigio",
+  "ja": "プレステージパック",
+  "ko": "프레스티지 패키지",
+  "zh_TW": "聲望禮包"
+ },
+ "In the Heroes tab: ◆ %s": {
+  "pt": "Na aba Heróis: ◆ %s",
+  "es": "En la pestaña Héroes: ◆ %s",
+  "ja": "英雄タブでは ◆ %s",
+  "ko": "영웅 탭에서는 ◆ %s",
+  "zh_TW": "英雄分頁售價：◆ %s"
+ },
+ "In the Towers tab: ◆ %s": {
+  "pt": "Na aba Torres: ◆ %s",
+  "es": "En la pestaña Torres: ◆ %s",
+  "ja": "塔タブでは ◆ %s",
+  "ko": "타워 탭에서는 ◆ %s",
+  "zh_TW": "塔分頁售價：◆ %s"
+ },
+ "The hero is yours for good.": {
+  "pt": "O herói é seu para sempre.",
+  "es": "El héroe es tuyo para siempre.",
+  "ja": "英雄はずっと使えます。",
+  "ko": "영웅은 영구 소장됩니다.",
+  "zh_TW": "英雄永久歸你所有。"
+ },
+ "The tower is yours for good.": {
+  "pt": "A torre é sua para sempre.",
+  "es": "La torre es tuya para siempre.",
+  "ja": "塔はずっと使えます。",
+  "ko": "타워는 영구 소장됩니다.",
+  "zh_TW": "塔永久歸你所有。"
+ },
+ "Use it right away to level up heroes and towers, with no need to Prestige first.": {
+  "pt": "Use na hora para subir o nível de heróis e torres, sem precisar fazer Prestígio antes.",
+  "es": "Úsala al momento para subir de nivel héroes y torres, sin hacer Prestigio antes.",
+  "ja": "プレステージをしなくても、すぐに英雄と塔のレベルアップに使えます。",
+  "ko": "프레스티지 없이도 바로 영웅과 타워의 레벨을 올릴 수 있습니다.",
+  "zh_TW": "無需先進行聲望重置，可立即用來提升英雄和塔的等級。"
+ },
+ "%s is yours!": {
+  "pt": "Você ganhou: %s!",
+  "es": "¡Has conseguido: %s!",
+  "ja": "%sを手に入れました！",
+  "ko": "%s 획득!",
+  "zh_TW": "已獲得%s！"
+ },
+ "This offer has ended.": {
+  "pt": "Esta oferta acabou.",
+  "es": "Esta oferta ha terminado.",
+  "ja": "このオファーは終了しました。",
+  "ko": "이 상품은 종료되었습니다.",
+  "zh_TW": "此優惠已結束。"
  }
 }

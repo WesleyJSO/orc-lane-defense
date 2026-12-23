@@ -90,6 +90,7 @@ const IC={
  daily:['Daily rewards',calendar+at(gift,12.500,19.500,.47),'A reward for each day you come back.'],
  missions:['Missions',board,'Daily and weekly tasks with rewards.'],
  heropass:['Hero Pass',B(R(3,9,42,30,5),'violet')+B(starD(24,24,12,5.2),'gold',{li:1,sh:2})+L('M10 15v0M10 24v0M10 33v0M38 15v0M38 24v0M38 33v0','ink',4),'Rewards for every 10 maps you clear, new each month.'],
+ offer:['Special offer','<g transform="rotate(-8 24 24)">'+B('M4 23L22 5h20v20L24 43z','red')+B(O(35,12,3),'bone',{li:0,sh:0})+L('M21.500 18.500v14M14.500 25.500h14','bone',5)+'</g>','A pack for real money. A new one comes every 2 days.'],
  boost:['Gold x2',at(coin,2,-2,.84)+at(x2,7,8,.88,2.900),'Doubles all gold for 1 hour.'],
  castle:['Castle event',castle,'The 3-day event.'],
  activities:['Event activities',steps,'Rewards for reaching levels in the event.'],

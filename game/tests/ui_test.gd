@@ -308,6 +308,7 @@ func _ready() -> void:
 	Game.day_shift = 0
 	ok(Game.weekly_week == w0 + 1, "clock set back: weekly missions are not renewed")
 	await _hero_pass_test(main)
+	await _offers_test(main)
 	# 3-day events: Tuesday-Thursday and Friday-Sunday (UTC), Monday rest
 	Events.reset_for_tests()
 	var t_now := Game.now()
@@ -736,6 +737,80 @@ func _buttons(n: Node) -> Array:
 
 
 ## Hero Pass: steps, daily limit, both sides, buying late, the next season, saving.
+func _offers_test(main: Control) -> void:
+	var o := Game.offers
+	var keep := {"heroes": Game.hero_owned.duplicate(), "towers": Game.tower_unlocked.duplicate(), "hsel": Game.hero_selected.duplicate(), "tsel": Game.tower_selected.duplicate(), "best": Game.best_map}
+	Game.hero_owned.assign(["captain"])
+	Game.tower_unlocked.assign(["arrow"])
+	o.from_dict({})
+	Game.day_shift = 0
+	Game.best_map = 1
+	o.roll()
+	ok(not o.active(), "no offers before map %d" % int(o.cfg().min_map))
+	Game.best_map = 30
+	# start at the first day of a hero turn
+	while posmod(o.current_turn(), 3) != 0:
+		Game.day_shift += 1
+	o.roll()
+	ok(o.active() and o.kind == "hero" and o.unit == "champion" and o.time_left() <= 2 * 86400.0, "a hero pack first, at most 2 days")
+	main.offers_ui.update()
+	ok(main.offers_ui.btn.visible, "one offer button on the battle")
+	main.offers_ui.open()
+	await get_tree().process_frame
+	ok(main.popup != null, "the button opens the offer")
+	main._on_tab("shop")
+	await get_tree().process_frame
+	# what the hero pack gives
+	var g0 := Game.diamonds
+	var s0 := Game.sigils
+	var p0 := Game.points
+	var usd0 := Game.spent_since(100.0)
+	var it := o.item()
+	ok(o.buy() and Game.hero_owned.has("champion") and not o.buy(), "the pack unlocks the hero and is bought once")
+	ok(Game.diamonds == g0 + int(it.diamonds) and Game.sigils == s0 + int(it.sigils) and Game.points == p0 + int(it.glory), "the pack's diamonds, Sigils and Glory")
+	ok(absf(Game.spent_since(100.0) - usd0 - float(it.usd)) < 0.001, "the payment is recorded once")
+	main.offers_ui.update()
+	ok(not main.offers_ui.btn.visible, "a bought pack leaves the screen")
+	# saving keeps it bought
+	o.from_dict(JSON.parse_string(JSON.stringify(o.to_dict())))
+	o.roll()
+	ok(o.bought and not o.active(), "save and load keep the pack bought")
+	# next turns: tower, Prestige, another hero
+	Game.day_shift += 2
+	o.roll()
+	ok(o.active() and o.kind == "tower" and o.unit == "cannon", "2 days later: a tower pack")
+	main.offers_ui.update()
+	main.offers_ui.open()
+	await get_tree().process_frame
+	Game.tower_unlocked.append("cannon")
+	o.roll()
+	ok(o.unit == "ballista", "unlocked with diamonds meanwhile: another tower")
+	Game.boost_until = Game.now()
+	ok(o.buy() and Game.tower_unlocked.has("ballista") and absf(Game.boost_left() - 2 * 3600.0) < 5.0, "the tower pack gives the tower and the boost")
+	Game.day_shift += 2
+	o.roll()
+	ok(o.active() and o.kind == "glory" and o.unit == "", "then a Prestige pack")
+	main.offers_ui.update()
+	main.offers_ui.open()
+	await get_tree().process_frame
+	Game.day_shift += 2
+	ok(not o.active() and not o.buy(), "an old offer can't be bought")
+	o.roll()
+	ok(o.kind == "hero" and o.unit == "warlord", "the next round has another hero")
+	Game.hero_owned.assign(o.cfg().units.hero)
+	o.roll()
+	ok(o.active() and o.kind == "glory", "all heroes owned: a Prestige pack instead")
+	main._close_popup()
+	main._on_tab("army")
+	Game.day_shift = 0
+	Game.hero_owned.assign(keep.heroes)
+	Game.tower_unlocked.assign(keep.towers)
+	Game.hero_selected.assign(keep.hsel)
+	Game.tower_selected.assign(keep.tsel)
+	Game.best_map = keep.best
+	o.from_dict({})
+
+
 func _hero_pass_test(main: Control) -> void:
 	var hp := Game.hero_pass
 	hp.from_dict({})

@@ -712,6 +712,27 @@
   "mult": 2.0,
   "offer_seconds": 60
  },
+ "offers": {
+  "_doc": "Paid offer packs (offers.gd), one at a time for `days` days in the order of `cycle`. units = order in which heroes and towers come up (owned ones are skipped); packs by kind and tier. First prices, to be balanced.",
+  "min_map": 5,
+  "days": 2,
+  "cycle": ["hero", "tower", "glory"],
+  "units": {
+   "hero": ["champion", "warlord", "stormcaller", "sharpshooter", "oracle", "sage"],
+   "tower": ["cannon", "ballista", "fire", "catapult", "lightning", "frost"]
+  },
+  "packs": {
+   "hero": {
+    "2": {"usd": 7.99, "diamonds": 200, "sigils": 5, "glory": 25},
+    "3": {"usd": 19.99, "diamonds": 500, "sigils": 10, "glory": 50}
+   },
+   "tower": {
+    "2": {"usd": 7.99, "diamonds": 200, "glory": 40, "boost_hours": 2},
+    "3": {"usd": 19.99, "diamonds": 500, "glory": 100, "boost_hours": 4}
+   },
+   "glory": {"usd": 4.99, "glory": 120, "diamonds": 300, "sigils": 5}
+  }
+ },
  "hero_pass": {
   "_doc": "Season pass of the main game (hero_pass.gd). free[i] and paid[i] = rewards of step i+1; price: shop item hero_pass.",
   "step_maps": 10,
