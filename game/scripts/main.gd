@@ -588,7 +588,8 @@ func _role_icon(d: Dictionary) -> String:
 const STAT_SHORT := 18
 
 func _fill_stats(box: VBoxContainer, items: Array, fs: int, cols := 2, centered := false, hints := true) -> void:
-	var key := ""
+	var key := "#"  # never the empty default, so an empty list still builds (and clears) the box
+	cols = maxi(1, cols)
 	for it in items:
 		key += "%s%s%d|" % [it[0], str(it.slice(2)), int(str(it[1]).length() > STAT_SHORT)]
 	if str(box.get_meta("stats_key", "")) != key:
