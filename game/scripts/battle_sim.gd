@@ -118,7 +118,9 @@ func _build_terrain() -> void:
 ## whole level); the very first map of the game is the single lane.
 func layout_for(m: int) -> Dictionary:
 	var ls: Array = B.get("layouts", [])
-	if mode == "castle" or ls.is_empty():
+	if mode == "castle":
+		return cc.get("layout", {})  # the castle road: one or more orc gates
+	if ls.is_empty():
 		return {}
 	if force_layout >= 0:
 		return ls[force_layout % ls.size()]
@@ -998,6 +1000,10 @@ func _chase(u: Dictionary, dt: float) -> bool:
 		return false
 	if _way_free(u, o):
 		_walk_to(u, o.x, o.y, dt)
+	elif not routes.is_empty() and o.y < u.y:
+		_advance(u, dt)  # up its path, around the high ground
+	elif not routes.is_empty():
+		_walk_to(u, float(u.home_x), float(cc.hero_row), dt)
 	elif o.y < u.y:
 		_march(u, u.spd * dt)
 	else:
@@ -1184,7 +1190,7 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 	if def.role == "s":  # orc shaman and drummer stay behind the ones at the gate
 		_support(u, dt)
 		if u.y < float(cc.gate_y) - 3.0 and _find_target(u.x, u.y, u.team, u.r, u.range * 0.6) == null:
-			_march(u, u.spd * dt * (1.0 - u.slow))
+			_castle_walk(u, dt)
 		return
 	var tg: Variant = _find_target(u.x, u.y, u.team, u.r, u.range)
 	u.tg = tg
@@ -1209,7 +1215,15 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 				u.hp = 0.0
 			_log_shot(u, u.team, {"id": -1, "x": u.x, "y": float(cc.gate_y) + 0.6, "r": 0.0, "hp": 0.0})
 		return
-	_march(u, u.spd * dt * (1.0 - u.slow))
+	_castle_walk(u, dt)
+
+
+## Castle orcs walk down their road: the single lane, or the paths of the castle layout.
+func _castle_walk(u: Dictionary, dt: float) -> void:
+	if routes.is_empty():
+		_march(u, u.spd * dt * (1.0 - u.slow))
+	else:
+		_advance(u, dt)
 
 
 func _closest_enemy(u: Dictionary) -> Variant:
