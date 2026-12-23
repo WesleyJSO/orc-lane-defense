@@ -519,6 +519,14 @@ func _ready() -> void:
 	main._troop_popup(Game.B.troops[0])
 	tap.call()
 	ok(main.popup == null, "a tap outside closes the troop card")
+	# below card_min_minutes of income: no card, the gold just comes in (Wesley, 2026-12-23)
+	Game.gold_rate = 1.0   # 60 a minute: the card needs 300
+	var gs: float = Game.gold
+	Game.pending_offline = 50.0
+	main._offline_popup()
+	ok((main.popup == null or main.popup.find_children("*", "Label", true, false).all(func(l): return l.text != tr("Welcome back"))) and Game.gold >= gs + 50.0 and Game.pending_offline == 0.0, "small offline gold: no Welcome back card, gold added")
+	main._close_popup()
+	Game.gold_rate = 0.0
 	var gold0: float = Game.gold
 	Game.pending_offline = 50.0
 	main._offline_popup()

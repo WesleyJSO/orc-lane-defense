@@ -71,17 +71,31 @@ func _ready() -> void:
 	Events.toast.connect(_toast)
 	Events.tick()
 	var before: float = float(Events.st.get("gold", 0.0)) if Events.gold_on_leave < 0.0 else Events.gold_on_leave
-	Events.apply_offline()
-	# what the castle earned while you were in the main game or away, like main's "from the event" toast
+	var away: float = Events.apply_offline() + Events.away_pending
+	Events.away_pending = 0.0
+	# what the castle earned while you were in the main game or away. The Welcome back card only
+	# after time out of the app and from card_min_minutes of income (Wesley, 2026-12-23); coming
+	# from the main game, or less than that, only the small message
 	var gained: float = float(Events.st.get("gold", 0.0)) - before
-	if gained >= 1.0:
+	if away >= 1.0 and away >= Events.away_card_min():
 		_away_popup.call_deferred(gained)
 	else:
+		if gained >= 1.0:
+			_toast.call_deferred(tr("+%s event gold") % ("● " + Game.fmt(gained)))
 		_offer_popup.call_deferred()
+	Events.away_gold.connect(_on_away_gold)
 	if Events.playing() and Events.st.pads.is_empty():
 		tab = "towers"   # a new castle: pick the first tower (free), then the first hero
 	Analytics.event("event_open", {"event": str(Events.st.get("type", "")), "phase": str(Events.info().get("phase", ""))})
 	refresh()
+
+
+## The app came back to the open castle screen after a while.
+func _on_away_gold(got: float) -> void:
+	if got >= Events.away_card_min() and m.popup == null:
+		_away_popup(got)
+	else:
+		_toast(tr("+%s event gold") % ("● " + Game.fmt(got)))
 
 
 ## Back in the event after a while: the gold earned meanwhile, big, with an offer to double it
@@ -264,7 +278,8 @@ func _build_panel() -> void:
 	tabs.add_theme_constant_override("separation", 0)
 	pv.add_child(tabs)
 	for t in ["ranking", "heroes", "rebuild", "towers", "shop"]:
-		var b: Button = m._tab_button("prestige_ev" if t == "rebuild" else t, 68)
+		# the ranking tab shows the trophy and the prizes button the medal (Wesley, 2026-12-23)
+		var b: Button = m._tab_button({"rebuild": "prestige_ev", "ranking": "prizes"}.get(t, t), 68)
 		b.pressed.connect(func():
 			tab = t
 			refresh())
@@ -692,7 +707,7 @@ func _build_rebuild() -> void:
 		m._popup(tr("Prestige"), body, [[tr("Cancel"), func(): pass], ["+%d" % Events.rebuild_gain(), func():
 			if Events.rebuild():
 				_toast(tr("Prestige! Back to Level 1"))
-				refresh(), m.BTN_GLORY]]))
+				refresh(), m.BTN_GLORY, "crest"]]))
 	_btn_on(rc, rb)
 	_dyn.append(func():
 		var g := Events.rebuild_gain()
@@ -857,7 +872,7 @@ func _build_ranking() -> void:
 	var pz: Button = m._button("", 20)
 	pz.custom_minimum_size = Vector2(72, 72)
 	m._paint(pz, m.BTN_GLORY)
-	m._place_icon(pz, "prizes", Rect2(10, 8, 52, 52))
+	m._place_icon(pz, "ranking", Rect2(10, 8, 52, 52))  # the medal: what each place wins
 	pz.pressed.connect(_prizes_popup)
 	head.add_child(pz)
 	var tv := VBoxContainer.new()
@@ -949,21 +964,15 @@ func _rank_row(k: int, e: Dictionary) -> Control:
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var lv_l: Label = m._label(tr("Lv %d · %d%%") % [lv, pct], 22)
 	var dark := Color("15181c")
+	# every row alike (Wesley, 2026-12-23): level and % on the right, beside a green bar on a solid dark track (reads on the medal rows too)
 	if top:
-		var tv := VBoxContainer.new()
-		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tv.add_theme_constant_override("separation", -4)
-		tv.alignment = BoxContainer.ALIGNMENT_CENTER
 		name_l.add_theme_color_override("font_color", dark)
 		lv_l.add_theme_color_override("font_color", dark)
-		tv.add_child(name_l)
-		tv.add_child(lv_l)
-		h.add_child(tv)
-	else:
-		h.add_child(name_l)
-		lv_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(lv_l)
-	var bar: ProgressBar = m._bar(dark if top else GREEN, Color(0, 0, 0, 0.35) if top else dark)
+	name_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(name_l)
+	lv_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(lv_l)
+	var bar: ProgressBar = m._bar(GREEN, dark)
 	bar.custom_minimum_size = Vector2(100, 12)
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.max_value = 100

@@ -474,11 +474,19 @@ func _safe_top() -> float:
 	return clampf(px * get_viewport_rect().size.y / float(win.y), 0.0, 200.0)
 
 
+var _event_opened := 0.0   # when the main lane last started counting event time (open_events)
+var _event_acc := 0.0      # main lane gold for event time before the app went away
+
+
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED and event_ui != null:
+		# the main lane's gold for the time in the event so far; the time away comes as pending_offline
+		_event_acc += Game.compute_offline(Game.now() - _event_opened)
+		_event_opened = Game.now()
 	if what == NOTIFICATION_APPLICATION_RESUMED:
 		_boost_offer_until = _now() + float(Game.B.boost.offer_seconds)
 
@@ -851,8 +859,9 @@ func _reset_popup() -> void:
 	var no := _button(tr("Cancel"), 26)
 	_paint(no, BTN_OFF)
 	no.pressed.connect(_close_popup)
-	var yes := _button(tr("Confirm"), 26)
+	var yes := _button("+%s" % Game.grouped(g), 26)  # icon then amount, like everywhere (Wesley, 2026-12-23)
 	_paint(yes, BTN_GLORY)
+	_side_icon(yes, "glory")
 	yes.pressed.connect(func():
 		_close_popup()
 		if Game.do_reset():
@@ -1573,6 +1582,9 @@ func _on_map_ended(cleared: bool) -> void:
 
 ## Offline gold is worked out after the clock check (a moment after start or return on phones).
 func _on_offline_ready() -> void:
+	if event_ui != null:
+		_event_opened = Game.now()  # the time away is in pending_offline: count it once
+		return   # in the event: the main game's card waits until you come back
 	if popup == null and Game.consent >= 0 and Game.pending_offline > 1.0:
 		_offline_popup()
 
@@ -1638,6 +1650,14 @@ func _consent_popup() -> void:
 
 func _offline_popup() -> void:
 	var gained: float = Game.pending_offline
+	if gained < Game.away_card_min():
+		# too little to be worth a card (Wesley, 2026-12-23): add it with the small message
+		Game.collect_offline(1.0)
+		if gained >= 1.0:
+			_toast(tr("+ ● %s while you were away") % Game.fmt(gained))
+		if Game.daily_ready():
+			_daily_popup()
+		return
 	var v := _popup_box(tr("Welcome back"), func():  # a tap outside collects too, so no gold is lost
 		_close_popup()
 		Game.collect_offline(1.0))
@@ -1880,15 +1900,18 @@ func open_events() -> void:
 		return
 	_close_popup()
 	battle.paused = true
-	var opened := Game.now()
+	_event_opened = Game.now()
+	_event_acc = 0.0
 	event_ui = EventUI.new(self)
 	event_ui.tree_exited.connect(func():
 		event_ui = null
 		battle.paused = false
-		var g := Game.compute_offline(Game.now() - opened)
+		var g := _event_acc + Game.compute_offline(Game.now() - _event_opened)
 		if g >= 1.0:
 			Game.gold += g
-			_toast(tr("+ ● %s from the main lane") % Game.fmt(g)))
+			_toast(tr("+ ● %s from the main lane") % Game.fmt(g))
+		if popup == null and Game.pending_offline > 1.0:
+			_offline_popup.call_deferred())  # the app was away while in the event
 	add_child(event_ui)
 	event_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
@@ -2348,6 +2371,8 @@ func _popup(title: String, body: String, buttons: Array, outside := Callable()) 
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if spec.size() > 2:
 			_paint(btn, spec[2])
+		if spec.size() > 3:
+			_side_icon(btn, spec[3])  # what you get, as its icon before the number
 		var cb: Callable = spec[1]
 		btn.pressed.connect(func():
 			_close_popup()

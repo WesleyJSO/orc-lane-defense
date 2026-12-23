@@ -893,6 +893,11 @@ func compute_offline(elapsed: float) -> float:
 	return gold_rate * B.offline.efficiency * clampf(elapsed, 0.0, cap)
 
 
+## The least gold worth a Welcome back card: card_min_minutes of the current income.
+func away_card_min() -> float:
+	return gold_rate * 60.0 * float(B.offline.get("card_min_minutes", 5))
+
+
 func collect_offline(mult: float) -> void:
 	Analytics.event("offline_collect", {"x2": mult > 1.0, "gold": int(pending_offline * mult)})
 	gold += pending_offline * mult

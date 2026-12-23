@@ -32,10 +32,10 @@ func groups() -> Array:
 			["heroes", tr("Heroes"), tr("Your heroes.")],
 			["towers", tr("Towers"), tr("Your towers.")],
 			["shop", tr("Shop"), tr("Packs, chests and boosts.")],
-			["ranking", tr("Ranking"), tr("Your place in the event.")],
+			["prizes", tr("Ranking"), tr("Your place in the event.")],
 			["prestige", tr("Prestige"), tr("Start over from map 1 and get Glory.")],
 			["prestige_ev", tr("Event Prestige"), tr("Start the event over and get Crests.")],
-			["prizes", tr("Prizes"), tr("What each place in the ranking wins.")],
+			["ranking", tr("Prizes"), tr("What each place in the ranking wins.")],
 		]],
 		[tr("Battle"), [
 			["orcs", tr("Orcs"), tr("Orcs beaten and orcs to beat.")],

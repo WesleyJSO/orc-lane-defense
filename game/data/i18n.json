@@ -4283,5 +4283,19 @@
   "ja": "終わりなきオークから城を守れ。太鼓のオークが彼らを速くする。城の最高レベルがスコア。",
   "ko": "끝없는 오크로부터 성을 지키세요. 북 치는 오크가 그들을 빠르게 합니다. 최고 성 레벨이 점수입니다.",
   "zh_TW": "抵禦無盡的獸人守住城堡。打鼓的獸人讓他們變快。以城堡最高等級計分。"
+ },
+ "+%s event gold": {
+  "pt": "+%s de ouro do evento",
+  "es": "+%s de oro del evento",
+  "ja": "イベントゴールド+%s",
+  "ko": "이벤트 골드 +%s",
+  "zh_TW": "活動金幣 +%s"
+ },
+ "+ ● %s while you were away": {
+  "pt": "+ ● %s enquanto você estava fora",
+  "es": "+ ● %s mientras no estabas",
+  "ja": "+ ● %s（留守中）",
+  "ko": "+ ● %s (자리를 비운 동안)",
+  "zh_TW": "+ ● %s（離開期間）"
  }
 }

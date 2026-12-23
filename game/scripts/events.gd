@@ -165,6 +165,13 @@ func test_event(type: String) -> void:
 
 
 var gold_on_leave := -1.0   # event gold when the player last left the castle screen (this session)
+var away_pending := 0.0     # event gold earned while the app was away, not shown yet (the card shows it)
+signal away_gold(amount: float)   # the app came back while the castle screen is open
+
+
+## The least event gold worth a Welcome back card: card_min_minutes of the current income.
+func away_card_min() -> float:
+	return float(st.get("rate", 0.0)) * 60.0 * float(Game.B.offline.get("card_min_minutes", 5))
 
 
 ## Event gold earned while the game was closed: offline_eff of the last rate, up to offline_cap_h.
@@ -467,6 +474,15 @@ func castle_step(delta: float) -> void:
 		_start_sim()
 	if st.pads.is_empty() and st.heroes.is_empty():
 		return   # the castle waits until the player has picked a first tower or hero (both free)
+	if now() - float(st.get("last", now())) > 60.0:
+		# the app was away (closed or in the background) while the event played: pay that time
+		# now, before stepping moves the clock on, and keep it for the Welcome back card
+		var got := apply_offline()
+		if got >= 1.0:
+			if viewing:
+				away_gold.emit(got)
+			else:
+				away_pending += got
 	var s := sim
 	s.gold_mult = gold_mult()
 	var d := minf(delta, 0.1) * speed_mult()

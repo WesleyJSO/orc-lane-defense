@@ -44,7 +44,9 @@
  "tower_gap": 6.0,
  "offline": {
   "cap_hours": 4,
-  "efficiency": 0.5
+  "efficiency": 0.5,
+  "_doc_card": "Welcome back card (Collect / x2) only after more than a minute out of the app and only when the gold is at least card_min_minutes of the current income while playing (main game and event); less, or switching between event and main game, shows just the small message.",
+  "card_min_minutes": 5
  },
  "troops": [
   {
