@@ -4024,5 +4024,19 @@
   "ja": "不在中にイベントゴールド + ● %s",
   "ko": "자리 비운 동안 이벤트 골드 + ● %s",
   "zh_TW": "離開期間活動金幣 + ● %s"
+ },
+ "Long watch": {
+  "pt": "Vigília longa",
+  "es": "Guardia larga",
+  "ja": "長い見張り",
+  "ko": "긴 경계",
+  "zh_TW": "長久守望"
+ },
+ "Long watch: +%d hours of event gold while you are away": {
+  "pt": "Vigília longa: +%d horas de ouro do evento enquanto você está fora",
+  "es": "Guardia larga: +%d horas de oro del evento mientras no estás",
+  "ja": "長い見張り: 不在中のイベントゴールド +%d 時間",
+  "ko": "긴 경계: 자리를 비운 동안 이벤트 골드 +%d시간",
+  "zh_TW": "長久守望: 離開時的活動金幣 +%d 小時"
  }
 }

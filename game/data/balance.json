@@ -1316,6 +1316,13 @@
      "cost": 25,
      "growth": 1.6,
      "max": 5
+    },
+    {
+     "id": "away",
+     "step": 2,
+     "cost": 10,
+     "growth": 1.5,
+     "max": 10
     }
    ]
   },

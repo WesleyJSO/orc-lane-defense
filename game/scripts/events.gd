@@ -171,7 +171,7 @@ var gold_on_leave := -1.0   # event gold when the player last left the castle sc
 func apply_offline() -> float:
 	if st.is_empty() or not playing():
 		return 0.0
-	var away := clampf(now() - float(st.last), 0.0, float(cfg().offline_cap_h) * 3600.0)
+	var away := clampf(now() - float(st.last), 0.0, away_cap_h() * 3600.0)
 	st.last = now()
 	if away < 60.0:
 		return 0.0
@@ -294,6 +294,11 @@ func buy_up(id: String) -> bool:
 
 func up_value(id: String) -> float:
 	return float(up_def(id).step) * up_level(id)
+
+
+## Hours of event gold kept while away: offline_cap_h plus the Long watch upgrade.
+func away_cap_h() -> float:
+	return float(cfg().offline_cap_h) + up_value("away")
 
 
 ## Levels every tower and hero starts with after a Rebuild (Head start upgrade).

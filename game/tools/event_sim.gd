@@ -126,7 +126,7 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 				var best_c := 1 << 30
 				for u in C.upgrades:
 					var c := _up_cost(u, int(ups.get(u.id, 0)))
-					if c >= 0 and c < best_c and (u.id != "start" or rebuilds >= 2):
+					if c >= 0 and c < best_c and (u.id != "start" or rebuilds >= 2) and u.id != "away":
 						best_c = c
 						best_u = u
 				if not best_u.is_empty() and ks >= best_c:

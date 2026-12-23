@@ -330,19 +330,19 @@ func _ready() -> void:
 	ok(main.popup != null and _buttons(main.popup).size() >= Events.st.offer.ids.size(), "offer shows as cards with Choose buttons")
 	main._close_popup()
 	# tapping a tower on the wall opens its card too
-	var ev: EventView = main.event_ui.view
+	var evw: EventView = main.event_ui.view
 	ok(not Events.sim.towers.is_empty(), "event has a tower on the wall")
 	if not Events.sim.towers.is_empty():
 		var t0: Dictionary = Events.sim.towers[0]
-		var hit: Dictionary = ev.unit_at(ev.to_screen(float(t0.x), float(t0.y)))
+		var hit: Dictionary = evw.unit_at(evw.to_screen(float(t0.x), float(t0.y)))
 		ok(not hit.is_empty() and hit.kind == "tower", "tap on a wall tower finds it")
 		var tap := InputEventMouseButton.new()
 		tap.button_index = MOUSE_BUTTON_LEFT
-		tap.position = ev.to_screen(float(t0.x), float(t0.y))
+		tap.position = evw.to_screen(float(t0.x), float(t0.y))
 		tap.pressed = true
-		ev._gui_input(tap)
+		evw._gui_input(tap)
 		tap.pressed = false
-		ev._gui_input(tap)
+		evw._gui_input(tap)
 		ok(main.popup != null, "tapping a wall tower opens its stat card")
 		main._close_popup()
 	main.event_ui.close()
@@ -388,6 +388,9 @@ func _ready() -> void:
 	for i in 5:
 		Events.buy_up("start")
 	ok(Events.head_start() == 5 * int(Events.up_def("start").step), "Head start bought")
+	var cap0: float = Events.away_cap_h()
+	Events.st.keystones = int(Events.st.keystones) + 100
+	ok(Events.buy_up("away") and Events.away_cap_h() == cap0 + float(Events.up_def("away").step), "Long watch adds hours of gold while away")
 	Events.st.top = 30
 	ok(Events.rebuild() and Events.level(cc.first_tower) == Events.head_start(), "Rebuild with Head start levels")
 	Game.diamonds = 1000

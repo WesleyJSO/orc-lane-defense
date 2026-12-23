@@ -568,6 +568,8 @@ func _up_name(id: String) -> String:
 			return tr("Iron gate")
 		"start":
 			return tr("Head start")
+		"away":
+			return tr("Long watch")
 	return id
 
 
@@ -577,6 +579,8 @@ func _up_stats(id: String) -> Array:
 	var now := Events.up_value(id)
 	if id == "start":
 		return [["levelup", "+%d  (+%d)" % [int(now), int(step)]]]
+	if id == "away":
+		return [["timer", tr("%d h") % int(Events.away_cap_h()) + "  (+%d)" % int(step)]]
 	var pct := "+%d%%" % int(round(now * 100)) + "  (+%d%%)" % int(round(step * 100))
 	match id:
 		"walls":
@@ -603,6 +607,8 @@ func _up_text(id: String) -> String:
 			return tr("Iron gate: +%d%% gate health") % int(round(step * 100))
 		"start":
 			return tr("Head start: Prestige with +%d levels on every tower and hero") % int(step)
+		"away":
+			return tr("Long watch: +%d hours of event gold while you are away") % int(step)
 	return id
 
 
