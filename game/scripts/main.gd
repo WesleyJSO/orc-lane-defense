@@ -2305,7 +2305,7 @@ func _button(text: String, fs: int) -> Button:
 	var b := Button.new()
 	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	b.text = text
-	b.custom_minimum_size = Vector2(170, 76)
+	b.custom_minimum_size = Vector2(140, 76)  # prices are short (1.35K, 13.5K, 135K), so buttons can be narrow
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.add_theme_font_size_override("font_size", fs)
 	_paint(b, BTN)

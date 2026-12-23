@@ -305,7 +305,7 @@ func _card(text: String, fs := 22) -> PanelContainer:
 
 
 func _btn_on(card: PanelContainer, b: Button) -> void:
-	b.custom_minimum_size = Vector2(180, 72)
+	b.custom_minimum_size = Vector2(150, 72)
 	card.get_child(0).add_child(b)
 
 

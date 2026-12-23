@@ -1092,7 +1092,8 @@ static func fmt(v: float) -> String:
 		i += 1
 	if i == 0:
 		return str(int(v))
-	return ("%.2f" % v) + units[i]
+	# three digits at most: 1.35K, 13.5K, 135K
+	return ("%.2f" % v if v < 10.0 else "%.1f" % v if v < 100.0 else "%d" % int(v)) + units[i]
 
 
 ## Development only (Settings > Reset all data): erase every file the game keeps on this phone
