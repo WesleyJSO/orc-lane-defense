@@ -395,7 +395,7 @@ func test_castle_chase(B: Dictionary) -> void:
 		var h: Dictionary = s._make_unit(_def(B.heroes, id), 1, s.W / 2.0, float(B.events.castle.hero_row), 1.0)
 		h.home_x = h.x
 		h.hp = 1e6
-		var o: Dictionary = s._make_unit(s._orc_def("orc_archer"), -1, s.W / 2.0, 6.0, 1.0)
+		var o: Dictionary = s._make_unit(s._orc_def("orc_archer"), -1, s.W / 2.0, float(B.events.castle.hero_top) + 3.0, 1.0)
 		o.spd = 0.0
 		s.units.append_array([h, o])
 		var t := 0.0
@@ -405,6 +405,17 @@ func test_castle_chase(B: Dictionary) -> void:
 			s._clamp(h)
 			t += 0.05
 		ok(o.hp < o.maxhp, "%s goes for a far archer (%.0f s)" % [id, t])
+		# but it doesn't climb to the orc gate: an orc above hero_top is left for later
+		o.y = float(B.events.castle.hero_top) - 4.0
+		o.hp = o.maxhp
+		h.prey = null
+		h.look = 0.0
+		var hy: float = h.y
+		for i in 100:
+			s._build_grid()
+			s._castle_act(h, 0.05)
+			s._clamp(h)
+		ok(h.y > float(B.events.castle.hero_top) - 1.0, "%s stays on the lower road (y %.1f, was %.1f)" % [id, h.y, hy])
 
 
 ## Orcs go for the closest troop or hero in sight, in the lane and in the castle.

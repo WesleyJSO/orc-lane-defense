@@ -436,10 +436,15 @@ func level_of_map(m: int) -> int:
 	return int((m - 1) / 10) + 1
 
 
+## Castle crowd: x times more orcs, each 1/x as strong and worth 1/x the gold (same total).
+func _cc_crowd() -> float:
+	return float(cc.get("crowd", 1.0))
+
+
 ## Orc stats multiplier; progress 0..1 through the map makes later orcs a bit stronger.
 func orc_strength(m: int, progress: float = 0.0) -> float:
 	if mode == "castle":
-		return pow(float(cc.strength_growth), m - 1) * float(cc.get("hp_mult", 1.0))
+		return pow(float(cc.strength_growth), m - 1) * float(cc.get("hp_mult", 1.0)) / _cc_crowd()
 	var s: Dictionary = B.scaling
 	return float(s.strength) * pow(float(s.map_strength), m - 1) / crowd(m) * (1.0 + float(s.progress_strength) * progress)
 
@@ -453,7 +458,7 @@ func orc_weight(o: Dictionary, m: int) -> float:
 
 func orc_gold_mult(m: int) -> float:
 	if mode == "castle":
-		return pow(float(cc.gold_growth), m - 1) * float(cc.get("gold_mult", 1.0))
+		return pow(float(cc.gold_growth), m - 1) * float(cc.get("gold_mult", 1.0)) / _cc_crowd()
 	var s: Dictionary = B.scaling
 	return pow(float(s.map_gold), m - 1) / crowd(m)
 
@@ -468,7 +473,7 @@ func crowd(m: int) -> float:
 ## Orcs to defeat on map m.
 func kill_target_for(m: int) -> int:
 	if mode == "castle":
-		return int(round(float(cc.orcs_per_level) * float(cc.get("count_mult", 1.0))))
+		return int(round(float(cc.orcs_per_level) * float(cc.get("count_mult", 1.0)) * _cc_crowd()))
 	return int(round(float(B.map_orcs.base) * pow(crowd(m), 2.0)))
 
 
@@ -514,7 +519,7 @@ static func hero_mult(B_: Dictionary, lv: int) -> float:
 ## Seconds between orcs: gentle on the first maps, denser from map 8 on.
 func spawn_interval_for(m: int) -> float:
 	if mode == "castle":
-		return float(cc.spawn_s) * float(cc.get("spawn_mult", 1.0))
+		return float(cc.spawn_s) * float(cc.get("spawn_mult", 1.0)) / _cc_crowd()
 	var o: Dictionary = B.orc_spawn
 	return maxf(float(o.min), (float(o.seconds) + float(o.per_map) * (m - 1)) / kill_target_for(m))
 
@@ -757,7 +762,7 @@ func _spawn_orc() -> void:
 	var boss_now := spawned - escaped == kill_target - 1
 	if mode == "castle" and cc.get("boss", false) and boss_now:
 		def = _orc_def("warboss").duplicate()
-		def["hp"] = float(def.hp) * float(cc.boss_hp)
+		def["hp"] = float(def.hp) * float(cc.boss_hp) * _cc_crowd()  # the boss stays as tough as before the crowd
 	elif mode != "castle" and map_index % 10 == 0 and boss_now:
 		def = _orc_def("warboss")
 	else:
@@ -886,7 +891,7 @@ func _spawn_orcs(dt: float) -> void:
 	var alive := orcs_alive()
 	# keep a wall of orcs: spawn in a fast burst while few are alive
 	spawn_timer = float(B.orc_burst_interval) if alive < int(B.map_orcs.min_alive) and mode == "" else spawn_interval_for(map_index)
-	var cap := int(cc.max_alive) if mode == "castle" else mini(int(B.map_orcs.max_alive_top), int(float(B.map_orcs.max_alive) * crowd(map_index)))
+	var cap := mini(int(B.map_orcs.max_alive_top), int(float(cc.max_alive) * _cc_crowd())) if mode == "castle" else mini(int(B.map_orcs.max_alive_top), int(float(B.map_orcs.max_alive) * crowd(map_index)))
 	if spawned - escaped < kill_target and alive < cap:
 		_spawn_orc()
 		spawned += 1
@@ -979,8 +984,10 @@ func _chase(u: Dictionary, dt: float) -> bool:
 		u.look = LOOK_EVERY
 		o = null
 		var bd := 1e9
+		# castle heroes hold the lower road (cc.hero_top): no camping at the orc gate
+		var top: float = maxf(1.0, float(cc.get("hero_top", 1.0))) if mode == "castle" else 1.0
 		for e in units:
-			if e.team != u.team and e.hp > 0 and e.y > 1.0:
+			if e.team != u.team and e.hp > 0 and e.y > top:
 				var d: float = Vector2(e.x - u.x, e.y - u.y).length()
 				if d < bd:
 					bd = d
