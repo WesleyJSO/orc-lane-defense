@@ -529,7 +529,7 @@ func _build_rebuild() -> void:
 	for u in Events.cfg().castle.upgrades:
 		var pc := _card("", 22)
 		var pl: Label = pc.get_child(0).get_child(0)
-		var ic: TextureRect = m._icon("up_" + str(u.id), 64)
+		var ic: TextureRect = m._icon("timer" if str(u.id) == "away" else "up_" + str(u.id), 64)
 		pc.get_child(0).add_child(ic)
 		pc.get_child(0).move_child(ic, 0)
 		var pv := VBoxContainer.new()
