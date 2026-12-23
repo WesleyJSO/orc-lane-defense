@@ -105,6 +105,7 @@ func _ready() -> void:
 	for i in 4:
 		await get_tree().process_frame
 	ok(is_instance_valid(main._packs), "the shop shows the diamond packs")
+	ok(main.list.find_children("*", "Button", true, false).filter(func(b): return b.text == Game.local_price(0.99)).size() == 1 and main._packs.get_child_count() == 3, "three diamond tiles with their price")
 	main._on_tab("army")
 	# heroes and towers with diamonds
 	Game.diamonds = 100000

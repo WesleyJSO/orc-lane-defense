@@ -106,15 +106,7 @@ func _away_popup(gained: float) -> void:
 	if not is_inside_tree():
 		return
 	var cost := int(Events.cfg().get("away_x2_diamonds", 20))
-	var v: VBoxContainer = m._popup_box(tr("Welcome back"))
-	var big: Label = m._outlined(m._label("+ ● %s" % Game.fmt(gained), 64))
-	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(big)
-	var note: Label = m._label(tr("Event gold earned while you were away"), 24)
-	note.modulate = m.DIM
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(note)
+	var v: VBoxContainer = m.look.welcome(gained, tr("Event gold earned while you were away"), func(): m._close_popup())
 	var keep: Button = m._button(tr("Collect"), 26)
 	m._paint(keep, m.BTN_GOLD)
 	keep.pressed.connect(func(): m._close_popup())
@@ -784,11 +776,11 @@ func _up_text(id: String) -> String:
 	return id
 
 
-const OFFER_LOOK := {   # card, picture box, big pictures (design approved by Wesley, 2026-12-23)
-	"ev_x2g": [Color("2d5f8f"), Color("3f83c0"), ["gold"]],
-	"ev_x2": [Color("8a3f35"), Color("b85a4b"), ["crest"]],
-	"ev_x3": [Color("5f479c"), Color("33235f"), ["sigil", "crest"]],
-	"ev_x5": [Color("7a5313"), Color("b98120"), ["sigil", "crest"]],
+const OFFER_LOOK := {   # card, picture box, big pictures, head of the pop-up (approved by Wesley, 2026-12-23)
+	"ev_x2g": [Color("2d5f8f"), Color("3f83c0"), ["gold"], "gold"],
+	"ev_x2": [Color("8a3f35"), Color("b85a4b"), ["crest"], "crest"],
+	"ev_x3": [Color("5f479c"), Color("33235f"), ["sigil", "crest"], "lux"],
+	"ev_x5": [Color("7a5313"), Color("b98120"), ["sigil", "crest"], "supreme"],
 }
 
 
@@ -816,39 +808,10 @@ func _offer_items(it: Dictionary, with_gems := true) -> Array:
 	return a
 
 
-func _chips(items: Array, fs := 22) -> HBoxContainer:
-	var h := HBoxContainer.new()
-	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_theme_constant_override("separation", 6)
-	for e in items:
-		var p := PanelContainer.new()
-		var sb: StyleBoxFlat = m._box(Color("15181c"), 10)
-		sb.set_content_margin_all(5)
-		p.add_theme_stylebox_override("panel", sb)
-		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var c := HBoxContainer.new()
-		c.alignment = BoxContainer.ALIGNMENT_CENTER
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		c.add_theme_constant_override("separation", 5)
-		c.add_child(m._icon(e[0], fs * 1.4))
-		var l: Label = m._label(e[1], fs)
-		l.remove_theme_font_override("font")
-		c.add_child(l)
-		p.add_child(c)
-		m._hint_on(p, e[0])
-		h.add_child(p)
-	return h
-
-
 ## The offer's picture with its multiplier in the corner.
 func _offer_pic(it: Dictionary) -> Control:
 	var look: Array = OFFER_LOOK[it.id]
-	var p := Panel.new()
-	p.custom_minimum_size = Vector2(104, 104)
-	p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("panel", m._box(look[1], 10))
+	var p: Panel = m.look.pic_box(look[1])
 	var pics: Array = look[2]
 	if pics.size() == 1:
 		m._place_icon(p, pics[0], Rect2(12, 28, 66, 66))
@@ -865,12 +828,6 @@ func _offer_pic(it: Dictionary) -> Control:
 	return p
 
 
-func _money_button(it: Dictionary, fs: int) -> Button:
-	var b: Button = m._button(Game.local_price(float(it.usd)), fs)
-	m._paint(b, m.BTN_MONEY)
-	return b
-
-
 func _bought_offer(it: Dictionary) -> void:
 	m._close_popup()
 	if Events.buy(it):
@@ -881,25 +838,12 @@ func _bought_offer(it: Dictionary) -> void:
 ## An offer on its own card, before paying. With a smaller offer already bought it shows what
 ## changes and that they do not add up (Wesley, 2026-12-23).
 func _offer_card(it: Dictionary) -> void:
-	var v: VBoxContainer = m._popup_box("")
-	v.get_child(0).queue_free()
-	v.get_parent().custom_minimum_size.x = 640
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 18)
-	v.add_child(head)
-	head.add_child(_offer_pic(it))
-	var t: Label = m._label(tr(str(it.name)), 40)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	head.add_child(t)
-	if it.get("crown", false):
-		head.add_child(m._icon("crown", 56))
+	var face: String = OFFER_LOOK[it.id][3]
+	var v: VBoxContainer = m.look.popup(tr(str(it.name)), face, face, {"x": "x%d" % int(it.gold_x), "h": 252.0 if face == "supreme" else 226.0})
 	var own := Events.top_offer()
 	if own.is_empty():
-		var d: Label = m._label(_offer_text(str(it.id)), 26)
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(d)
-		v.add_child(_chips(_offer_items(it), 27))
+		m.look.tiles(v, _offer_items(it))
+		m.look.note(v, _offer_text(str(it.id)))
 	else:
 		var gems := [["diamond", "+" + Game.grouped(int(it.diamonds))]]
 		for r in [[tr("Now"), _offer_items(own, false)], [tr("After"), _offer_items(it, false)], [tr("You get"), gems]]:
@@ -909,7 +853,7 @@ func _offer_card(it: Dictionary) -> void:
 			l.custom_minimum_size.x = 110
 			l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(l)
-			row.add_child(_chips(r[1], 27))
+			row.add_child(m.look.chips(r[1], 27))
 			v.add_child(row)
 		v.get_child(v.get_child_count() - 3).modulate.a = 0.6
 		var p := PanelContainer.new()
@@ -919,49 +863,17 @@ func _offer_card(it: Dictionary) -> void:
 		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		p.add_child(w)
 		v.add_child(p)
-	var later: Button = m._button(tr("Not now"), 26)
-	later.pressed.connect(func(): m._close_popup())
-	var buy := _money_button(it, 30)
-	buy.pressed.connect(_bought_offer.bind(it))
-	m._pair(v, later, buy)
+	m.look.pay_buttons(v, tr("Not now"), float(it.usd), _bought_offer.bind(it))
 
 
 func _shop_offer_row(it: Dictionary) -> void:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", m._box(OFFER_LOOK[it.id][0], 12, m.GOLD if it.get("crown", false) else Color(0, 0, 0, 0)))
-	list.add_child(p)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	p.add_child(v)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 16)
-	v.add_child(h)
-	h.add_child(_offer_pic(it))
-	var tv := VBoxContainer.new()
-	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(tv)
-	var th := HBoxContainer.new()
-	th.add_theme_constant_override("separation", 10)
-	tv.add_child(th)
-	th.add_child(m._label(tr(str(it.name)), 34))
-	if it.get("crown", false):
-		var cr: TextureRect = m._icon("crown", 38)
-		th.add_child(cr)
-	var d: Label = m._label(_offer_text(str(it.id)), 22)
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tv.add_child(d)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	v.add_child(row)
-	row.add_child(_chips(_offer_items(it)))
-	var b := _money_button(it, 26)
-	b.custom_minimum_size = Vector2(158, 64)
+	var b: Button = m.look.money_button(float(it.usd), 26)
 	b.pressed.connect(func():
 		if Events.top_offer().is_empty():
 			_bought_offer(it)
 		else:
 			_offer_card(it))
-	row.add_child(b)
+	list.add_child(m.look.card(OFFER_LOOK[it.id][0], _offer_pic(it), tr(str(it.name)), _offer_text(str(it.id)), _offer_items(it), b, {"badge": "crown", "rim": m.GOLD} if it.get("crown", false) else {}))
 
 
 ## A small shop card: big line (icon and text), a dim line under it, the button. Returns the dim line's label.
@@ -990,28 +902,12 @@ func _shop_tile(grid: GridContainer, big: Array, small_icon: String, b: Button) 
 	return s.get_child(1)
 
 
-func _shop_grid(cols: int) -> GridContainer:
-	var g := GridContainer.new()
-	g.columns = cols
-	g.add_theme_constant_override("h_separation", 10)
-	g.add_theme_constant_override("v_separation", 10)
-	list.add_child(g)
-	return g
-
-
-func _shop_title(text: String) -> void:
-	var l: Label = m._label(text, 24)
-	l.modulate = m.DIM
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	list.add_child(l)
-
-
 ## Shop: the multiplier offers, the time skips (from events.skip_level on), the diamond boosts.
 func _build_shop() -> void:
 	var items := Events.shop_items()
 	var offers := items.filter(func(it): return it.has("gold_x") and Events.can_buy(it, false))
 	var own := Events.top_offer()
-	_shop_title(tr("Event offers"))
+	m.look.title(list, tr("Event offers"))
 	var line := HBoxContainer.new()
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_theme_constant_override("separation", 12)
@@ -1034,11 +930,11 @@ func _build_shop() -> void:
 
 	var open := Events.skips_open()
 	if open:
-		_shop_title(tr("Time skips"))
-		var g := _shop_grid(3)
+		m.look.title(list, tr("Time skips"))
+		var g: GridContainer = m.look.grid(list, 3)
 		for it in items.filter(func(x): return x.has("skip_h")):
 			var h := int(it.skip_h)
-			var b := _money_button(it, 25)
+			var b: Button = m.look.money_button(float(it.usd), 25)
 			var gold := _shop_tile(g, ["timeskip", tr("%d h") % h if h < 48 else tr("%d d") % (h / 24)], "gold", b)
 			b.pressed.connect(_bought_offer.bind(it))
 			_dyn.append(func(): gold.text = "+" + Game.fmt(Events.skip_gold(it)))
@@ -1046,8 +942,8 @@ func _build_shop() -> void:
 		if Events.skips_open() != open:
 			refresh.call_deferred())
 
-	_shop_title(tr("Boosts"))
-	var bg_ := _shop_grid(2)
+	m.look.title(list, tr("Boosts"))
+	var bg_: GridContainer = m.look.grid(list, 2)
 	for it in items.filter(func(x): return x.has("boost_x") or x.has("drums_s")):
 		var ad: bool = it.get("ad", false)
 		var drums: bool = it.has("drums_s")

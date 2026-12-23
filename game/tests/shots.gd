@@ -81,6 +81,9 @@ func _ready() -> void:
 	main._close_popup()
 	main._on_tab("shop")
 	await _shot("offer_shop")
+	for k in [["offer_shop_2", 430], ["offer_shop_3", 5000]]:
+		main.scroll.scroll_vertical = k[1]
+		await _shot(k[0])
 	main._on_tab("army")
 	Game.hero_pass.roll()
 	Game.hero_pass.day = Game.today()
@@ -105,7 +108,7 @@ func _ready() -> void:
 	await _shot("welcome_back")
 	# one offer per card after Welcome back (Wesley approved the pictures, 2026-12-23)
 	var offers: Array = Game.B.offline_offers
-	for id in ["no_ads", "d_medium", "starter", "hero_pass"]:
+	for id in ["no_ads", "d_small", "d_medium", "d_large", "starter", "hero_pass"]:
 		main._close_popup()
 		Game.B.offline_offers = [id]
 		main._offer_card()
@@ -185,10 +188,13 @@ func _ready() -> void:
 				main.event_ui.scroll.scroll_vertical = k[1]
 				await _shot(k[0])
 			for it in Events.shop_items():
-				if it.id == "ev_x5":
+				if it.has("gold_x"):
 					main.event_ui._offer_card(it)
-					await _shot("event_offer_supreme")
+					await _shot("event_offer_" + str(it.id))
 					main._close_popup()
+			main.event_ui._away_popup(76500.0)
+			await _shot("event_welcome_back")
+			main._close_popup()
 			for it in Events.shop_items():
 				if it.id == "ev_x2":
 					Events.buy(it)

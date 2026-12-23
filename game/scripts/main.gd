@@ -68,6 +68,7 @@ var _last_kills := 0             # orcs counted toward the "defeat orcs" mission
 var missions_dot: Control
 var pass_ui := HeroPassUI.new(self)
 var offers_ui := OffersUI.new(self)
+var look := ShopLook.new(self)
 var pass_lbl: Label
 var pass_dot: Control
 var event_btn: Button
@@ -1416,60 +1417,90 @@ func _gain_stats(d: Dictionary) -> Array:
 
 # ---------- shop ----------
 
+const ITEM_LOOK := {   # card, picture box, head of the pop-up
+	"starter": [Color("8a3f35"), Color("d9a441"), "red"],
+	"no_ads": [Color("23625f"), Color("3f9a94"), "teal"],
+}
+
+
+## Shop, in the event shop's look: the offers, the diamonds, then gold and the rest.
 func _build_shop() -> void:
 	_packs = null
 	Analytics.event("shop_view", {"map": Game.map, "diamonds": Game.diamonds})
-	list.add_child(_label(tr("Shop"), 34))
-	var note := _label(tr("Test build: purchases are free."), 20)
-	note.modulate = DIM
-	list.add_child(note)
+	look.title(list, tr("Offers"))
 	if Game.offers.active():
 		list.add_child(offers_ui.shop_row())
 	list.add_child(pass_ui.shop_row())
-	var boost := _row(tr("Boost: gold x2"), tr("Watch an ad: all gold x2 for 1 hour"), _icon("boost", 72))
-	var bb := _button(tr("Watch ad"), 26)
-	_paint(bb, BTN_AD)
-	_side_icon(bb, "watchad")
-	bb.pressed.connect(_watch_boost_ad)
-	_add_btn(boost, bb)
-	list.add_child(boost)
 	for item in Game.B.shop:
-		if item.get("hero_pass", false) or (item.get("once", false) and Game.bought_once.has(item.id)):
-			continue
-		var sub := ""
-		if item.has("boost_hours"):
-			sub = tr("Boost x2 for %d hours") % int(item.boost_hours)
-		var row: PanelContainer
+		if item.get("once", false) and not Game.bought_once.has(item.id):
+			var l: Array = ITEM_LOOK[item.id]
+			var b := look.money_button(float(item.usd), 26)
+			b.pressed.connect(_buy_item.bind(item))
+			var text: String = tr("No banner. Ad rewards come at once.") if item.get("no_ads", false) else tr("Double gold for %d hours.") % int(item.boost_hours)
+			list.add_child(look.card(l[0], look.pic(l[1], _shop_icon(item)), tr(item.name), text + " " + tr("One-time purchase") + ".", _item_gets(item), b))
+
+	look.title(list, tr("Diamonds"))
+	_packs = look.grid(list, 3)
+	for item in Game.B.shop:
+		if item.has("diamonds") and not item.get("once", false):
+			var b := look.money_button(float(item.usd), 26)
+			b.pressed.connect(_buy_item.bind(item))
+			var id := _shop_icon(item)
+			look.tile(_packs, id, {"pouch": 74, "bag": 88, "chest": 102}[id], tr({"pouch": "Pouch", "bag": "Bag", "chest": "Chest"}[id]), "diamond", Game.grouped(int(item.diamonds)), 32, b)
+
+	look.title(list, tr("Gold and more"))
+	var g := look.grid(list, 3)
+	var ad := _button("", 26)
+	_paint(ad, BTN_AD)
+	var in_ad := _button_row(ad)
+	in_ad.add_child(_icon("watchad", 36))
+	var ad_l := _label(tr("Ad"), 26)
+	ad_l.add_theme_color_override("font_color", Color("14110a"))
+	in_ad.add_child(ad_l)
+	ad.pressed.connect(_watch_boost_ad)
+	look.tile(g, "boost", 84, tr("All gold x2"), "timer", tr("%d h") % int(Game.B.boost.seconds / 3600.0), 24, ad)
+	for item in Game.B.shop:
 		if item.has("gold_minutes"):
-			row = _row(tr(item.name), func(): return tr("● %s (about %d minutes of income)") % [Game.fmt(Game.gold_chest_amount(item)), int(item.gold_minutes)], _icon("goldchest", 72))
-			_add_btn(row, _gem_button(func(): return int(item.cost_diamonds), func():
-				if Game.shop_buy(item):
-					_toast(tr("Gold added"))))
-		else:
-			if item.get("no_ads", false):
-				sub = tr("No banner. Ad rewards come at once.")
-			if item.get("once", false):
-				sub += ("\n" if sub != "" else "") + tr("One time offer")
-			if item.has("name_tickets"):
-				sub = tr("Pick a new chat name. You have %d.") % Game.name_tickets
-			row = _row(tr(item.name), sub, _icon(_shop_icon(item), 72))
-			var info: VBoxContainer = row.get_child(0).get_child(1)
-			info.get_child(1).visible = sub != ""
-			if item.has("diamonds"):
-				var gems := VBoxContainer.new()
-				_fill_stats(gems, [["diamond", str(int(item.diamonds))]], 24, 1)
-				info.add_child(gems)
-				info.move_child(gems, 1)
-			var b := _button(Game.local_price(float(item.usd)), 28)
-			_paint(b, BTN_MONEY)
+			var cost := int(item.cost_diamonds)
+			var b := _button("", 26)
+			_paint(b, BTN_GEM)
+			var in_b := _button_row(b)
+			in_b.add_child(_icon("diamond", 38))
+			var n := look.number(str(cost), 28)
+			n.add_theme_color_override("font_color", Color("14110a"))
+			in_b.add_child(n)
 			b.pressed.connect(func():
-				if Game.shop_buy(item):
-					_toast(tr("Name change ticket added") if item.has("name_tickets") else tr("Thank you! Diamonds added"))
-					_refresh())
-			_add_btn(row, b)
-		list.add_child(row)
-		if item.has("diamonds") and not item.get("once", false) and not is_instance_valid(_packs):
-			_packs = row
+				if not need_gems(cost) and Game.shop_buy(item):
+					_toast(tr("Gold added")))
+			var gold := look.tile(g, "goldchest", 90, tr(item.name), "gold", "", 24, b)
+			_dyn.append(func():
+				gold.text = "+" + Game.fmt(Game.gold_chest_amount(item))
+				_dim_poor(b, cost))
+		elif item.has("name_tickets"):
+			var b := look.money_button(float(item.usd), 26)
+			b.pressed.connect(_buy_item.bind(item))
+			look.tile(g, "ticket", 88, tr("Name change"), "", tr("You have %d") % Game.name_tickets, 24, b)
+	var note := _label(tr("Test build: purchases are free."), 20)
+	note.modulate = DIM
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	list.add_child(note)
+
+
+func _buy_item(item: Dictionary) -> void:
+	_close_popup()
+	if Game.shop_buy(item):
+		_toast(tr("Name change ticket added") if item.has("name_tickets") else tr("Thank you! Diamonds added"))
+		_refresh()
+
+
+## What a real-money item gives, diamonds last (Wesley, 2026-12-23).
+func _item_gets(item: Dictionary) -> Array:
+	var a: Array = []
+	if item.has("boost_hours"):
+		a.append(["boost", tr("%d h") % int(item.boost_hours)])
+	if int(item.get("diamonds", 0)) > 0:
+		a.append(["diamond", "+" + Game.grouped(int(item.diamonds))])
+	return a
 
 
 func _shop_icon(item: Dictionary) -> String:
@@ -1624,30 +1655,23 @@ func _no_ads_offer() -> void:
 		return
 	for item in Game.B.shop:
 		if item.get("no_ads", false):
-			var v := _popup_head(tr(item.name))
-			var icon := _icon("noads", 140)
-			icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			v.add_child(icon)
-			var b := _label(tr("No banner. Ad rewards come at once."), 26)
-			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			v.add_child(b)
-			var gems := VBoxContainer.new()
-			_fill_stats(gems, [["diamond", "+%d" % int(item.diamonds)]], 28, 1, true)
-			v.add_child(gems)
-			var later := _button(tr("Not now"), 26)
-			later.pressed.connect(func():
-				_close_popup()
-				_update_dynamic())
-			var buy := _button(Game.local_price(float(item.usd)), 28)
-			_paint(buy, BTN_MONEY)
-			buy.pressed.connect(func():
-				_close_popup()
-				if Game.shop_buy(item):
-					_toast(tr("Thank you! Diamonds added"))
-					_refresh())
-			_pair(v, later, buy)
+			_item_popup(item)
 			return
+
+
+## One real-money item on its own card: what it gives and the price.
+func _item_popup(item: Dictionary) -> void:
+	if item.get("hero_pass", false):
+		pass_ui.buy_popup()
+		return
+	var once: bool = item.get("once", false)
+	var v := look.popup(tr(str(item.name)), ITEM_LOOK[item.id][2] if once else "crest", "noads" if item.get("no_ads", false) else _shop_icon(item), {"under": [look.once_tag()] if once else []})
+	look.tiles(v, _item_gets(item))
+	if item.get("no_ads", false):
+		look.note(v, tr("No banner. Ad rewards come at once, without watching the ad."))
+	elif item.has("boost_hours"):
+		look.note(v, tr("Double gold for %d hours.") % int(item.boost_hours))
+	look.pay_buttons(v, tr("Later"), float(item.usd), _buy_item.bind(item))
 
 
 ## First launch: ask before any analytics or crash report leaves the phone.
@@ -1693,18 +1717,10 @@ func _offline_popup() -> void:
 	# (Wesley, 2026-12-23); a tap outside gives the double too
 	var free_x2 := Game.no_ads()
 	var mult := 2.0 if free_x2 else 1.0
-	var v := _popup_box(tr("Welcome back"), func():  # a tap outside collects too, so no gold is lost
+	var v := look.welcome(gained * mult, tr("Double gold: you removed the ads") if free_x2 else tr("Gold your army earned while you were away"), func():  # a tap outside collects too, so no gold is lost
 		_close_popup()
 		Game.collect_offline(mult)
 		_offer_card.call_deferred())
-	var big: Label = _outlined(_label("+ ● %s" % Game.fmt(gained * mult), 64))
-	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(big)
-	var note := _label(tr("Double gold: you removed the ads") if free_x2 else tr("Gold your army earned while you were away"), 24)
-	note.modulate = DIM
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(note)
 	if free_x2:
 		var both := _button(tr("Collect x2"), 26)
 		_paint(both, BTN_GOLD)
@@ -1735,7 +1751,6 @@ func _offline_popup() -> void:
 ## After Welcome back: ONE real-money offer on its own card, a different one each return
 ## (balance offline_offers; owned once-items and a bought Hero Pass are skipped).
 func _offer_card() -> void:
-	# off until Wesley approves the pictures of the offer cards (2026-12-23)
 	if popup != null or not Game.B.get("offline_offer_card", false):
 		return
 	var left: Array = []
@@ -1748,60 +1763,7 @@ func _offer_card() -> void:
 	var item: Dictionary = left[Game.offer_turn % left.size()]
 	Game.offer_turn += 1
 	Game.save_game()
-	var v := _popup_box(tr(str(item.name)))
-	var ic := _icon("heropass" if item.get("hero_pass", false) else ("noads" if item.get("no_ads", false) else _shop_icon(item)), 140)
-	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(ic)
-	# what you get, as icon + number (Wesley approved the pictures, 2026-12-23)
-	var gets: Array = []
-	var note := ""
-	if item.get("hero_pass", false):
-		var tot := {}
-		for r in Game.B.hero_pass.paid:
-			for k in r:
-				tot[k] = float(tot.get(k, 0.0)) + float(r[k])
-		for k in ["diamonds", "glory", "sigils"]:
-			if tot.has(k):
-				gets.append([{"diamonds": "diamond", "glory": "glory", "sigils": "sigil"}[k], "+" + Game.grouped(int(tot[k]))])
-		if tot.has("gold_minutes"):
-			gets.append(["goldchest", tr("%d h of gold") % int(round(float(tot.gold_minutes) / 60.0))])
-		if tot.has("boost_hours"):
-			gets.append(["boost", tr("x2 for %d h") % int(tot.boost_hours)])
-		note = tr("Extra reward every %d maps, %d steps a season.") % [int(Game.B.hero_pass.step_maps), Game.B.hero_pass.paid.size()]
-	else:
-		if int(item.get("diamonds", 0)) > 0:
-			gets.append(["diamond", "+" + Game.grouped(int(item.diamonds))])
-		if item.has("boost_hours"):
-			gets.append(["boost", tr("x2 for %d h") % int(item.boost_hours)])
-			note = tr("Double gold for %d hours.") % int(item.boost_hours)
-		if item.get("no_ads", false):
-			note = tr("No banner. Ad rewards come at once, without watching the ad.")
-	if not gets.is_empty():
-		var gems := VBoxContainer.new()
-		_fill_stats(gems, gets, 30, mini(gets.size(), 3), true)
-		v.add_child(gems)
-	if note != "":
-		var nb := _label(note, 24)
-		nb.modulate = DIM
-		nb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(nb)
-	if item.get("once", false):
-		var one := _label(tr("One-time purchase"), 21)
-		one.add_theme_color_override("font_color", GREEN)
-		one.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(one)
-	var later := _button(tr("Later"), 26)
-	_paint(later, BTN_OFF)
-	later.pressed.connect(_close_popup)
-	var buy := _button(Game.local_price(float(item.usd)), 28)
-	_paint(buy, BTN_MONEY)
-	buy.pressed.connect(func():
-		_close_popup()
-		if Game.shop_buy(item):
-			_toast(tr("Bought"))
-			_refresh())
-	_pair(v, later, buy)
+	_item_popup(item)
 	Analytics.event("offline_offer_show", {"item": str(item.id)})
 
 

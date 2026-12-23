@@ -95,7 +95,7 @@ func open(at := -1) -> void:
 		var buy: Button = m._button(Game.local_price(float(item().usd)), 30)
 		m._paint(buy, m.BTN_MONEY)
 		m._side_icon(buy, "heropass")
-		buy.pressed.connect(buy_popup)
+		buy.pressed.connect(buy_popup.bind(true))
 		m._pair(v, claim, buy)
 
 	var shown := hp.steps_done()
@@ -230,88 +230,43 @@ func _cell(side: String, n: int, sc: ScrollContainer) -> Button:
 	b.disabled = not (ready or locked)
 	b.pressed.connect(func():
 		if locked:
-			buy_popup()
+			buy_popup(true)
 		elif hp.claim(side, n):
 			m._toast(m.tr("Rewards added"))
 			open(sc.scroll_vertical))
 	return b
 
 
-## What the pass gives, before paying.
-func buy_popup() -> void:
+## What the pass gives, before paying. From the track there is an arrow back to it.
+func buy_popup(from_track := false) -> void:
 	var hp := _pass()
 	var t := hp.totals()
-	var v: VBoxContainer = m._popup_head(m.tr("Hero Pass"), open)
-	v.get_parent().custom_minimum_size.x = 648
-	var top := PanelContainer.new()
-	top.add_theme_stylebox_override("panel", m._box(PAID, 12))
-	v.add_child(top)
-	var tv := VBoxContainer.new()
-	tv.add_theme_constant_override("separation", 6)
-	top.add_child(tv)
-	var big := HBoxContainer.new()
-	big.alignment = BoxContainer.ALIGNMENT_CENTER
-	big.add_theme_constant_override("separation", 16)
-	big.add_child(m._icon("sigil", 104))
-	var bl: Label = m._label(str(t.sigils), 56)
-	bl.remove_theme_font_override("font")
-	bl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	big.add_child(bl)
-	tv.add_child(big)
-	var last := int(hp.reward("paid", hp.steps()).get("sigils", 0))
-	for spec in [[m.tr("Hero Sigils"), 28, m.TEXT], [m.tr("They buy hero stars. Step %d alone gives %d.") % [hp.steps(), last], 22, Color("dcd6ee")]]:
-		var l: Label = m._label(spec[0], spec[1])
-		l.add_theme_color_override("font_color", spec[2])
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tv.add_child(l)
-	for spec in [["diamond", "+" + Game.grouped(t.diamonds)],
-			["goldchest", m.tr("%d gold chests, %d h of gold each") % [t.chests, int(t.gold_minutes / 60.0 / maxi(1, t.chests))]],
-			["boost", m.tr("%d hours of gold x2") % t.boost_hours],
-			["glory", "+%d" % t.glory]]:
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 16)
-		h.add_child(m._icon(spec[0], 48))
-		var l: Label = m._label(spec[1], 27)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(l)
-		v.add_child(h)
-	var text: String = m.tr("One payment for this season. It does not renew.")
+	var v: VBoxContainer = m.look.popup(m.tr("Hero Pass"), "lux", "pass", {"under": [m.look.timer(hp.season_left)], "back": open if from_track else Callable()})
+	m.look.tiles(v, _gets(t))
+	m.look.tiles(v, [["goldchest", m.tr("%d h") % int(t.gold_minutes / 60.0)], ["boost", m.tr("%d h") % t.boost_hours]])
+	var text: String = m.tr("Extra reward every %d maps, %d steps a season.") % [int(hp.cfg().step_maps), hp.steps()]
 	if hp.steps_done() > 0:
-		text = m.tr("You also get the rewards of the steps you already finished.") + " " + text
-	var note: Label = m._label(text, 22)
-	note.modulate = m.DIM
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(note)
-	var buy: Button = m._button(Game.local_price(float(item().usd)), 30)
-	m._paint(buy, m.BTN_MONEY)
-	buy.pressed.connect(func():
+		text += " " + m.tr("You also get the rewards of the steps you already finished.")
+	m.look.note(v, text + " " + m.tr("One payment for this season. It does not renew."))
+	m.look.pay_buttons(v, m.tr("Later"), float(item().usd), func():
 		if Game.shop_buy(item()):
 			m._refresh()
 			open()
 			m._toast(m.tr("Hero Pass is yours for this season!")))
-	m._pair(v, m._close_button(), buy)
+
+
+## The main rewards of the paid side, diamonds last.
+func _gets(t: Dictionary) -> Array:
+	return [["sigil", "+%d" % t.sigils], ["glory", "+%d" % t.glory], ["diamond", "+" + Game.grouped(t.diamonds)]]
 
 
 ## Shop card: opens the card with everything it gives, or the track once bought.
 func shop_row() -> PanelContainer:
 	var hp := _pass()
-	var row: PanelContainer = m._row(m.tr("Hero Pass"), m.tr("Extra reward every %d maps") % int(hp.cfg().step_maps), m._icon("heropass", 72))
-	var info: VBoxContainer = row.get_child(0).get_child(1)
-	var time: HBoxContainer = m._stat_box("timer", 22, 30)
-	info.add_child(time)
-	var tick := func(): time.get_child(1).text = m._days_clock(hp.season_left())
-	tick.call()
-	m._dyn.append(tick)
-	var b: Button = m._button(m.tr("Open") if hp.bought else Game.local_price(float(item().usd)), 28)
-	if not hp.bought:
-		m._paint(b, m.BTN_MONEY)
+	var b: Button = m._button(m.tr("Open"), 26) if hp.bought else m.look.money_button(float(item().usd), 26)
 	b.pressed.connect(func():
 		if hp.bought:
 			open()
 		else:
 			buy_popup())
-	m._add_btn(row, b)
-	return row
+	return m.look.card(Color("5f479c"), m.look.pic(Color("33235f"), "heropass"), m.tr("Hero Pass"), m.tr("Extra reward every %d maps") % int(hp.cfg().step_maps) + ".", _gets(hp.totals()), b, {"left": hp.season_left})

@@ -4598,5 +4598,68 @@
   "ja": "まだ%sが残っています。このゴールドは失われます。",
   "ko": "아직 쓰지 않은 %s이(가) 있습니다. 이 골드는 사라집니다.",
   "zh_TW": "你還有 %s 未使用，這些金幣會消失。"
+ },
+ "Offers": {
+  "pt": "Ofertas",
+  "es": "Ofertas",
+  "ja": "オファー",
+  "ko": "상품",
+  "zh_TW": "優惠"
+ },
+ "Gold and more": {
+  "pt": "Ouro e outros",
+  "es": "Oro y más",
+  "ja": "ゴールドなど",
+  "ko": "골드 외",
+  "zh_TW": "金幣與其他"
+ },
+ "All gold x2": {
+  "pt": "Todo o ouro x2",
+  "es": "Todo el oro x2",
+  "ja": "ゴールド x2",
+  "ko": "모든 골드 x2",
+  "zh_TW": "所有金幣 x2"
+ },
+ "Ad": {
+  "pt": "Anúncio",
+  "es": "Anuncio",
+  "ja": "広告",
+  "ko": "광고",
+  "zh_TW": "廣告"
+ },
+ "Pouch": {
+  "pt": "Bolsinha",
+  "es": "Bolsita",
+  "ja": "小袋",
+  "ko": "주머니",
+  "zh_TW": "小袋"
+ },
+ "Bag": {
+  "pt": "Saco",
+  "es": "Bolsa",
+  "ja": "袋",
+  "ko": "자루",
+  "zh_TW": "袋子"
+ },
+ "Chest": {
+  "pt": "Baú",
+  "es": "Cofre",
+  "ja": "宝箱",
+  "ko": "상자",
+  "zh_TW": "寶箱"
+ },
+ "Name change": {
+  "pt": "Troca de nome",
+  "es": "Cambio de nombre",
+  "ja": "名前変更",
+  "ko": "이름 변경",
+  "zh_TW": "改名"
+ },
+ "You have %d": {
+  "pt": "Você tem %d",
+  "es": "Tienes %d",
+  "ja": "所持 %d",
+  "ko": "보유 %d",
+  "zh_TW": "擁有 %d"
  }
 }

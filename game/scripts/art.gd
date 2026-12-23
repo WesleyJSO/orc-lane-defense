@@ -88,14 +88,14 @@ static func draw_tower(ci: CanvasItem, def: Dictionary, p: Vector2, sc: float, p
 
 
 ## Draw a sprite so that its picture (not its cell) fills the rect: icons in lists and cards.
-static func draw_fitted(ci: CanvasItem, id: String, rect: Rect2) -> void:
+static func draw_fitted(ci: CanvasItem, id: String, rect: Rect2, tint := Color.WHITE) -> void:
 	var u: Dictionary = meta().units
 	var e: Dictionary = u.ids.get(id, u.ids.militia)
 	var b: Array = e.box
 	var k := minf(rect.size.x / float(b[2]), rect.size.y / float(b[3]))
 	var sz := Vector2(b[2], b[3]) * k
 	ci.draw_texture_rect_region(UNITS, Rect2(rect.position + (rect.size - sz) / 2.0, sz),
-		Rect2(float(e.at[0]) + float(b[0]), float(e.at[1]) + float(b[1]), float(b[2]), float(b[3])))
+		Rect2(float(e.at[0]) + float(b[0]), float(e.at[1]) + float(b[1]), float(b[2]), float(b[3])), tint)
 
 
 ## Draw a map prop (tree, torch, flag ...) with radius r px; squash flattens it (fog).
