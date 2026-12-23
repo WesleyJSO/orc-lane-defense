@@ -71,9 +71,41 @@ func _ready() -> void:
 	# what the castle earned while you were in the main game or away, like main's "from the event" toast
 	var gained: float = float(Events.st.get("gold", 0.0)) - before
 	if gained >= 1.0:
-		_toast(tr("+ ● %s event gold while you were away") % Game.fmt(gained))
+		_away_popup.call_deferred(gained)
 	Analytics.event("event_open", {"event": str(Events.st.get("type", "")), "phase": str(Events.info().get("phase", ""))})
 	refresh()
+
+
+## Back in the event after a while: the gold earned meanwhile, big, with an offer to double it
+## for diamonds (events.away_x2_diamonds).
+func _away_popup(gained: float) -> void:
+	if not is_inside_tree():
+		return
+	var cost := int(Events.cfg().get("away_x2_diamonds", 20))
+	var v: VBoxContainer = m._popup_box(tr("Welcome back"))
+	var big: Label = m._outlined(m._label("+ ● %s" % Game.fmt(gained), 64))
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(big)
+	var note: Label = m._label(tr("Event gold earned while you were away"), 24)
+	note.modulate = m.DIM
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(note)
+	var keep: Button = m._button(tr("Collect"), 26)
+	m._paint(keep, m.BTN_GOLD)
+	keep.pressed.connect(func(): m._close_popup())
+	var twice: Button = m._cost_button(tr("Double"), "diamond", cost, m.BTN_GEM, false)
+	twice.pressed.connect(func():
+		if m.need_gems(cost):
+			return
+		Game.diamonds -= cost
+		Game.save_game()
+		Events.st.gold = float(Events.st.gold) + gained
+		Events.save()
+		Analytics.event("event_away_x2", {"gold": int(gained), "diamonds": cost})
+		m._close_popup()
+		Events.changed.emit())
+	m._pair(v, keep, twice)
 
 
 ## The castle and, over it, the title row, money (left) and level with the orc counter (right).
@@ -626,6 +658,12 @@ func _build_shop() -> void:
 	_note(tr("Event items are gone when the event ends. Fixed contents, no random boxes."))
 	for it in Events.shop_items():
 		var c := _card(_item_text(it), 22)
+		# what you get, as its icon in front: Crests, the gold chest, speed, the pass
+		var what := {"ev_ks_s": "crest", "ev_ks_l": "crest", "ev_gold": "goldchest", "ev_drums": "attackspeed", "ev_ad": "attackspeed", "ev_pass": "castle"}
+		if what.has(str(it.id)):
+			var ic: Control = m._icon(what[str(it.id)], 64)
+			c.get_child(0).add_child(ic)
+			c.get_child(0).move_child(ic, 0)
 		var b: Button = m._button("", 22)
 		var item: Dictionary = it
 		if it.get("pass", false):

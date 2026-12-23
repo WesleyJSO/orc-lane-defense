@@ -4038,5 +4038,19 @@
   "ja": "長い見張り: 不在中のイベントゴールド +%d 時間",
   "ko": "긴 경계: 자리를 비운 동안 이벤트 골드 +%d시간",
   "zh_TW": "長久守望: 離開時的活動金幣 +%d 小時"
+ },
+ "Event gold earned while you were away": {
+  "pt": "Ouro do evento ganho enquanto você estava fora",
+  "es": "Oro del evento ganado mientras no estabas",
+  "ja": "不在中に獲得したイベントゴールド",
+  "ko": "자리를 비운 동안 얻은 이벤트 골드",
+  "zh_TW": "離開期間獲得的活動金幣"
+ },
+ "Double": {
+  "pt": "Dobrar",
+  "es": "Duplicar",
+  "ja": "2倍",
+  "ko": "2배",
+  "zh_TW": "加倍"
  }
 }

@@ -1110,6 +1110,7 @@
   "veteran_per_level": 0.01,
   "veteran_cap": 0.15,
   "offline_eff": 0.5,
+  "away_x2_diamonds": 20,
   "offline_cap_h": 4,
   "upload_s": 60,
   "poll_s": 60,
