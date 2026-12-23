@@ -11,7 +11,7 @@ const SHOTS := {
 	"mage": ["orb", 13.0, 0.0, 0.5, "magic"],
 	"sage": ["orb", 13.0, 0.0, 0.55, "magic"],
 	"ranger": ["arrow", 24.0, 0.4, 0.62, "hit"],
-	"sharpshooter": ["bolt", 32.0, 0.0, 0.6, "hit"],
+	"sharpshooter": ["bullet", 44.0, 0.0, 0.16, "hit"],   # a rifle: small fast bullet with a short streak
 	"arrow": ["arrow", 24.0, 0.5, 0.6, "hit"],
 	"ballista": ["bolt", 28.0, 0.0, 1.0, "hit"],
 	"catapult": ["boulder", 14.0, 3.2, 0.6, "boom"],
@@ -235,6 +235,13 @@ func draw_shots(v) -> void:
 		if float(s.style[2]) > 0.7:
 			Art.draw_prop(v, "dot", v.to_screen(g.x, g.y), r * 0.7, Color(0, 0, 0, 0.35), 0.7)
 			r *= 1.0 + 0.35 * sin(PI * k)  # closer to the eye at the top of the arc
+		if s.style[0] == "bullet":  # no sprite: a short bright streak behind a dark lead ball
+			var at: Vector2 = v.to_screen(p.x, p.y)
+			var tail: Vector2 = at - way.normalized() * 0.9 * v.sc
+			v.draw_line(tail, at, Color(1.0, 0.86, 0.5, 0.7), r * 0.9)
+			v.draw_circle(at, r * 0.75, Art.INK)
+			v.draw_circle(at, r * 0.45, Color("c9b27a"))
+			continue
 		Art.draw_turned(v, s.style[0], v.to_screen(p.x, p.y), r, Vector2.UP.angle_to(way))
 	for j in jumps:
 		_draw_jump(v, j)

@@ -325,7 +325,6 @@ func _ready() -> void:
 	main.event_ui._pad_popup(Events.st.offer.ids[0])
 	ok(main.popup != null and _buttons(main.popup).size() >= Events.cfg().castle.pads.size(), "choosing a tower shows the wall spots")
 	main._close_popup()
-	main.event_ui.close()
 	Events.pick_offer(Events.st.offer.ids[0], 3)
 	ok(Events.pad_of_all() == [3] and not Events.free_pads().has(3), "the tower goes on the spot the player picked")
 	ok(Events.build_cost("hero") == 0.0 and Events.build("hero"), "first hero is free")
