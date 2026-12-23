@@ -707,7 +707,8 @@ func _troop_row(t: Dictionary) -> Control:
 	h.add_child(up)
 	_dyn.append(func():
 		lv_l.text = tr("Lv %d") % (Game.troop_level(t.id) + 1)  # level shown from 1
-		_fill_stats(sub, [["rate", "%.2f" % battle.sim.troop_rate(t.id)], ["damage", Game.fmt(_troop_dmg(t))]], 22, 3))
+		# attack, life, then troops per second (Wesley, 2026-12-23)
+		_fill_stats(sub, [["damage", Game.fmt(_troop_dmg(t))], ["life", Game.fmt(_troop_hp(t))], ["rate", "%.2f/s" % battle.sim.troop_rate(t.id)]], 22, 3))
 	return card
 
 
