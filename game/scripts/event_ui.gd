@@ -70,14 +70,16 @@ func _ready() -> void:
 	Events.changed.connect(_on_changed)
 	Events.toast.connect(_toast)
 	Events.tick()
-	var before: float = float(Events.st.get("gold", 0.0)) if Events.gold_on_leave < 0.0 else Events.gold_on_leave
+	# away_pending is already in st.gold (castle_step paid it while the main game showed), so on the
+	# first visit of a session it must come off the starting point, or the card says +0 (0.19.11 bug)
+	var before: float = float(Events.st.get("gold", 0.0)) - Events.away_pending if Events.gold_on_leave < 0.0 else Events.gold_on_leave
 	var away: float = Events.apply_offline() + Events.away_pending
 	Events.away_pending = 0.0
 	# what the castle earned while you were in the main game or away. The Welcome back card only
 	# after time out of the app and from card_min_minutes of income (Wesley, 2026-12-23); coming
 	# from the main game, or less than that, only the small message
-	var gained: float = float(Events.st.get("gold", 0.0)) - before
-	if away >= 1.0 and away >= Events.away_card_min():
+	var gained: float = maxf(float(Events.st.get("gold", 0.0)) - before, away)
+	if away >= 1.0 and away >= Events.away_card_min() and gained >= 1.0:
 		_away_popup.call_deferred(gained)
 	else:
 		if gained >= 1.0:
