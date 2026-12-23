@@ -29,6 +29,7 @@ var _save_t := 0.0
 var _tick_t := 0.0
 var _busy := false
 var _last_up := -1
+var _last_tag := ""
 var _last_toast := 0.0
 var _up_ms := 0
 var _rate_acc := 0.0           # event gold earned in the last minute (offline rate)
@@ -87,8 +88,8 @@ func _new_state(i: Dictionary) -> Dictionary:
 	return {"id": i.id, "type": i.type, "start": i.start, "play_end": i.play_end, "end": i.end,
 		"level": 1, "kills": 0, "top": 1, "best": 100, "gold": float(c.start_gold), "keystones": 0,
 		"ups": {}, "pads": [], "slots": {}, "heroes": [], "levels": {}, "offer": {},
-		"rebuilds": 0, "falls": 0, "claimed": [], "pass_on": false, "bought": {}, "drums_until": 0.0,
-		"ad_day": -1, "ads": 0, "secs": 0.0, "rate": 0.0, "last": now(), "room": "", "group": "",
+		"rebuilds": 0, "falls": 0, "claimed": [], "bought": {}, "boosts": {}, "drums_until": 0.0,
+		"ad_day": -1, "ads": 0, "secs": 0.0, "rate": 0.0, "best_rate": 0.0, "last": now(), "room": "", "group": "",
 		"relaxed": false, "archived": false}
 
 
@@ -127,7 +128,8 @@ func _archive() -> void:
 	sim = null
 	if (st.room != "" or score() > 100) and not st.get("test", false):
 		results.append({"id": st.id, "type": st.type, "score": score(), "room": st.room, "rank": -1 if st.room != "" else 0,
-			"claimed": false, "until": float(st.end) + float(cfg().reward_days) * 86400.0, "relaxed": st.relaxed})
+			"claimed": false, "until": float(st.end) + float(cfg().reward_days) * 86400.0, "relaxed": st.relaxed,
+			"sigil_x": offer_x("sigil_x")})
 		history.append({"id": st.id, "rank": -1, "secs": float(st.secs)})
 		while history.size() > 4:
 			history.pop_front()
@@ -182,7 +184,7 @@ func apply_offline() -> float:
 	st.last = now()
 	if away < 60.0:
 		return 0.0
-	var got := float(st.rate) * float(cfg().offline_eff) * away
+	var got := float(st.rate) * offer_x("gold_x") * float(cfg().offline_eff) * away
 	if got >= 1.0:
 		st.gold = float(st.gold) + got
 		save()
@@ -377,7 +379,7 @@ func rebuild_gain() -> int:
 	var c: Dictionary = cfg().castle
 	if st.is_empty() or int(st.top) < int(c.rebuild_min):
 		return 0
-	return int(float(c.rebuild_base) * pow(int(st.top) - int(c.rebuild_min) + 1, float(c.rebuild_pow)))
+	return int(int(float(c.rebuild_base) * pow(int(st.top) - int(c.rebuild_min) + 1, float(c.rebuild_pow))) * offer_x("crest_x"))
 
 
 ## Event prestige: back to castle level 1, towers and heroes to Lv 0 (plus Head start), event gold
@@ -410,10 +412,64 @@ func veteran_bonus() -> float:
 
 
 func gold_mult() -> float:
-	var m := 1.0 + up_value("chest")
-	if st.get("pass_on", false):
-		m += float(cfg().pass_gold_bonus)
-	return m
+	return lasting_gold_mult() * boost_x()
+
+
+## Without the short diamond boosts: War chest and the offer. Time skips and chests use this one.
+func lasting_gold_mult() -> float:
+	return (1.0 + up_value("chest")) * offer_x("gold_x")
+
+
+## Multiplier of the offers bought in this event for "gold_x", "crest_x" or "sigil_x": the highest
+## one counts, they never add up (Wesley, 2026-12-23).
+func offer_x(key: String) -> float:
+	var x := 1.0
+	if st.is_empty():
+		return x
+	for it in shop_items():
+		if it.has("gold_x") and bought(it.id) > 0:
+			x = maxf(x, float(it.get(key, 1.0)))
+	return x
+
+
+## The biggest offer bought in this event ({} = none).
+func top_offer() -> Dictionary:
+	var top := {}
+	for it in shop_items():   # in rising order
+		if it.has("gold_x") and bought(it.id) > 0:
+			top = it
+	return top
+
+
+## Crown beside the name in the ranking (Supreme offer).
+func has_crown() -> bool:
+	return bool(top_offer().get("crown", false))
+
+
+## Short gold boosts: the highest running one counts. st.boosts = {"2": until, "5": until}.
+func boost_x() -> float:
+	var x := 1.0
+	for k in st.get("boosts", {}):
+		if float(st.boosts[k]) > now():
+			x = maxf(x, float(k))
+	return x
+
+
+func boost_left(x: int) -> float:
+	return maxf(0.0, float(st.get("boosts", {}).get(str(x), 0.0)) - now())
+
+
+## No paid minute is lost: a smaller boost waits while a bigger one runs.
+func _add_boost(x: int, secs: float) -> void:
+	if not st.has("boosts"):
+		st.boosts = {}
+	var from := now()
+	for k in st.boosts:
+		if int(k) >= x:
+			from = maxf(from, float(st.boosts[k]))
+		elif float(st.boosts[k]) > now():
+			st.boosts[k] = float(st.boosts[k]) + secs
+	st.boosts[str(x)] = from + secs
 
 
 func speed_mult() -> float:
@@ -499,6 +555,10 @@ func castle_step(delta: float) -> void:
 	_rate_t += delta
 	if _rate_t >= 60.0:
 		st.rate = lerpf(float(st.rate), _rate_acc / _rate_t, 0.5)
+		# best gold per second of the event, for the time skips: a Prestige does not lower it, and
+		# time with War Drums does not raise it
+		if drums_left() <= 0.0 and float(st.drums_until) < now() - 300.0:
+			st.best_rate = maxf(float(st.get("best_rate", 0.0)), float(st.rate))
 		_rate_acc = 0.0
 		_rate_t = 0.0
 	if s.map_index == l0 and s.kills > k0:
@@ -543,15 +603,22 @@ func claim_milestone(i: int) -> bool:
 	if i < 0 or i >= milestones().size() or not milestone_ready(i):
 		return false
 	st.claimed.append(i)
-	_grant(cfg().milestone_rewards[i])
-	if st.pass_on:
-		_grant(cfg().pass_rewards[i])
+	_grant(with_sigils(cfg().milestone_rewards[i], offer_x("sigil_x")))
 	Analytics.event("event_milestone", {"event": str(st.type), "step": i + 1})
 	save()
 	Game.save_game()
 	changed.emit()
 	Game.changed.emit()
 	return true
+
+
+## A reward with its Hero Sigils multiplied by an offer.
+static func with_sigils(r: Dictionary, x: float) -> Dictionary:
+	if x <= 1.0 or not r.has("sigils"):
+		return r
+	var out := r.duplicate()
+	out.sigils = int(int(r.sigils) * x)
+	return out
 
 
 func _grant(r: Dictionary) -> void:
@@ -564,7 +631,17 @@ func _grant(r: Dictionary) -> void:
 
 ## Event gold for a chest: minutes of the player's own income (at least 200).
 func gold_amount(r: Dictionary) -> float:
-	return maxf(200.0, float(st.rate) * gold_mult() * 60.0 * float(r.gold_minutes))
+	return maxf(200.0, float(st.rate) * lasting_gold_mult() * 60.0 * float(r.gold_minutes))
+
+
+## Event gold of a time skip: its hours at the best rate of this event.
+func skip_gold(it: Dictionary) -> float:
+	return maxf(float(st.get("best_rate", 0.0)), float(st.rate)) * lasting_gold_mult() * 3600.0 * float(it.skip_h)
+
+
+## Time skips show from this level on, when there is an income worth skipping; a Prestige does not hide them.
+func skips_open() -> bool:
+	return playing() and score() >= int(cfg().skip_level) * 100 and maxf(float(st.get("best_rate", 0.0)), float(st.rate)) > 0.0
 
 
 # ---------- shop ----------
@@ -592,7 +669,11 @@ func ads_left(it: Dictionary) -> int:
 func can_buy(it: Dictionary, check_gems := true) -> bool:
 	if not playing():
 		return false
-	if it.has("limit") and bought(it.id) >= int(it.limit):
+	if it.has("gold_x"):   # once per event, and gone when a bigger one is bought
+		for o in shop_items():
+			if o.has("gold_x") and bought(o.id) > 0 and float(o.usd) >= float(it.usd):
+				return false
+	if it.has("skip_h") and not skips_open():
 		return false
 	if it.has("day_limit") and ads_left(it) <= 0:
 		return false
@@ -609,18 +690,20 @@ func buy(it: Dictionary) -> bool:
 	if it.has("cost_diamonds"):
 		Game.diamonds -= int(it.cost_diamonds)
 	Game.record_spend(float(it.get("usd", 0.0)))
+	var sigils_before := offer_x("sigil_x")
 	st.bought[it.id] = bought(it.id) + 1
 	if it.get("ad", false):
 		st.ads = int(st.ads) + 1
-	if it.get("pass", false):
-		st.pass_on = true
-		for i in st.claimed:   # milestones already claimed get their pass row now
-			_grant(cfg().pass_rewards[int(i)])
-	if it.has("gold_minutes"):
-		st.gold = float(st.gold) + gold_amount(it)
+	Game.diamonds += int(it.get("diamonds", 0))
+	if it.has("sigil_x"):   # activities already claimed get the missing Sigils now
+		for i in st.claimed:
+			Game.sigils += int(int(cfg().milestone_rewards[int(i)].get("sigils", 0)) * (offer_x("sigil_x") - sigils_before))
+	if it.has("skip_h"):
+		st.gold = float(st.gold) + skip_gold(it)
+	if it.has("boost_x"):
+		_add_boost(int(it.boost_x), float(it.boost_s))
 	if it.has("drums_s"):
 		st.drums_until = minf(maxf(now(), float(st.drums_until)) + float(it.drums_s), now() + float(cfg().drums_max_s))
-	st.keystones = int(st.keystones) + int(it.get("keystones", 0))
 	Analytics.event("event_buy", {"item": str(it.id), "event": str(st.type)})
 	save()
 	Game.save_game()
@@ -638,6 +721,11 @@ func rank_reward(rank: int, sc: int) -> Dictionary:
 		if rank <= int(r.to):
 			return r
 	return {}
+
+
+## What result r pays: its place's reward, with the Sigils multiplied by the offer of that event.
+func result_reward(r: Dictionary) -> Dictionary:
+	return with_sigils(rank_reward(int(r.rank), int(r.score)), float(r.get("sigil_x", 1.0)))
 
 
 func results_ready() -> bool:
@@ -661,7 +749,7 @@ func claim_result(i: int) -> bool:
 		return false
 	r.claimed = true
 	if not r.get("relaxed", false):
-		_grant(rank_reward(int(r.rank), int(r.score)))
+		_grant(result_reward(r))
 	Analytics.event("event_rank_final", {"event": str(r.type), "rank": int(r.rank), "score": int(r.score)})
 	save()
 	Game.save_game()
@@ -672,7 +760,7 @@ func claim_result(i: int) -> bool:
 
 # ---------- rooms (Realtime Database) ----------
 
-## Which share of a room this player fills: high (own rooms), payer, comp (competitive) or casual.
+## Which share of a room this player fills: high (big spenders, at most quotas.high per room), payer, comp (competitive) or casual.
 func group() -> String:
 	var c := cfg()
 	var spent := Game.spent_since(float(c.spend_days))
@@ -735,19 +823,24 @@ func _join() -> void:
 		var w: Array = await _req(HTTPClient.METHOD_PUT, DB_URL + path + "?auth=" + Chat.token, str(n + 1), ["if-match: " + str(r[2])])
 		if w[0] == 200:
 			var q := int(cfg().quotas[g])
-			st.room = ("L" if late else "") + ("h" if g == "high" else "r") + str(n / q)
+			st.room = ("L" if late else "") + "r" + str(n / q)
 			st.group = g
 			save()
 			Analytics.event("event_join", {"event": str(st.type), "group": g, "late": late})
 			# a new row must start low (the rules cap how fast a score grows), then the real score follows
 			var first: Array = await _req(HTTPClient.METHOD_PUT, _row_path(),
-				JSON.stringify({"n": Chat.my_name, "s": 0, "g": g, "t": {".sv": "timestamp"}}))
+				JSON.stringify({"n": Chat.my_name, "s": 0, "g": _tag(), "t": {".sv": "timestamp"}}))
 			_last_up = 0 if first[0] == 200 else -1
 			_up_ms = Time.get_ticks_msec()
 			await _upload()
 			return
 		if w[0] != 412:
 			return
+
+
+## The row's group; a "+" at the end = crown (kept in the same field, so the database rules stay).
+func _tag() -> String:
+	return str(st.group) + ("+" if has_crown() else "")
 
 
 func _row_path() -> String:
@@ -757,16 +850,18 @@ func _row_path() -> String:
 ## Send the score; the rules cap how fast it may grow, so a big jump goes up in steps.
 func _upload() -> void:
 	var s := score()
-	if s == _last_up:
+	var tag := _tag()
+	if s == _last_up and tag == _last_tag:
 		return
 	if _last_up >= 0:
 		var tc: Dictionary = cfg()[st.type]
 		var secs := (Time.get_ticks_msec() - _up_ms) / 1000.0
 		s = mini(s, _last_up + int(float(tc.rate) * maxf(0.0, secs - 2.0) + float(tc.burst) * 0.9))
-	var body := JSON.stringify({"n": Chat.my_name, "s": s, "g": st.group, "t": {".sv": "timestamp"}})
+	var body := JSON.stringify({"n": Chat.my_name, "s": s, "g": tag, "t": {".sv": "timestamp"}})
 	var r: Array = await _req(HTTPClient.METHOD_PUT, _row_path(), body)
 	if r[0] == 200:
 		_last_up = s
+		_last_tag = tag
 		_up_ms = Time.get_ticks_msec()
 
 
@@ -857,6 +952,9 @@ func _load() -> void:
 	results = d.get("results", [])
 	history = d.get("history", [])
 	# JSON turns ints into floats: fix the arrays used as ids; drop a save from the old event format
+	if st.get("pass_on", false):   # the Castle Pass became the Gold offer
+		st.erase("pass_on")
+		st.bought["ev_x2g"] = 1
 	if not st.is_empty():
 		if not st.has("pads"):
 			st = {}

@@ -361,34 +361,7 @@ func _ready() -> void:
 			pics[0].pressed.emit()
 			ok(main.popup != null, "pressing a picture in the event %s list opens its card" % t)
 			main._close_popup()
-	# offer card: Castle Pass, 30 Crests and 150 Crests take turns; the pass stops once bought
-	main._close_popup()
-	Events.st.bought.erase("ev_pass")
-	var seen := {}
-	for i in 3:
-		main.event_ui._offer_popup()
-		ok(main.popup != null, "offer card shows")
-		for l in main.popup.find_children("*", "Label", true, false):
-			seen[l.text] = true
-		main._close_popup()
-	ok(seen.has(tr("Castle Pass")) and seen.has(tr("Crests")), "offer card takes turns between the pass and the Crest packs")
-	Events.st.bought["ev_pass"] = 1
-	var pass_again := false
-	for i in 3:
-		main.event_ui._offer_popup()
-		for l in main.popup.find_children("*", "Label", true, false):
-			pass_again = pass_again or l.text == tr("Castle Pass")
-		main._close_popup()
-	ok(not pass_again, "the pass is not offered once bought")
-	# the pass's extra rewards: icon + number, in total and on each level row (Wesley, 2026-12-23)
-	Events.st.pass_on = false
-	main.event_ui._activities_popup()
-	var all_txt := ""
-	for l in main.popup.find_children("*", "Label", true, false):
-		all_txt += l.text + "\n"
-	ok(all_txt.contains("◆ +30") and all_txt.contains("✦ +3") and all_txt.contains("✦ +1"), "activities show the pass extras as icons and numbers")
-	main._close_popup()
-	ok(main.event_ui._item_text({"id": "ev_pass"}).contains("✦ +3"), "shop pass text names the Sigils with their icon")
+	await _event_shop_test(main)
 	ok(Game.pct(0.255) == "25.5%" and Game.pct(0.25) == "25%" and Game.num(6.0) == "6" and Game.num(2.03) == "2.03", "small gains keep a decimal")
 	# drum and frost: Max once effect and reach are at their cap
 	var lv0: Dictionary = Events.st.levels.duplicate()
@@ -449,8 +422,6 @@ func _ready() -> void:
 		if it.id == "ev_drums":
 			drums = it
 	ok(Events.buy(drums) and Events.drums_left() > 3000 and Game.diamonds == 1000 - int(drums.cost_diamonds), "War Drums bought with diamonds")
-	var ks0 := int(Events.st.keystones)
-	ok(Events.buy(Events.shop_items()[1]) and int(Events.st.keystones) == ks0 + int(Events.shop_items()[1].keystones), "Keystones bought (mock store)")
 	main.open_events()
 	await get_tree().process_frame
 	ok(main.event_ui != null and main.battle.paused and Events.viewing, "castle screen opens and the main lane pauses")
@@ -765,6 +736,74 @@ func _buttons(n: Node) -> Array:
 			out.append(c)
 		out.append_array(_buttons(c))
 	return out
+
+
+func _shop_item(id: String) -> Dictionary:
+	for it in Events.shop_items():
+		if it.id == id:
+			return it
+	return {}
+
+
+## The event shop (Wesley, 2026-12-23): offers x2/x3/x5, time skips, diamond boosts.
+func _event_shop_test(main: Control) -> void:
+	var keep: Dictionary = Events.st.duplicate(true)
+	var sig0 := Game.sigils
+	var gem0 := Game.diamonds
+	main._close_popup()
+	Events.st.bought = {}
+	Events.st.boosts = {}
+	Events.st.claimed = []
+	var seen := {}
+	for i in 4:
+		main.event_ui._offer_popup()
+		ok(main.popup != null, "offer card shows")
+		for l in main.popup.find_children("*", "Label", true, false):
+			seen[l.text] = true
+		main._close_popup()
+	ok(seen.has(tr("Gold offer")) and seen.has(tr("Crest offer")) and seen.has(tr("Deluxe offer")) and seen.has(tr("Supreme offer")), "offer card takes turns between the four offers")
+	var g := Events.gold_mult()
+	ok(Events.buy(_shop_item("ev_x2g")) and is_equal_approx(Events.gold_mult(), g * 2.0) and Game.diamonds == gem0 + 100, "Gold offer: gold x2 and diamonds")
+	Events.st.top = 30
+	Events.st.best = 3000
+	var crests := Events.rebuild_gain()
+	ok(Events.offer_x("crest_x") == 1.0 and not Events.buy(_shop_item("ev_x2g")), "Gold offer: once, no Crests")
+	Events.st.claimed = [3]   # an activity with Sigils claimed before the offer
+	var s1 := Game.sigils
+	ok(Events.buy(_shop_item("ev_x3")) and is_equal_approx(Events.gold_mult(), g * 3.0) and Events.rebuild_gain() == crests * 3, "Deluxe offer replaces the x2, no adding up")
+	ok(Game.sigils == s1 + 2 * int(Events.cfg().milestone_rewards[3].sigils), "activities claimed before get the missing Sigils")
+	ok(not Events.can_buy(_shop_item("ev_x2")) and Events.can_buy(_shop_item("ev_x5")), "smaller offers leave the shop, the bigger one stays")
+	main.event_ui._offer_card(_shop_item("ev_x5"))
+	var txt := ""
+	for l in main.popup.find_children("*", "Label", true, false):
+		txt += l.text + "\n"
+	ok(txt.contains(tr("Offers do not add up.")) and txt.contains("x3") and txt.contains("x5"), "the card warns that offers do not add up")
+	main._close_popup()
+	ok(not Events.has_crown() and Events.buy(_shop_item("ev_x5")) and Events.has_crown() and Events._tag().ends_with("+"), "Supreme offer gives the crown")
+	ok(Events.result_reward({"rank": 1, "score": 3000, "sigil_x": 5.0}).sigils == 50 and Events.result_reward({"rank": 1, "score": 3000}).sigils == 10, "first place: 50 Sigils with x5, 10 without")
+	# time skips
+	Events.st.rate = 10.0
+	Events.st.best_rate = 0.0
+	Events.st.best = 900
+	ok(not Events.skips_open() and not Events.can_buy(_shop_item("ev_skip2")), "no time skips below the skip level")
+	Events.st.best = 1000
+	Events.st.best_rate = 20.0
+	Events.st.gold = 0.0
+	ok(Events.skips_open() and Events.buy(_shop_item("ev_skip2")) and is_equal_approx(float(Events.st.gold), 20.0 * 7200.0 * Events.lasting_gold_mult()), "2 h skip pays 2 h of the best rate")
+	# boosts: the bigger one runs first, no paid minute is lost
+	Game.diamonds = 1000
+	var lasting := Events.lasting_gold_mult()
+	ok(Events.buy(_shop_item("ev_boost2")) and Events.buy(_shop_item("ev_boost5")) and is_equal_approx(Events.gold_mult(), lasting * 5.0), "x5 boost on top of the offer")
+	ok(absf(Events.boost_left(5) - 600.0) < 2.0 and absf(Events.boost_left(2) - 2400.0) < 2.0 and Game.diamonds == 850, "the x2 boost waits for the x5")
+	main.event_ui.tab = "shop"
+	main.event_ui.refresh()
+	await get_tree().process_frame
+	ok(main.event_ui.list.find_children("*", "GridContainer", true, false).size() >= 2, "shop shows time skips and boosts")
+	Events.st = keep
+	Game.sigils = sig0
+	Game.diamonds = gem0
+	main.event_ui.refresh()
+	await get_tree().process_frame
 
 
 ## Hero Pass: steps, daily limit, both sides, buying late, the next season, saving.

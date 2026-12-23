@@ -31,6 +31,7 @@ static func sort_board(d: Dictionary, me: String) -> Array:
 		var e = d[u]
 		if typeof(e) != TYPE_DICTIONARY:
 			continue
-		out.append({"u": str(u), "n": str(e.get("n", "?")), "s": int(e.get("s", 0)), "t": float(e.get("t", 0)), "me": str(u) == me})
+		out.append({"u": str(u), "n": str(e.get("n", "?")), "s": int(e.get("s", 0)), "t": float(e.get("t", 0)), "me": str(u) == me,
+			"crown": str(e.get("g", "")).ends_with("+")})
 	out.sort_custom(func(a, b): return a.s > b.s or (a.s == b.s and a.t < b.t))
 	return out
