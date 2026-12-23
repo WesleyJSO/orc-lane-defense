@@ -1113,7 +1113,8 @@ func _clamp_tiles(u: Dictionary) -> void:
 		else:
 			u.x = u.px
 			u.y = u.py
-	if _edge[_tile(u.x, u.y)] == 0:
+	# above the field (orcs waiting at a gate) the wall corners would push them back up
+	if _edge[_tile(u.x, u.y)] == 0 or u.y < 0.0:
 		return
 	var m: float = minf(u.r, 0.6)
 	var cx := int(floor(u.x))
