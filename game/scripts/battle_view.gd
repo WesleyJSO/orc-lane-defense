@@ -140,7 +140,25 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	u.ang = lerp_angle(float(u.get("ang", 0.0)), want, 0.15)
 	u.gait = float(u.get("gait", float(u.id) * 0.37)) + (v.length() * get_process_delta_time() / STRIDE if not paused else 0.0)
 	var grow := Art.body_of(u, sim.mode == "castle") / Art.body(u.def.id)
-	Art.draw_unit(self, u.def, u.team, to_screen(u.x, u.y), sc * grow, u.ang, COLD if u.slow > 0.0 else Color.WHITE, _pose(u, walking))
+	# buffed units glow and are drawn brighter: gold = faster attacks (drum, Sage), red = more
+	# damage (banners), blue = takes less damage (Oracle); slowed ones stay icy
+	var tint: Color = COLD if u.slow > 0.0 else Color.WHITE
+	var glow := Color(0, 0, 0, 0)
+	if float(u.get("dmgb", 0.0)) > 0.0:
+		glow = Color("ff7a45")
+	elif float(u.haste) > 0.0:
+		glow = Color("ffd34d")
+	elif float(u.shield) > 0.0:
+		glow = Color("7fc8ff")
+	if glow.a > 0.0:
+		var at := to_screen(u.x, u.y)
+		var rr: float = float(u.r) * sc * grow * 1.25
+		var pulse := 0.75 + 0.25 * sin(now * 6.0 + float(u.id))
+		draw_circle(at, rr, Color(glow, 0.22 * pulse))
+		draw_arc(at, rr, 0.0, TAU, 20, Color(glow, 0.7 * pulse), maxf(1.5, 0.12 * sc))
+		if u.slow <= 0.0:
+			tint = Color(1.0 + 0.35 * glow.r, 1.0 + 0.35 * glow.g, 1.0 + 0.35 * glow.b)
+	Art.draw_unit(self, u.def, u.team, to_screen(u.x, u.y), sc * grow, u.ang, tint, _pose(u, walking))
 	if float(u.hp) < float(u.get("seen_hp", u.hp)) - 0.01:
 		u.hurt_at = now
 		if now - float(u.get("hit_at", -9.0)) > HIT_TIME:
