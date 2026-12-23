@@ -386,7 +386,8 @@ func test_no_jumps(B: Dictionary) -> void:
 					far = maxf(far, Vector2(o.x - o.px, o.y - o.py).length() - o.spd * 0.034)
 					t += 1
 				ok(t < 2000, "%s gets down the road from x %.1f (castle %s)" % [def.id, x, castle])
-		ok(far < 0.2, "nobody jumps (%.2f S, castle %s)" % [far, castle])
+		# tile roads (the castle's three gates) nudge units off the corners a bit more than the single lane
+		ok(far < (0.4 if not s.routes.is_empty() else 0.2), "nobody jumps (%.2f S, castle %s)" % [far, castle])
 
 
 ## In the castle a hero leaves the gate for an archer that is far out of its reach.

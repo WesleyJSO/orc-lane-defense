@@ -402,7 +402,7 @@ func _advance(u: Dictionary, dt: float) -> void:
 	if routes.is_empty():
 		_march(u, d)
 		return
-	if u.team > 0:
+	if u.team > 0 and mode != "castle":
 		_rethink_route(u, dt)
 	var v: Vector2 = _flow[u.route][0 if u.team > 0 else 1][_tile(u.x, u.y)]
 	if v.length() < 0.1:
@@ -1005,7 +1005,8 @@ func _chase(u: Dictionary, dt: float) -> bool:
 	if _way_free(u, o):
 		_walk_to(u, o.x, o.y, dt)
 	elif not routes.is_empty() and o.y < u.y:
-		_advance(u, dt)  # up its path, around the high ground
+		u.route = int(o.get("route", u.route))  # up the orc's own road, around the high ground
+		_advance(u, dt)
 	elif not routes.is_empty():
 		_walk_to(u, float(u.home_x), float(cc.hero_row), dt)
 	elif o.y < u.y:
