@@ -1326,67 +1326,7 @@ func _rank_row(k: int, e: Dictionary) -> Control:
 
 ## What each place wins, the top 3 on the same banners as the ranking.
 func _prizes_popup() -> void:
-	var v: VBoxContainer = m._popup_box("")
-	v.get_child(0).queue_free()
-	var head := HBoxContainer.new()
-	v.add_child(head)
-	var back: Button = m._button("", 20)
-	back.custom_minimum_size = Vector2(72, 72)
-	m._paint(back, m.BTN_OFF)
-	m._place_icon(back, "back", Rect2(14, 14, 44, 44))
-	back.pressed.connect(m._close_popup)
-	head.add_child(back)
-	var t: Label = m._label(tr("Prizes"), 40)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	head.add_child(t)
-	var sp := Control.new()
-	sp.custom_minimum_size = Vector2(72, 0)
-	head.add_child(sp)
-	var note: Label = m._label(tr("Paid when the event ends, by your final place in the room"), 20)
-	note.modulate = m.DIM
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(note)
-	var from := 1
-	for r in Events.cfg().ranks:
-		var to := int(r.to)
-		var top := from <= 3 and from == to
-		var p := PanelContainer.new()
-		var sb: StyleBoxFlat = m._box(MEDALS[from - 1][0] if top else m.CARD, 10)
-		if top:
-			sb.border_width_bottom = 8
-			sb.border_color = MEDALS[from - 1][1]
-		p.add_theme_stylebox_override("panel", sb)
-		p.custom_minimum_size.y = 96 if top else 72
-		var h := HBoxContainer.new()
-		p.add_child(h)
-		var n: Label = m._label(str(from) if from == to else "%d-%d" % [from, to], 28)
-		n.custom_minimum_size.x = 90
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		if top:
-			var disc := PanelContainer.new()
-			disc.add_theme_stylebox_override("panel", m._box(m.PANEL, 30))
-			disc.custom_minimum_size = Vector2(60, 60)
-			disc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			n.custom_minimum_size.x = 0
-			n.add_theme_color_override("font_color", MEDALS[from - 1][0])
-			disc.add_child(n)
-			h.add_child(disc)
-		else:
-			n.modulate = m.DIM
-			h.add_child(n)
-		var sp2 := Control.new()
-		sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(sp2)
-		var rw: Label = m._label(_reward_text(Events.with_sigils(r, Events.offer_x("sigil_x"))), 28)
-		rw.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		if top:
-			rw.add_theme_color_override("font_color", Color("15181c"))
-		h.add_child(rw)
-		v.add_child(p)
-		from = to + 1
+	PrizesUI.new(m).open()
 
 
 ## Event activities (castle levels to reach, with rewards): the main game's daily rewards spot. Looks

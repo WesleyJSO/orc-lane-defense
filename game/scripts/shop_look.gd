@@ -20,6 +20,8 @@ const COLORS := {
 	"teal": [Color("6fd0c8"), Color("25706e"), Color("134442")],
 	"red": [Color("f08a6d"), Color("a33b32"), Color("651f1f")],
 	"glory": [Color("ffbe62"), Color("a35c18"), Color("5c300a")],
+	"silver": [Color("dfe6ee"), Color("8b97a5"), Color("4b5561")],
+	"bronze": [Color("e7a06a"), Color("a05a2c"), Color("5b2f14")],
 }
 
 ## Pictures of the heads: [icon ("spark" = a glint, "unit" = the given unit), x, y, size, turn in degrees].
@@ -32,6 +34,10 @@ const ART := {
 	"welcome": [["gold", 12, 56, 70, -12], ["gold", 120, 60, 66, 12], ["gold", 52, 14, 112, 0], ["spark", 8, 20, 22, 0], ["spark", 188, 14, 22, 0]],
 	"unit": [["unit", 24, -4, 152, 0]],
 	"glory": [["glory", 34, 0, 148, 0], ["spark", 14, 16, 24, 0], ["spark", 184, 24, 22, 0]],
+	"prizes": [["prizes", 36, 4, 144, 0], ["spark", 12, 14, 22, 0], ["spark", 186, 10, 22, 0]],
+	"army": [["army", 30, 6, 146, 0], ["spark", 12, 14, 22, 0], ["spark", 186, 10, 22, 0]],
+	"towers": [["towers", 34, 8, 140, 0], ["spark", 12, 14, 22, 0], ["spark", 186, 10, 22, 0]],
+	"heroes": [["heroes", 34, 8, 140, 0], ["spark", 12, 14, 22, 0], ["spark", 186, 10, 22, 0]],
 	"prestige": [["prestige", 24, 2, 156, 0]],
 	"prestige_ev": [["prestige_ev", 24, 2, 156, 0]],
 	"pass": [["heropass", 38, 4, 142, -6], ["spark", 16, 24, 22, 0], ["spark", 186, 16, 24, 0]],

@@ -72,6 +72,7 @@ var daily_ui := DailyUI.new(self)
 var missions_ui := MissionsUI.new(self)
 var boost_ui := BoostUI.new(self)
 var prestige_ui := PrestigeUI.new(self)
+var choice_ui := ChoiceUI.new(self)
 var look := ShopLook.new(self)
 var pass_lbl: Label
 var pass_dot: Control
@@ -1877,48 +1878,10 @@ func _troop_choice_popup() -> void:
 	_choice_cards(title, tr("Pick one. It joins your army right away."), opts)
 
 
-## Pick 1 of 3: the options side by side, each a card with its picture, role and stats.
-## opts: [[def, is_tower, is_hero, stats for _fill_stats, on_pick], ...]
+## Pick 1 of 3 (ChoiceUI).
+## opts: [[def, is_tower, is_hero, stats as for _fill_stats, on_pick], ...]
 func _choice_cards(title: String, body: String, opts: Array) -> void:
-	var v := _popup_box(title)
-	v.get_parent().custom_minimum_size = Vector2(690, 0)
-	var b := _label(body, 24)
-	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b.modulate = DIM
-	v.add_child(b)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	v.add_child(row)
-	for o in opts:
-		var d: Dictionary = o[0]
-		var card := PanelContainer.new()
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.add_theme_stylebox_override("panel", _box(CARD, 12))
-		row.add_child(card)
-		var cv := VBoxContainer.new()
-		cv.add_theme_constant_override("separation", 6)
-		card.add_child(cv)
-		var icon := UnitIcon.make(d, 140, bool(o[1]), bool(o[2]))
-		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		cv.add_child(icon)
-		var n := _label(tr(d.name), 24)
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		n.custom_minimum_size = Vector2(170, 0)
-		cv.add_child(n)
-		var st := VBoxContainer.new()
-		_fill_stats(st, o[3], 22, 1, true)
-		st.custom_minimum_size = Vector2(170, 0)
-		st.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		cv.add_child(st)
-		var pick := _button(tr("Choose"), 26)
-		_paint(pick, BTN_ON)
-		pick.custom_minimum_size = Vector2(0, 72)
-		var cb: Callable = o[4]
-		pick.pressed.connect(func():
-			_close_popup()
-			cb.call())
-		cv.add_child(pick)
+	choice_ui.open(title, body, opts)
 
 
 # ---------- menu ----------
