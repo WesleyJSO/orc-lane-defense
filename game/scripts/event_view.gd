@@ -66,13 +66,13 @@ func _draw_over(now: float) -> void:
 			Art.draw_turned(self, "brand", to_screen(p.x, p.y), 0.8 * sc, k * TAU * 1.5)
 	var ring := float(sim.camp.ring)
 	if ring > 0.0:
-		var a := clampf(2.5 * (1.0 - ring / float(sim.cc.camp.flame_r)), 0.0, 1.0)
-		draw_arc(c, ring * sc, 0.0, TAU, 72, Color(FLAME, 0.4 * a), 1.7 * sc)
-		draw_arc(c, ring * sc, 0.0, TAU, 72, Color("ffe9a0", a), 0.3 * sc)
+		var a := clampf(5.0 * (1.0 - ring / float(sim.cc.camp.flame_r)), 0.0, 1.0)
+		draw_arc(c, ring * sc, 0.0, TAU, 72, Color(FLAME, 0.55 * a), 2.2 * sc)
+		draw_arc(c, ring * sc, 0.0, TAU, 72, Color("ffe9a0", a), 0.4 * sc)
 		var n := 12 + int(ring * 2.5)
 		for i in n:
 			var at := c + Vector2.from_angle(i * TAU / n + 0.35 * sin(i * 7.0)) * ring * sc
-			Art.draw_prop(self, "flame", at, (0.7 + 0.2 * sin(now * 11.0 + i * 2.0)) * sc, Color(1, 1, 1, a))
+			Art.draw_prop(self, "flame", at, (1.15 + 0.25 * sin(now * 11.0 + i * 2.0)) * sc, Color(1, 1, 1, a))
 
 
 ## The big wooden gate and the empty tower pads on the wall.

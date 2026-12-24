@@ -187,6 +187,15 @@ func _ready() -> void:
 			for i in 2:
 				Events.buy_fire("fire_torches")
 			Events._start_sim()
+			if Events.build("tower"):  # the free spots around the bonfire (SpotPicker)
+				for i in 60:
+					Events.castle_step(0.08)
+				main.event_ui._pad_popup(Events.st.offer.ids[0])
+				await _frames(4)
+				await _shot("event_horde_place")
+				main.event_ui.picker.queue_free()
+				Events.st.offer = {}
+				Events._start_sim()
 			main.event_ui.tab = "fire"
 			main.event_ui.refresh()
 		for i in (110 if ty == "horde" else 250):
@@ -204,7 +213,7 @@ func _ready() -> void:
 			s.camp.charge = 1.0
 			for i in 90:
 				Events.castle_step(0.03)
-				if s.camp.ring > 7.0:
+				if s.camp.ring > 6.0:
 					break
 			await _shot("event_horde_flame")
 			for t in ["towers", "rebuild"]:

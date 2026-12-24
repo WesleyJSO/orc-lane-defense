@@ -8,6 +8,7 @@ const GROUND := preload("res://shaders/ground.gdshader")
 const NIGHT := preload("res://shaders/night.gdshader")
 const CAMP_NIGHT := preload("res://shaders/camp_night.gdshader")
 const CAMP_DARK := Color(0.02, 0.035, 0.085, 0.87)
+const CAMP_EARTH := [Color("6f5a45"), Color("5f4c3a")]
 const CAMP_LIGHTS := 16    # size of the light list in camp_night.gdshader
 ## Horde Night: trails from the edges to the bonfire and tents, [x, y] / [x, y, turn, look] in S.
 const TRAILS := [[[-1.0, 2.0], [6.0, 8.5]], [[29.0, 3.0], [21.5, 9.0]], [[-1.0, 31.0], [7.0, 26.5]], [[29.0, 32.0], [21.5, 27.0]], [[14.8, -1.0], [13.2, 8.0]], [[13.5, 35.0], [14.8, 27.5]]]
@@ -110,7 +111,9 @@ func _rebuild() -> void:
 	var camp := not s.camp.is_empty()
 	gm.set_shader_parameter("soft", 1.0 if camp else 0.0)  # worn earth, not a road between cliffs
 	if camp:
-		gm.set_shader_parameter("cliff", lk.floor2)
+		gm.set_shader_parameter("floor1", CAMP_EARTH[0])
+		gm.set_shader_parameter("floor2", CAMP_EARTH[1])
+		gm.set_shader_parameter("cliff", CAMP_EARTH[1])
 	_torches = road_torches(s, _view.wall_row()) if lk.get("torches", false) and s.mode != "castle" else []
 	_place_deco(s)
 	if camp:
@@ -190,8 +193,8 @@ func _draw_camp_glow(l: Control, s: BattleSim) -> void:
 	var sc: float = _view.sc
 	for g in _lights:
 		var c: Vector2 = _view.to_screen(g[0], g[1])
-		Art.draw_prop(l, "glow", c, float(g[2]) * 0.8 * sc, Color(1.0, 0.5, 0.18, 0.42))
-		Art.draw_prop(l, "glow", c, float(g[2]) * 0.4 * sc, Color(1.0, 0.72, 0.35, 0.3))
+		Art.draw_prop(l, "glow", c, float(g[2]) * 0.8 * sc, Color(1.0, 0.5, 0.18, 0.24))
+		Art.draw_prop(l, "glow", c, float(g[2]) * 0.4 * sc, Color(1.0, 0.6, 0.25, 0.12))
 	for u in s.units:
 		if u.team > 0 or _lights.any(func(g): return Vector2(u.x - g[0], u.y - g[1]).length() < g[2] * 0.85):
 			continue

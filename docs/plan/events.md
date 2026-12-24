@@ -13,6 +13,16 @@ Design doc (approved by Wesley 2026-12-21 with changes): https://claude.ai/artif
 - Balance check: `godot --headless --script res://tools/event_sim.gd -- siege 180 1 2 5` (CI runs siege, horde, hunt; workflow `event-sim.yml` runs only this, log on branch `ci-event-sim`): level reached over time per offer.
 - Shop (Wesley approved 2026-12-23, design + pictures /mnt/project-files/design/event-shop): offers x2 gold, x2, x3, x5 (`gold_x`/`crest_x`/`sigil_x` in balance `events.shop`; `Events.offer_x`: only the highest one bought counts, it and the smaller ones leave the shop); time skips from `skip_level`, paid at the best rate of the event (`Events.skip_gold`); diamond gold boosts (`Events.boost_x`), War Drums, ad drums. No direct Crest or gold chest sales. Sim 2026-12-23, siege, 3 h played: free L104, x2 L117, x3 L120, x5 L129, x5 + a 3-day skip L149; free with 6 h L136.
 
+## Horde Night (approved by Wesley 2026-12-24; pictures in /mnt/project-files/design/horde-night)
+
+A camp in an open field at night, no castle, no taps in the battle. On when the type has `camp` in its settings (`balance.events.horde.camp`); rules in `scripts/camp.gd`, state in `BattleSim.camp`, called from `BattleSim` (step, act, clamp, spawn).
+- Orcs come from every side (more from one "hot" side that changes). A night ends only when all of its orcs are dead; nights are endless.
+- `gate_hp` is the bonfire's life, so score, ranking, results, Crests and shop are shared. The light is small at first, grows with the reach upgrade, shrinks when orcs hit the fire and grows back after `regen_wait` s without a hit. At 0 life the same night starts again.
+- Towers and heroes only hit lit orcs (`BattleSim._in_dark`; an orc fighting a hero is always seen). Torches fly by themselves to where most orcs stand in the dark.
+- Kills charge the Great Flame (ring around the bonfire); it goes off by itself.
+- Gold upgrades (tab with the flame, `camp.ups`): reach, number of torches, throwing speed (these three end), Great Flame damage (never ends). Levels in `st.levels` as `fire_*`, so a Prestige resets them. The Crest upgrade `gate` is the bonfire's life here.
+- Drawing: `event_view.gd` (`_draw_under`, `_draw_over`), `ground.gd` (camp ground, moving lights, eyes in the dark), `shaders/camp_night.gdshader`.
+
 ## How an event type plugs in (for new modes, 2026-12-24)
 
 Wesley wants Warlord Hunt and Horde Night to play and look different from Castle Siege. Code a new mode only after he approves its design. Today the three types share one engine, and each type is only a set of overrides:
