@@ -532,7 +532,7 @@ func _pad_popup(id: String) -> void:
 	if not is_inside_tree():
 		return
 	var d := Events.def_of(id)
-	var pads: Array = Events.cfg().castle.pads
+	var pads: Array = Events.castle_cfg().pads   # each mode may have its own spots (rocks, camp)
 	var free := Events.free_pads()
 	var spots: Array = []
 	for i in free:

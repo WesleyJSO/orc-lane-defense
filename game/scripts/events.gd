@@ -343,7 +343,7 @@ func pad_of_all() -> Array:
 func free_pads() -> Array:
 	var taken := pad_of_all()
 	var out: Array = []
-	for i in cfg().castle.pads.size():
+	for i in castle_cfg().pads.size():
 		if not taken.has(i):
 			out.append(i)
 	return out
