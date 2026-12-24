@@ -9,8 +9,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: main-sim-${{ github.ref }}
-  cancel-in-progress: true
+  group: main-sim-${{ github.sha }}
 jobs:
   sim:
     runs-on: ubuntu-latest
@@ -20,14 +19,11 @@ jobs:
       matrix:
         seed: [42, 7]
         args:
-          - "up_cost=2"
-          - "up=atk"
-          - "up=hp"
-          - "up=gold"
-          - "up=rate"
-          - "up=start"
-          - "up=atk,hp,gold,rate,start"
-          - "up=atk,hp,gold,rate,start up_cost=4"
+          - "up=atk,hp,gold,rate,start scaling.late_strength=1.01"
+          - "up=atk,hp,gold,rate,start scaling.late_strength=1.02"
+          - "up=atk,hp,gold,rate,start scaling.late_strength=1.03"
+          - "up=atk,hp,gold,rate,start,heroes,walls,glory"
+          - "up=atk,hp,gold,rate,start,heroes,walls,glory scaling.late_strength=1.02"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4

@@ -8,7 +8,7 @@ extends SceneTree
 ## Player types (extra args):
 ##   pay=USD      spends USD on diamonds before playing (starter pack first, then chests: 1200 / $9.99)
 ##   hours=N      game hours to play (default 2.5);  seed=N  another run of the same player
-##   up=atk,hp    Glory upgrades on sale (UPS: atk hp gold rate start); up_growth=1.3 up_cost=2
+##   up=atk,hp    Glory upgrades on sale (ids in UPS); up_growth=1.3 up_cost=2
 ##   free_gems=N  diamonds per played hour from daily rewards and missions (default 0)
 ## e.g. free player with dailies: -- 60 free_gems=25 ; paying player: -- 60 pay=20 free_gems=25
 
@@ -41,6 +41,9 @@ const UPS := {
 	"hp": {"step": 0.10, "k": 1.0, "max": 999},
 	"gold": {"step": 0.15, "k": 1.0, "max": 999},
 	"rate": {"step": 0.05, "k": 2.0, "max": 10},
+	"heroes": {"step": 0.10, "k": 1.0, "max": 999},
+	"walls": {"step": 0.10, "k": 1.0, "max": 999},
+	"glory": {"step": 0.05, "k": 5.0, "max": 10},
 	"start": {"step": 5.0, "k": 10.0, "max": 5},
 }
 
@@ -115,7 +118,7 @@ func _init() -> void:
 		for d in heroes + towers:
 			tl += int(squad_lv.get(d.id, 0))
 		s.army_bonus = BattleSim.army_bonus_for(B, tl)
-		s.glory_up = {"atk": _up("atk"), "hp": _up("hp"), "rate": _up("rate")}
+		s.glory_up = {"atk": _up("atk"), "hp": _up("hp"), "rate": _up("rate"), "heroes": _up("heroes"), "walls": _up("walls")}
 		s.start_map(m)
 		var t := 0.0
 		while s.state == "running" and t < 900.0:
@@ -197,7 +200,7 @@ func _reset_gain(m: int) -> int:
 	var p: Dictionary = B.prestige
 	if m < int(p.min_map):
 		return 0
-	return int(pow(m - 1, float(p.points_pow)) / float(p.points_div))
+	return int(pow(m - 1, float(p.points_pow)) / float(p.points_div) * (1.0 + _up("glory")))
 
 
 func _spend_points() -> void:

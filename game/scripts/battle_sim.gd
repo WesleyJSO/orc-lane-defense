@@ -53,7 +53,7 @@ var troop_ranks: Dictionary = {}
 var army_bonus := 0.0  # +damage/+life for all troops from levels of heroes/towers in battle  # diamond ranks per troop (0..50), see gem_bonus
 var gold_mult := 1.0
 var hero_stars: Dictionary = {}  # stars per hero id (HeroPowers): abilities on the main lane
-var glory_up := {}            # Glory upgrades of the main game: {atk, hp, rate} as fractions (0.1 = +10%)
+var glory_up := {}            # Glory upgrades of the main game: {atk, hp, rate, heroes, walls} as fractions (0.1 = +10%)
 var army_hp_bonus := 0.0     # extra troop life from star passives (Warden)
 var banners: Array = []      # Warden banners: {x, y, t, r, buff, heal}
 var froze := false           # Oracle star 5 used this map
@@ -461,7 +461,9 @@ func orc_strength(m: int, progress: float = 0.0) -> float:
 	if mode == "castle":
 		return pow(float(cc.strength_growth), m - 1) * float(cc.get("hp_mult", 1.0)) * float(cc.get("strength", 1.0)) / _cc_crowd()
 	var s: Dictionary = B.scaling
-	return float(s.strength) * pow(float(s.map_strength), m - 1) / crowd(m) * (1.0 + float(s.progress_strength) * progress)
+	# late_strength: extra growth per map past late_from, to balance the Glory upgrades without touching the first run
+	var late := pow(float(s.get("late_strength", 1.0)), maxi(0, m - int(s.get("late_from", 35))))
+	return float(s.strength) * pow(float(s.map_strength), m - 1) * late / crowd(m) * (1.0 + float(s.progress_strength) * progress)
 
 
 ## How often an orc kind shows up on map m: big orcs (weight_growth) get more common every level.
@@ -865,6 +867,12 @@ func _spawn_hero(def: Dictionary) -> void:
 	u.share = def.share * (1.0 + float(B.prestige.share_per_level) * lv)
 	# life: its own (small) plus a share of the troops' life on the lane, see _hero_life
 	u.hp_share = float(def.get("hp_share", 0.0)) * (1.0 + float(B.prestige.share_per_level) * lv)
+	var hk := 1.0 + float(glory_up.get("heroes", 0.0))
+	u.atk *= hk
+	u.share *= hk
+	u.maxhp *= hk
+	u.hp = u.maxhp
+	u.hp_share *= hk
 	u.spd = max(u.spd, float(B.get("hero_min_speed", 2.4)) * float(field.walk))  # heroes walk at the head of the army
 	HeroPowers.on_spawn(self, u)
 	u.own_hp = u.maxhp
@@ -1563,6 +1571,7 @@ func _towers(dt: float, army: float) -> void:
 			t.t = float(def.cd) / _shot_haste(def)
 			var lv := float(tower_levels.get(def.id, 0))
 			var dmg: float = def.atk * squad_mult(B, int(lv)) + def.share * (1.0 + float(B.prestige.share_per_level) * lv) * army
+			dmg *= 1.0 + float(glory_up.get("walls", 0.0))
 			if mode == "castle":
 				dmg = float(def.atk) * float(cc.tower_atk) * castle_mult(cc, int(lv)) * (1.0 + tower_bonus)
 			dmg *= float(def.get("dmg_k", 1.0))
