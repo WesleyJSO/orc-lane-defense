@@ -32,6 +32,7 @@ var max_hours := 2.5
 var run_seed := 42
 var up_growth := 1.3
 var up_cost := 2.0
+var glory_step := 0.05   # glory_step=0.02: a lower top for the Glory upgrade (10 levels)
 var up_on: PackedStringArray = []
 var up_lv := {}
 
@@ -43,7 +44,7 @@ const UPS := {
 	"rate": {"step": 0.05, "k": 2.0, "max": 10},
 	"heroes": {"step": 0.10, "k": 1.0, "max": 999},
 	"walls": {"step": 0.10, "k": 1.0, "max": 999},
-	"glory": {"step": 0.05, "k": 5.0, "max": 10},
+	"glory": {"step": 0.05, "k": 5.0, "max": 10, "growth": 1.6},
 	"start": {"step": 5.0, "k": 10.0, "max": 5},
 }
 
@@ -77,6 +78,9 @@ func _init() -> void:
 				continue
 			"up_growth":
 				up_growth = float(kv[1])
+				continue
+			"glory_step":
+				glory_step = float(kv[1])
 				continue
 			"up_cost":
 				up_cost = float(kv[1])
@@ -230,13 +234,13 @@ func _spend_points() -> void:
 
 
 func _up(id: String) -> float:
-	return float(UPS[id].step) * int(up_lv.get(id, 0))
+	return (glory_step if id == "glory" else float(UPS[id].step)) * int(up_lv.get(id, 0))
 
 
 ## Glory for the next level of an upgrade, -1 at the top.
 func _up_price(id: String) -> int:
 	var n := int(up_lv.get(id, 0))
-	return -1 if n >= int(UPS[id].max) else int(ceil(up_cost * float(UPS[id].k) * pow(up_growth, n)))
+	return -1 if n >= int(UPS[id].max) else int(ceil(up_cost * float(UPS[id].k) * pow(float(UPS[id].get("growth", up_growth)), n)))
 
 
 func _spend_gems() -> void:
