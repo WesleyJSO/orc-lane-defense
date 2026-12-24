@@ -9,6 +9,9 @@ const COLD := Color(0.62, 0.86, 1.25)  # orcs slowed by ice
 const HIT_TIME := 0.12     # s a hit flash stays
 const MAX_FLASHES := 14
 const STRIDE := 1.5         # S walked in two steps
+const RINGS := preload("res://art/rings.png")  # tools/art/bake_rings.js
+const RING_R := 1.75        # radius of a heal or buff circle, in body radii
+const HEAL_TIME := 1.5      # s one pulse of the heal circle runs
 const BAR_TIME := 2.0      # s a life bar stays after the last hit
 
 var ground: Ground
@@ -114,6 +117,8 @@ func _draw() -> void:
 	_draw_under(now)
 	fx.draw_bodies(self)
 	_draw_drummers(now)
+	for u in sim.units:  # on the ground: below every unit
+		_draw_rings(u, now)
 	for u in items:
 		if u.has("team"):
 			_draw_unit(u, now)
@@ -161,6 +166,50 @@ func _draw_drummers(now: float) -> void:
 		Art.draw_unit(self, d, -1, at, sc * 1.25, 0.0, Color.WHITE, pose)
 
 
+## Circles under healed and buffed units (Wesley picked them, 2026-12-24): green with plus signs =
+## gets life back, yellow turning dashes = faster attacks, red spikes = more damage, blue hexagon =
+## takes less damage (or has the Oracle's extra life). Several at once lie one around the other.
+func _draw_rings(u: Dictionary, now: float) -> void:
+	if float(u.get("healed", 0.0)) > 0.0 and now - float(u.get("heal_at", -9.0)) > HEAL_TIME * 0.8:
+		u.heal_at = now
+		u.heal_part = float(u.healed) / float(u.maxhp)
+		u.healed = 0.0
+	if u.has("boss") or u.hp <= 0.0:
+		return
+	var at := to_screen(u.x, u.y)
+	var r := Art.body_of(u, sim.mode == "castle") * sc * RING_R
+	var spin := now + float(u.id) * 0.7
+	if float(u.shield) > 0.0 or float(u.hp) > float(u.maxhp) * 1.001:
+		_ring(4, at, r, spin * 0.35)
+		r *= 1.22
+	if float(u.haste) > 0.0:
+		_ring(2, at, r, spin * 4.0)
+		r *= 1.22
+	if float(u.get("dmgb", 0.0)) > 0.0:
+		_ring(3, at, r * (1.0 + 0.05 * sin(spin * 8.0)), spin * 0.9)
+		r *= 1.3
+	var age := now - float(u.get("heal_at", -9.0))
+	if age < HEAL_TIME + 0.3:
+		var k := minf(1.0, age / HEAL_TIME)
+		var left := maxf(0.0, 1.0 - k * 1.15)
+		var fade := 1.0 - clampf((age - HEAL_TIME) / 0.3, 0.0, 1.0)
+		_ring(0, at, r * (0.75 + 0.25 * minf(1.0, k * 3.0)), 0.0, (0.35 + 0.65 * left) * fade)
+		if left > 0.0:
+			_ring(0, at, r * (0.8 + 0.55 * k), 0.0, 0.6 * left)
+		for i in 4:
+			var side := Vector2.ONE * r * 0.4
+			var c := at + Vector2.from_angle(spin * 0.8 + i * TAU / 4.0) * r
+			draw_texture_rect_region(RINGS, Rect2(c - side / 2.0, side), Rect2(256, 0, 256, 256), Color(1, 1, 1, (0.4 + 0.6 * left) * fade))
+
+
+## One cell of the rings picture (its circle has a radius of 84 of the 256 px), turned by ang.
+func _ring(cell: int, at: Vector2, r: float, ang: float, alpha := 1.0) -> void:
+	var half := r * 128.0 / 84.0
+	draw_set_transform(at, ang)
+	draw_texture_rect_region(RINGS, Rect2(-half, -half, half * 2.0, half * 2.0), Rect2(cell * 256, 0, 256, 256), Color(1, 1, 1, alpha))
+	draw_set_transform(Vector2.ZERO)
+
+
 ## Units turn toward where they walk and waddle a little; "ang" and "seen_hp" are only for drawing.
 func _draw_unit(u: Dictionary, now: float) -> void:
 	var v := Vector2(float(u.get("vx", 0.0)), float(u.get("vy", 0.0)))
@@ -174,26 +223,9 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	u.ang = lerp_angle(float(u.get("ang", 0.0)), want, 0.15)
 	u.gait = float(u.get("gait", float(u.id) * 0.37)) + (v.length() * get_process_delta_time() / STRIDE if not paused else 0.0)
 	var grow := Art.body_of(u, sim.mode == "castle") / Art.body(u.def.id)
-	# buffed units glow and are drawn brighter: gold = faster attacks (drum, Sage), red = more
-	# damage (banners), blue = takes less damage (Oracle); slowed ones stay icy
-	var tint: Color = COLD if u.slow > 0.0 else Color.WHITE
-	var glow := Color(0, 0, 0, 0)
-	if float(u.get("dmgb", 0.0)) > 0.0:
-		glow = Color("ff7a45")
-	elif float(u.haste) > 0.0:
-		glow = Color("ffd34d")
-	elif float(u.shield) > 0.0:
-		glow = Color("7fc8ff")
-	if glow.a > 0.0:
-		var at := to_screen(u.x, u.y)
-		var rr: float = float(u.r) * sc * grow * 1.25
-		var pulse := 0.75 + 0.25 * sin(now * 6.0 + float(u.id))
-		draw_circle(at, rr, Color(glow, 0.22 * pulse))
-		draw_arc(at, rr, 0.0, TAU, 20, Color(glow, 0.7 * pulse), maxf(1.5, 0.12 * sc))
-		if u.slow <= 0.0:
-			tint = Color(1.0 + 0.35 * glow.r, 1.0 + 0.35 * glow.g, 1.0 + 0.35 * glow.b)
+	var tint: Color = COLD if u.slow > 0.0 else Color.WHITE  # slowed ones stay icy
 	# Castle Siege: the orc drummers make every orc faster (balance events.siege orc_speed);
-	# orcs blink red, a hard on/off flash with a red rim (the damage glow is a soft steady pulse)
+	# orcs blink red, a hard on/off flash with a red rim (buffs are circles on the ground)
 	if u.team < 0 and sim.mode == "castle" and not sim.cc.get("drummers", []).is_empty():
 		var on := (int(now * 2.5 + float(u.id) * 0.05) % 2 == 0) if blink < 0 else blink == 1
 		if on:
@@ -295,7 +327,8 @@ func _draw_marks(now: float) -> void:
 		if flashes < MAX_FLASHES and since >= 0.0 and since < HIT_TIME:
 			flashes += 1
 			Art.draw_prop(self, "star", c, Art.body_of(u, sim.mode == "castle") * 0.85 * sc)
-		if u.hp < u.maxhp and now - float(u.get("hurt_at", -9.0)) < BAR_TIME:
+		var healing := now - float(u.get("heal_at", -9.0))
+		if u.hp < u.maxhp and minf(now - float(u.get("hurt_at", -9.0)), healing) < BAR_TIME:
 			var big: bool = u.hero or u.def.r >= 0.6
 			var br := Art.body_of(u, sim.mode == "castle")
 			var w := br * 2.2 * sc
@@ -303,7 +336,11 @@ func _draw_marks(now: float) -> void:
 			var p := Vector2(c.x - w / 2, c.y - br * sc * 1.15 - h - 2.0)
 			var edge := 2.0 if big else 1.5
 			draw_rect(Rect2(p, Vector2(w, h)).grow(edge), Art.INK)
-			draw_rect(Rect2(p, Vector2(w * clampf(u.hp / u.maxhp, 0.0, 1.0), h)), Art.HP_ORC if u.team < 0 else Art.HP_TROOP)
+			var full := clampf(u.hp / u.maxhp, 0.0, 1.0)
+			draw_rect(Rect2(p, Vector2(w * full, h)), Art.HP_ORC if u.team < 0 else Art.HP_TROOP)
+			if healing < HEAL_TIME:  # the part it just got back is lighter for a moment
+				var part := minf(full, float(u.heal_part))
+				draw_rect(Rect2(p + Vector2(w * (full - part), 0), Vector2(w * part, h)), Color(0.94, 1.0, 0.88, 1.0 - healing / HEAL_TIME))
 
 
 ## Debug overlay (menu toggle): target lines and movement arrows for every unit and tower.

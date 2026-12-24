@@ -58,6 +58,7 @@ func _ready() -> void:
 	for i in 70:
 		await get_tree().process_frame
 	await _shot("battle_stages")
+	await _ring_shots(main.battle, "battle_rings")
 	main._on_tab("heroes")
 	await _shot("heroes_stages")
 	main._troop_popup(Game.troop_def("mage"))
@@ -282,6 +283,7 @@ func _ready() -> void:
 			await _frames(3)
 			await _shot("event_drummers_off")
 			main.event_ui.view.blink = -1
+			await _ring_shots(main.event_ui.view, "event_rings")
 			for t in ["towers", "heroes", "rebuild", "shop", "ranking"]:
 				main.event_ui.tab = t
 				main.event_ui.refresh()
@@ -499,6 +501,27 @@ func _fight() -> void:
 	main.battle.fx.clear()
 	main.battle.paused = false  # a moment of real time, for shots in the air and falling bodies
 	await _frames(15)
+
+
+## Heal and buff circles: every unit healed, and the buffs in turn (alone, then all at once).
+func _ring_shots(view: BattleView, shot_name: String) -> void:
+	var was := view.paused
+	view.paused = true
+	Events.set_process(false)
+	var n := 0
+	for u in view.sim.units:
+		u.haste = 0.3 if n % 5 in [1, 4] else 0.0
+		u.dmgb = 0.2 if n % 5 in [2, 4] else 0.0
+		u.shield = 0.3 if n % 5 in [3, 4] else 0.0
+		if n % 5 in [0, 4]:
+			u.hp = u.maxhp * 0.4
+			u.erase("heal_at")
+			BattleSim.heal(u, 0.12)
+		n += 1
+	await get_tree().create_timer(0.3).timeout
+	await _shot(shot_name)
+	Events.set_process(true)
+	view.paused = was
 
 
 func _frames(k: int) -> void:

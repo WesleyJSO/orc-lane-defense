@@ -171,7 +171,7 @@ static func _cast(sim: BattleSim, u: Dictionary, p: Dictionary, st: int, army: f
 			if allies.is_empty():
 				return false
 			for o in allies:
-				o.hp = maxf(o.hp, minf(o.maxhp, o.hp + o.maxhp * float(p.heal) * float(u.get("healm", 1.0))))
+				BattleSim.heal(o, float(p.heal) * float(u.get("healm", 1.0)))
 				if st >= 3:
 					o.ba = float(p.armor3)
 					o.ba_t = float(p.armor_t)
@@ -279,7 +279,7 @@ static func _spin(sim: BattleSim, u: Dictionary, p: Dictionary, dt: float, army:
 				o.x += d.normalized().x * float(p.pull3)
 				o.y += d.normalized().y * float(p.pull3)
 	if st >= 5:
-		u.hp = minf(u.maxhp, u.hp + u.maxhp * float(p.heal5) * hit.size())
+		BattleSim.heal(u, float(p.heal5) * hit.size())
 	_fx(sim, "power", u, float(p.radius))
 
 
@@ -294,7 +294,7 @@ static func _banners(sim: BattleSim, dt: float) -> void:
 		for o in _allies_near(sim, b.x, b.y, b.r):
 			o.dmgb = maxf(o.dmgb, float(b.buff))
 			if b.heal > 0.0:
-				o.hp = maxf(o.hp, minf(o.maxhp, o.hp + o.maxhp * float(b.heal) * dt))
+				BattleSim.heal(o, float(b.heal) * dt)
 	sim.banners = keep
 
 
