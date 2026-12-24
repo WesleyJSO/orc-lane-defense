@@ -171,6 +171,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	main._squad_popup(cap_h)
 	await get_tree().process_frame
+	ok(main.popup.find_children("*", "StatTiles", true, false).size() == 1, "hero card shows its numbers in tiles")
 	ok(main.popup != null, "hero card with stars opens")
 	main._squad_popup(warden)
 	await get_tree().process_frame
@@ -189,10 +190,7 @@ func _ready() -> void:
 		main._on_tab(t)
 		await get_tree().process_frame
 		var rows: Array = main.list.get_children().filter(func(c): return c is UnitRow and not c.is_queued_for_deletion())
-		var state: Array = rows.map(func(u): return 0 if Game.is_selected(u.def) else 1 if Game.owns(u.def) else 2)
-		var sorted := state.duplicate()
-		sorted.sort()
-		ok(rows.size() == (10 if t == "heroes" else 9) and state == sorted, "%s: in battle first, then the bench, then to buy %s" % [t, state])
+		ok(rows.size() == (10 if t == "heroes" else 9), "%s: a row each" % t)
 		ok(rows.all(func(u): return u._chips.get_child_count() == 3), "%s: three stats on every row" % t)
 	ok(main.tab_btns.keys()[-1] == "shop", "shop is the rightmost tab")
 	# shop: mock purchase

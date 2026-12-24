@@ -472,11 +472,6 @@ func rank_cost(id: String) -> int:
 	return BattleSim.rank_price(B, r)
 
 
-## [stat id, step] that the next rank improves.
-func next_rank_stat(id: String) -> Array:
-	return BattleSim.rank_stat(B, troop_rank(id), troop_def(id))
-
-
 func buy_rank(id: String) -> bool:
 	var c := rank_cost(id)
 	if c < 0 or diamonds < c or not owned_troops.has(id):

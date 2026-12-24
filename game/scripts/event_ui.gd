@@ -36,7 +36,6 @@ var picker: SpotPicker          # open while a tower waits for its spot
 var root: VBoxContainer
 var bg: ColorRect
 var head_box: HBoxContainer   # count and Build above the list, always in view
-var _order: Array = []        # ids as listed (see _sorted)
 var list: VBoxContainer
 var scroll: ScrollContainer
 var tab := "heroes"
@@ -264,7 +263,6 @@ func _build_panel() -> void:
 		var b: Button = m._tab_button({"rebuild": "prestige_ev", "ranking": "prizes", "fire": "campfire"}.get(t, t), 68)
 		b.pressed.connect(func():
 			tab = t
-			_order = []
 			refresh())
 		tabs.add_child(b)
 		tab_btns[t] = b
@@ -464,8 +462,8 @@ func _goal_text(t: String) -> String:
 	return ""
 
 
-## Towers or heroes tab: the next pad / spot to build in the strip on top, then the owned ones, the
-## strongest attack first, with hold-to-buy levels.
+## Towers or heroes tab: the next pad / spot to build in the strip on top, then the owned ones,
+## with hold-to-buy levels.
 func _build_units(kind: String) -> void:
 	var st: Dictionary = Events.st
 	var ids: Array = st.pads if kind == "tower" else st.heroes
@@ -505,47 +503,46 @@ func _build_units(kind: String) -> void:
 		head_box.add_child(b)
 	if _is_hunt():
 		_build_hunt_ups()
-	for id in _sorted(ids, kind):
-		list.add_child(_unit_row(id, kind))
-
-
-## The strongest attack first; a row never moves while the tab stays open, only when one is built.
-func _sorted(ids: Array, kind: String) -> Array:
-	var same := _order.size() == ids.size()
 	for id in ids:
-		same = same and _order.has(id)
-	if not same:
-		_order = ids.duplicate()
-		_order.sort_custom(func(a, b): return _damage(Events.def_of(a), kind) > _damage(Events.def_of(b), kind))
-	return _order
+		list.add_child(_unit_row(id, kind))
 
 
 func _unit_row(uid: String, kind: String) -> Control:
 	var d := Events.def_of(uid)
-	var b: Button = m._button("", 26)
+	var b := _level_button(uid, kind, 26, _dyn)
+	var row := UnitRow.make(m, d, kind, func(): _unit_popup(d, kind), b)
+	_dyn.append(func():
+		var lv := Events.level(uid)
+		row.show_level(tr("Lv %d") % (lv + 1))
+		var items: Array = _row_stats(d, kind).slice(1)
+		row.show_stats(items)
+		row.show_gain([items[0][0], "" if Events.level_maxed(uid) else m._gain_of(items[0][0], _values(d, kind), _values(d, kind, lv + 1))]))
+	return row
+
+
+## Levels a unit up with event gold (hold to buy more), on its row and in its card.
+func _level_button(uid: String, kind: String, fs: int, into: Array) -> Button:
+	var d := Events.def_of(uid)
+	var b: Button = m._button("", fs)
 	m._paint(b, m.BTN_GOLD)
 	m._side_icon(b, "gold")
-	var row := UnitRow.make(m, d, kind, func(): _unit_popup(d, kind), b)
 	var buy := func() -> bool:
 		var before := _row_stats(d, kind)
 		if not Events.buy_level(uid):
 			return false
 		_pop_gain(uid, before, _row_stats(d, kind))
+		m._update_dynamic()
 		return true
 	b.pressed.connect(buy)
 	b.button_down.connect(Callable(m, "_on_hold_start").bind(b, buy))
 	b.button_up.connect(Callable(m, "_on_hold_end"))
-	_dyn.append(func():
-		var lv := Events.level(uid)
-		row.show_level(tr("Lv %d") % (lv + 1))
-		row.show_stats(_row_stats(d, kind).slice(1))
+	into.append(func():
 		var cost := Events.level_cost(uid)
 		# drum / frost with effect and reach at their cap: Max, so no gold goes to nothing
 		var maxed := Events.level_maxed(uid)
 		b.text = tr("Max") if maxed else Game.fmt(cost)
-		b.disabled = maxed or float(Events.st.gold) < cost
-		row.show_gain(["damage", ""] if maxed else m._row_gain(_ld(d, lv), _ld(d, lv + 1), _damage(d, kind, lv), _damage(d, kind, lv + 1))))
-	return row
+		b.disabled = maxed or float(Events.st.gold) < cost)
+	return b
 
 
 # ---------- Warlord Hunt ----------
@@ -715,13 +712,15 @@ func _pad_popup(id: String) -> void:
 		func(): _show_offer())
 
 
-## Level, then the three stats of the unit's row (main._row_items), at its event level.
+## Level, then the three stats of the unit's row (main._unit_items), at its event level.
 func _row_stats(d: Dictionary, kind: String) -> Array:
-	var ld := _ld(d)
-	var life := Game.fmt(float(d.hp) * _mult(d, kind)) if kind != "tower" else ""
-	var row: Array = [["levelup", str(Events.level(str(d.id)) + 1)]]
-	row.append_array(m._row_items(ld, Game.fmt(_damage(d, kind)), life, _shots(d, ld), ""))
-	return row
+	return [["levelup", str(Events.level(str(d.id)) + 1)]] + m._unit_items(_ld(d), _values(d, kind)).slice(0, UnitRow.STATS)
+
+
+## Its numbers by icon (main._values) at an event level (-1: the current one).
+func _values(d: Dictionary, kind: String, lv := -1) -> Dictionary:
+	var ld := _ld(d, lv)
+	return m._values(ld, _damage(d, kind, lv), 0.0 if kind == "tower" else float(d.hp) * _mult(d, kind, lv), _shots(d, ld), 0.0)
 
 
 ## Damage per hit at an event level (-1: the current one).
@@ -736,9 +735,9 @@ func _ld(d: Dictionary, lv := -1) -> Dictionary:
 
 ## Attacks per second in the event, the same on the row and in the pop-up: arrows and bullets fire
 ## faster in the castle (events.castle.shot_haste).
-func _shots(d: Dictionary, ld: Dictionary) -> String:
+func _shots(d: Dictionary, ld: Dictionary) -> float:
 	var haste := float(Events.castle_cfg().get("shot_haste", 1.0)) if BattleSim.single_shot(d) else 1.0
-	return "%.2f/s" % (haste / float(ld.cd))
+	return haste / float(ld.cd)
 
 
 func _mult(d: Dictionary, kind: String, lv := -1) -> float:
@@ -749,33 +748,28 @@ func _mult(d: Dictionary, kind: String, lv := -1) -> float:
 	return mult * (1.0 + Events.up_value("heroes") + Events.veteran_bonus())
 
 
-## Tap a tower or hero: its picture and every current stat.
+## Tap a tower or hero: its numbers with the next level's gains, and the level button.
 func _unit_popup(d: Dictionary, kind: String) -> void:
-	var v: VBoxContainer = m._popup_head(tr(d.name))
-	var icon := UnitIcon.make(d, 170, kind == "tower", kind == "hero")
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(icon)
-	m._role_hint(icon)
-	var mult := _mult(d, kind)
-	var ld := _ld(d)
-	var items: Array = [["levelup", tr("Lv %d") % (Events.level(str(d.id)) + 1)],
-		["damage", Game.fmt(float(d.atk) * mult * float(ld.dmg_k))], ["attackspeed", _shots(d, ld)]]
-	if kind != "tower":
-		items.append(["life", Game.fmt(float(d.hp) * mult)])
-		items.append(["movespeed", "%.1f" % float(d.get("speed", 0.0))])
-	items.append(["range", Game.num(float(ld.range))])
-	if ld.has("spikes"):
-		items.append(["chain", str(int(ld.spikes))])
-	if ld.has("splash") or ld.has("spikes"):
-		items.append(["area", Game.num(float(ld.get("splash", ld.range)))])
-	if int(ld.get("chain", 0)) > 0:
-		items.append(["chain", "+%d" % int(ld.chain)])
-	for x in _stats(d, kind):
-		if not ["damage", "life"].has(x[0]):
-			items.append(x)
-	var info := VBoxContainer.new()
-	v.add_child(info)
-	m._fill_stats(info, items, 26)
+	var uid := str(d.id)
+	var lv_l: Label = m._label("", 30)
+	var v: VBoxContainer = m._unit_card(d, kind, m._tier_look(d), [lv_l])
+	var tiles := StatTiles.make(m)
+	v.add_child(tiles)
+	m._pop_dyn.append(func():
+		var lv := Events.level(uid)
+		lv_l.text = tr("Lv %d") % (lv + 1)
+		var now := _values(d, kind)
+		var items: Array = m._unit_items(_ld(d), now)
+		if kind != "tower":
+			items.append(["movespeed", Game.num(float(d.get("speed", 0.0)), 1)])
+		if now.area <= 0.0 and now.chain <= 0.0 and now.damage > 0.0 and items.size() % 3 > 0:
+			items.append(["single", "1"])   # one target per hit, in the place left over
+		tiles.show_items(m._tiles_of(items, now, {} if Events.level_maxed(uid) else _values(d, kind, lv + 1))))
+	if Events.st.pads.has(uid) or Events.st.heroes.has(uid):
+		var b := _level_button(uid, kind, 32, m._pop_dyn)
+		b.custom_minimum_size = Vector2(0, 84)
+		v.add_child(b)
+	m._update_dynamic()
 
 
 ## Stats of an event tower or hero, for main.gd's _fill_stats.
