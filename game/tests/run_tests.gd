@@ -37,6 +37,7 @@ func _init() -> void:
 	test_live_ranking()
 	test_healer_alone(B)
 	test_camp(B)
+	test_castle_scaling(B)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -471,6 +472,26 @@ func test_single_shot(B: Dictionary) -> void:
 
 
 ## A castle with only a healer (Chaplain or Oracle) still kills orcs, slowly (Wesley, 2026-12-23).
+## Wesley 2026-12-24: the gate gets life only from the Crest upgrade; +10 orcs every 10 levels.
+func test_castle_scaling(B: Dictionary) -> void:
+	var cc: Dictionary = B.events.castle.duplicate()
+	cc.merge(B.events.siege, true)
+	var s := BattleSim.new(B, 3)
+	s.cc = cc
+	s.tower_defs = []
+	s.tower_pads = []
+	s.heroes = []
+	s.hero_levels = {}
+	s.start_castle(cc, 1)
+	var g1 := s.gate_max
+	s.start_castle(cc, 40)
+	ok(is_equal_approx(s.gate_max, g1), "castle: gate life does not grow with the level (%s / %s)" % [g1, s.gate_max])
+	ok(s.kill_target_for(1) == 90 and s.kill_target_for(10) == 90 and s.kill_target_for(11) == 100 and s.kill_target_for(31) == 120, "castle: +10 orcs every 10 levels (%d %d %d)" % [s.kill_target_for(1), s.kill_target_for(11), s.kill_target_for(31)])
+	cc["gate_bonus"] = 0.4
+	s.start_castle(cc, 40)
+	ok(s.gate_max > g1 * 1.3, "castle: the Crest gate upgrade still adds life")
+
+
 func test_healer_alone(B: Dictionary) -> void:
 	for id in ["chaplain", "oracle"]:
 		var cc: Dictionary = B.events.castle.duplicate()

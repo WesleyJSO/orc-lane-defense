@@ -486,7 +486,9 @@ func crowd(m: int) -> float:
 ## Orcs to defeat on map m.
 func kill_target_for(m: int) -> int:
 	if mode == "castle":
-		return int(round(float(cc.orcs_per_level) * float(cc.get("count_mult", 1.0)) * _cc_crowd()))
+		# more orcs every few levels: orcs_step (as shown, after the crowd) per orcs_step_every levels
+		var steps := (m - 1) / maxi(1, int(cc.get("orcs_step_every", 10)))
+		return int(round((float(cc.orcs_per_level) * _cc_crowd() + float(cc.get("orcs_step", 0)) * steps) * float(cc.get("count_mult", 1.0))))
 	return int(round(float(B.map_orcs.base) * pow(crowd(m), 2.0)))
 
 
