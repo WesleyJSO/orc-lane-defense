@@ -71,6 +71,7 @@ var missions_dot: Control
 var pass_ui := HeroPassUI.new(self)
 var offers_ui := OffersUI.new(self)
 var daily_ui := DailyUI.new(self)
+var next_event_ui := NextEventUI.new(self)
 var missions_ui := MissionsUI.new(self)
 var boost_ui := BoostUI.new(self)
 var prestige_ui := PrestigeUI.new(self)
@@ -83,6 +84,8 @@ var pass_dot: Control
 var event_btn: Button
 var event_pic: TextureRect   # the event's own icon: castle (siege), hunt, horde
 var _event_pic_id := ""
+var alarm_at := -1.0         # shots: a fixed clock for the blink and the beat (-1 = real time)
+var _event_alarm := false    # last 30 min before an event starts / last hour before it ends: time blinks, button pulses
 var event_lbl: Label
 var event_dot: Control
 var _hold_btn: Button = null
@@ -386,6 +389,7 @@ func _process(delta: float) -> void:
 	chat_bar.visible = Chat.show_chat
 	chat_badge.get_parent().visible = Chat.unread > 0
 	_process_hold(delta)
+	_pulse_event_btn()
 	_refresh_t += delta
 	if _refresh_t > 0.25:
 		_refresh_t = 0.0
@@ -409,8 +413,8 @@ func _process(delta: float) -> void:
 		event_btn.visible = not ei.is_empty()
 		if event_btn.visible:
 			var live := Events.playing()
-			if not live and ei.phase == "results":   # once play ends the button points at the next event (Wesley, 2026-12-24)
-				ei = EventSchedule.info_at(Events.cfg(), float(ei.end) + 1.0)
+			if not live:   # once play ends the button points at the next event (Wesley, 2026-12-24)
+				ei = Events.next_info()
 			var ev_left: float = (float(Events.st.play_end) if live else (float(ei.play_end) if ei.phase == "play" else float(ei.start))) - Events.now()
 			event_lbl.text = _days_clock(maxf(0.0, ev_left)) + ("\n#%d" % Events.my_rank if live and Events.my_rank > 0 else "")
 			event_dot.visible = Events.any_ready()
@@ -418,6 +422,11 @@ func _process(delta: float) -> void:
 			if pic != _event_pic_id:
 				_event_pic_id = pic
 				event_pic.texture = Art.icon(pic)
+			_event_alarm = ev_left > 0.0 and ev_left <= float(Events.cfg().get("alert_end_s" if live else "alert_start_s", 0))
+			# blink red / white once a second (Wesley, 2026-12-24)
+			event_lbl.modulate = Color(1.0, 0.3, 0.25) if _event_alarm and posmod(int(floor(_alarm_clock())), 2) == 0 else Color.WHITE
+		else:
+			_event_alarm = false
 		_check_event_result()
 		_update_dynamic()
 
@@ -1835,16 +1844,17 @@ func _check_event_result() -> void:
 
 ## The castle event: switches the whole screen to the castle ("Main game" comes back).
 ## The main lane pauses while it is open and pays offline gold when it closes.
+## Between two events it opens the pop-up about the next one instead.
 func open_events() -> void:
 	if event_ui != null and is_instance_valid(event_ui):
 		return
 	if Alerts.should_offer():
 		_alerts_popup(open_events)
 		return
-	if not Events.playing() and Events.results.is_empty():
-		var ei := Events.info()
-		if not ei.is_empty():
-			_toast(tr("%s starts in %s") % [Events.type_name(ei.type), _days_clock(maxf(0.0, float(ei.start) - Events.now()))])
+	if not Events.playing():
+		Events.tick()   # it may have started this very second
+	if not Events.playing():
+		next_event_ui.open()
 		return
 	_close_popup()
 	battle.paused = true
@@ -2501,6 +2511,24 @@ func _gap(px: float) -> Control:
 
 
 ## Icon at a fixed place on a control.
+func _alarm_clock() -> float:
+	return alarm_at if alarm_at >= 0.0 else Events.now()
+
+
+## Event button near a start or an end: it beats once a second, a little bigger and brighter.
+func _pulse_event_btn() -> void:
+	if event_btn == null:
+		return
+	var k := 0.0
+	if _event_alarm and event_btn.visible:
+		var ph := fposmod(_alarm_clock(), 1.0)
+		k = pow(1.0 - ph, 3.0)   # quick swell at each second, slow fade
+	event_btn.pivot_offset = event_btn.size * 0.5
+	event_btn.scale = Vector2.ONE * (1.0 + 0.08 * k)
+	event_pic.modulate = Color(1.0 + 0.45 * k, 1.0 + 0.4 * k, 1.0 + 0.2 * k)
+	event_btn.self_modulate = Color(1.0 + 0.5 * k, 1.0 + 0.45 * k, 1.0 + 0.1 * k)
+
+
 ## Icon of an event type on the main screen's event button (on rest days: the next event's).
 static func event_icon(type: String) -> String:
 	return type if type in ["hunt", "horde"] else "castle"

@@ -47,6 +47,23 @@ func _ready() -> void:
 	main._ads_offer_due = false
 	main._close_popup()
 	await _shot("army")
+	# event button alarm: 10 minutes before the next start or end, time blinks and the button beats
+	var ei := Events.info()
+	if not ei.is_empty():
+		main.battle.force_look = "snow"   # the lightest look: the time must stay readable, with no box behind it
+		await _fight()
+		var at := (float(ei.play_end) if ei.phase == "play" else float(ei.start)) - 600.0
+		Events.time_shift = at - Game.now()
+		main.alarm_at = 2.05   # an even second, just after the beat: red time, button swelled
+		await _frames(2)
+		await _shot("event_alarm_beat")
+		main.alarm_at = 3.7    # odd second, late in the beat: white time, button at rest
+		await _frames(2)
+		await _shot("event_alarm_calm")
+		main.alarm_at = -1.0
+		Events.time_shift = 0.0
+		main.battle.force_look = ""
+		await _frames(2)
 	for t in ["heroes", "towers", "shop"]:
 		main._on_tab(t)
 		await _shot(t)
@@ -216,6 +233,24 @@ func _ready() -> void:
 	await _chat_shots()
 	main.chat_ui._close_sheet()
 	main.chat_ui.close()
+	# between two events: the pop-up about the next one, for each type, then with results of past events
+	var lang := TranslationServer.get_locale()
+	var from := Events.now()
+	for ty in ["siege", "hunt", "horde"]:
+		Events.time_shift = _rest_before(ty, from) - Game.now()
+		main.open_events()
+		await _shot("event_next_" + ty)
+	Events.results = [{"id": 1, "type": "horde", "score": 3248, "room": "r1", "rank": 3, "claimed": false, "until": 4e9, "relaxed": false},
+		{"id": 2, "type": "siege", "score": 3248, "room": "r1", "rank": -1, "claimed": false, "until": 4e9, "relaxed": false}]
+	main._shown_results["1"] = true
+	for l in ["pt", "ja"]:
+		TranslationServer.set_locale(l)
+		main.open_events()
+		await _shot("event_next_results_" + l)
+	TranslationServer.set_locale(lang)
+	Events.results = []
+	Events.time_shift = 0.0
+	main._close_popup()
 	# castle events
 	for ty in ["siege", "hunt", "horde"]:
 		Events.test_event(ty)
@@ -478,6 +513,17 @@ func _hunt_shots() -> void:
 
 
 ## Plays the hunt in small steps, with the pictures following, until cond or max_s of battle time.
+## A time in the pause before the next event of this type, 11:24:08 before its start.
+func _rest_before(type: String, from: float) -> float:
+	var t := from
+	for i in 12:
+		var ev := EventSchedule.info_at(Events.cfg(), t)
+		if ev.type == type and float(ev.start) - 41048.0 > from and EventSchedule.info_at(Events.cfg(), float(ev.start) - 41048.0).phase == "rest":
+			return float(ev.start) - 41048.0
+		t = float(ev.end) + 1.0
+	return from
+
+
 func _hunt_until(cond: Callable, max_s: float) -> void:
 	var t := 0.0
 	while t < max_s and not cond.call():
@@ -688,7 +734,7 @@ func _held_shots(view: BattleView, shot_name: String) -> void:
 ## The line only a test event has above the ranking, so the picture is what players see.
 func _hide_test_note(ui) -> void:
 	for l in ui.list.find_children("*", "Label", true, false):
-		if l.text == tr("Test event: no room or ranking.") and not l.is_queued_for_deletion():
+		if l.text == tr("Test event: made-up players on this phone only, no prizes.") and not l.is_queued_for_deletion():
 			l.hide()
 
 

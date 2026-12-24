@@ -1855,13 +1855,6 @@
   "ko": "이벤트",
   "zh_TW": "活動"
  },
- "Events run Tuesday to Thursday and Friday to Sunday. Monday is a rest day.": {
-  "pt": "Os eventos vão de terça a quinta e de sexta a domingo. Segunda é dia de descanso.",
-  "es": "Los eventos son de martes a jueves y de viernes a domingo. El lunes es día de descanso.",
-  "ja": "イベントは火〜木と金〜日。月曜日はお休み。",
-  "ko": "이벤트는 화~목, 금~일에 열립니다. 월요일은 쉬는 날.",
-  "zh_TW": "活動於週二至週四、週五至週日舉行。週一休息。"
- },
  "Joining a room...": {
   "pt": "Entrando em uma sala...",
   "es": "Entrando en una sala...",
@@ -1875,20 +1868,6 @@
   "ja": "次",
   "ko": "다음",
   "zh_TW": "下一個"
- },
- "Next event in %s": {
-  "pt": "Próximo evento em %s",
-  "es": "Próximo evento en %s",
-  "ja": "次のイベントまで %s",
-  "ko": "다음 이벤트까지 %s",
-  "zh_TW": "下個活動 %s 後"
- },
- "Next: %s": {
-  "pt": "Próximo: %s",
-  "es": "Siguiente: %s",
-  "ja": "次: %s",
-  "ko": "다음: %s",
-  "zh_TW": "下一個: %s"
  },
  "Rank #%d": {
   "pt": "Posição #%d",
@@ -2267,20 +2246,6 @@
   "ja": "テストイベント終了",
   "ko": "테스트 이벤트 종료",
   "zh_TW": "測試活動已停止"
- },
- "%s starts in %s": {
-  "pt": "%s começa em %s",
-  "es": "%s empieza en %s",
-  "ja": "%s は %s 後に開始",
-  "ko": "%s 시작까지 %s",
-  "zh_TW": "%s 將於 %s 後開始"
- },
- "Test event: no room or ranking.": {
-  "pt": "Evento de teste: sem sala nem ranking.",
-  "es": "Evento de prueba: sin sala ni ranking.",
-  "ja": "テストイベント: ルームとランキングなし。",
-  "ko": "테스트 이벤트: 방과 순위 없음.",
-  "zh_TW": "測試活動: 無房間與排名。"
  },
  "Stop": {
   "pt": "Parar",
@@ -4158,13 +4123,6 @@
   "ko": "성 패스는 이 모든 레벨을 합쳐 총 %s를 더해 줍니다.",
   "zh_TW": "城堡通行證在這些等級總共加上 %s。"
  },
- "Hold the castle against endless orcs. Orc drummers make them faster. Your best castle level counts.": {
-  "pt": "Defenda o castelo contra orcs sem fim. Orcs tocando tambor deixam todos mais rápidos. Conta o seu melhor nível do castelo.",
-  "es": "Defiende el castillo de orcos sin fin. Orcos con tambores los hacen más rápidos. Cuenta tu mejor nivel del castillo.",
-  "ja": "終わりなきオークから城を守れ。太鼓のオークが彼らを速くする。城の最高レベルがスコア。",
-  "ko": "끝없는 오크로부터 성을 지키세요. 북 치는 오크가 그들을 빠르게 합니다. 최고 성 레벨이 점수입니다.",
-  "zh_TW": "抵禦無盡的獸人守住城堡。打鼓的獸人讓他們變快。以城堡最高等級計分。"
- },
  "+%s event gold": {
   "pt": "+%s de ouro do evento",
   "es": "+%s de oro del evento",
@@ -4557,13 +4515,6 @@
   "ko": "보유 %d",
   "zh_TW": "擁有 %d"
  },
- "Orcs come from every side of your night camp. Keep the bonfire burning: towers only hit what it lights. Your best night counts.": {
-  "pt": "Os orcs vêm de todos os lados do acampamento. Mantenha a fogueira acesa: as torres só acertam o que está iluminado. Vale a sua melhor noite.",
-  "es": "Los orcos llegan por todos los lados del campamento. Mantén viva la hoguera: las torres solo dan a lo iluminado. Cuenta tu mejor noche.",
-  "ja": "夜の野営地に四方からオークが来る。たき火を守れ。塔は明るい所の敵だけを攻撃する。最高の夜が記録になる。",
-  "ko": "밤 야영지로 사방에서 오크가 옵니다. 모닥불을 지키세요. 타워는 밝은 곳의 적만 공격합니다. 최고 밤이 기록됩니다.",
-  "zh_TW": "獸人從四面八方攻向夜間營地。守住營火：塔只能攻擊被照亮的敵人。以最佳夜晚計分。"
- },
  "The bonfire went out! Night %d starts again.": {
   "pt": "A fogueira apagou! A noite %d recomeça.",
   "es": "¡La hoguera se apagó! La noche %d empieza de nuevo.",
@@ -4850,13 +4801,6 @@
   "ja": "討伐時間アップ",
   "ko": "사냥 시간 증가",
   "zh_TW": "延長狩獵"
- },
- "One giant boss at a time, against the clock, in a lava crater. Your best boss counts.": {
-  "pt": "Um chefe gigante de cada vez, contra o relógio, numa cratera de lava. Conta o seu melhor chefe.",
-  "es": "Un jefe gigante cada vez, contra el reloj, en un cráter de lava. Cuenta tu mejor jefe.",
-  "ja": "溶岩の火口で、制限時間内に巨大なボスを1体ずつ倒す。倒した最高のボスがスコア。",
-  "ko": "용암 분화구에서 제한 시간 안에 거대한 보스를 하나씩 쓰러뜨립니다. 최고 보스가 점수입니다.",
-  "zh_TW": "在熔岩火山口限時逐一擊敗巨大首領。以最高首領計分。"
  },
  "Out of time! Boss %d again.": {
   "pt": "O tempo acabou! Chefe %d de novo.",
@@ -5228,6 +5172,216 @@
   "ja": "60時間守り抜く城。ランキング付き。",
   "ko": "60시간 동안 지키는 성. 순위가 있어요.",
   "zh_TW": "守護城堡60小時，附排行榜。"
+ },
+ "%s to %s": {
+  "pt": "%s até %s",
+  "es": "%s a %s",
+  "ja": "%s ～ %s",
+  "ko": "%s ~ %s",
+  "zh_TW": "%s 至 %s"
+ },
+ "%d:00": {
+  "pt": "%dh",
+  "es": "%d:00",
+  "ja": "%d:00",
+  "ko": "%d:00",
+  "zh_TW": "%d:00"
+ },
+ "Sunday": {
+  "pt": "domingo",
+  "es": "domingo",
+  "ja": "日曜日",
+  "ko": "일요일",
+  "zh_TW": "星期日"
+ },
+ "Monday": {
+  "pt": "segunda",
+  "es": "lunes",
+  "ja": "月曜日",
+  "ko": "월요일",
+  "zh_TW": "星期一"
+ },
+ "Tuesday": {
+  "pt": "terça",
+  "es": "martes",
+  "ja": "火曜日",
+  "ko": "화요일",
+  "zh_TW": "星期二"
+ },
+ "Wednesday": {
+  "pt": "quarta",
+  "es": "miércoles",
+  "ja": "水曜日",
+  "ko": "수요일",
+  "zh_TW": "星期三"
+ },
+ "Thursday": {
+  "pt": "quinta",
+  "es": "jueves",
+  "ja": "木曜日",
+  "ko": "목요일",
+  "zh_TW": "星期四"
+ },
+ "Friday": {
+  "pt": "sexta",
+  "es": "viernes",
+  "ja": "金曜日",
+  "ko": "금요일",
+  "zh_TW": "星期五"
+ },
+ "Saturday": {
+  "pt": "sábado",
+  "es": "sábado",
+  "ja": "土曜日",
+  "ko": "토요일",
+  "zh_TW": "星期六"
+ },
+ "Three roads, one gate": {
+  "pt": "Três estradas, um portão",
+  "es": "Tres caminos, una puerta",
+  "ja": "三つの道、一つの門",
+  "ko": "세 갈래 길, 하나의 성문",
+  "zh_TW": "三條路，一道門"
+ },
+ "Orcs come down all three and hit your gate.": {
+  "pt": "Os orcs chegam pelas três e batem no seu portão.",
+  "es": "Los orcos llegan por los tres y golpean tu puerta.",
+  "ja": "オークは三つの道すべてから来て門を攻撃する。",
+  "ko": "오크가 세 길로 몰려와 성문을 공격합니다.",
+  "zh_TW": "獸人從三條路湧來，攻擊你的城門。"
+ },
+ "Orc drummers": {
+  "pt": "Orcs tocando tambor",
+  "es": "Orcos con tambores",
+  "ja": "太鼓のオーク",
+  "ko": "북 치는 오크",
+  "zh_TW": "打鼓的獸人"
+ },
+ "Their drums make every orc faster.": {
+  "pt": "O som deixa todos os orcs mais rápidos.",
+  "es": "Sus tambores hacen más rápidos a todos los orcos.",
+  "ja": "太鼓の音で全てのオークが速くなる。",
+  "ko": "북소리가 모든 오크를 빠르게 합니다.",
+  "zh_TW": "鼓聲讓所有獸人變快。"
+ },
+ "Build your defense": {
+  "pt": "Monte a sua defesa",
+  "es": "Monta tu defensa",
+  "ja": "守りを固めよう",
+  "ko": "방어를 구축하세요",
+  "zh_TW": "建立你的防線"
+ },
+ "Up to %d towers and %d heroes, only for this event.": {
+  "pt": "Até %d torres e %d heróis, só para este evento.",
+  "es": "Hasta %d torres y %d héroes, solo para este evento.",
+  "ja": "このイベント専用の塔を%d基、英雄を%d人まで。",
+  "ko": "이 이벤트 전용 타워 %d개, 영웅 %d명까지.",
+  "zh_TW": "最多%d座塔和%d名英雄，僅限本活動。"
+ },
+ "One giant boss at a time": {
+  "pt": "Um chefe gigante de cada vez",
+  "es": "Un jefe gigante cada vez",
+  "ja": "巨大なボスが1体ずつ",
+  "ko": "한 번에 거대한 보스 하나",
+  "zh_TW": "一次一個巨大首領"
+ },
+ "Beat him before time runs out. The next one is stronger.": {
+  "pt": "Derrote antes que o tempo acabe. O próximo vem mais forte.",
+  "es": "Derrótalo antes de que acabe el tiempo. El siguiente es más fuerte.",
+  "ja": "時間切れの前に倒そう。次のボスはもっと強い。",
+  "ko": "시간이 다 되기 전에 쓰러뜨리세요. 다음 보스는 더 강합니다.",
+  "zh_TW": "在時間結束前擊敗他。下一個更強。"
+ },
+ "Your heroes break his armor": {
+  "pt": "Seus heróis quebram a armadura",
+  "es": "Tus héroes rompen su armadura",
+  "ja": "英雄がボスの鎧を壊す",
+  "ko": "영웅이 보스의 갑옷을 부숩니다",
+  "zh_TW": "英雄會擊破他的護甲"
+ },
+ "Without it he gets stunned and loses more life.": {
+  "pt": "Sem ela, o chefe fica tonto e perde mais vida.",
+  "es": "Sin ella queda aturdido y pierde más vida.",
+  "ja": "鎧がないと気絶し、受けるダメージも増える。",
+  "ko": "갑옷이 없으면 기절하고 피해를 더 받습니다.",
+  "zh_TW": "失去護甲後他會暈眩，並受到更多傷害。"
+ },
+ "Watch the red area": {
+  "pt": "Cuidado com a área vermelha",
+  "es": "Cuidado con la zona roja",
+  "ja": "赤い範囲に注意",
+  "ko": "빨간 구역을 조심하세요",
+  "zh_TW": "小心紅色區域"
+ },
+ "That is where the big blow lands. Upgrade Dodge to escape.": {
+  "pt": "É ali que cai o golpe. Melhore a Esquiva para escapar.",
+  "es": "Ahí cae el gran golpe. Mejora Esquiva para escapar.",
+  "ja": "そこに大技が来る。「回避」を強化して逃げよう。",
+  "ko": "그곳에 큰 공격이 떨어집니다. 회피를 강화해 피하세요.",
+  "zh_TW": "重擊會落在那裡。升級閃避來躲開。"
+ },
+ "Orcs from every side": {
+  "pt": "Orcs de todos os lados",
+  "es": "Orcos por todos lados",
+  "ja": "四方からオーク",
+  "ko": "사방에서 오는 오크",
+  "zh_TW": "獸人從四面八方來"
+ },
+ "The night ends only when all of them fall.": {
+  "pt": "A noite só acaba quando todos caírem.",
+  "es": "La noche solo acaba cuando caen todos.",
+  "ja": "全て倒すまで夜は終わらない。",
+  "ko": "모두 쓰러뜨려야 밤이 끝납니다.",
+  "zh_TW": "全部倒下，夜晚才會結束。"
+ },
+ "Keep the bonfire burning": {
+  "pt": "Mantenha a fogueira acesa",
+  "es": "Mantén viva la hoguera",
+  "ja": "たき火を守れ",
+  "ko": "모닥불을 지키세요",
+  "zh_TW": "守住營火"
+ },
+ "Towers only hit what it lights.": {
+  "pt": "As torres só acertam o que está iluminado.",
+  "es": "Las torres solo dan a lo iluminado.",
+  "ja": "塔は明るい所の敵だけを攻撃する。",
+  "ko": "타워는 밝은 곳의 적만 공격합니다.",
+  "zh_TW": "塔只能攻擊被照亮的敵人。"
+ },
+ "Defeat many orcs and a ring of fire goes off by itself.": {
+  "pt": "Derrote muitos orcs e um anel de fogo sai sozinho.",
+  "es": "Derrota muchos orcos y un anillo de fuego salta solo.",
+  "ja": "オークを多く倒すと炎の輪が自動で広がる。",
+  "ko": "오크를 많이 쓰러뜨리면 불의 고리가 저절로 터집니다.",
+  "zh_TW": "擊敗許多獸人後，火環會自動爆發。"
+ },
+ "Your best castle level counts.": {
+  "pt": "Conta o seu melhor nível do castelo.",
+  "es": "Cuenta tu mejor nivel del castillo.",
+  "ja": "城の最高レベルがスコア。",
+  "ko": "최고 성 레벨이 점수입니다.",
+  "zh_TW": "以城堡最高等級計分。"
+ },
+ "Your best boss counts.": {
+  "pt": "Conta o seu melhor chefe.",
+  "es": "Cuenta tu mejor jefe.",
+  "ja": "倒した最高のボスがスコア。",
+  "ko": "최고 보스가 점수입니다.",
+  "zh_TW": "以最高首領計分。"
+ },
+ "Your best night counts.": {
+  "pt": "Conta a sua melhor noite.",
+  "es": "Cuenta tu mejor noche.",
+  "ja": "最高の夜がスコア。",
+  "ko": "최고 밤이 점수입니다.",
+  "zh_TW": "以最佳夜晚計分。"
+ },
+ "Test event: made-up players on this phone only, no prizes.": {
+  "pt": "Evento de teste: jogadores inventados, só neste celular, sem prêmios.",
+  "es": "Evento de prueba: jugadores inventados, solo en este teléfono, sin premios.",
+  "ja": "テストイベント：この端末だけの架空のプレイヤー、報酬なし。",
+  "ko": "테스트 이벤트: 이 휴대폰에만 있는 가상 플레이어, 보상 없음.",
+  "zh_TW": "測試活動：僅此手機上的虛構玩家，沒有獎勵。"
  },
  "Notify me when an event starts": {
   "pt": "Avisar quando um evento começar",

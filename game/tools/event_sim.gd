@@ -216,7 +216,7 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 				if id.begins_with("fire_") and Camp.maxed(C, id, int(levels.get(id, 0))):
 					continue
 				var lid := _def(B.towers, id)
-				if not lid.is_empty() and bool(BattleSim.leveled(B, lid, int(levels.get(id, 0))).maxed):
+				if not lid.is_empty() and bool(BattleSim.leveled(B, lid, int(levels.get(id, 0)), type == "hunt").maxed):
 					continue  # drum / frost at their cap: the game shows Max
 				var c := _cost(id, int(levels.get(id, 0)))
 				if c < cheap_c:

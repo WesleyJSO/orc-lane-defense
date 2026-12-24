@@ -593,13 +593,22 @@ func _ready() -> void:
 	await get_tree().process_frame
 	ok(main.ev_result_popup != null, "results popup shows after the event")
 	main.ev_result_popup.queue_free()
-	ok(Events.claim_result(0) and Events.results[0].claimed, "result claimed (no room offline)")
+	# the event button now opens the pop-up about the next event, with the result to claim
 	main.open_events()
 	await get_tree().process_frame
-	main.event_ui.close()
-	await get_tree().process_frame
+	ok(main.event_ui == null and main.popup != null, "between events the button opens the next event's pop-up")
+	var texts: Array = main.popup.find_children("*", "Label", true, false).map(func(l): return l.text)
+	ok(texts.has(Events.type_name(Events.next_info().type)) and texts.has(main._days_clock(float(Events.next_info().start) - Events.now())), "it names the next event and the time left")
+	var claims: Array = _buttons(main.popup).filter(func(b): return b.text == tr("Claim"))
+	ok(claims.size() == 1, "the past result can be claimed there")
+	claims[0].pressed.emit()
+	ok(Events.results[0].claimed and not main.next_event_ui.when_text(0.0, 7200.0).is_empty(), "result claimed (no room offline)")
 	Events.time_shift += 86400.0
 	Events.tick()
+	for i in 2:
+		main._update_dynamic()
+		await get_tree().process_frame
+	ok(main.popup == null, "the pop-up closes when the event starts")
 	ok(Events.playing() and Events.st.levels.is_empty() and Events.st.pads.is_empty() and int(Events.st.keystones) == 0, "next event: fresh castle")
 	Events.test_event("horde")
 	ok(Events.playing() and Events.st.type == "horde" and Events.st.test, "dev test event starts now")
@@ -627,6 +636,7 @@ func _ready() -> void:
 	Events.test_event("horde")
 	Events.tick()
 	ok(Events.st.id == "test", "test event is not replaced by the schedule")
+	ok(Events.board.size() == 30 and Events.my_rank > 0, "test event: made-up ranking with the player in it (%d rows)" % Events.board.size())
 	# Warlord Hunt: its three upgrades sit above the rows, cost event gold and go back with a Prestige
 	Events.test_event("hunt")
 	main.open_events()
