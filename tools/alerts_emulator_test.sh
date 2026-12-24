@@ -17,11 +17,15 @@ adb shell "setprop persist.sys.locale pt-BR; setprop persist.sys.timezone Americ
 adb reboot; sleep 8; boot
 adb install -r "$APK"; ok $? "install"
 adb logcat -c
-open_game
-for i in $(seq 40); do adb shell test -f /data/data/$P/shared_prefs/event_alerts.xml && break; sleep 2; done; sleep 5
+sleep 10   # a fresh install makes Android restart the app once while the phone settles
+for i in $(seq 50); do
+  adb shell test -f /data/data/$P/shared_prefs/event_alerts.xml && break
+  adb shell pidof $P > /dev/null || open_game
+  sleep 3
+done; sleep 5
 shot 1-game
 adb logcat -d > "$OUT/logcat1.txt"
-grep -iE "$P|godot|EventAlerts|AndroidRuntime|DEBUG  *:" "$OUT/logcat1.txt" | cut -c1-230 | head -${LOG_LINES:-90}
+grep -E " godot |EventAlerts|AndroidRuntime|Godot  *:|DEBUG  *:" "$OUT/logcat1.txt" | cut -c1-230 | tail -70
 adb shell cat /data/data/$P/shared_prefs/event_alerts.xml | tee "$OUT/plan.xml"
 grep -q "Ca.*come" "$OUT/plan.xml"; ok $? "the game handed the phone a plan in Portuguese"
 [ "$FAILS" = 0 ] || exit 1
