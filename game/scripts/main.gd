@@ -84,6 +84,7 @@ var pass_dot: Control
 var event_btn: Button
 var event_pic: TextureRect   # the event's own icon: castle (siege), hunt, horde
 var _event_pic_id := ""
+var alarm_at := -1.0         # shots: a fixed clock for the blink and the beat (-1 = real time)
 var _event_alarm := false    # last 30 min before an event starts / last hour before it ends: time blinks, button pulses
 var event_lbl: Label
 var event_dot: Control
@@ -423,7 +424,7 @@ func _process(delta: float) -> void:
 				event_pic.texture = Art.icon(pic)
 			_event_alarm = ev_left > 0.0 and ev_left <= float(Events.cfg().get("alert_end_s" if live else "alert_start_s", 0))
 			# blink red / white once a second (Wesley, 2026-12-24)
-			event_lbl.modulate = Color(1.0, 0.3, 0.25) if _event_alarm and posmod(int(floor(Events.now())), 2) == 0 else Color.WHITE
+			event_lbl.modulate = Color(1.0, 0.3, 0.25) if _event_alarm and posmod(int(floor(_alarm_clock())), 2) == 0 else Color.WHITE
 		else:
 			_event_alarm = false
 		_check_event_result()
@@ -2473,13 +2474,17 @@ func _gap(px: float) -> Control:
 
 
 ## Icon at a fixed place on a control.
+func _alarm_clock() -> float:
+	return alarm_at if alarm_at >= 0.0 else Events.now()
+
+
 ## Event button near a start or an end: it beats once a second, a little bigger and brighter.
 func _pulse_event_btn() -> void:
 	if event_btn == null:
 		return
 	var k := 0.0
 	if _event_alarm and event_btn.visible:
-		var ph := fposmod(Events.now(), 1.0)
+		var ph := fposmod(_alarm_clock(), 1.0)
 		k = pow(1.0 - ph, 3.0)   # quick swell at each second, slow fade
 	event_btn.pivot_offset = event_btn.size * 0.5
 	event_btn.scale = Vector2.ONE * (1.0 + 0.08 * k)
