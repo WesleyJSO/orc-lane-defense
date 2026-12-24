@@ -4,26 +4,38 @@ extends Control
 ## when they lose (picture approved by Wesley, 2026-12-24). One look for the main game, the events and
 ## the event results. It never takes a tap; show_on() makes it go away by itself.
 
-const H := 226.0               # the band
 const Y := 118.0              # where it starts over a battle
-const TOP := 62.0              # the badge stands out above it
 const COLORS := {true: [Color("2f8f3a"), Color("1d5a2b")], false: [Color("a81f22"), Color("5f1218")]}  # middle, edges
 const RIM := Color(1.0, 0.9, 0.627, 0.7)
 const SIDE := 24.0             # free space beside the letters
 const TITLE_PX := 112
+const TROPHIES := preload("res://art/trophies.png")   # 1st, 2nd, 3rd, the rest (tools/art/cups.js)
+const CELL := 512.0
+const CELL_PX := [333.0, 308.0, 283.0, 227.0]          # drawn size of a cell: the better the place, the bigger
+const FOOT := 278.0 / 328.0                            # where the trophy's foot is in its cell
+## Glints around a trophy: x and y from the middle of the band's upper edge, size. 1st has all, 2nd four, 3rd two.
+const GLINTS := [[-156, -60, 36], [160, -100, 30], [168, -26, 22], [-160, -130, 20], [-124, -172, 18], [134, -164, 24]]
 
 var won := true
 var title: Control
+var top := 62.0          # what stands out above the band (badge or trophy)
+var h := 226.0           # the band
+var trophy := -1         # event results: cell in TROPHIES
 var inset := 0.0   # a notch moves the numbers at the top down, and the band with them
 
 
-func _init(main: Control, win: bool, head: String, text: String, icon: String) -> void:
+func _init(main: Control, win: bool, head: String, text: String, icon: String, place := 0) -> void:
 	won = win
+	if place > 0:   # a trophy instead of the badge
+		trophy = mini(place, 4) - 1
+		top = 250.0
+		h = 246.0
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	inset = main._safe_top()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_TOP_WIDE)
-	offset_bottom = TOP + H
-	custom_minimum_size = Vector2(0, TOP + H)
+	offset_bottom = top + h
+	custom_minimum_size = Vector2(0, top + h)
 	title = _letters(main, head)
 	add_child(title)
 	var l: Label = main._outlined(main._label(text, 33))
@@ -31,9 +43,11 @@ func _init(main: Control, win: bool, head: String, text: String, icon: String) -
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	l.offset_top = TOP + 168.0
-	l.offset_bottom = TOP + 212.0
+	l.offset_top = top + h - 58.0
+	l.offset_bottom = top + h - 14.0
 	add_child(l)
+	if trophy >= 0:
+		return
 	var badge := TextureRect.new()
 	badge.texture = Art.icon(icon)
 	badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -55,7 +69,7 @@ static func show_on(stage: Control, band: ResultBand, hold: float) -> void:
 			c.queue_free()
 	stage.add_child(band)
 	band.offset_top = Y + band.inset
-	band.offset_bottom = band.offset_top + TOP + H
+	band.offset_bottom = band.offset_top + band.top + band.h
 	band.open()
 	var tw := band.create_tween()
 	tw.tween_interval(hold)
@@ -65,7 +79,7 @@ static func show_on(stage: Control, band: ResultBand, hold: float) -> void:
 
 ## The band opens from its middle line and the letters land on it.
 func open() -> void:
-	pivot_offset = Vector2(0, TOP + H / 2.0)
+	pivot_offset = Vector2(0, top + h / 2.0)
 	scale.y = 0.05
 	title.scale = Vector2(1.5, 1.5)
 	var tw := create_tween().set_parallel()
@@ -78,8 +92,8 @@ func add_prize(main: Control, icon: String, text: String) -> void:
 	var c := CenterContainer.new()
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	c.offset_top = TOP + H + 14.0
-	c.offset_bottom = TOP + H + 74.0
+	c.offset_top = top + h + 14.0
+	c.offset_bottom = top + h + 74.0
 	var p: PanelContainer = main._chip(icon, main._label(text, 36))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(p)
@@ -91,8 +105,8 @@ func _letters(main: Control, text: String) -> Control:
 	var box := Control.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	box.offset_top = TOP + 34.0
-	box.offset_bottom = TOP + 164.0
+	box.offset_top = top + h - 192.0
+	box.offset_bottom = top + h - 62.0
 	box.resized.connect(func():
 		box.pivot_offset = box.size / 2.0
 		var font: Font = main.title_font
@@ -132,22 +146,37 @@ func _draw() -> void:
 	var xs := [0.0, w * 0.28, w * 0.72, w]
 	var cs := [edge, mid, mid, edge]
 	for i in 3:
-		draw_polygon(PackedVector2Array([Vector2(xs[i], TOP), Vector2(xs[i + 1], TOP), Vector2(xs[i + 1], TOP + H), Vector2(xs[i], TOP + H)]),
+		draw_polygon(PackedVector2Array([Vector2(xs[i], top), Vector2(xs[i + 1], top), Vector2(xs[i + 1], top + h), Vector2(xs[i], top + h)]),
 			PackedColorArray([cs[i], cs[i + 1], cs[i + 1], cs[i]]))
-	# light rays from the middle, cut at the band
-	var c := Vector2(w / 2.0, TOP + H / 2.0)
-	var shape := PackedVector2Array([Vector2(0, TOP), Vector2(w, TOP), Vector2(w, TOP + H), Vector2(0, TOP + H)])
+	# light rays from the middle (or from the trophy), cut at the band
+	var c := Vector2(w / 2.0, top + (h / 2.0 if trophy < 0 else 1.0))
+	var shape := PackedVector2Array([Vector2(0, top), Vector2(w, top), Vector2(w, top + h), Vector2(0, top + h)])
 	for k in 24:
 		var a := deg_to_rad(3.0 + k * 15.0)
 		var ray := PackedVector2Array([c, c + Vector2.from_angle(a) * w, c + Vector2.from_angle(a + deg_to_rad(7.0)) * w])
 		for part in Geometry2D.intersect_polygons(shape, ray):
 			if part.size() >= 3:
 				draw_colored_polygon(part, Color(1, 1, 1, 0.11))
-	for y in [TOP, TOP + H - 5.0]:
+	for y in [top, top + h - 5.0]:
 		draw_rect(Rect2(0, y, w, 5), Art.INK)
-	for y in [TOP + 9.0, TOP + H - 12.0]:
+	for y in [top + 9.0, top + h - 12.0]:
 		draw_rect(Rect2(0, y, w, 3), RIM)
+	if trophy >= 0:
+		_draw_trophy(Vector2(w / 2.0, top))
+		return
 	var b := Vector2(w / 2.0, 56.0)   # badge
 	draw_circle(b, 56.0, Art.INK, true, -1.0, true)
 	draw_circle(b, 51.0, Color("ffe6a0"), true, -1.0, true)
 	draw_circle(b, 47.0, COLORS[won][1], true, -1.0, true)
+
+
+## The trophy stands on the band, its foot a little below the upper edge.
+func _draw_trophy(at: Vector2) -> void:
+	var s: float = CELL_PX[trophy]
+	draw_texture_rect_region(TROPHIES, Rect2(at + Vector2(-s / 2.0, 48.0 - s * FOOT), Vector2(s, s)), Rect2(CELL * trophy, 0, CELL, CELL))
+	for i in maxi(GLINTS.size() - trophy * 2, 0):
+		var g: Array = GLINTS[i]
+		var star := PackedVector2Array()
+		for k in 8:
+			star.append(at + Vector2(g[0], g[1]) + Vector2.from_angle(k * PI / 4.0) * float(g[2]) * (0.5 if k % 2 == 0 else 0.153))
+		draw_colored_polygon(star, Color("fff6cf"))
