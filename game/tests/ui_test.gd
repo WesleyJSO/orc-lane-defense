@@ -409,8 +409,7 @@ func _ready() -> void:
 	eui.refresh()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var cost_txt: String = Game.fmt(Events.build_cost("tower"))
-	var gold_b: Array = _buttons(eui).filter(func(b): return b.is_visible_in_tree() and b.text == cost_txt)
+	var gold_b: Array = _buttons(eui).filter(func(b): return b.is_visible_in_tree() and b.has_meta("build"))
 	var open_ok := false
 	for b in gold_b:
 		if not b.disabled:
