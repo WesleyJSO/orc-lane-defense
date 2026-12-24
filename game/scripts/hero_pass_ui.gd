@@ -284,6 +284,9 @@ func _cell(side: String, n: int, sc: ScrollContainer) -> Button:
 	h.add_child(m._icon(r[0], 48 if n % BIG == 0 else 40))
 	var l: Label = m._label(r[1], 26)
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if b.look != "":   # readable on the light rays
+		l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.75))
+		l.add_theme_constant_override("outline_size", 7)
 	h.add_child(l)
 	mid.modulate.a = 0.35 if got else 1.0
 	if got or locked:
