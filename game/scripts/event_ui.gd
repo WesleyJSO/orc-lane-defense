@@ -26,6 +26,11 @@ var orcs_lbl: Label
 var plate: PanelContainer
 var gate_bar: ProgressBar
 var gate_lbl: Label
+var hunt_clock: PanelContainer   # Warlord Hunt: time left for this boss, and his three pieces of armour
+var hunt_time: Label
+var armour: HBoxContainer
+var hunt_bar: Control             # his name and life, where the other modes show the gate
+var hunt_lbl: Label
 var stage: Control             # castle and what lies over it
 var picker: SpotPicker          # open while a tower waits for its spot
 var root: VBoxContainer
@@ -207,6 +212,7 @@ func _build_stage() -> void:
 	plate = m._plate(stage, y + 12.0, ["level"])
 	lvl_lbl = plate.get_meta("level")
 	orcs_lbl = plate.get_meta("orcs")
+	_build_hunt_stage()
 	acts_btn = m._button("", 20)
 	acts_btn.custom_minimum_size = Vector2(72, 72)
 	acts_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -231,6 +237,8 @@ func _build_panel() -> void:
 	gate_bar.custom_minimum_size = Vector2(0, 34)
 	pv.add_child(gate_bar)
 	gate_lbl = m._bar_text(gate_bar, "base")
+	hunt_lbl = m._bar_text(gate_bar, "hunt_boss")
+	hunt_bar = hunt_lbl.get_parent()
 
 	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -329,6 +337,15 @@ func _update() -> void:
 			time_lbl.text += "  x2 " + m._clock(Events.drums_left())
 	if live and s != null:
 		orcs_lbl.text = "%d / %d" % [s.kills, s.kill_target]
+	var hunting := live and s != null and s.is_hunt()
+	hunt_clock.visible = hunting
+	armour.visible = hunting
+	hunt_bar.visible = hunting
+	gate_lbl.get_parent().visible = not hunting
+	orcs_lbl.get_parent().visible = not hunting   # one boss: nothing to count
+	if hunting:
+		_update_hunt(s)
+	elif live and s != null:
 		gate_bar.max_value = maxf(1.0, s.gate_max)
 		gate_bar.value = s.gate_hp
 		gate_lbl.text = "%s / %s" % [Game.fmt(maxf(0.0, s.gate_hp)), Game.fmt(s.gate_max)]
@@ -411,7 +428,7 @@ func _goal_text(t: String) -> String:
 		"siege":
 			return tr("Hold the castle against endless orcs. Orc drummers make them faster. Your best castle level counts.")
 		"hunt":
-			return tr("Every level ends with a giant warlord. Your best castle level counts.")
+			return tr("One giant boss at a time, against the clock, in a lava crater. Your best boss counts.")
 		"horde":
 			return tr("Twice the orcs, half as tough. Your best castle level counts.")
 	return ""
@@ -425,6 +442,8 @@ func _build_units(kind: String) -> void:
 	var n: HBoxContainer = m._stat_box("towers" if kind == "tower" else "heroes", 28, 42)
 	n.get_child(1).text = "%d / %d" % [ids.size(), total]
 	list.add_child(n)
+	if _is_hunt():
+		_build_hunt_ups()
 	for id in ids:
 		var d := Events.def_of(id)
 		var c := _card("", 22)
@@ -487,7 +506,7 @@ func _build_units(kind: String) -> void:
 			b.disabled = maxed or float(Events.st.gold) < cost)
 	var offer: Dictionary = st.offer
 	if not offer.is_empty() and offer.kind == kind:
-		var c := _card(tr("Choose a tower for the new pad") if kind == "tower" else tr("Choose a hero for the gate"), 22)
+		var c := _card(tr("Choose a tower for the new pad") if kind == "tower" else (tr("Choose a hero for the hunt") if _is_hunt() else tr("Choose a hero for the gate")), 22)
 		var ob: Button = m._button(tr("Choose"), 24)
 		m._paint(ob, m.BTN_ON)
 		ob.pressed.connect(_show_offer)
@@ -507,6 +526,122 @@ func _build_units(kind: String) -> void:
 			b.disabled = cost < 0 or float(Events.st.gold) < cost or not Events.st.offer.is_empty())
 
 
+# ---------- Warlord Hunt ----------
+
+func _is_hunt() -> bool:
+	return Events.castle_cfg().has("hunt")
+
+
+## Over the crater: the clock of this boss under the title, his armour at the bottom.
+func _build_hunt_stage() -> void:
+	hunt_clock = PanelContainer.new()
+	var sb: StyleBoxFlat = m._box(Color(0.05, 0.06, 0.07, 0.86), 12, m.GOLD)
+	sb.set_content_margin_all(6)
+	sb.content_margin_left = 18
+	sb.content_margin_right = 18
+	hunt_clock.add_theme_stylebox_override("panel", sb)
+	stage.add_child(hunt_clock)
+	hunt_clock.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	hunt_clock.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	hunt_clock.offset_top = view.top + 2.0
+	var st: HBoxContainer = m._stat_box("timer", 34, 36)
+	hunt_time = st.get_child(1)
+	hunt_time.custom_minimum_size.x = 66
+	hunt_clock.add_child(st)
+	armour = HBoxContainer.new()
+	armour.add_theme_constant_override("separation", 8)
+	stage.add_child(armour)
+	armour.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	armour.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	armour.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	armour.offset_top = -6
+	armour.offset_bottom = -6
+	for p in HuntBattle.PARTS:
+		var tile := Panel.new()
+		tile.custom_minimum_size = Vector2(68, 52)
+		armour.add_child(tile)
+		m._place_icon(tile, "hunt_" + p, Rect2(18, 3, 32, 32))
+		var bar: ProgressBar = m._bar(m.GOLD, Color("14171b"))
+		bar.position = Vector2(8, 38)
+		bar.size = Vector2(52, 9)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(bar)
+		tile.set_meta("part", p)
+		tile.set_meta("bar", bar)
+		m._hint_on(tile, "hunt_" + p)
+
+
+func _update_hunt(s: BattleSim) -> void:
+	var h: Dictionary = s.hunt
+	var left := int(ceil(float(h.clock)))
+	hunt_time.text = "%d:%02d" % [left / 60, left % 60]
+	hunt_time.modulate = m.RED.lightened(0.25) if left <= 10 else Color.WHITE
+	gate_bar.max_value = maxf(1.0, float(h.boss.maxhp))
+	gate_bar.value = float(h.boss.hp)
+	hunt_lbl.text = "%s  %s / %s" % [Events.boss_name(s), Game.fmt(maxf(0.0, float(h.boss.hp))), Game.fmt(float(h.boss.maxhp))]
+	for tile in armour.get_children():
+		var p := str(tile.get_meta("part"))
+		var part: Dictionary = h.parts[p]
+		var bar: ProgressBar = tile.get_meta("bar")
+		bar.max_value = float(part.max)
+		bar.value = float(part.hp)
+		tile.modulate.a = 0.45 if HuntBattle.broken(s, p) else 1.0
+		var on := str(h.focus) == p
+		if not tile.has_meta("on") or bool(tile.get_meta("on")) != on:
+			tile.set_meta("on", on)
+			tile.add_theme_stylebox_override("panel", m._box(Color("3a2f14"), 10, m.GOLD) if on else m._box(Color(0.05, 0.06, 0.07, 0.86), 10))
+
+
+## Break, Dodge and Time: bought with event gold like the levels under them (hold to buy).
+func _build_hunt_ups() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	list.add_child(row)
+	for u in Events.castle_cfg().hunt.upgrades:
+		var uid := str(u.id)
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", m._box(m.CARD, 10))
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p.size_flags_stretch_ratio = 1.0
+		row.add_child(p)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 8)
+		p.add_child(v)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		v.add_child(h)
+		var icon_id: String = "timer" if uid == "time" else "hunt_" + uid
+		var icon: TextureRect = m._icon(icon_id, 60)
+		h.add_child(icon)
+		m._hint_on(h, icon_id)
+		var lv: Label = m._corner_level(icon, 19)
+		var tv := VBoxContainer.new()
+		tv.add_theme_constant_override("separation", -2)
+		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(tv)
+		tv.add_child(m._label({"break": tr("Break"), "dodge": tr("Dodge"), "time": tr("Time")}[uid], 22))
+		var val: Label = m._label("", 24)
+		val.add_theme_color_override("font_color", GREEN)
+		tv.add_child(val)
+		var b: Button = m._button("", 24)
+		b.custom_minimum_size = Vector2(0, 68)
+		m._paint(b, m.BTN_GOLD)
+		m._side_icon(b, "gold")
+		b.set_meta("hunt_up", uid)
+		var buy := func() -> bool: return Events.buy_hunt_up(uid)
+		b.pressed.connect(buy)
+		b.button_down.connect(Callable(m, "_on_hold_start").bind(b, buy))
+		b.button_up.connect(Callable(m, "_on_hold_end"))
+		v.add_child(b)
+		_dyn.append(func():
+			lv.text = tr("Lv %d") % (Events.hunt_up_level(uid) + 1)
+			var x := Events.hunt_up_value(uid)
+			val.text = {"break": "x%.1f" % x, "dodge": "%d%%" % int(round(x * 100)), "time": "+%d s" % int(x)}[uid]
+			var cost := Events.hunt_up_cost(uid)
+			b.text = tr("Max") if cost < 0.0 else Game.fmt(cost)
+			b.disabled = cost < 0.0 or float(Events.st.gold) < cost)
+
+
 ## The 1-of-3 choice for a new pad or hero spot, as cards side by side (main.gd's popup).
 func _show_offer() -> void:
 	if picker != null and is_instance_valid(picker):
@@ -523,7 +658,7 @@ func _show_offer() -> void:
 		if kind == "tower":
 			after = func(): _pad_popup(oid)
 		opts.append([d, kind == "tower", kind == "hero", _stats(d, kind), after])
-	m._choice_cards(tr("Choose a tower for the new pad") if kind == "tower" else tr("Choose a hero for the gate"), tr("Pick one. It starts at Lv %d.") % (Events.head_start() + 1), opts)
+	m._choice_cards(tr("Choose a tower for the new pad") if kind == "tower" else (tr("Choose a hero for the hunt") if _is_hunt() else tr("Choose a hero for the gate")), tr("Pick one. It starts at Lv %d.") % (Events.head_start() + 1), opts)
 
 
 ## After choosing a tower: the free wall spots glow on the castle and a tap near one puts the tower
@@ -642,6 +777,8 @@ func _build_rebuild() -> void:
 	m._side_icon(rb, "crest")
 	rb.pressed.connect(func():
 		var body: String = tr("Prestige: the castle goes back to Level 1, towers and heroes to Lv %d, event gold to 0. Your best level stays for the ranking.") % (Events.head_start() + 1)
+		if _is_hunt():
+			body = tr("Prestige: the hunt goes back to boss 1, towers and heroes to Lv %d, event gold and hunt upgrades to 0. Your best level stays for the ranking.") % (Events.head_start() + 1)
 		body += "\n\n" + tr("More Crests the higher you got this run (from Level %d).") % int(Events.cfg().castle.rebuild_min)
 		var left := float(Events.st.gold)
 		if left >= maxf(1000.0, Events.away_card_min() * Events.gold_mult()):   # 5 minutes of income: worth spending first
@@ -661,7 +798,7 @@ func _build_rebuild() -> void:
 	for u in Events.cfg().castle.upgrades:
 		var pc := _card("", 22)
 		var pl: Label = pc.get_child(0).get_child(0)
-		var ic: TextureRect = m._icon("timer" if str(u.id) == "away" else "up_" + str(u.id), 64)
+		var ic: TextureRect = m._icon("timer" if str(u.id) == "away" or (str(u.id) == "gate" and _is_hunt()) else "up_" + str(u.id), 64)
 		pc.get_child(0).add_child(ic)
 		pc.get_child(0).move_child(ic, 0)
 		var pv := VBoxContainer.new()
@@ -697,7 +834,7 @@ func _up_name(id: String) -> String:
 		"chest":
 			return tr("War chest")
 		"gate":
-			return tr("Iron gate")
+			return tr("Longer hunt") if _is_hunt() else tr("Iron gate")
 		"start":
 			return tr("Head start")
 		"away":
@@ -713,6 +850,9 @@ func _up_stats(id: String) -> Array:
 		return [["levelup", "+%d  (+%d)" % [int(now), int(step)]]]
 	if id == "away":
 		return [["timer", tr("%d h") % int(Events.away_cap_h()) + "  (+%d)" % int(step)]]
+	if id == "gate" and _is_hunt():
+		var more := float(Events.castle_cfg().hunt.gate_time)
+		return [["timer", "+%d%%" % int(round(more * Events.up_level(id) * 100)) + "  (+%d%%)" % int(round(more * 100))]]
 	var pct := "+%d%%" % int(round(now * 100)) + "  (+%d%%)" % int(round(step * 100))
 	match id:
 		"walls":

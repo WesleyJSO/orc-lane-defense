@@ -7,19 +7,19 @@ let g;
 const blob=(x,y,r,k,s,n=60)=>{g.beginPath();for(let i=0;i<=n;i++){const a=i/n*6.2832,q=r*(1+k*(.5*Math.sin(3*a+s)+.35*Math.sin(5*a+2*s)+.3*Math.sin(9*a+s*3)));g[i?'lineTo':'moveTo'](x+Math.cos(a)*q,y+Math.sin(a)*q)}g.closePath()};
 const rock=(x,y,r,s,c='#3b3233')=>{blob(x+3,y+5,r,.16,s,14);g.fillStyle='#0008';g.fill();blob(x,y,r,.16,s,14);g.fillStyle=c;g.fill();g.lineWidth=3.5;g.strokeStyle=INK;g.stroke();g.save();g.clip();blob(x-r*.3,y-r*.35,r*.55,.2,s+1,14);g.fillStyle='#ffffff18';g.fill();g.restore()};
 const skull=(x,y,k,a)=>{const p=new Pen(g,'ember');g.save();g.translate(x,y);g.rotate(a);g.scale(k,k);p.ell(0,.5,.42,.4,'bone',{flat:1});p.circ(0,-.1,.62,'bone');for(const d of[-1,1])p.circ(d*.25,.05,.15,'dark',{flat:1,lw:.05});horns(p,-.2,1.1);g.restore()};
-// 40 units = 1 S. Crater picture: 18 S wide, from row -4 to row 25. pads = spots of the towers (S).
-window.crater=pads=>{const Z=1.4,w=720,h=1160,y0=-160,cx=360,cy=496,L=332,R=195,c=cv(w*Z,h*Z);g=c[1];g.scale(Z,Z);g.translate(0,-y0);
- g.fillStyle='#2b2425';g.fillRect(0,y0,w,h);
- for(let i=0;i<w*h/9000;i++){blob(rnd()*w,y0+rnd()*h,20+rnd()*40,.25,rnd()*9);g.fillStyle=rnd()<.5?'#211b1d':'#332a2b';g.fill()}
+// 40 units = 1 S. Crater picture: columns -5 to 23, rows -4 to 25 (HuntView.CRATER). pads = spots of the towers (S).
+window.crater=pads=>{const Z=1.4,w=1120,h=1160,x0=-200,y0=-160,cx=360,cy=496,L=332,R=195,c=cv(w*Z,h*Z);g=c[1];g.scale(Z,Z);g.translate(-x0,-y0);
+ g.fillStyle='#2b2425';g.fillRect(x0,y0,w,h);
+ for(let i=0;i<w*h/9000;i++){blob(x0+rnd()*w,y0+rnd()*h,20+rnd()*40,.25,rnd()*9);g.fillStyle=rnd()<.5?'#211b1d':'#332a2b';g.fill()}
  blob(cx,cy,L+20,.05,2);g.fillStyle='#120d0e';g.fill();blob(cx,cy,L+9,.05,2);g.fillStyle='#4a3a37';g.fill();
- blob(cx,cy,L,.05,2);g.fillStyle=INK;g.fill();g.save();blob(cx,cy+7,L-4,.05,2);g.clip();g.fillStyle='#e8571a';g.fillRect(0,y0,w,h);
+ blob(cx,cy,L,.05,2);g.fillStyle=INK;g.fill();g.save();blob(cx,cy+7,L-4,.05,2);g.clip();g.fillStyle='#e8571a';g.fillRect(x0,y0,w,h);
  for(let i=0;i<230;i++){const a=rnd()*6.28,q=R-10+rnd()*(L-R+20);blob(cx+Math.cos(a)*q,cy+Math.sin(a)*q,6+rnd()*17,.3,rnd()*9,18);g.fillStyle=['#ff8a2a','#ffb347','#c33f12','#ff7a22'][i%4];g.fill()}
  for(let i=0;i<60;i++){const a=rnd()*6.28,q=R+8+rnd()*(L-R);blob(cx+Math.cos(a)*q,cy+Math.sin(a)*q,4+rnd()*9,.3,rnd()*9,12);g.fillStyle='#4a1d12';g.fill();g.lineWidth=2;g.strokeStyle='#7a2a12';g.stroke()}g.restore();
- for(const[x,y,r]of[[30,250,34],[690,215,40],[668,820,46],[150,860,34],[590,868,26],[24,700,30],[700,650,28],[90,-60,40],[610,-20,34],[400,-110,30]])rock(x,y,r,x);
+ for(const[x,y,r]of[[30,250,34],[690,215,40],[668,820,46],[150,860,34],[590,868,26],[24,700,30],[700,650,28],[90,-60,40],[610,-20,34],[400,-110,30],[-90,120,44],[-120,520,50],[-70,980,40],[800,90,38],[830,560,46],[790,960,48]])rock(x,y,r,x);
  skull(228,150,20,-.4);skull(505,148,20,.5);skull(62,770,17,-.8);skull(420,-40,18,.3);
  for(const[x,y]of pads)rock(x*40,y*40+4,47,x*4,'#4f4442');
  // darker toward the edges, warm light over the lava
- const q=g.createRadialGradient(cx,cy,L*.95,cx,cy,L*2);q.addColorStop(0,'#0c060800');q.addColorStop(1,'#0c0608c0');g.fillStyle=q;g.fillRect(0,y0,w,h);
+ const q=g.createRadialGradient(cx,cy,L*.95,cx,cy,L*2);q.addColorStop(0,'#0c060800');q.addColorStop(1,'#0c0608c0');g.fillStyle=q;g.fillRect(x0,y0,w,h);
  return c[0].toDataURL()};
 // the floor: 14.4 S square, its radius is 6.4 S (256)
 window.floor=()=>{const Z=1.4,N=576,c=cv(Math.round(N*Z),Math.round(N*Z)),R=256;seed=41;g=c[1];g.scale(Z,Z);g.translate(N/2,N/2);

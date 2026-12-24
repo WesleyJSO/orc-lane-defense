@@ -18,6 +18,8 @@ B = json.loads((root / "data/balance.json").read_text(encoding="utf-8"))
 for k in ("troops", "heroes", "towers", "shop"):
     texts |= {x["name"] for x in B[k]}
 texts |= {x["name"] for x in B["events"]["shop"] if "name" in x}
+texts |= {x["name"] for x in B["events"]["hunt"].get("hunt", {}).get("bosses", [])}
+texts |= {"Dodged!"}  # HuntView translates it without tr()
 texts = {t.encode().decode("unicode_escape") if "\\" in t else t for t in texts}
 d = json.loads((root / "data/i18n.json").read_text(encoding="utf-8")) if (root / "data/i18n.json").exists() else {}
 missing = sorted(t for t in texts if t not in d)

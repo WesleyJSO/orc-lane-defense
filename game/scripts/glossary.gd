@@ -81,6 +81,14 @@ func groups() -> Array:
 			["timeskip", tr("Time skip"), tr("The event gold of some hours, at once.")],
 			["crown", tr("Crown"), tr("This player bought the Supreme offer in this event.")],
 		]],
+		[tr("Warlord Hunt"), [
+			["hunt_boss", tr("Boss"), tr("The boss of this hunt and his life.")],
+			["hunt_helm", tr("Boss helmet"), tr("Broken: the boss is stunned for a moment.")],
+			["hunt_shoulder", tr("Shoulder pads"), tr("Broken: every hit hurts the boss more.")],
+			["hunt_weapon", tr("Boss weapon"), tr("Broken: the big blow gets smaller.")],
+			["hunt_break", tr("Break"), tr("Breaks the armour of the boss faster.")],
+			["hunt_dodge", tr("Dodge"), tr("Chance to get out of the big blow.")],
+		]],
 		[tr("Castle upgrades"), [
 			["up_walls", tr("Strong walls"), tr("Towers hit harder.")],
 			["up_heroes", tr("Hero training"), tr("Heroes get more damage and life.")],

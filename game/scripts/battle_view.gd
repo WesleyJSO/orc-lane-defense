@@ -275,6 +275,8 @@ func _pose(u: Dictionary, walking: bool) -> int:
 func _draw_marks(now: float) -> void:
 	var flashes := 0
 	for u in sim.units:
+		if u.has("boss"):   # his life is in the bar under the field
+			continue
 		var c := to_screen(u.x, u.y)
 		var since := now - float(u.get("hit_at", -9.0))
 		if flashes < MAX_FLASHES and since >= 0.0 and since < HIT_TIME:

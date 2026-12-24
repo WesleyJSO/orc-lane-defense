@@ -5,6 +5,7 @@ extends BattleView
 
 const ROWS := 34.0     # rows of the field in view: from the orc gate to the foot of the wall
 
+var hunt := HuntView.new()   # pictures of the Warlord Hunt
 var top := 0.0         # px kept free above the orc gate for the title
 
 
@@ -17,9 +18,12 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if sim != Events.sim:
 		fx.clear()
+		hunt.clear()
 	sim = Events.sim
 	_sync_ground()
 	if sim != null:
+		if sim.is_hunt():
+			hunt.sync(sim, delta)   # before fx.sync, which empties the list
 		fx.sync(sim, delta)
 	queue_redraw()
 
@@ -53,7 +57,39 @@ func draw_wall_extra(l: Control) -> void:
 		Art.draw_prop(l, "emptypad", to_screen(float(p[0]), float(p[1])), 0.95 * sc)
 
 
+## The Warlord Hunt has its own ground (HuntView): no road, trees, wall or darkness.
+func _sync_ground() -> void:
+	var crater := sim != null and sim.is_hunt()
+	ground.visible = not crater
+	ground.cover.visible = not crater
+	if crater:
+		_layout()
+	else:
+		super()
+
+
+func _draw() -> void:
+	if sim == null or not sim.is_hunt():
+		super()
+		return
+	_layout()
+	hunt.draw_under(self)
+	super()
+	hunt.draw_over(self)
+
+
+func _draw_unit(u: Dictionary, now: float) -> void:
+	if u.has("boss"):
+		hunt.draw_boss(self, u)
+	else:
+		super(u, now)
+
+
 ## The whole road fits below the title; trees fill the sides.
 func _layout() -> void:
+	if sim.is_hunt():   # the crater, in the middle of what is free
+		sc = minf(size.x / sim.W, size.y / HuntView.ROWS)
+		origin = Vector2((size.x - sim.W * sc) / 2.0, (size.y - HuntView.ROWS * sc) * 0.6)
+		return
 	sc = minf(size.x / sim.W, size.y / ROWS)  # the orc gate sits at the top edge, under the title
 	origin = Vector2((size.x - sim.W * sc) / 2.0, size.y - ROWS * sc)

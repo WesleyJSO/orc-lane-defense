@@ -552,6 +552,34 @@ func _ready() -> void:
 	ok(Events.playing() and Events.st.type == "horde" and Events.st.test, "dev test event starts now")
 	Events.tick()
 	ok(Events.st.id == "test", "test event is not replaced by the schedule")
+	# Warlord Hunt: its three upgrades sit above the rows, cost event gold and go back with a Prestige
+	Events.test_event("hunt")
+	main.open_events()
+	await get_tree().process_frame
+	var hui: EventUI = main.event_ui
+	Events.st.gold = 1e6
+	ok(Events.build("tower") and Events.pick_offer(Events.st.offer.ids[0]) and Events.build("hero") and Events.pick_offer(Events.st.offer.ids[0]), "hunt: a tower and a hero")
+	for ht in ["towers", "heroes"]:
+		hui.tab = ht
+		hui.refresh()
+		await get_tree().process_frame
+		ok(_buttons(hui.list).filter(func(b): return b.has_meta("hunt_up")).size() == 3, "hunt: three upgrades on the %s tab" % ht)
+	_buttons(hui.list).filter(func(b): return b.get_meta("hunt_up", "") == "break")[0].pressed.emit()
+	ok(Events.hunt_up_level("break") == 1 and float(Events.st.gold) < 1e6, "hunt: Break bought with event gold")
+	for i in 400:
+		Events.st.gold = 1e300
+		Events.buy_hunt_up("dodge")
+	hui._update()
+	var dodge_b: Button = _buttons(hui.list).filter(func(b): return b.get_meta("hunt_up", "") == "dodge")[0]
+	ok(dodge_b.disabled and dodge_b.text == tr("Max") and Events.hunt_up_cost("break") > 0.0, "hunt: Dodge ends at Max, Break goes on")
+	ok(hui.hunt_clock.visible and hui.armour.visible and hui.hunt_lbl.text.begins_with(tr("Rock Breaker")) and not hui.orcs_lbl.get_parent().visible, "hunt: clock, armour and the boss's name on screen")
+	Events.st.run_level = 60
+	Events.sim.map_index = 60
+	Events.st.level = 60
+	Events.st.top = 60
+	ok(Events.rebuild() and Events.hunt_up_level("dodge") == 0 and Events.sim.is_hunt(), "hunt: a Prestige resets the hunt upgrades")
+	main.event_ui.close()
+	await get_tree().process_frame
 	Events.test_event("")
 	ok(Events.st.get("id", "") != "test", "test event stopped")
 	Events.time_shift = 0.0

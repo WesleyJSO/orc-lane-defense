@@ -468,6 +468,12 @@ func hunt_up_value(id: String) -> float:
 	return HuntBattle.up_value(castle_cfg().hunt, id, hunt_up_level(id))
 
 
+## The boss of the hunt that runs now, in the player's language.
+func boss_name(s: BattleSim, level := -1) -> String:
+	var l: Array = s.cc.hunt.bosses
+	return tr(str(l[((level if level > 0 else s.map_index) - 1) % l.size()].name))
+
+
 func buy_hunt_up(id: String) -> bool:
 	var c := hunt_up_cost(id)
 	if not playing() or c < 0.0 or float(st.gold) < c:

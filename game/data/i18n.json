@@ -4668,5 +4668,173 @@
   "ja": "%sを置く場所をタップ。",
   "ko": "%s을(를) 둘 곳을 누르세요.",
   "zh_TW": "點一下%s要放的位置。"
+ },
+ "Boss": {
+  "pt": "Chefe",
+  "es": "Jefe",
+  "ja": "ボス",
+  "ko": "보스",
+  "zh_TW": "首領"
+ },
+ "Boss helmet": {
+  "pt": "Elmo do chefe",
+  "es": "Casco del jefe",
+  "ja": "ボスの兜",
+  "ko": "보스의 투구",
+  "zh_TW": "首領頭盔"
+ },
+ "Boss weapon": {
+  "pt": "Arma do chefe",
+  "es": "Arma del jefe",
+  "ja": "ボスの武器",
+  "ko": "보스의 무기",
+  "zh_TW": "首領武器"
+ },
+ "Break": {
+  "pt": "Quebra",
+  "es": "Rotura",
+  "ja": "破壊",
+  "ko": "파괴",
+  "zh_TW": "破甲"
+ },
+ "Breaks the armour of the boss faster.": {
+  "pt": "Quebra a armadura do chefe mais rápido.",
+  "es": "Rompe la armadura del jefe más rápido.",
+  "ja": "ボスの鎧を早く壊す。",
+  "ko": "보스의 갑옷을 더 빨리 부숩니다.",
+  "zh_TW": "更快打破首領的護甲。"
+ },
+ "Broken: every hit hurts the boss more.": {
+  "pt": "Quebrada: cada golpe tira mais vida do chefe.",
+  "es": "Rota: cada golpe daña más al jefe.",
+  "ja": "壊すと、ボスへのダメージが増える。",
+  "ko": "부수면 보스가 받는 피해가 늘어납니다.",
+  "zh_TW": "打破後:每次攻擊對首領傷害更高。"
+ },
+ "Broken: the big blow gets smaller.": {
+  "pt": "Quebrada: o golpe forte fica menor.",
+  "es": "Rota: el gran golpe se hace más pequeño.",
+  "ja": "壊すと、大技の範囲が小さくなる。",
+  "ko": "부수면 강한 공격의 범위가 줄어듭니다.",
+  "zh_TW": "打破後:重擊範圍變小。"
+ },
+ "Broken: the boss is stunned for a moment.": {
+  "pt": "Quebrado: o chefe fica tonto por um momento.",
+  "es": "Roto: el jefe queda aturdido un momento.",
+  "ja": "壊すと、ボスが少しの間気絶する。",
+  "ko": "부수면 보스가 잠시 기절합니다.",
+  "zh_TW": "打破後:首領暈眩片刻。"
+ },
+ "Chance to get out of the big blow.": {
+  "pt": "Chance de escapar do golpe forte.",
+  "es": "Probabilidad de esquivar el gran golpe.",
+  "ja": "大技をよける確率。",
+  "ko": "강한 공격을 피할 확률.",
+  "zh_TW": "躲開重擊的機率。"
+ },
+ "Choose a hero for the hunt": {
+  "pt": "Escolha um herói para a caçada",
+  "es": "Elige un héroe para la caza",
+  "ja": "討伐に出る英雄を選択",
+  "ko": "사냥에 나설 영웅을 선택하세요",
+  "zh_TW": "為狩獵選擇英雄"
+ },
+ "Dodge": {
+  "pt": "Esquiva",
+  "es": "Esquiva",
+  "ja": "回避",
+  "ko": "회피",
+  "zh_TW": "閃避"
+ },
+ "Dodged!": {
+  "pt": "Esquivou!",
+  "es": "¡Esquivó!",
+  "ja": "回避!",
+  "ko": "회피!",
+  "zh_TW": "閃避!"
+ },
+ "Longer hunt": {
+  "pt": "Caçada mais longa",
+  "es": "Caza más larga",
+  "ja": "討伐時間アップ",
+  "ko": "사냥 시간 증가",
+  "zh_TW": "延長狩獵"
+ },
+ "One giant boss at a time, against the clock, in a lava crater. Your best boss counts.": {
+  "pt": "Um chefe gigante de cada vez, contra o relógio, numa cratera de lava. Conta o seu melhor chefe.",
+  "es": "Un jefe gigante cada vez, contra el reloj, en un cráter de lava. Cuenta tu mejor jefe.",
+  "ja": "溶岩の火口で、制限時間内に巨大なボスを1体ずつ倒す。倒した最高のボスがスコア。",
+  "ko": "용암 분화구에서 제한 시간 안에 거대한 보스를 하나씩 쓰러뜨립니다. 최고 보스가 점수입니다.",
+  "zh_TW": "在熔岩火山口限時逐一擊敗巨大首領。以最高首領計分。"
+ },
+ "Out of time! Boss %d again.": {
+  "pt": "O tempo acabou! Chefe %d de novo.",
+  "es": "¡Se acabó el tiempo! Jefe %d otra vez.",
+  "ja": "時間切れ! ボス %d にもう一度。",
+  "ko": "시간 초과! 보스 %d에 다시 도전.",
+  "zh_TW": "時間到! 再戰首領 %d。"
+ },
+ "The heroes fell! Boss %d again.": {
+  "pt": "Os heróis caíram! Chefe %d de novo.",
+  "es": "¡Los héroes cayeron! Jefe %d otra vez.",
+  "ja": "英雄が倒れた! ボス %d にもう一度。",
+  "ko": "영웅이 쓰러졌습니다! 보스 %d에 다시 도전.",
+  "zh_TW": "英雄倒下了! 再戰首領 %d。"
+ },
+ "%s fell!": {
+  "pt": "%s caiu!",
+  "es": "¡%s cayó!",
+  "ja": "%s を倒した!",
+  "ko": "%s 처치!",
+  "zh_TW": "%s 倒下了!"
+ },
+ "Rock Breaker": {
+  "pt": "Quebra-Rocha",
+  "es": "Rompepiedras",
+  "ja": "岩砕き",
+  "ko": "바위 파괴자",
+  "zh_TW": "碎岩者"
+ },
+ "Twin Blades": {
+  "pt": "Duas-Lâminas",
+  "es": "Dos Filos",
+  "ja": "双刃",
+  "ko": "쌍날",
+  "zh_TW": "雙刃"
+ },
+ "Pack Caller": {
+  "pt": "Chama-Bando",
+  "es": "Llamamanadas",
+  "ja": "群れ呼び",
+  "ko": "무리 부름꾼",
+  "zh_TW": "喚群者"
+ },
+ "Prestige: the hunt goes back to boss 1, towers and heroes to Lv %d, event gold and hunt upgrades to 0. Your best level stays for the ranking.": {
+  "pt": "Prestígio: a caçada volta ao chefe 1, torres e heróis ao Nv %d, ouro do evento e melhorias da caçada a 0. Seu melhor nível continua valendo no ranking.",
+  "es": "Prestigio: la caza vuelve al jefe 1, torres y héroes al Nv %d, oro del evento y mejoras de la caza a 0. Tu mejor nivel sigue contando para el ranking.",
+  "ja": "プレステージ: 討伐はボス 1 へ、タワーと英雄は Lv %d、イベントゴールドと討伐の強化は 0。最高レベルはランキングに残る。",
+  "ko": "프레스티지: 사냥은 보스 1로, 탑과 영웅은 Lv %d, 이벤트 골드와 사냥 강화는 0. 최고 레벨은 순위에 남습니다.",
+  "zh_TW": "聲望重置: 狩獵回到首領 1,塔與英雄回到 Lv %d,活動金幣與狩獵強化歸 0。最佳等級仍計入排名。"
+ },
+ "Shoulder pads": {
+  "pt": "Ombreiras",
+  "es": "Hombreras",
+  "ja": "肩当て",
+  "ko": "어깨 갑옷",
+  "zh_TW": "護肩"
+ },
+ "The boss of this hunt and his life.": {
+  "pt": "O chefe desta caçada e a vida dele.",
+  "es": "El jefe de esta caza y su vida.",
+  "ja": "この討伐のボスとその体力。",
+  "ko": "이번 사냥의 보스와 체력.",
+  "zh_TW": "這次狩獵的首領與其生命。"
+ },
+ "Time": {
+  "pt": "Tempo",
+  "es": "Tiempo",
+  "ja": "時間",
+  "ko": "시간",
+  "zh_TW": "時間"
  }
 }

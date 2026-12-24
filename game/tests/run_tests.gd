@@ -28,7 +28,7 @@ func _init() -> void:
 	test_looks(B)
 	test_unlocks(B)
 	test_events(B)
-	test_hunt(B)
+	test_warlord_hunt(B)
 	test_i18n()
 	test_sage_and_weight(B)
 	test_tower_gap(B)
@@ -848,7 +848,7 @@ func test_events(B: Dictionary) -> void:
 
 ## Night maps: a few torches beside the road on every layout, all on the high ground.
 ## Warlord Hunt: bosses by turns, armour, the big blow and dodging, the clock, upgrades, gold.
-func test_hunt(B: Dictionary) -> void:
+func test_warlord_hunt(B: Dictionary) -> void:
 	var cc: Dictionary = B.events.castle.duplicate()
 	cc.merge(B.events.hunt, true)
 	var h: Dictionary = cc.hunt

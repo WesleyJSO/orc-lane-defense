@@ -171,6 +171,11 @@ func _ready() -> void:
 				Events.pick_offer(Events.st.offer.ids[0])
 			if Events.build("hero"):
 				Events.pick_offer(Events.st.offer.ids[0])
+		if ty == "hunt":
+			await _hunt_shots()
+			main.event_ui.close()
+			await _frames(2)
+			continue
 		for i in 250:
 			Events.castle_step(0.08)
 		Events.sim.fx.clear()  # too many at once: show only what flies now
@@ -262,6 +267,78 @@ func _ready() -> void:
 	Game.prestige_told = true
 	print("SHOTS DONE")
 	get_tree().quit()
+
+
+## Warlord Hunt: towers on the lava rocks, three heroes, each boss, his big blow, the fury.
+func _hunt_shots() -> void:
+	var ui: Control = main.event_ui
+	await _shot("hunt_empty")
+	Events.st.gold = 1e12
+	for i in 6:
+		if Events.build("tower"):
+			if i == 0:
+				ui._pad_popup(Events.st.offer.ids[0])
+				await _shot("hunt_place_tower")
+				ui.picker.queue_free()
+			Events.pick_offer(Events.st.offer.ids[0])
+	for i in 3:
+		if Events.build("hero"):
+			if i == 0:
+				ui._show_offer()
+				await _shot("hunt_choose_hero")
+				main._close_popup()
+			Events.pick_offer(Events.st.offer.ids[0])
+	for id in Events.st.pads + Events.st.heroes:
+		Events.st.levels[id] = 20
+	for i in 6:
+		Events.buy_hunt_up("break")
+		Events.buy_hunt_up("dodge")
+		Events.buy_hunt_up("time")
+	Events.st.gold = 184000.0
+	Events._refresh_sim()
+	ui.tab = "heroes"
+	ui.refresh()
+	var s := Events.sim
+	for lv in [19, 20, 21]:   # one of each kind
+		s.start_castle(s.cc, lv)
+		var kind := int(s.hunt.kind)
+		await _hunt_until(func(): return int(s.hunt.phase) == HuntBattle.FIGHT, 5.0)
+		await _hunt_until(func(): return false, 2.0)
+		await _shot("hunt_boss_%d" % kind)
+		await _hunt_until(func(): return not s.hunt.blow.is_empty() and float(s.hunt.blow.t) < 0.7, 12.0)
+		await _shot("hunt_blow_%d" % kind)
+		await _hunt_until(func(): return s.hunt.blow.is_empty(), 3.0)
+		await _shot("hunt_land_%d" % kind)
+		s.hunt.boss.hp = float(s.hunt.boss.maxhp) * 0.25
+		s.hunt.seen_hp = s.hunt.boss.hp
+		for p in ["helm", "shoulder"]:
+			s.hunt.parts[p].hp = 0.0
+		s.hunt.focus = "weapon"
+		await _hunt_until(func(): return false, 1.0)
+		await _shot("hunt_fury_%d" % kind)
+	s.start_castle(s.cc, 22)
+	await _hunt_until(func(): return int(s.hunt.phase) == HuntBattle.FIGHT, 5.0)
+	s.hunt.parts.helm.hp = 0.01
+	await _hunt_until(func(): return float(s.hunt.stun) > 0.0, 5.0)
+	await _hunt_until(func(): return false, 0.2)
+	await _shot("hunt_stun")
+	s.hunt.boss.hp = 0.01
+	await _hunt_until(func(): return int(s.hunt.phase) == HuntBattle.FALL and float(s.hunt.t) < 0.5, 5.0)
+	await _shot("hunt_fall")
+	for t in ["towers", "rebuild"]:
+		ui.tab = t
+		ui.refresh()
+		await _shot("hunt_" + t)
+
+
+## Plays the hunt in small steps, with the pictures following, until cond or max_s of battle time.
+func _hunt_until(cond: Callable, max_s: float) -> void:
+	var t := 0.0
+	while t < max_s and not cond.call():
+		for i in 2:
+			Events.castle_step(0.03)
+			t += 0.03
+		await get_tree().process_frame
 
 
 ## The open chat with sample messages, then its sheets.
