@@ -731,7 +731,7 @@ func _held_shots(view: BattleView, shot_name: String) -> void:
 ## The line only a test event has above the ranking, so the picture is what players see.
 func _hide_test_note(ui) -> void:
 	for l in ui.list.find_children("*", "Label", true, false):
-		if l.text == tr("Test event: no room or ranking.") and not l.is_queued_for_deletion():
+		if l.text == tr("Test event: made-up players on this phone only, no prizes.") and not l.is_queued_for_deletion():
 			l.hide()
 
 

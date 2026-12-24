@@ -1197,7 +1197,7 @@ func _build_ranking() -> void:
 	tv.add_child(live)
 	if Events.playing():
 		if st.get("test", false):
-			_note(tr("Test event: no room or ranking."))
+			_note(tr("Test event: made-up players on this phone only, no prizes."))
 		var edge := MarginContainer.new()   # room for the glow around the player's own row
 		for k in ["left", "right", "top"]:
 			edge.add_theme_constant_override("margin_" + k, 6)

@@ -2247,13 +2247,6 @@
   "ko": "테스트 이벤트 종료",
   "zh_TW": "測試活動已停止"
  },
- "Test event: no room or ranking.": {
-  "pt": "Evento de teste: sem sala nem ranking.",
-  "es": "Evento de prueba: sin sala ni ranking.",
-  "ja": "テストイベント: ルームとランキングなし。",
-  "ko": "테스트 이벤트: 방과 순위 없음.",
-  "zh_TW": "測試活動: 無房間與排名。"
- },
  "Stop": {
   "pt": "Parar",
   "es": "Detener",
@@ -5382,5 +5375,12 @@
   "ja": "最高の夜がスコア。",
   "ko": "최고 밤이 점수입니다.",
   "zh_TW": "以最佳夜晚計分。"
+ },
+ "Test event: made-up players on this phone only, no prizes.": {
+  "pt": "Evento de teste: jogadores inventados, só neste celular, sem prêmios.",
+  "es": "Evento de prueba: jugadores inventados, solo en este teléfono, sin premios.",
+  "ja": "テストイベント：この端末だけの架空のプレイヤー、報酬なし。",
+  "ko": "테스트 이벤트: 이 휴대폰에만 있는 가상 플레이어, 보상 없음.",
+  "zh_TW": "測試活動：僅此手機上的虛構玩家，沒有獎勵。"
  }
 }
