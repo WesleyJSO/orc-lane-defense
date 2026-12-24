@@ -1,0 +1,69 @@
+# Event notifications on a real Android system (emulator): builds the APK with the same steps as
+# android.yml, moves the phone's clock to the next event and checks that the notification shows.
+# Pictures and logs: artifact `alerts`. Runs only by hand or when the alert files change.
+name: alerts-emulator
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/alerts-emulator.yml", "tools/android/**", "tools/install_event_alerts.py", "tools/alerts_emulator_test.sh", "game/scripts/alerts.gd"]
+concurrency:
+  group: alerts-emulator-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GODOT: 4.8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Godot
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT }}-stable
+      - name: Build an emulator APK
+        run: |
+          set -euxo pipefail
+          if [ ! -f ~/godot/godot ]; then
+            mkdir -p ~/godot && cd ~/godot
+            gh release download $GODOT-stable --repo godotengine/godot-builds \
+              -p "Godot_v$GODOT-stable_linux.x86_64.zip" -p "Godot_v$GODOT-stable_export_templates.tpz"
+            unzip -q Godot_v$GODOT-stable_linux.x86_64.zip && mv Godot_v$GODOT-stable_linux.x86_64 godot
+            mkdir -p tpl && unzip -qj Godot_v$GODOT-stable_export_templates.tpz 'templates/android_*' 'templates/version.txt' -d tpl
+          fi
+          T=~/.local/share/godot/export_templates/$GODOT.stable && mkdir -p $T && cp ~/godot/tpl/* $T/
+          mkdir -p ~/.config/godot
+          printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME_17_X64" > ~/.config/godot/editor_settings-$GODOT.tres
+          cd $GITHUB_WORKSPACE && tools/fetch_firebase_plugin.sh && cd game
+          sed -i 's/architectures\/x86_64=false/architectures\/x86_64=true/; s/architectures\/arm64-v8a=true/architectures\/arm64-v8a=false/' export_presets.cfg
+          G=~/godot/godot
+          $G --headless --import || true
+          mkdir -p android/build && unzip -q ~/godot/tpl/android_source.zip -d android/build
+          touch android/build/.gdignore
+          printf '%s' "$GODOT.stable" > android/.build_version
+          python3 ../tools/patch_android_gradle.py android/build/build.gradle
+          python3 ../tools/install_event_alerts.py android/build
+          $G --headless --export-release Android /tmp/unsigned.apk
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          keytool -genkeypair -keystore /tmp/k.jks -storepass android -alias a -keyalg RSA -validity 30 -dname CN=test
+          $BT/zipalign -f 4 /tmp/unsigned.apk /tmp/game.apk
+          $BT/apksigner sign --ks /tmp/k.jks --ks-pass pass:android /tmp/game.apk
+          $BT/aapt2 dump xmltree /tmp/game.apk --file AndroidManifest.xml | grep -A12 -i "EventAlerts\|POST_NOTIF\|BOOT_COMPLETED" | head -40
+      - name: Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SM=$ANDROID_HOME/cmdline-tools/latest/bin
+          yes | $SM/sdkmanager --install "system-images;android-35;google_apis;x86_64" emulator platform-tools > /dev/null
+          echo no | $SM/avdmanager create avd -n t -k "system-images;android-35;google_apis;x86_64" -d pixel_6
+          mkdir -p alerts
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > alerts/emulator.log 2>&1 &
+          PATH=$PATH:$ANDROID_HOME/platform-tools timeout 1200 bash tools/alerts_emulator_test.sh /tmp/game.apk alerts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alerts
+          path: alerts

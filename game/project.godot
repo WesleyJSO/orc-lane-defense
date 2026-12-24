@@ -22,6 +22,7 @@ PlayGames="*res://scripts/play_games.gd"
 RemoteConfig="*res://scripts/remote_config.gd"
 Chat="*res://scripts/chat.gd"
 Events="*res://scripts/events.gd"
+Alerts="*res://scripts/alerts.gd"
 
 [editor_plugins]
 

@@ -174,6 +174,8 @@ func _ready() -> void:
 	Game.boost_until = boost_was
 	main._consent_popup()
 	await _shot("consent")
+	main._alerts_popup(func(): pass)
+	await _shot("event_alerts")
 	main._close_popup()
 	var ups_was := Game.glory_ups
 	main._on_tab("prestige")
