@@ -12,3 +12,16 @@ Design doc (approved by Wesley 2026-12-21 with changes): https://claude.ai/artif
 - Not built yet: alerts (local notifications, needs a plugin), ghost rivals for empty rooms, report button on ranking rows, the Warden / Sigil spending.
 - Balance check: `godot --headless --script res://tools/event_sim.gd -- siege 180 1 2 5` (CI runs siege, horde, hunt; workflow `event-sim.yml` runs only this, log on branch `ci-event-sim`): level reached over time per offer.
 - Shop (Wesley approved 2026-12-23, design + pictures /mnt/project-files/design/event-shop): offers x2 gold, x2, x3, x5 (`gold_x`/`crest_x`/`sigil_x` in balance `events.shop`; `Events.offer_x`: only the highest one bought counts, it and the smaller ones leave the shop); time skips from `skip_level`, paid at the best rate of the event (`Events.skip_gold`); diamond gold boosts (`Events.boost_x`), War Drums, ad drums. No direct Crest or gold chest sales. Sim 2026-12-23, siege, 3 h played: free L104, x2 L117, x3 L120, x5 L129, x5 + a 3-day skip L149; free with 6 h L136.
+
+## How an event type plugs in (for new modes, 2026-12-24)
+
+Wesley wants Warlord Hunt and Horde Night to play and look different from Castle Siege. Code a new mode only after he approves its design. Today the three types share one engine, and each type is only a set of overrides:
+
+- **Name and rotation:** the type id goes in `balance.events.types` (rotation order) and `Events.type_name()`. The goal line on the "Next" card is `event_ui._goal_text()`, the look (day/lava/night) is `looks.gd` `EVENT`, and the dev buttons are in `main.gd` (Settings > Test event). After changing types, rerun `tools/event_admin.py schedule 26`.
+- **Numbers:** `balance.events.<type>` is merged on top of `events.castle` by `Events.castle_cfg()`, so a mode can change any castle key (layout, gates, crowd, shot_haste, spawn, gold...) without code. The sim reads the result as `sim.cc`.
+- **Mechanics:** a mode switches on rules in `BattleSim` with a cfg key, never with the type name, like `cc.boss` (Warlord Hunt boss, `battle_sim.gd` ~856) or `cc.drummers` (Siege drummers: speed and life in the sim, drawing in `battle_view._draw_drummers`). Keep the sim pure and add `run_tests` checks for the new rule.
+- **Look:** new art goes in `battle_view.gd` and `battle_fx.gd` (drawing only), new road layouts in `events.castle.layout` and `Ground`, and pictures in `tools/art` (baked).
+- **Shared by all modes (don't fork):** state, gold, pads/heroes, Rebuild/Crests, milestones, shop, rooms, live ranking, results and rewards in `events.gd` / `event_ui.gd`. If a mode needs its own score, add it to `Events.score()` keyed by a cfg flag.
+- **Balance:** add the type to `tools/event_sim.gd` and the CI event sims, and aim for the fast 3-day pace (Siege, Horde and Hunt reach about L95-110 in 2-3 h at x1 spend).
+- **Builds:** the event thread keeps the shared code and sends the builds. Work on your own branch from `claude/project-thread-ccwnn8`, and say when a commit is green so it can be merged.
+
