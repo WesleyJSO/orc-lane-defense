@@ -52,11 +52,11 @@ func open(weekly := false) -> void:
 		var ms: Dictionary = list[i]
 		if ms.claimed:
 			taken += 1
-		rows.add_child(_row(str(ICON.get(ms.id, "missions")), text(ms), int(ms.done), int(ms.goal), int(cfg.reward), bool(ms.claimed), "", func():
-			return Game.claim_weekly(i) if weekly else Game.claim_mission(i), weekly))
+		rows.add_child(_row(str(ICON.get(ms.id, "missions")), text(ms), int(ms.done), int(ms.goal), int(cfg.reward), bool(ms.claimed), "",
+			Game.claim_weekly.bind(i) if weekly else Game.claim_mission.bind(i), weekly))
 	rows.add_child(_row("chest", m.tr("All missions"), taken, list.size(), int(cfg.bonus),
-		Game.weekly_bonus if weekly else Game.missions_bonus, "lux", func():
-			return Game.claim_weekly_bonus() if weekly else Game.claim_missions_bonus(), weekly))
+		Game.weekly_bonus if weekly else Game.missions_bonus, "lux",
+		Game.claim_weekly_bonus if weekly else Game.claim_missions_bonus, weekly))
 	var shut: Button = m._close_button()
 	shut.custom_minimum_size = Vector2(0, 84)
 	v.add_child(shut)
