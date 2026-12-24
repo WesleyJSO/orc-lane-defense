@@ -1,7 +1,7 @@
 shader_type canvas_item;
 // Horde Night: darkness with round holes that move every frame (bonfire, torches). spots = x, y, radius in px.
 uniform vec4 dark : source_color;
-uniform vec4 warm : source_color = vec4(0.62, 0.27, 0.05, 0.34); // firelight, stronger towards its edge
+uniform vec4 warm : source_color = vec4(0.62, 0.27, 0.05, 0.13); // firelight, stronger towards its edge
 uniform vec3 spots[16];
 uniform int count = 0;
 varying vec2 pos;
