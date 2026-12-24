@@ -160,9 +160,15 @@ func _ready() -> void:
 				await _shot("event_choose")
 				Events.pick_offer(Events.st.offer.ids[0])
 				main._close_popup()
-			for i in 2:
-				if Events.build("tower"):
-					Events.pick_offer(Events.st.offer.ids[0])
+			# placing a tower: the free wall spots glow on the field (SpotPicker)
+			if Events.build("tower"):
+				main.event_ui._pad_popup(Events.st.offer.ids[0])
+				await _frames(4)
+				await _shot("event_place_tower")
+				main.event_ui.picker.queue_free()
+				Events.pick_offer(Events.st.offer.ids[0])
+			if Events.build("tower"):
+				Events.pick_offer(Events.st.offer.ids[0])
 			if Events.build("hero"):
 				Events.pick_offer(Events.st.offer.ids[0])
 		if ty == "horde":

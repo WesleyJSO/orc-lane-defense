@@ -365,11 +365,27 @@ func _ready() -> void:
 	ok(fight_ok, "every first tower and hero choice fights (30 tries)")
 	main.open_events()
 	await get_tree().process_frame
-	main.event_ui._pad_popup(Events.st.offer.ids[0])
-	ok(main.popup != null and _buttons(main.popup).size() >= Events.cfg().castle.pads.size(), "choosing a tower shows the wall spots")
+	# the free spots glow on the field; Back keeps the choice and the gold; a tap near a spot places it
+	var eui = main.event_ui
+	var gold_before: float = float(Events.st.gold)
+	eui._pad_popup(Events.st.offer.ids[0])
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ok(eui.picker != null and is_instance_valid(eui.picker) and eui.picker.spots.size() == Events.cfg().castle.pads.size(), "choosing a tower shows the wall spots on the field")
+	var back_b: Array = _buttons(eui.picker).filter(func(b): return b.text == tr("Back"))
+	if not back_b.is_empty():
+		back_b[0].pressed.emit()
+	await get_tree().process_frame
+	ok(not Events.st.offer.is_empty() and Events.st.pads.is_empty() and float(Events.st.gold) == gold_before and main.popup != null, "Back: the choice is still there and no gold is lost")
 	main._close_popup()
-	Events.pick_offer(Events.st.offer.ids[0], 3)
-	ok(Events.pad_of_all() == [3] and not Events.free_pads().has(3), "the tower goes on the spot the player picked")
+	eui._pad_popup(Events.st.offer.ids[0])
+	await get_tree().process_frame
+	var pk: SpotPicker = eui.picker
+	var at3: Vector2 = pk.spot_pos(pk.spot_ids.find(3)) + Vector2(pk.view.sc * 0.4, -pk.view.sc * 0.3)
+	pk.tap(at3)
+	await get_tree().process_frame
+	ok(Events.pad_of_all() == [3] and not Events.free_pads().has(3), "the tower goes on the spot closest to the tap")
+	ok(SpotPicker.nearest([Vector2(2, 30), Vector2(9, 30), Vector2(16, 30)], Vector2(14, 25)) == 2 and SpotPicker.nearest([], Vector2.ZERO) == -1, "nearest spot")
 	ok(Events.build_cost("hero") == 0.0 and Events.build("hero"), "first hero is free")
 	Events.pick_offer(Events.st.offer.ids[0])
 	var t0: String = Events.st.pads[0]

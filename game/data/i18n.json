@@ -4759,5 +4759,12 @@
   "ja": "乾いた薪",
   "ko": "마른 장작",
   "zh_TW": "乾柴"
+ },
+ "Tap where %s goes.": {
+  "pt": "Toque onde %s vai ficar.",
+  "es": "Toca donde irá %s.",
+  "ja": "%sを置く場所をタップ。",
+  "ko": "%s을(를) 둘 곳을 누르세요.",
+  "zh_TW": "點一下%s要放的位置。"
  }
 }

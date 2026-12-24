@@ -27,6 +27,7 @@ var plate: PanelContainer
 var gate_bar: ProgressBar
 var gate_lbl: Label
 var stage: Control             # castle and what lies over it
+var picker: SpotPicker          # open while a tower waits for its spot
 var root: VBoxContainer
 var bg: ColorRect
 var list: VBoxContainer
@@ -531,6 +532,8 @@ func _offer_title(kind: String) -> String:
 
 ## The 1-of-3 choice for a new pad or hero spot, as cards side by side (main.gd's popup).
 func _show_offer() -> void:
+	if picker != null and is_instance_valid(picker):
+		picker.queue_free()
 	var offer: Dictionary = Events.st.get("offer", {})
 	if offer.is_empty():
 		return
@@ -546,58 +549,23 @@ func _show_offer() -> void:
 	m._choice_cards(_offer_title(kind), tr("Pick one. It starts at Lv %d.") % (Events.head_start() + 1), opts)
 
 
-## After choosing a tower: the castle wall with its spots; tap a free one to place the tower there.
+## After choosing a tower: the free wall spots glow on the castle and a tap near one puts the tower
+## there (Wesley, 2026-12-24: tap the place itself, no list). Back returns to the 1-of-3 choice.
 func _pad_popup(id: String) -> void:
 	if not is_inside_tree():
 		return
 	var d := Events.def_of(id)
-	var v: VBoxContainer = m._popup_box(tr("Choose a spot on the wall"))
-	var note: Label = m._label(tr("Tap a free spot for %s.") % tr(d.name), 24)
-	note.modulate = m.DIM
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(note)
-	var pads: Array = Events.cfg().castle.pads
-	var road_w: float = float(Events.cfg().castle.get("w", 18.0))
-	var wall := Control.new()
-	wall.custom_minimum_size = Vector2(600, 150)
-	v.add_child(wall)
-	var stone := ColorRect.new()
-	stone.color = Color("3a3631")
-	stone.position = Vector2(0, 40)
-	stone.size = Vector2(600, 70)
-	wall.add_child(stone)
-	var taken: Array = Events.pad_of_all()
+	var pads: Array = Events.castle_cfg().pads   # each mode has its own places
 	var free := Events.free_pads()
-	for i in pads.size():
-		var x: float = float(pads[i][0]) / road_w * 600.0
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(84, 84)
-		b.size = Vector2(84, 84)
-		b.position = Vector2(x - 42.0, 33)
-		wall.add_child(b)
-		var at := taken.find(i)
-		if at >= 0:
-			m._paint(b, m.BTN_OFF)
-			b.disabled = true
-			var ic := UnitIcon.make(Events.def_of(Events.st.pads[at]), 72, true, false)
-			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			ic.position = Vector2(6, 6)
-			b.add_child(ic)
-		elif free.has(i):
-			m._paint(b, m.BTN_GOLD)
-			b.text = "+"
-			b.add_theme_font_size_override("font_size", 44)
-			var pad: int = i
-			b.pressed.connect(func():
-				m._close_popup()
-				Events.pick_offer(id, pad))
-	var back: Button = m._button(tr("Back"), 26)
-	m._paint(back, m.BTN_OFF)
-	back.pressed.connect(func():
-		m._close_popup()
-		_show_offer())
-	v.add_child(back)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var spots: Array = []
+	for i in free:
+		spots.append(Vector2(float(pads[i][0]), float(pads[i][1])))
+	if spots.is_empty():
+		return
+	m._close_popup()
+	picker = SpotPicker.open(stage, m, view, spots, free, tr("Tap where %s goes.") % tr(d.name),
+		func(pad): Events.pick_offer(id, int(pad)),
+		func(): _show_offer())
 
 
 ## The same three numbers on every row: level, damage per hit and (heroes) life.
