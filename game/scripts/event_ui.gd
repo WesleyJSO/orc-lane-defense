@@ -1398,38 +1398,41 @@ func _prizes_popup() -> void:
 		from = to + 1
 
 
-## Event activities (castle levels to reach, with rewards): the main game's daily rewards spot.
+## Event activities (castle levels to reach, with rewards): the main game's daily rewards spot. Looks
+## like the missions (picked by Wesley, 2026-12-24); your level and the time left are in the head.
 func _activities_popup() -> void:
-	var v: VBoxContainer = m._popup_box(tr("Event activities"))
+	var level := Events.score() / 100
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override("separation", 14)
+	var lv: HBoxContainer = m._stat_box("level", 25, 34)
+	lv.get_child(1).text = tr("Level %d") % level
+	line.add_child(lv)
+	line.add_child(m.look.timer(func(): return maxf(0.0, float(Events.st.get("play_end", 0)) - Events.now())))
+	var v: VBoxContainer = m.look.popup(tr("Event activities"), "crest", "activities", {"under": [line]})
 	var ms: Array = Events.milestones()
-	var rw: Array = Events.cfg().milestone_rewards
 	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 8)
+	rows.add_theme_constant_override("separation", 10)
 	v.add_child(rows)
 	for i in ms.size():
-		var p := PanelContainer.new()
-		p.add_theme_stylebox_override("panel", m._box(m.CARD, 10))
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 10)
-		p.add_child(h)
-		var txt: String = tr("Reach Level %d") % int(ms[i]) + "\n" + _reward_text(Events.with_sigils(rw[i], Events.offer_x("sigil_x")))
-		var l: Label = m._label(txt, 22)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(l)
-		var idx: int = i
-		if Events.st.claimed.has(idx):
-			h.add_child(m._done_mark())
-		else:
-			var b: Button = m._button(tr("Claim"), 22)
-			b.custom_minimum_size = Vector2(160, 64)
-			m._paint(b, m.BTN_MONEY)
-			b.disabled = not Events.milestone_ready(idx)
-			b.pressed.connect(func():
-				if Events.claim_milestone(idx):
-					_toast(tr("Reward claimed"))
-					_activities_popup())
-			h.add_child(b)
-		rows.add_child(p)
+		var goal := int(ms[i])
+		var prize := _prize(Events.with_sigils(Events.cfg().milestone_rewards[i], Events.offer_x("sigil_x")))
+		var claim := func():
+			if Events.claim_milestone(i):
+				_toast(tr("Reward claimed"))
+				_activities_popup()
+		rows.add_child(m.look.task_row(prize[0], tr("Reach Level %d") % goal, mini(level, goal), goal, prize, Events.st.claimed.has(i), "", claim, 102.0))
+	var shut: Button = m._close_button()
+	shut.custom_minimum_size = Vector2(0, 84)
+	v.add_child(shut)
+
+
+## [icon, amount] of an activity's reward.
+func _prize(r: Dictionary) -> Array:
+	for k: Array in [["sigils", "sigil"], ["diamonds", "diamond"], ["glory", "glory"], ["keystones", "crest"]]:
+		if int(r.get(k[0], 0)) > 0:
+			return [k[1], "+%d" % int(r[k[0]])]
+	return ["goldchest", tr("%d h") % int(float(r.get("gold_minutes", 0)) / 60.0)]
 
 
 func _activity_ready() -> bool:

@@ -315,6 +315,14 @@ func _ready() -> void:
 					main._close_popup()
 			main.event_ui._activities_popup()
 			await _shot("event_activities")
+			var best_was: int = Events.st.best
+			var claimed_was: Array = Events.st.claimed.duplicate()
+			Events.st.best = 2340
+			Events.st.claimed = [0, 1]
+			main.event_ui._activities_popup()
+			await _shot("event_activities_ready")
+			Events.st.best = best_was
+			Events.st.claimed = claimed_was
 			main._close_popup()
 			# a made-up room for the ranking
 			var names := ["IronOwl", "Marina", "GreyWolf", "Tobi_77", "You", "StoneFox", "Lena", "OrcEater", "Kenji", "Bruno_R"]

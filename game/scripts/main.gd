@@ -2497,13 +2497,6 @@ func _icon(id: String, px: float) -> TextureRect:
 	return t
 
 
-## A reward already taken: only the check mark at the right end of the row, no button.
-func _done_mark() -> TextureRect:
-	var t := _icon("check", 48)
-	t.custom_minimum_size.y = 70  # as high as the button it replaces, so the list doesn't jump
-	return t
-
-
 func _gap(px: float) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(px, 0)
