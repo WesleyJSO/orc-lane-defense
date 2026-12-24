@@ -19,10 +19,8 @@ jobs:
       matrix:
         seed: [42, 7]
         args:
-          - "up=atk,hp,gold,rate,start,heroes,walls,speed scaling.late_strength=1.02 up_growth=1.4"
-          - "up=atk,hp,gold,rate,start,heroes,walls,speed scaling.late_strength=1.015 up_growth=1.4"
-          - "up=atk,hp,gold,rate,start,heroes,walls,speed scaling.late_strength=1.02 up_growth=1.5"
-          - "up=atk,hp,gold,rate,start,heroes,walls,speed scaling.late_strength=1.015 up_growth=1.5"
+          - "up=all"
+          - "up=none scaling.late_strength=1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4

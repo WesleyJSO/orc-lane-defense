@@ -73,12 +73,14 @@ func start() -> void:
 
 
 func _process(delta: float) -> void:
-	sim.gold_mult = Game.gold_mult()
+	# the War chest upgrade counts for offline gold too (it stays in gold_rate); a boost does not
+	sim.gold_mult = Game.gold_mult() * (1.0 + Game.glory_up_value("gold"))
+	var fast := Game.battle_speed()
 	if not paused and sim.state == "running":
 		# fixed sub-steps keep collisions stable on slow frames
-		var steps := clampi(int(ceil(delta / 0.034)), 1, 3)
+		var steps := clampi(int(ceil(delta * fast / 0.034)), 1, 4)
 		for i in steps:
-			sim.step(min(delta, 0.1) / steps)
+			sim.step(min(delta, 0.1) * fast / steps)
 		Game.earn(sim.take_gold(), delta)
 		if sim.state == "cleared":
 			Game.earn(sim.take_gold(), 0.0)
@@ -88,7 +90,7 @@ func _process(delta: float) -> void:
 			Analytics.event("level_fail", {"map": Game.map, "kills": sim.kills})
 			map_ended.emit(false)
 	_sync_ground()
-	fx.sync(sim, delta)
+	fx.sync(sim, delta * fast)
 	queue_redraw()
 
 

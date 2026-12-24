@@ -74,6 +74,8 @@ var daily_ui := DailyUI.new(self)
 var missions_ui := MissionsUI.new(self)
 var boost_ui := BoostUI.new(self)
 var prestige_ui := PrestigeUI.new(self)
+var prestige_dot: Panel
+var _glory_seen := -1             # Glory when the Prestige tab was last open: the dot waits for more
 var choice_ui := ChoiceUI.new(self)
 var look := ShopLook.new(self)
 var pass_lbl: Label
@@ -151,11 +153,17 @@ func _ready() -> void:
 	tabs.custom_minimum_size = Vector2(0, 100)
 	tabs.add_theme_constant_override("separation", 0)
 	pv.add_child(tabs)
-	for t in ["army", "heroes", "towers", "shop"]:
+	for t in ["army", "heroes", "prestige", "towers", "shop"]:   # Prestige in the middle, like in the events (Wesley, 2026-12-24)
 		var b := _tab_button(t)
 		b.pressed.connect(_on_tab.bind(t))
 		tabs.add_child(b)
 		tab_btns[t] = b
+	prestige_dot = _dot(tab_btns.prestige)
+	prestige_dot.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	prestige_dot.offset_left = -34
+	prestige_dot.offset_right = -12
+	prestige_dot.offset_top = 10
+	prestige_dot.offset_bottom = 32
 
 	# fixed banner ad at the bottom (test build: grey placeholder; AdMob banner at launch)
 	banner = ColorRect.new()
@@ -390,6 +398,9 @@ func _process(delta: float) -> void:
 			Game.hero_pass.rolled = false
 			_toast(tr("New season! The rewards you had not claimed were added."))
 		pass_dot.visible = Game.hero_pass.any_ready()
+		if tab == "prestige" or Game.points < _glory_seen:
+			_glory_seen = Game.points
+		prestige_dot.visible = Game.points > _glory_seen and Game.can_buy_glory_up()
 		pass_lbl.text = ""   # progress shows inside the pass card (Wesley, 2026-12-23)
 		offers_ui.update()
 		var ei := Events.info()
@@ -535,11 +546,11 @@ func _refresh() -> void:
 		_paint_tab(tab_btns[k], k == tab)
 	for c in list.get_children() + head_box.get_children():
 		c.queue_free()
-	head_box.visible = tab != "shop"
+	head_box.visible = tab not in ["shop", "prestige"]
 	_dyn.clear()
 	match tab:
 		"army":
-			# above the list: army rate, troops alive, then Prestige and the next army slot
+			# above the list: army rate, troops alive, then the next army slot
 			var rate := _stat_box("rate", 28, 42)
 			head_box.add_child(rate)
 			var alive := _stat_box("troops", 28, 42)
@@ -548,9 +559,6 @@ func _refresh() -> void:
 				rate.get_child(1).text = "%.1f/s" % _army_rate()
 				alive.get_child(1).text = str(battle.sim.troops_alive()))
 			head_box.add_child(_spacer())
-			# the Glory you would get now; its card explains the rest
-			head_box.add_child(_top_button(["prestige"], BTN_GLORY, func(): return "+%s" % Game.fmt(Game.reset_gain()),
-				func(): return Game.reset_gain() <= 0, _reset_popup, _dyn))
 			if Game.troop_slot_cost() >= 0 and Game.empty_slots() == 0:
 				head_box.add_child(_slot_button())
 			if Game.empty_slots() > 0:
@@ -561,6 +569,8 @@ func _refresh() -> void:
 			_build_squad(Game.all_heroes(), "heroes")
 		"towers":
 			_build_squad(Game.B.towers, "towers")
+		"prestige":
+			prestige_ui.build_tab(list, _dyn)
 		"shop":
 			_build_shop()
 	_let_touches_scroll(list)
@@ -834,12 +844,12 @@ func _role_hint(icon: UnitIcon) -> void:
 
 func _troop_dmg(t: Dictionary) -> float:
 	var g := BattleSim.gem_bonus(Game.B, Game.troop_rank(t.id), t)
-	return float(t.atk) * battle.sim.troop_mult(t.id) * (1.0 + g.atk) * (1.0 + battle.sim.army_bonus)
+	return float(t.atk) * battle.sim.troop_mult(t.id) * (1.0 + g.atk) * (1.0 + battle.sim.army_bonus) * (1.0 + Game.glory_up_value("atk"))
 
 
 func _troop_hp(t: Dictionary) -> float:
 	var g := BattleSim.gem_bonus(Game.B, Game.troop_rank(t.id), t)
-	return float(t.hp) * battle.sim.troop_mult(t.id) * (1.0 + g.hp) * (1.0 + battle.sim.army_bonus)
+	return float(t.hp) * battle.sim.troop_mult(t.id) * (1.0 + g.hp) * (1.0 + battle.sim.army_bonus) * (1.0 + Game.glory_up_value("hp"))
 
 
 ## Troop card: every number in a tile, with what the next diamond rank adds.
@@ -854,7 +864,7 @@ func _troop_popup(t: Dictionary) -> void:
 	var at := func(r: int) -> Dictionary:
 		var g := BattleSim.gem_bonus(Game.B, r, t)
 		var k: float = battle.sim.troop_mult(t.id) * (1.0 + battle.sim.army_bonus)
-		return {"damage": float(t.atk) * k * (1.0 + g.atk), "life": float(t.hp) * k * (1.0 + g.hp), "rate": battle.sim.troop_rate(t.id),
+		return {"damage": float(t.atk) * k * (1.0 + g.atk) * (1.0 + Game.glory_up_value("atk")), "life": float(t.hp) * k * (1.0 + g.hp) * (1.0 + Game.glory_up_value("hp")), "rate": battle.sim.troop_rate(t.id),
 			"attackspeed": (1.0 + float(g.atk_speed)) / float(t.cd), "movespeed": float(t.speed) * (1.0 + float(g.speed)),
 			"range": float(t.range), "area": maxf(float(t.get("splash", 0.0)), float(g.area))}
 	var b := _button("", 32)
@@ -947,7 +957,7 @@ func _reset_popup() -> void:
 
 ## Once, when Prestige first opens (map min_map reached): what it is and how it works.
 func _prestige_intro() -> void:
-	prestige_ui.intro(tr("You can now start again from map 1 for Glory (★). The farther you got, the more Glory you get. Glory levels up heroes and towers, and their levels stay forever, so every run goes farther. Gold and troop levels start over; diamonds, slots, ranks, heroes and towers stay. Find it in the Army tab."))
+	prestige_ui.intro(tr("You can now start again from map 1 for Glory (★). The farther you got, the more Glory you get. Glory buys upgrades that last forever and levels up heroes and towers, so every run goes farther. Gold and troop levels start over; diamonds, slots, ranks, heroes and towers stay. Find it in the Prestige tab."))
 
 
 ## Empty army slot: "Add" offers 1 of 3 random troops.
@@ -1038,10 +1048,16 @@ func _squad_row(d: Dictionary) -> Control:
 	return row
 
 
+## Attack (and a hero's life) from the Glory upgrades: Hero training, Strong walls.
+func _glory_k(d: Dictionary) -> float:
+	return 1.0 + Game.glory_up_value("heroes" if Game.is_hero(d) else "walls")
+
+
 ## A main-lane hero or tower at a level: [BattleSim.leveled, _values].
 func _squad_at(d: Dictionary, lv: int) -> Array:
 	var ld := BattleSim.leveled(Game.B, d, lv)
 	var mult := BattleSim.hero_mult(Game.B, lv) if Game.is_hero(d) else BattleSim.squad_mult(Game.B, lv) * float(ld.dmg_k)
+	mult *= _glory_k(d)
 	return [ld, _values(ld, float(d.atk) * mult, float(d.get("hp", 0.0)) * mult, 1.0 / float(ld.cd),
 		BattleSim.army_bonus_for(Game.B, lv) if Game.owns(d) else 0.0)]
 
@@ -1050,15 +1066,17 @@ func _squad_stats(d: Dictionary) -> Array:
 	var tower := not Game.is_hero(d)
 	var lv := Game.squad_level(d)
 	var mult := BattleSim.squad_mult(Game.B, lv) if tower else BattleSim.hero_mult(Game.B, lv)
+	var gk := _glory_k(d)
+	mult *= gk
 	var ld := BattleSim.leveled(Game.B, d, lv)
 	var k: float = float(ld.dmg_k) if tower else 1.0
 	var items: Array = [["levelup", (tr("Lv %d") % (lv + 1)) + (" / %d" % (Game.level_cap(d) + 1) if Game.owns(d) else "")]]
 	if not tower:
-		var hps := int(round(float(d.get("hp_share", 0.0)) * 100.0 * (1.0 + float(Game.B.prestige.share_per_level) * lv)))
+		var hps := int(round(float(d.get("hp_share", 0.0)) * 100.0 * gk * (1.0 + float(Game.B.prestige.share_per_level) * lv)))
 		items.append(["life", "%s + %d%%" % [Game.fmt(float(d.hp) * mult), hps], "army"] if hps > 0 else ["life", Game.fmt(float(d.hp) * mult)])  # + a share of the army's life
 	items.append(["range", Game.num(float(ld.range))])
 	if float(d.atk) > 0:
-		var share := int(float(d.share) * 100.0 * k * (1.0 + float(Game.B.prestige.share_per_level) * lv))
+		var share := int(float(d.share) * 100.0 * gk * k * (1.0 + float(Game.B.prestige.share_per_level) * lv))
 		items.append(["damage", "%s + %d%%" % [Game.fmt(float(d.atk) * mult * k), share], "army"])
 	if Game.B.get("level_gains", {}).get(str(d.id), {}).has("atk_speed"):
 		items.append(["attackspeed", "%.2f/s" % (1.0 / float(ld.cd))])
@@ -1128,7 +1146,7 @@ func _squad_popup(d: Dictionary) -> void:
 		up.icon = null
 		if not capped:
 			_side_icon(up, "glory", 42)
-		why.text = (tr("This is the highest level for now: a star raises it.") if hero and Game.star_cost(d) >= 0 else "") if capped else tr("Get more Glory with Prestige in the Army tab.") if poor else ""
+		why.text = (tr("This is the highest level for now: a star raises it.") if hero and Game.star_cost(d) >= 0 else "") if capped else tr("Get more Glory in the Prestige tab.") if poor else ""
 		why.visible = why.text != "")
 	if Game.is_warden(d):   # always in battle
 		up.custom_minimum_size = Vector2(0, 84)

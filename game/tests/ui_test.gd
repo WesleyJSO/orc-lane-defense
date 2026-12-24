@@ -190,7 +190,7 @@ func _ready() -> void:
 	for t in main.battle.sim.towers:
 		ok(main.battle.sim.is_high(t.x, t.y), "tower on high ground")
 	ok(main.boost_btn.visible or Game.boost_left() > 0, "boost button shows after opening")
-	for t in ["army", "heroes", "towers", "shop"]:
+	for t in ["army", "heroes", "prestige", "towers", "shop"]:
 		main._on_tab(t)
 		await get_tree().process_frame
 		ok(main.list.get_child_count() > 1, "tab %s has rows" % t)
@@ -745,6 +745,46 @@ func _ready() -> void:
 			var cents: bool = int(Game.B.currency.format[code][1]) == 2
 			ok(txt.ends_with("99") if cents else txt.ends_with("9"), "price ends in 9: " + txt)
 			ok(code != "USD" or txt == "$%.2f" % usd, "USD price stays " + txt)
+	# Prestige tab: in the middle, the banner and nine Glory upgrades
+	ok(main.tab_btns.keys() == ["army", "heroes", "prestige", "towers", "shop"], "Prestige is the middle tab")
+	var glory_was := Game.points
+	var map_was := Game.map
+	Game.map = 5
+	Game.points = 0
+	main._on_tab("prestige")
+	await get_tree().process_frame
+	var pres: Array = _buttons(main.list).filter(func(b): return b.has_meta("prestige"))
+	var ups: Array = _buttons(main.list).filter(func(b): return b.has_meta("up"))
+	ok(pres.size() == 1 and pres[0].disabled and ups.size() == 9 and ups.all(func(b): return b.disabled), "Prestige tab before map 11: banner and 9 upgrades, all off")
+	Game.points = 10000
+	main._update_dynamic()
+	var dmg0: float = main._troop_dmg(Game.B.troops[0])
+	var rate0: float = main.battle.sim.troop_rate(Game.B.troops[0].id)
+	var cap0 := Game.compute_offline(1e9)
+	for b in ups:
+		ok(not b.disabled, "upgrade %s can be bought" % b.get_meta("up"))
+		b.pressed.emit()
+		ok(Game.glory_up_level(b.get_meta("up")) == 1, "upgrade %s bought" % b.get_meta("up"))
+	ok(Game.points == 10000 - 36, "first levels cost 5x2 + 4 + 10 + 6 + 6 Glory (%d left)" % Game.points)
+	ok(is_equal_approx(main._troop_dmg(Game.B.troops[0]), dmg0 * 1.1), "Sharp weapons: +10%% damage on the card")
+	ok(is_equal_approx(main.battle.sim.troop_rate(Game.B.troops[0].id), rate0 * 1.05), "Reinforcements: +5%% troops per second at once")
+	ok(is_equal_approx(Game.battle_speed(), 1.02) and is_equal_approx(Game.away_cap_h(), float(Game.B.offline.cap_hours) + 1.0) and Game.compute_offline(1e9) >= cap0, "game speed and offline time")
+	Game.glory_ups.speed = 10
+	ok(Game.glory_up_cost("speed") == -1 and not Game.buy_glory_up("speed"), "game speed stops at level 10")
+	Game.save_game()
+	var kept: Dictionary = Game.glory_ups.duplicate()
+	Game.glory_ups = {}
+	Game.load_game()
+	ok(int(Game.glory_ups.get("speed", 0)) == 10 and Game.glory_ups.size() == kept.size(), "Glory upgrades are saved")
+	Game.map = 21
+	Game.troop_levels = {}
+	ok(Game._head_start().values().all(func(l): return l == 5) and Game._head_start().size() == Game.B.troops.size(), "Head start: every troop type starts 5 levels up")
+	Game.glory_ups = {}
+	Game.points = glory_was
+	Game.map = map_was
+	Game.setup_sim(main.battle.sim)
+	main._on_tab("army")
+	await get_tree().process_frame
 	# reset
 	Game.map = 21
 	var pts := Game.points

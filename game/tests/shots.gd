@@ -174,6 +174,18 @@ func _ready() -> void:
 	Game.boost_until = boost_was
 	main._consent_popup()
 	await _shot("consent")
+	main._close_popup()
+	var ups_was := Game.glory_ups
+	main._on_tab("prestige")
+	await _shot("prestige_tab")
+	Game.glory_ups = {"atk": 5, "hp": 5, "gold": 5, "heroes": 5, "walls": 5, "rate": 10, "start": 1, "away": 1, "speed": 2}
+	Game.changed.emit()
+	main._refresh()
+	await _shot("prestige_tab_bought")
+	main.scroll.scroll_vertical = 5000
+	await _shot("prestige_tab_end")
+	Game.glory_ups = ups_was
+	main._on_tab("army")
 	main._reset_popup()
 	await _shot("new_campaign")
 	main._prestige_intro()

@@ -27,6 +27,7 @@ var hero_selected: Array = []   # heroes in the battle squad (max 3)
 var tower_selected: Array = []  # towers on the map (max 3, random spots)
 var boost_until := 0.0          # unix time; gold x2 while now() < boost_until
 var bought_once: Array = []     # one-time shop items already bought
+var glory_ups := {}            # Glory upgrades of the Prestige tab: id -> level, kept forever
 var prestige_told := false     # the "Prestige is open" card was shown
 var offer_turn := 0             # which shop items the Welcome back card offers next
 var name_tickets := 0           # chat name changes bought in the Shop (the first change is free)
@@ -494,7 +495,7 @@ func reset_gain() -> int:
 	return int(pow(map - 1, float(p.points_pow)) / float(p.points_div))
 
 
-## Troop levels, gold and map go back to 0 / map 1; the player keeps diamonds, troops owned,
+## Troop levels (to the Head start upgrade), gold and map go back to 0 / map 1; the player keeps diamonds, troops owned,
 ## diamond ranks, heroes, towers and their levels, and gains reset points.
 func do_reset() -> bool:
 	var g := reset_gain()
@@ -504,7 +505,7 @@ func do_reset() -> bool:
 	resets += 1
 	gold = 20.0
 	map = 1
-	troop_levels = {}
+	troop_levels = _head_start()
 	gold_rate = 0.0
 	# the army starts empty: pick each slot again from 3 random troops (ranks stay per troop type)
 	owned_troops = []
@@ -514,6 +515,69 @@ func do_reset() -> bool:
 	save_game()
 	changed.emit()
 	return true
+
+
+## Troop levels at the start of a run: 0, or the Head start upgrade for every troop type.
+func _head_start() -> Dictionary:
+	var out := {}
+	var lv := int(glory_up_value("start"))
+	if lv > 0:
+		for t in B.troops:
+			out[t.id] = lv
+	return out
+
+
+# ---------- Glory upgrades (Prestige tab, kept forever) ----------
+
+func glory_up_def(id: String) -> Dictionary:
+	for u in B.prestige.upgrades:
+		if u.id == id:
+			return u
+	return {}
+
+
+func glory_up_level(id: String) -> int:
+	return int(glory_ups.get(id, 0))
+
+
+## What the levels bought give together (0.3 = +30%, hours or troop levels).
+func glory_up_value(id: String) -> float:
+	return float(glory_up_def(id).get("step", 0.0)) * glory_up_level(id)
+
+
+## Glory for the next level, -1 at the top.
+func glory_up_cost(id: String) -> int:
+	var u := glory_up_def(id)
+	var n := glory_up_level(id)
+	if u.is_empty() or (u.has("max") and n >= int(u.max)):
+		return -1
+	return int(ceil(float(u.cost) * pow(float(u.growth), n) - 0.000001))
+
+
+func buy_glory_up(id: String) -> bool:
+	var c := glory_up_cost(id)
+	if c < 0 or points < c:
+		return false
+	points -= c
+	glory_ups[id] = glory_up_level(id) + 1
+	Analytics.event("glory_up", {"id": id, "level": glory_up_level(id)})
+	save_game()
+	changed.emit()
+	return true
+
+
+func can_buy_glory_up() -> bool:
+	return B.prestige.upgrades.any(func(u): return glory_up_cost(u.id) >= 0 and glory_up_cost(u.id) <= points)
+
+
+## How fast the main battle runs (1 = normal).
+func battle_speed() -> float:
+	return 1.0 + glory_up_value("speed")
+
+
+## Hours of gold kept while the game is closed.
+func away_cap_h() -> float:
+	return float(B.offline.cap_hours) + glory_up_value("away")
 
 
 # ---------- local prices ----------
@@ -588,6 +652,9 @@ func setup_sim(sim: BattleSim) -> void:
 	sim.hero_levels = hero_levels
 	sim.tower_levels = tower_levels
 	sim.hero_stars = hero_stars
+	sim.glory_up = {}
+	for id in ["atk", "hp", "rate", "heroes", "walls"]:
+		sim.glory_up[id] = glory_up_value(id)
 
 
 ## Heroes and towers only change when a map starts.
@@ -906,7 +973,7 @@ func map_cleared() -> void:
 # ---------- offline ----------
 
 func compute_offline(elapsed: float) -> float:
-	var cap: float = B.offline.cap_hours * 3600.0
+	var cap: float = away_cap_h() * 3600.0
 	return gold_rate * B.offline.efficiency * clampf(elapsed, 0.0, cap)
 
 
@@ -947,7 +1014,7 @@ func save_game() -> void:
 		"gold": gold, "diamonds": diamonds, "map": map, "best_map": best_map,
 		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer, "troop_slots": troop_slots,
 		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
-		"boost_until": boost_until, "bought_once": bought_once, "offer_turn": offer_turn, "prestige_told": prestige_told, "name_tickets": name_tickets, "debug_lines": debug_lines, "points": points, "resets": resets, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
+		"boost_until": boost_until, "bought_once": bought_once, "offer_turn": offer_turn, "prestige_told": prestige_told, "name_tickets": name_tickets, "debug_lines": debug_lines, "points": points, "resets": resets, "glory_ups": glory_ups, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
 		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "weekly_week": weekly_week, "weekly": weekly, "weekly_bonus": weekly_bonus, "sigils": sigils, "hero_stars": hero_stars, "hero_pass": hero_pass.to_dict(), "offers": offers.to_dict(), "spend_log": spend_log, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
 		"gold_rate": gold_rate, "last_seen": last_seen, "tutorial_step": tutorial_step, "consent": consent,
 	}
@@ -988,6 +1055,7 @@ func load_game() -> void:
 	debug_lines = bool(d.get("debug_lines", true))
 	points = int(d.get("points", 0))
 	resets = int(d.get("resets", 0))
+	glory_ups = d.get("glory_ups", {})
 	troop_ranks = d.get("troop_ranks", {})
 	daily_next = int(d.get("daily_next", 0))
 	daily_last_day = int(d.get("daily_last_day", -1))
@@ -1070,6 +1138,7 @@ func _new_game() -> void:
 	tower_selected = []
 	points = 0
 	resets = 0
+	glory_ups = {}
 	troop_ranks = {}
 	daily_next = 0
 	daily_last_day = -1

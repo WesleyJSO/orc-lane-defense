@@ -10,7 +10,7 @@ func groups() -> Array:
 		[tr("Money"), [
 			["gold", tr("Gold"), tr("Earned in battle. Buys troop levels.")],
 			["diamond", tr("Diamonds"), tr("Premium money. Buys ranks, slots, heroes and towers.")],
-			["glory", tr("Glory"), tr("You get it from Prestige. Levels up heroes and towers.")],
+			["glory", tr("Glory"), tr("You get it from Prestige. Buys upgrades, hero and tower levels.")],
 			["sigil", tr("Hero Sigils"), tr("From events, the Hero Pass and offers. Buys hero stars.")],
 			["crest", tr("Crests"), tr("Event money. Buys castle upgrades.")],
 			["ticket", tr("Name change ticket"), tr("Changes your chat name once.")],
@@ -89,6 +89,12 @@ func groups() -> Array:
 			["hunt_weapon", tr("Boss weapon"), tr("Broken: the big blow gets smaller.")],
 			["hunt_break", tr("Break"), tr("Breaks the armour of the boss faster.")],
 			["hunt_dodge", tr("Dodge"), tr("Chance to get out of the big blow.")],
+		]],
+		[tr("Glory upgrades"), [
+			["up_atk", tr("Sharp weapons"), tr("Troops hit harder.")],
+			["up_hp", tr("Strong armor"), tr("Troops have more life.")],
+			["up_rate", tr("Reinforcements"), tr("More troops per second.")],
+			["up_speed", tr("Game speed"), tr("The whole battle runs faster.")],
 		]],
 		[tr("Castle upgrades"), [
 			["up_walls", tr("Strong walls"), tr("Towers hit harder.")],

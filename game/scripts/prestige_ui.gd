@@ -13,16 +13,63 @@ func _init(main: Control) -> void:
 	m = main
 
 
+## Glory upgrades: [picture, look of the rays, name, icons of what it raises].
+func _ups() -> Dictionary:
+	return {
+		"atk": ["up_atk", "red", m.tr("Sharp weapons"), ["damage"]],
+		"hp": ["up_hp", "gold", m.tr("Strong armor"), ["life"]],
+		"gold": ["up_chest", "supreme", m.tr("War chest"), ["gold"]],
+		"heroes": ["up_heroes", "lux", m.tr("Hero training"), ["damage", "life"]],
+		"walls": ["up_walls", "bronze", m.tr("Strong walls"), ["damage"]],
+		"rate": ["up_rate", "green", m.tr("Reinforcements"), ["rate"]],
+		"start": ["up_start", "steel", m.tr("Head start"), ["levelup"]],
+		"away": ["timer", "teal", m.tr("Offline time"), ["timer"]],
+		"speed": ["up_speed", "glory", m.tr("Game speed"), ["haste"]],
+	}
+
+
+## Prestige tab of the main game, like the one of the events: the banner, then the Glory upgrades as cards.
+func build_tab(list: VBoxContainer, dyn: Array) -> void:
+	dyn.append(UpCard.banner(m, list, {"icon": "prestige", "pay": "glory", "gain": Game.reset_gain, "go": open_main,
+		"text": func(): return m.tr("Start over from map 1 and get Glory.") if Game.reset_gain() > 0 else m.tr("Opens on map %d.") % int(Game.B.prestige.min_map)}))
+	var head: Label = m._label(m.tr("Glory upgrades (kept forever)"), 22)
+	head.add_theme_color_override("font_color", m.GOLD)
+	list.add_child(head)
+	var g: GridContainer = m.look.grid(list, 3)
+	var ups := _ups()
+	for u in Game.B.prestige.upgrades:
+		var id: String = u.id
+		var x: Array = ups[id]
+		dyn.append(UpCard.make(m, g, {"id": id, "icon": x[0], "look": x[1], "name": x[2], "pay": "glory",
+			"stats": _up_stats.bind(id, x[3]), "level": Game.glory_up_level.bind(id), "top": int(u.get("max", 0)),
+			"cost": Game.glory_up_cost.bind(id), "money": func(): return Game.points, "buy": func():
+				if Game.buy_glory_up(id):
+					Game.setup_sim(m.battle.sim)
+					m._update_dynamic()}))
+
+
+## [[stat icon, "now  (next step)"]] of a Glory upgrade.
+func _up_stats(id: String, icons: Array) -> Array:
+	var step := float(Game.glory_up_def(id).step)
+	var now := Game.glory_up_value(id)
+	var text := "+%d%%  (+%d%%)" % [int(round(now * 100.0)), int(round(step * 100.0))]
+	if id == "start":
+		text = "+%d  (+%d)" % [int(now), int(step)]
+	elif id == "away":
+		text = m.tr("%d h") % int(Game.away_cap_h()) + "  (+%d)" % int(step)
+	return icons.map(func(i): return [i, text])
+
+
 func open_main() -> void:
 	var top := 0
 	for id in Game.owned_troops:
 		top = maxi(top, Game.troop_level(id))
 	var gain := Game.reset_gain()
-	_open("glory", "prestige", "glory", gain, m.tr("Glory to level up heroes and towers"), [
+	_open("glory", "prestige", "glory", gain, m.tr("Glory for upgrades, heroes and towers"), [
 		["map", m.tr("Map"), str(Game.map), "1"],
 		["gold", m.tr("Gold"), Game.fmt(Game.gold), "20"],
-		["troops", m.tr("Troops"), _lv(top), _lv(0)],
-	], [["diamond", m.tr("Diamonds")], ["rank", m.tr("Slots and ranks")], ["heroes", m.tr("Heroes")], ["towers", m.tr("Towers")]],
+		["troops", m.tr("Troops"), _lv(top), _lv(int(Game.glory_up_value("start")))],
+	], [["diamond", m.tr("Diamonds")], ["rank", m.tr("Slots and ranks")], ["heroes", m.tr("Heroes and towers")], ["up_atk", m.tr("Glory upgrades")]],
 	m.tr("You choose your troops again, 1 of 3 for each slot."), func():
 		if Game.do_reset():
 			m.battle.start()

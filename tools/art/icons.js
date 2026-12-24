@@ -354,6 +354,8 @@ IC['Warlord Hunt']={
 // Wesley's picks: 1 or 2 = that design of ALT; icons not listed use the one in IC.
 const PICK={castle:2,check:1,crest:1,glory:2,levelup:1,map:1,movespeed:1,prestige:1,prestige_ev:1,range:2,ranking:1,shop:1,sigil:2,star:1,timer:2,towers:1,up_walls:2};
 const FLAT={};for(const g in IC)for(const k in IC[g])FLAT[k]=PICK[k]?[IC[g][k][0],ALT[k][PICK[k]-1][1],IC[g][k][2]]:IC[g][k];
+// Glory upgrades of the main game: the picture of the stat with the green arrow of the castle upgrades
+for(const[k,of,n,t]of[['up_atk','damage','Sharp weapons','Troops hit harder.'],['up_hp','guard','Strong armor','Troops have more life.'],['up_rate','troops','Reinforcements','More troops per second.'],['up_speed','haste','Game speed','The whole battle runs faster.']])FLAT[k]=[n,upg(FLAT[of][1]),t];
 const icon=(k,s=24)=>{if(!FLAT[k])throw Error('icon '+k);return raw(FLAT[k][1],s)};
 const raw=(g,s)=>{const u='u'+(++n)+'_';return `<svg width="${s}" height="${s}" viewBox="0 0 48 48" stroke="#0d0f12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" style="flex:none;display:block;overflow:visible">${g.replace(/id="k/g,`id="${u}k`).replace(/url\(#k/g,`url(#${u}k`)}</svg>`};
 module.exports={IC,FLAT,icon,C,D2,ALT,raw};

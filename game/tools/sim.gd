@@ -8,7 +8,7 @@ extends SceneTree
 ## Player types (extra args):
 ##   pay=USD      spends USD on diamonds before playing (starter pack first, then chests: 1200 / $9.99)
 ##   hours=N      game hours to play (default 2.5);  seed=N  another run of the same player
-##   up=atk,hp    Glory upgrades on sale (ids in UPS); up_growth=1.3 up_cost=2
+##   up=atk,hp    only these Glory upgrades on sale (ids of balance prestige.upgrades; up=none for none);  up_growth=1.3
 ##   free_gems=N  diamonds per played hour from daily rewards and missions (default 0)
 ## e.g. free player with dailies: -- 60 free_gems=25 ; paying player: -- 60 pay=20 free_gems=25
 
@@ -30,25 +30,10 @@ var pay := 0.0
 var free_gems := 0.0
 var max_hours := 2.5
 var run_seed := 42
-var up_growth := 1.3
-var up_cost := 2.0
+var up_growth := 0.0       # 0 = the growth of each upgrade in balance.json
 var steps := {}          # step.speed=0.03: another step for one upgrade
-var up_on: PackedStringArray = []
+var up_on: PackedStringArray = ["all"]
 var up_lv := {}
-
-## Glory upgrades (proposal for the Prestige tab): what one level gives, price factor, highest level.
-const UPS := {
-	"atk": {"step": 0.10, "k": 1.0, "max": 999},
-	"hp": {"step": 0.10, "k": 1.0, "max": 999},
-	"gold": {"step": 0.15, "k": 1.0, "max": 999},
-	"rate": {"step": 0.05, "k": 2.0, "max": 10},
-	"heroes": {"step": 0.10, "k": 1.0, "max": 999},
-	"walls": {"step": 0.10, "k": 1.0, "max": 999},
-	"glory": {"step": 0.05, "k": 5.0, "max": 10, "growth": 1.6},
-	"speed": {"step": 0.02, "k": 3.0, "max": 10},
-	"start": {"step": 5.0, "k": 5.0, "max": 5},
-}
-
 
 func _init() -> void:
 	B = JSON.parse_string(FileAccess.open("res://data/balance.json", FileAccess.READ).get_as_text())
@@ -82,9 +67,6 @@ func _init() -> void:
 				continue
 			"up_growth":
 				up_growth = float(kv[1])
-				continue
-			"up_cost":
-				up_cost = float(kv[1])
 				continue
 		var path := kv[0].split(".")
 		var d: Dictionary = B
@@ -206,7 +188,7 @@ func _reset_gain(m: int) -> int:
 	var p: Dictionary = B.prestige
 	if m < int(p.min_map):
 		return 0
-	return int(pow(m - 1, float(p.points_pow)) / float(p.points_div) * (1.0 + _up("glory")))
+	return int(pow(m - 1, float(p.points_pow)) / float(p.points_div))
 
 
 func _spend_points() -> void:
@@ -221,7 +203,9 @@ func _spend_points() -> void:
 				bc = c
 				best = d
 		var up := ""
-		for id in up_on:
+		for id in B.prestige.upgrades.map(func(u): return str(u.id)):
+			if not up_on.has("all") and not up_on.has(id):
+				continue
 			var c := _up_price(id)
 			if c >= 0 and c < bc:
 				bc = c
@@ -235,14 +219,21 @@ func _spend_points() -> void:
 		squad_lv[best.id] = int(squad_lv.get(best.id, 0)) + 1
 
 
+func _up_def(id: String) -> Dictionary:
+	return B.prestige.upgrades.filter(func(u): return u.id == id)[0]
+
+
 func _up(id: String) -> float:
-	return float(steps.get(id, UPS[id].step)) * int(up_lv.get(id, 0))
+	return float(steps.get(id, _up_def(id).step)) * int(up_lv.get(id, 0))
 
 
 ## Glory for the next level of an upgrade, -1 at the top.
 func _up_price(id: String) -> int:
+	var u := _up_def(id)
 	var n := int(up_lv.get(id, 0))
-	return -1 if n >= int(UPS[id].max) else int(ceil(up_cost * float(UPS[id].k) * pow(float(UPS[id].get("growth", up_growth)), n)))
+	if n >= int(u.get("max", 999)):
+		return -1
+	return int(ceil(float(u.cost) * pow(up_growth if up_growth > 0.0 else float(u.growth), n) - 0.000001))
 
 
 func _spend_gems() -> void:

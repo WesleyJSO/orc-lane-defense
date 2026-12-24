@@ -759,6 +759,15 @@ func test_map_end(B: Dictionary) -> void:
 	s.units.append(o)
 	s.step(0.01)
 	ok(s.base_hp == int(B.base_hp) - 1 and s.escaped == 1, "escaped orc hits the base")
+	# Glory upgrades of the main lane, and the orcs that grow faster from map 36 on to balance them
+	var gu := BattleSim.new(B, 5)
+	var lf := int(B.scaling.late_from)
+	var k0 := gu.orc_strength(lf) * gu.crowd(lf)
+	ok(is_equal_approx(k0, pow(float(B.scaling.map_strength), lf - 1) * float(B.scaling.strength)), "orcs up to map %d as before" % lf)
+	ok(is_equal_approx(gu.orc_strength(lf + 10) * gu.crowd(lf + 10) / k0, pow(float(B.scaling.map_strength) * float(B.scaling.late_strength), 10)), "orcs grow faster after map %d" % lf)
+	var gr := gu.troop_rate(B.troops[0].id)
+	gu.glory_up = {"rate": 0.5}
+	ok(is_equal_approx(gu.troop_rate(B.troops[0].id), gr * 1.5), "Reinforcements raise units per second")
 	# milestone: every 10 levels stats jump by a fixed percentage
 	var m9 := BattleSim.troop_mult_for(B, 9)
 	var m10 := BattleSim.troop_mult_for(B, 10)

@@ -26,7 +26,10 @@
   "strength": 1.0,
   "map_strength": 1.08,
   "map_gold": 1.07,
-  "progress_strength": 0.3
+  "progress_strength": 0.3,
+  "_doc_late": "Main lane: orcs grow late_strength more per map after map late_from, to balance the Glory upgrades; the first run stays as it was (approved by Wesley, 2026-12-24).",
+  "late_strength": 1.015,
+  "late_from": 35
  },
  "upgrade": {
   "stat_per_level": 0.08,
@@ -902,7 +905,19 @@
   "share_per_level": 0.3,
   "cost_per_tier": 2,
   "army_per_level": 0.04,
-  "level_pow": 1.5
+  "level_pow": 1.5,
+  "_doc_upgrades": "Glory upgrades of the Prestige tab, kept forever: each level adds step, price = cost x growth^level (9 upgrades and growth 1.5 approved by Wesley, 2026-12-24). start = troop levels after a Prestige, away = hours, speed = the whole battle.",
+  "upgrades": [
+   {"id": "atk", "step": 0.1, "cost": 2, "growth": 1.5},
+   {"id": "hp", "step": 0.1, "cost": 2, "growth": 1.5},
+   {"id": "gold", "step": 0.15, "cost": 2, "growth": 1.5},
+   {"id": "heroes", "step": 0.1, "cost": 2, "growth": 1.5},
+   {"id": "walls", "step": 0.1, "cost": 2, "growth": 1.5},
+   {"id": "rate", "step": 0.05, "cost": 4, "growth": 1.5, "max": 10},
+   {"id": "start", "step": 5, "cost": 10, "growth": 1.5, "max": 5},
+   {"id": "away", "step": 1, "cost": 6, "growth": 1.5, "max": 8},
+   {"id": "speed", "step": 0.02, "cost": 6, "growth": 1.5, "max": 10}
+  ]
  },
  "currency": {
   "_source": "currencyrate.live reference rates, 2026-12-18. Real store prices come from Google Play at launch.",

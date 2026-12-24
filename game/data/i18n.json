@@ -2926,13 +2926,6 @@
   "ko": "영광(★)은 군대 탭의 프레스티지로 얻습니다. 보유 %d.",
   "zh_TW": "榮耀 (★) 來自軍隊分頁的聲望重置。你有 %d。"
  },
- "Get more Glory with Prestige in the Army tab.": {
-  "pt": "Ganhe mais Glória com Prestígio na aba Exército.",
-  "es": "Consigue más Gloria con Prestigio en la pestaña Ejército.",
-  "ja": "軍タブのプレステージで栄光をもっと獲得。",
-  "ko": "군대 탭의 프레스티지로 영광을 더 얻으세요.",
-  "zh_TW": "在軍隊分頁聲望重置以獲得更多榮耀。"
- },
  "Prestige! Back to Level 1": {
   "pt": "Prestígio! De volta ao Nível 1",
   "es": "¡Prestigio! De vuelta al Nivel 1",
@@ -3044,13 +3037,6 @@
   "ja": "栄光",
   "ko": "영광",
   "zh_TW": "榮耀"
- },
- "You get it from Prestige. Levels up heroes and towers.": {
-  "pt": "Vem do Prestígio. Sobe o nível de heróis e torres.",
-  "es": "Se obtiene con el Prestigio. Sube de nivel héroes y torres.",
-  "ja": "プレステージで獲得。英雄と塔のレベルを上げます。",
-  "ko": "프레스티지로 얻습니다. 영웅과 타워 레벨을 올립니다.",
-  "zh_TW": "由聲望重置獲得，用來提升英雄和塔的等級。"
  },
  "Hero Sigils": {
   "pt": "Sigilos de Herói",
@@ -4025,13 +4011,6 @@
   "ko": "오프라인 시간: 자리를 비운 동안 이벤트 골드 +%d시간",
   "zh_TW": "離線時間：離開時的活動金幣 +%d 小時"
  },
- "Glory to level up heroes and towers": {
-  "pt": "Glória para evoluir heróis e torres",
-  "es": "Gloria para subir de nivel héroes y torres",
-  "ja": "英雄と塔のレベルを上げる栄光",
-  "ko": "영웅과 탑 레벨업에 쓰는 영광",
-  "zh_TW": "用來升級英雄和塔的榮耀"
- },
  "Goes back to the start": {
   "pt": "Volta ao início",
   "es": "Vuelve al inicio",
@@ -4094,13 +4073,6 @@
   "ja": "プレステージ解放",
   "ko": "프레스티지 열림",
   "zh_TW": "聲望已開放"
- },
- "You can now start again from map 1 for Glory (★). The farther you got, the more Glory you get. Glory levels up heroes and towers, and their levels stay forever, so every run goes farther. Gold and troop levels start over; diamonds, slots, ranks, heroes and towers stay. Find it in the Army tab.": {
-  "pt": "Agora você pode recomeçar do mapa 1 em troca de Glória (★). Quanto mais longe você chegou, mais Glória ganha. A Glória evolui heróis e torres, e esses níveis ficam para sempre, então cada rodada vai mais longe. O ouro e os níveis das tropas recomeçam; diamantes, vagas, patentes, heróis e torres ficam. Está na aba Exército.",
-  "es": "Ahora puedes empezar de nuevo desde el mapa 1 a cambio de Gloria (★). Cuanto más lejos llegaste, más Gloria ganas. La Gloria sube de nivel a héroes y torres, y esos niveles se quedan para siempre, así que cada partida llega más lejos. El oro y los niveles de las tropas empiezan de nuevo; diamantes, casillas, rangos, héroes y torres se quedan. Está en la pestaña Ejército.",
-  "ja": "マップ1からやり直して栄光（★）を得られるようになりました。遠くまで進むほど多くの栄光がもらえます。栄光で英雄と塔のレベルを上げられ、そのレベルはずっと残るので、毎回もっと先へ進めます。ゴールドと部隊のレベルは最初から。ダイヤ、枠、ランク、英雄、塔は残ります。軍隊タブにあります。",
-  "ko": "이제 맵 1부터 다시 시작해 영광(★)을 얻을 수 있습니다. 멀리 갈수록 영광을 더 얻습니다. 영광으로 영웅과 탑을 레벨업하며, 그 레벨은 계속 남아 매번 더 멀리 갈 수 있습니다. 골드와 부대 레벨은 처음부터, 다이아·칸·계급·영웅·탑은 유지됩니다. 군대 탭에 있습니다.",
-  "zh_TW": "現在你可以從地圖 1 重新開始來換取榮耀（★）。走得越遠，榮耀越多。榮耀可升級英雄和塔，這些等級永久保留，所以每一輪都能走得更遠。金幣和部隊等級重來；鑽石、格位、階級、英雄和塔都保留。在軍隊分頁。"
  },
  "Got it": {
   "pt": "Entendi",
@@ -5144,5 +5116,117 @@
   "ja": "読み込み中...",
   "ko": "불러오는 중...",
   "zh_TW": "載入中..."
+ },
+ "Sharp weapons": {
+  "pt": "Armas afiadas",
+  "es": "Armas afiladas",
+  "ja": "鋭い武器",
+  "ko": "날카로운 무기",
+  "zh_TW": "鋒利武器"
+ },
+ "Strong armor": {
+  "pt": "Armaduras fortes",
+  "es": "Armaduras fuertes",
+  "ja": "頑丈な防具",
+  "ko": "튼튼한 갑옷",
+  "zh_TW": "堅固護甲"
+ },
+ "Reinforcements": {
+  "pt": "Reforços",
+  "es": "Refuerzos",
+  "ja": "増援",
+  "ko": "증원군",
+  "zh_TW": "增援"
+ },
+ "Game speed": {
+  "pt": "Velocidade de jogo",
+  "es": "Velocidad de juego",
+  "ja": "ゲーム速度",
+  "ko": "게임 속도",
+  "zh_TW": "遊戲速度"
+ },
+ "Glory upgrades": {
+  "pt": "Melhorias de Glória",
+  "es": "Mejoras de Gloria",
+  "ja": "栄光アップグレード",
+  "ko": "영광 강화",
+  "zh_TW": "榮耀升級"
+ },
+ "Glory upgrades (kept forever)": {
+  "pt": "Melhorias de Glória (valem para sempre)",
+  "es": "Mejoras de Gloria (para siempre)",
+  "ja": "栄光アップグレード（ずっと有効）",
+  "ko": "영광 강화 (영구 유지)",
+  "zh_TW": "榮耀升級（永久有效）"
+ },
+ "Opens on map %d.": {
+  "pt": "Abre no mapa %d.",
+  "es": "Se abre en el mapa %d.",
+  "ja": "マップ %d で開放。",
+  "ko": "맵 %d에서 열립니다.",
+  "zh_TW": "地圖 %d 開放。"
+ },
+ "Glory for upgrades, heroes and towers": {
+  "pt": "Glória para melhorias, heróis e torres",
+  "es": "Gloria para mejoras, héroes y torres",
+  "ja": "アップグレード・英雄・タワー用の栄光",
+  "ko": "강화, 영웅, 탑에 쓰는 영광",
+  "zh_TW": "用於升級、英雄和塔的榮耀"
+ },
+ "Heroes and towers": {
+  "pt": "Heróis e torres",
+  "es": "Héroes y torres",
+  "ja": "英雄とタワー",
+  "ko": "영웅과 탑",
+  "zh_TW": "英雄和塔"
+ },
+ "Get more Glory in the Prestige tab.": {
+  "pt": "Ganhe mais Glória na aba Prestígio.",
+  "es": "Consigue más Gloria en la pestaña Prestigio.",
+  "ja": "プレステージのタブで栄光を増やそう。",
+  "ko": "프레스티지 탭에서 영광을 더 얻으세요.",
+  "zh_TW": "在聲望重置分頁獲得更多榮耀。"
+ },
+ "You get it from Prestige. Buys upgrades, hero and tower levels.": {
+  "pt": "Vem do Prestígio. Compra melhorias e níveis de heróis e torres.",
+  "es": "Se gana con Prestigio. Compra mejoras y niveles de héroes y torres.",
+  "ja": "プレステージで獲得。アップグレードや英雄・タワーのレベルに使う。",
+  "ko": "프레스티지로 얻습니다. 강화와 영웅, 탑 레벨에 씁니다.",
+  "zh_TW": "透過聲望重置獲得。用於升級以及英雄和塔的等級。"
+ },
+ "Troops hit harder.": {
+  "pt": "As tropas batem mais forte.",
+  "es": "Las tropas golpean más fuerte.",
+  "ja": "兵の攻撃が強くなる。",
+  "ko": "병사가 더 세게 공격합니다.",
+  "zh_TW": "士兵攻擊更強。"
+ },
+ "Troops have more life.": {
+  "pt": "As tropas têm mais vida.",
+  "es": "Las tropas tienen más vida.",
+  "ja": "兵の体力が増える。",
+  "ko": "병사의 체력이 늘어납니다.",
+  "zh_TW": "士兵生命更多。"
+ },
+ "More troops per second.": {
+  "pt": "Mais tropas por segundo.",
+  "es": "Más tropas por segundo.",
+  "ja": "毎秒の兵が増える。",
+  "ko": "초당 병사가 늘어납니다.",
+  "zh_TW": "每秒更多士兵。"
+ },
+ "The whole battle runs faster.": {
+  "pt": "A batalha toda fica mais rápida.",
+  "es": "Toda la batalla va más rápido.",
+  "ja": "戦闘全体が速くなる。",
+  "ko": "전투 전체가 빨라집니다.",
+  "zh_TW": "整場戰鬥變快。"
+ },
+ "You can now start again from map 1 for Glory (★). The farther you got, the more Glory you get. Glory buys upgrades that last forever and levels up heroes and towers, so every run goes farther. Gold and troop levels start over; diamonds, slots, ranks, heroes and towers stay. Find it in the Prestige tab.": {
+  "pt": "Agora você pode recomeçar do mapa 1 em troca de Glória (★). Quanto mais longe você chegou, mais Glória ganha. A Glória compra melhorias que valem para sempre e evolui heróis e torres, então cada tentativa vai mais longe. O ouro e os níveis das tropas voltam ao início; diamantes, vagas, patentes, heróis e torres ficam. Está na aba Prestígio.",
+  "es": "Ahora puedes empezar de nuevo desde el mapa 1 a cambio de Gloria (★). Cuanto más lejos llegaste, más Gloria recibes. La Gloria compra mejoras para siempre y sube de nivel héroes y torres, así cada intento llega más lejos. El oro y los niveles de las tropas vuelven al inicio; diamantes, espacios, rangos, héroes y torres se quedan. Está en la pestaña Prestigio.",
+  "ja": "マップ1からやり直して栄光（★）を獲得できるようになりました。遠くまで進んだほど多くもらえます。栄光でずっと有効なアップグレードを買い、英雄とタワーのレベルを上げれば、毎回さらに先へ進めます。ゴールドと兵レベルは最初に戻り、ダイヤ、枠、ランク、英雄、タワーは残ります。プレステージのタブにあります。",
+  "ko": "이제 맵 1부터 다시 시작하고 영광(★)을 받을 수 있습니다. 멀리 갈수록 영광을 더 많이 받습니다. 영광으로 영구 강화를 사고 영웅과 탑의 레벨을 올려 매번 더 멀리 갈 수 있습니다. 골드와 병사 레벨은 처음으로 돌아가고 다이아몬드, 슬롯, 등급, 영웅, 탑은 유지됩니다. 프레스티지 탭에 있습니다.",
+  "zh_TW": "現在你可以從地圖 1 重新開始並獲得榮耀（★）。走得越遠，榮耀越多。榮耀可購買永久升級，並提升英雄和塔的等級，讓每次都能走得更遠。金幣和士兵等級會重置；鑽石、欄位、階級、英雄和塔會保留。位於聲望重置分頁。"
  }
 }
