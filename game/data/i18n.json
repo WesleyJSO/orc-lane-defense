@@ -5495,12 +5495,12 @@
   "ko": "밤의 약탈품",
   "zh_TW": "夜之掠奪"
  },
- "Ear Trophy": {
-  "pt": "Troféu de Orelha",
-  "es": "Trofeo de Oreja",
-  "ja": "耳のトロフィー",
-  "ko": "귀 트로피",
-  "zh_TW": "耳朵獎牌"
+ "Ear Shield": {
+  "pt": "Escudo de Orelha",
+  "es": "Escudo de Oreja",
+  "ja": "耳の盾",
+  "ko": "귀 방패",
+  "zh_TW": "耳朵盾牌"
  },
  "Horde Cart": {
   "pt": "Carroça da Horda",

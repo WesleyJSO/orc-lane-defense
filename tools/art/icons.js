@@ -384,7 +384,7 @@ const bossBox=B('M8 17C1 17-1 9 1 2c4 5 7 6 10 6zM40 17c7 0 9-8 7-15-4 5-7 6-10 
 const throne=B('M12 13C5 13 2 8 3 1c4 4 8 5 13 5zM36 13c7 0 10-5 9-12-4 4-8 5-13 5z','bone',{li:1,sh:1.500})+B('M10 38V13c0-6 6-10 14-10s14 4 14 10v25z','iron')+B('M15 31V15c0-4 4-6 9-6s9 2 9 6v16z','red',{li:1.500,sh:2})+F(O(24,14.500,1.300)+O(19.500,20,1.300)+O(28.500,20,1.300)+O(24,25.500,1.300),'gold')+B('M8 38h32v7H8z','iron')+B(R(9,30,30,8,3),'red',{li:1.500,sh:2})+B(R(3,25,8.500,20,2),'gold',{li:1.200,sh:1.800})+B(R(36.500,25,8.500,20,2),'gold',{li:1.200,sh:1.800})+B(O(7.250,24,4.500),'gold',{li:1.200,sh:1.500})+B(O(40.750,24,4.500),'gold',{li:1.200,sh:1.500});
 // horde: night-blue loot sack with the moon, coins at its foot
 const nsack=B('M15 13l-5-8 7 1 7-4 7 4 7-1-5 8z','#4d5f9e')+B('M15 14C6 20 3 28 4 36c1 7 7 9 20 9s19-2 20-9c1-8-2-16-11-22z','#4d5f9e')+L('M14 14h20','ink',7)+L('M14 14h20','gold',3.200)+F('M27 20c-7 0-12 4-12 9.500S20 39 27 39c-4-2-6-5.500-6-9.500s2-7.500 6-9.500z','#ffe9a8')+F(starD(30,27,3.400,1.400)+starD(33.500,33.500,2.200,.9),'#ffe9a8')+CO(9,40,5)+CO(39,40,5)+CO(18.500,42,4.500);
-// horde: the approved ear mounted on a wooden trophy shield
+// horde: the approved ear mounted on a wooden shield
 const plaque=B('M24 2.500c6 4 12 5 19 4.500 2 18-3 31-19 38.500C8 38 3 25 5 7c7 .500 13-.500 19-4.500z','gold')+B('M24 7.500c5 3 9.500 4 14.500 4C39.500 25 35 35 24 40.500 13 35 8.500 25 9.500 11.500c5 0 9.500-1 14.500-4z','wood',{li:1.300,sh:1.800})+at(ear,8.5,8,.65,2.800);
 // horde: loot cart, coins over the planks, spoked wheels
 const wheel=(x,y,r)=>B(O(x,y,r),'#c08d5f',{li:1.300,sh:1.800})+F(O(x,y,r-2.800),'#3a2a20')+L(`M${x-r+2} ${y}h${2*r-4}M${x} ${y-r+2}v${2*r-4}`,'#c08d5f',2.800)+B(O(x,y,2.600),'gold',{li:.7,sh:.9});
