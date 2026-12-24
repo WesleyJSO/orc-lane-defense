@@ -27,33 +27,66 @@ window.floor=()=>{const Z=1.4,N=576,c=cv(Math.round(N*Z),Math.round(N*Z)),R=256;
  g.save();blob(0,0,R-2,.045,5);g.clip();for(let i=0;i<R/4.5;i++){const a=rnd()*6.28,q=Math.sqrt(rnd())*R;blob(Math.cos(a)*q,Math.sin(a)*q,14+rnd()*34,.25,rnd()*9);g.fillStyle=rnd()<.5?'#5b504f':'#746764';g.fill()}
  for(let i=0;i<9;i++){let a=i/9*6.28+rnd()*.4,x=Math.cos(a)*R*.3,y=Math.sin(a)*R*.3;g.beginPath();g.moveTo(x,y);for(let j=0;j<7;j++){a+=(rnd()-.5)*.9;x+=Math.cos(a)*R*.1;y+=Math.sin(a)*R*.1;g.lineTo(x,y)}g.lineJoin='round';g.strokeStyle='#2a2020';g.lineWidth=5;g.stroke();if(i%3==0){g.strokeStyle='#ff8a2a';g.lineWidth=2;g.stroke()}}
  const q=g.createRadialGradient(0,0,R*.6,0,0,R);q.addColorStop(0,'#0000');q.addColorStop(1,'#1a0c0a66');g.fillStyle=q;g.fillRect(-N/2,-N/2,N,N);g.restore();return c[0].toDataURL()};
-// ---- bosses, radius 1, facing up: 0 Rock Breaker (hammer), 1 Twin Blades (axes), 2 Pack Caller (staff)
+// ---- bosses, radius 1, facing up: 0 Rock Breaker (hammer), 1 Twin Blades (axes), 2 Pack Caller (staff),
+// 3 Chain Dragger (ball and chain; HuntView draws the ball and its chain), 4 Lava Fist (stone fists)
+// Layers: foot, cape, body, arms (nine poses, weapon whole or broken), shoulder pads, head. HuntView moves the
+// feet, the cape and the whole boss; the arms go through the poses, a few in between (Wesley, 2026-12-24).
 const LAY={};
-for(const k of[0,1,2])LAY['body'+k]=p=>{for(const d of[-1,1])p.ell(d*.5,.25+d*.45,.32,.46,'orcD',{flat:1});cape(p,['rust','stoneD','purple'][k],1.35,1.55);chest(p,1.25,.8,'orcD',.12);
- p.sh(q=>{q.moveTo(-.75,-.2);q.lineTo(.75,-.2);q.quadraticCurveTo(.7,.6,0,.8);q.quadraticCurveTo(-.7,.6,-.75,-.2)},['iron','leather','teal'][k],{cy:.1,b:.7})};
-const armOf=(p,d,hx,hy)=>{p.bar(d*1.0,-.02,hx,hy,.42,'orcD');p.circ(hx,hy,.27,'orcD',{flat:1});p.bar(hx-d*.02-.12,hy+.24,hx+.12,hy+.24,.1,'leather')};
-// pose: 0 at rest, 1 weapon raised, 2 strike; w = weapon whole
+LAY.foot=p=>{p.ell(0,0,.31,.46,'dark',{flat:1});p.ln(-.2,-.2,.2,-.2,.06,'stoneD')};
+const hotc=(p,x,y,r,a,hot)=>at(p,x,y,a,1,()=>{for(const[c,w]of[['#7a2408',.13],[hot?'#ffe08a':'#ff8a2a',.065]]){p.ln(-r*.7,-r*.1,-r*.1,r*.12,w,c);p.ln(-r*.1,r*.12,r*.25,-r*.35,w,c);p.ln(-r*.1,r*.12,r*.3,r*.55,w,c);p.ln(r*.25,-r*.35,r*.7,-r*.3,w,c)}});
+const stone=(p,x,y,r,s,f)=>p.sh(q=>{for(let i=0;i<9;i++){const a=i/9*2*PI+s,k=r*(1+.13*Math.sin(i*2.3+s*5));q[i?'lineTo':'moveTo'](x+Math.cos(a)*k,y+Math.sin(a)*k)}q.closePath()},f,{cx:x,cy:y,b:r});
+const link=(p,i)=>{const c=p.g;if(i%2)p.bar(-.09,0,.09,0,.07,'stone');else{c.beginPath();c.ellipse(0,0,.15,.1,0,0,7);c.lineWidth=.15;c.strokeStyle=INK;c.stroke();c.lineWidth=.07;c.strokeStyle='#8d949c';c.stroke()}};
+LAY.link0=p=>link(p,0);LAY.link1=p=>link(p,1);
+LAY.ball=p=>{for(let i=0;i<8;i++)at(p,0,0,i*PI/4,1,()=>p.poly([[-.13,-.46],[0,-.78],[.13,-.46]],'bone'));p.circ(0,0,.52,'iron');p.arc(0,0,.29,0,4.4,.06,'gold')};
+LAY.hook=p=>p.poly([[-.12,.1],[-.2,-.25],[.02,-.08],[.2,-.22],[.12,.1]],'stone',{lw:.12});
+[0,1,2,3,4].forEach(k=>{
+ LAY['cape'+k]=p=>{const X=i=>-1+i*.25,Y=x=>1.6-Math.abs(x)*.06;p.sh(q=>{q.moveTo(-.95,.15);q.quadraticCurveTo(-1.2,.9,-1.05,Y(-1));for(let i=1;i<=8;i++)q.lineTo(X(i)*1.05,Y(X(i))+(i%2?.13:-.03));q.quadraticCurveTo(1.2,.9,.95,.15)},['rust','stoneD','purple','yellow','#3a2f33'][k],{cy:.6,b:.9});for(const x of[-.45,0,.45])p.ln(x,.75,x*1.15,1.4,.06);if(k==4)for(let i=0;i<8;i++)p.circ(X(i)*1.05+.12,Y(X(i))+.02,.07,i%2?'fire':'#ff6a1f',{flat:1,lw:.05})};
+ LAY['body'+k]=p=>{p.ell(0,.08,1.25,.82,'orcD');p.sh(q=>{q.moveTo(-.8,-.2);q.lineTo(.8,-.2);q.quadraticCurveTo(.72,.6,0,.8);q.quadraticCurveTo(-.72,.6,-.8,-.2)},['iron','leather','teal','leather','#4a4142'][k],{cy:.1,b:.7});if(k==3)for(const d of[-1,1])p.ln(d*.75,-.1,-d*.45,.62,.13);if(k==4)hotc(p,0,.35,.5,.3)}});
+const bossArm=(p,d,hx,hy)=>{const sx=d*1.0,sy=-.02,mx=(sx+hx)/2+d*.2,my=(sy+hy)/2+.05;p.bar(sx,sy,mx,my,.42,'orcD');p.bar(mx,my,hx,hy,.39,'orcD')};
+const fist=(p,x,y,r=.27)=>p.circ(x,y,r,'orcD');
+const at=(p,x,y,a,k,f)=>{const c=p.g;c.save();c.translate(x,y);c.rotate(a);c.scale(k,k);f();c.restore()};
+// Poses: 0 rest, 1 lifting, 2 raised (big blow held), 3 coming down, 4 on the ground, 5 drawn back, 6 on the way,
+// 7 hit, 8 beaten: arms spread, weapon dropped. 2 and 3 are drawn over the head (TOP).
+const TOP=[2,3];
+// hammer: left hand, right hand, size. The handle goes through both hands, the head sits past the right one.
+const HAM=[[-.1,-.98,.95,-.88,1],[.1,-.8,1.0,-.35,1.05],[.05,-.85,.35,-.15,1.3],[-.15,-.75,.1,-1.05,1.25],[-.2,-.9,0,-1.3,1],[.3,-.85,1.2,-.4,1],[.15,-1.0,1.0,-1.12,1],[-.05,-.95,.42,-1.38,1]];
+const hammer=(p,w)=>{p.bar(-1.15,0,w?.75:.5,0,.17,'wood');if(w){p.sh(q=>q.rect(.42,-.71,.78,1.42),'iron',{cx:.8,cy:0,b:.8});for(const y of[-.74,.48])p.sh(q=>q.rect(.33,y,.96,.26),'gold',{flat:1});p.poly([[1.2,-.2],[1.6,0],[1.2,.2]],'bone')}else p.poly([[.4,-.3],[.7,-.15],[.85,-.4],[1.0,-.05],[.85,.35],[.4,.3]],'iron',{lw:.15})};
+// axes: hand, angle, size of the right one; the left one is its mirror unless the pose gives its own
+const AX=[[1.35,-.7,.55,1],[1.4,-.45,1.5,1.05],[.85,-.3,2.55,1.2],[1.3,-.7,1.75,1.15],[1.3,-.95,.95,1],[1.6,-.2,1.35,1],[1.4,-.95,.45,1.05],[.6,-1.4,-.5,1.05]];
+const axe=(p,w)=>{p.bar(0,.5,0,-1.35,.15,'wood');if(w)p.sh(q=>{q.moveTo(0,-1.2);q.quadraticCurveTo(.5,-1.3,.85,-1.7);q.quadraticCurveTo(1.25,-.95,.8,-.25);q.quadraticCurveTo(.5,-.65,0,-.7);q.closePath()},'steel',{cx:.5,cy:-1,b:.6});else p.poly([[0,-1.2],[.4,-1.28],[.3,-1.02],[.52,-.9],[.28,-.68],[0,-.7]],'steel',{lw:.14})};
+// staff: right hand, angle, size, left hand, glow
+const STF=[[1.2,-.75,0,1,-1.05,-.8,.6],[1.25,-.55,.12,1.05,-1.15,-.55,.7],[1.0,-.5,.05,1.25,-1.0,-.5,1.1],[1.1,-.85,0,1.12,-.95,-.9,1.1],[1.05,-1.2,-.05,1,-.8,-1.25,1.2],[1.4,-.35,.4,1,-1.05,-.75,.6],[1.2,-.95,.05,1,-1.05,-.8,.7],[.85,-1.25,-.38,1,-1.05,-.8,.9]];
+const staff=(p,w,gl)=>{p.bar(0,1.7,0,w?-.95:-.65,.15,'wood');if(w){p.glow(0,-1.2,.7+gl*.3,'#7dff6a',.9);p.circ(0,-1.2,.36,'bone');for(const d of[-1,1])p.circ(d*.13,-1.25,.08,'dark',{flat:1,lw:.02})}else p.poly([[-.15,-.6],[-.08,-.95],[.02,-.75],[.16,-.9],[.15,-.58]],'bone',{lw:.1})};
+// chain: left hand, right hand; the end that flies starts at the right one (HuntView.BALL)
+const CHN=[[-.75,-.86,1.12,-.72],[-.7,-.84,.8,-.6],[-.7,-.8,.35,-.45],[-.6,-.95,.2,-1.0],[-.6,-.95,.15,-1.25],[-.8,-.8,1.4,-.1],[-.75,-.88,1.2,-.92],[-.7,-.92,.5,-1.15],[-1.75,-.5,1.7,-.5]];
+// fists: right one [x, y, size], left one the mirror unless the punch is with one hand
+const FST=[[1.3,-.6,1],[1.1,-.5,1.15],[.62,-.35,1.45],[.6,-.95,1.25],[.55,-1.35,1.05],[1.55,-.05,1.1],[1.05,-1.0,1.15],[.3,-1.7,1.15],[1.75,-.5,1]];
 const ARMS=[
- (p,ps,w)=>{const c=p.g;c.save();if(ps==1){c.translate(.35,-.1);c.rotate(-.75)}if(ps==2){c.translate(-.75,-.55);c.rotate(.2)}
-  armOf(p,1,1.12,-.85);armOf(p,-1,.35,-1.02);p.bar(-.25,-.98,w?2.05:1.75,-.86,.17,'wood');
-  if(w){p.sh(q=>q.rect(1.55,-1.6,.78,1.42),'iron',{cx:1.9,cy:-1,b:.8});for(const y of[-1.6,-.42])p.sh(q=>q.rect(1.46,y,.96,.26),'gold',{flat:1});p.poly([[2.33,-1.1],[2.75,-.9],[2.33,-.7]],'bone')}
-  else p.poly([[1.5,-1.2],[1.8,-1.05],[1.95,-1.3],[2.1,-.95],[1.95,-.55],[1.5,-.6]],'iron',{lw:.15});
-  p.circ(1.12,-.92,.23,'orcD',{flat:1});p.circ(.35,-.96,.23,'orcD',{flat:1});c.restore()},
- (p,ps,w)=>{for(const d of[-1,1]){const hx=d*(ps==1?1.6:ps==2?.95:1.35),hy=ps==1?-.35:ps==2?-1.1:-.7,c=p.g;armOf(p,d,hx,hy);c.save();c.translate(hx,hy);c.rotate(d*(ps==1?1.15:ps==2?-.35:.55));c.scale(d,1);p.bar(0,.5,0,-1.35,.15,'wood');
-  if(w)p.sh(q=>{q.moveTo(0,-1.2);q.quadraticCurveTo(.5,-1.3,.85,-1.7);q.quadraticCurveTo(1.25,-.95,.8,-.25);q.quadraticCurveTo(.5,-.65,0,-.7);q.closePath()},'steel',{cx:.5,cy:-1,b:.6});else p.poly([[0,-1.2],[.4,-1.28],[.3,-1.02],[.52,-.9],[.28,-.68],[0,-.7]],'steel',{lw:.14});
-  p.circ(0,0,.2,'orcD',{flat:1});c.restore()}},
- (p,ps,w)=>{const c=p.g,y=ps==1?.35:ps==2?-.35:0;c.save();c.translate(0,y);armOf(p,1,1.2,-.75);armOf(p,-1,-1.05,-.8);p.bar(1.2,1.0,1.2,w?-1.75:-1.45,.15,'wood');
-  if(w){p.glow(1.2,-1.95,ps?1:.8,'#7dff6a',.9);p.circ(1.2,-1.95,.36,'bone');for(const d of[-1,1])p.circ(1.2+d*.13,-2.0,.08,'dark',{flat:1,lw:.02})}else p.poly([[1.05,-1.4],[1.12,-1.75],[1.22,-1.55],[1.36,-1.7],[1.35,-1.38]],'bone',{lw:.1});
-  p.circ(1.2,-.75,.2,'orcD',{flat:1});if(w){p.glow(-1.05,-1.1,.9,'#7dff6a',ps?1:.6);p.circ(-1.05,-1.1,ps?.2:.13,'#7dff6a',{flat:1})}c.restore()}];
-for(const k of[0,1,2])for(const ps of[0,1,2])for(const w of[1,0])LAY[`arms${k}_${ps}_${w}`]=p=>ARMS[k](p,ps,w);
-LAY.pads1=p=>{for(const d of[1,-1]){for(const k of[-.5,0,.5]){p.g.save();p.g.translate(d*1.05,0);p.g.rotate(d*.45+k*1.5);p.poly([[-.15,-.4],[0,-.98],[.15,-.4]],'bone');p.g.restore()}p.circ(d*1.05,0,.52,'iron');p.arc(d*1.05,0,.34,0,7,.07,'rust');p.circ(d*1.05,0,.1,'gold',{flat:1})}};
+ (p,s,w)=>{if(s==8){bossArm(p,-1,-1.75,-.55);bossArm(p,1,1.7,-.45);fist(p,-1.75,-.55);fist(p,1.7,-.45);at(p,1.5,-1.55,.35,1,()=>hammer(p,w));return}
+  const[lx,ly,rx,ry,k]=HAM[s];bossArm(p,-1,lx,ly);bossArm(p,1,rx,ry);at(p,rx,ry,Math.atan2(ry-ly,rx-lx),k,()=>hammer(p,w));fist(p,lx,ly,.27*k);fist(p,rx,ry,.27*k)},
+ (p,s,w)=>{if(s==8){for(const d of[-1,1]){bossArm(p,d,d*1.75,-.5);fist(p,d*1.75,-.5);p.g.save();p.g.scale(d,1);at(p,1.35,-1.45,1.25,1,()=>axe(p,w));p.g.restore()}return}
+  for(const d of[-1,1]){const[x,y,a,k]=AX[s>4&&d<0?0:s];p.g.save();p.g.scale(d,1);bossArm(p,1,x,y);at(p,x,y,a,k,()=>axe(p,w));fist(p,x,y,.27*k);p.g.restore()}},
+ (p,s,w)=>{if(s==8){bossArm(p,-1,-1.75,-.5);bossArm(p,1,1.75,-.45);fist(p,-1.75,-.5);fist(p,1.75,-.45);at(p,.5,-1.55,1.35,1,()=>staff(p,w,0));return}
+  const[rx,ry,a,k,lx,ly,gl]=STF[s];bossArm(p,-1,lx,ly);bossArm(p,1,rx,ry);at(p,rx,ry,a,k,()=>staff(p,w,gl));fist(p,rx,ry,.27*k);fist(p,lx,ly,.27*k);if(w){p.glow(lx,ly-.28,.8+gl*.2,'#7dff6a',Math.min(1,gl));p.circ(lx,ly-.28,.1+gl*.09,'#7dff6a',{flat:1})}},
+ (p,s,w)=>{const[lx,ly,rx,ry]=CHN[s];bossArm(p,-1,lx,ly);bossArm(p,1,rx,ry);if(s<8){const n=Math.max(2,Math.round(Math.hypot(rx-lx,ry-ly)/.19));for(let i=0;i<=n;i++){const t=i/n;at(p,lx+(rx-lx)*t,ly+(ry-ly)*t-.5*t*(1-t),Math.atan2(ry-ly-.5*(1-2*t),rx-lx),1,()=>link(p,i))}}fist(p,lx,ly);fist(p,rx,ry)},
+ (p,s,w)=>{const hot=s>1&&s<5;for(const d of[-1,1]){const[x,y,k]=FST[s>4&&s<8&&d<0?0:s];p.g.save();p.g.scale(d,1);bossArm(p,1,x,y);if(w){p.glow(x,y,.95*k,'#ff7a22',hot?.9:.45);stone(p,x,y,.5*k,d+1.4,'#675b59');hotc(p,x,y,.42*k,d*.5,hot)}else fist(p,x,y,.29*k);p.g.restore()}}];
+for(const k of[0,1,2,3,4])for(let s=0;s<9;s++)for(const w of k==3?[1]:[1,0])LAY[`arms${k}_${s}_${w}`]=p=>ARMS[k](p,s,w);
+// spikes point out and back, never forward (they read as a beard when he faces the player)
+LAY.pads1=p=>{for(const d of[1,-1]){for(const k of[-.3,.3,.9])at(p,d*1.05,0,d*(k+.85),1,()=>p.poly([[-.15,-.4],[0,-.95],[.15,-.4]],'bone'));p.circ(d*1.05,0,.52,'iron');p.arc(d*1.05,0,.34,0,7,.07,'rust');p.circ(d*1.05,0,.1,'gold',{flat:1})}};
+LAY.pads3=p=>{for(const d of[-1,1]){for(const a of[-.35,.25,.85])at(p,d*1.06,0,d*(a+.75),1,()=>p.poly([[-.14,-.38],[0,-.86],[.14,-.38]],'bone'));p.sh(q=>q.roundRect(d*1.06-.48,-.46,.96,.92,.22),'iron',{cx:d*1.06,cy:0,b:.6});p.ln(d*1.06-.3,0,d*1.06+.3,0,.09,'gold');p.ln(d*1.06,-.3,d*1.06,.3,.09,'gold')}};
+LAY.pads4=p=>{for(const d of[-1,1]){stone(p,d*1.12,.02,.54,d+1.3,'#5a5150');for(const a of[.2,.95])at(p,d*1.12,.02,d*(a+.5),1,()=>p.poly([[-.2,-.36],[-.02,-.88],[.2,-.36]],'#7a6d69',{lw:.13}));hotc(p,d*1.12,.02,.4,d*.9)}};
 LAY.pads0=p=>{for(const d of[1,-1]){p.circ(d*1.02,.02,.44,'orcD');p.ln(d*.85,-.15,d*1.2,.2,.07,'red');p.ln(d*1.0,-.25,d*1.28,.05,.05,'red')}};
-const face=p=>{for(const d of[-1,1])p.poly([[d*.34,-.32],[d*1.0,-.3],[d*.42,.1]],'orcD');p.circ(0,-.18,.52,'orcD');for(const d of[-1,1]){p.poly([[d*.36,-.55],[d*.27,-1.0],[d*.1,-.64]],'bone');p.circ(d*.2,-.42,.075,'fire',{flat:1})}};
+const face=p=>{for(const d of[-1,1])p.poly([[d*.34,-.32],[d*1.0,-.2],[d*.42,.1]],'orcD');p.circ(0,-.18,.52,'orcD');for(const d of[-1,1])p.circ(d*.2,-.42,.075,'fire',{flat:1})};
 LAY.head_bare=p=>{face(p);p.poly([[-.1,.3],[-.13,-.3],[0,-.5],[.13,-.3],[.1,.3]],'dark');p.ln(.2,-.2,.4,.08,.06,'red')};
-LAY.head0=p=>{face(p);horns(p,-.2,1.45);p.sh(q=>{q.moveTo(-.5,-.2);q.arc(0,-.12,.5,PI*1.05,-.05*PI);q.lineTo(.42,.2);q.quadraticCurveTo(0,.52,-.42,.2);q.closePath()},'iron',{cy:-.12,b:.6});p.bar(0,-.52,0,.24,.09,'gold');for(const d of[-1,1])p.circ(d*.27,-.12,.05,'gold',{flat:1,lw:.05})};
-LAY.head1=p=>{face(p);for(const d of[-1,1])p.poly([[d*.12,-.1],[d*.58,.18],[d*.46,-.32]],'stoneD');p.sh(q=>{q.moveTo(-.46,.18);q.quadraticCurveTo(-.5,-.4,-.17,-.86);q.lineTo(.17,-.86);q.quadraticCurveTo(.5,-.4,.46,.18);q.quadraticCurveTo(0,.44,-.46,.18)},'stone',{cy:-.3,b:.6});for(const d of[-1,1])p.poly([[d*.1,-.48],[d*.31,-.36],[d*.15,-.3]],'fire',{lw:.05});p.circ(0,-.82,.09,'dark',{flat:1,lw:.04})};
+LAY.head0=p=>{face(p);for(const d of[-1,1])p.sh(q=>{q.moveTo(d*.38,-.4);q.quadraticCurveTo(d*1.05,-.62,d*1.5,.38);q.quadraticCurveTo(d*.95,-.02,d*.4,.08);q.closePath()},'bone',{cy:-.1,b:.5});p.sh(q=>{q.moveTo(-.5,-.2);q.arc(0,-.12,.5,PI*1.05,-.05*PI);q.lineTo(.42,.2);q.quadraticCurveTo(0,.52,-.42,.2);q.closePath()},'iron',{cy:-.12,b:.6});p.bar(0,-.52,0,.24,.09,'gold');for(const d of[-1,1])p.circ(d*.25,-.36,.065,'fire',{flat:1,lw:.04})};
+LAY.head1=p=>{face(p);for(const d of[-1,1])p.poly([[d*.12,-.1],[d*.66,.42],[d*.46,-.32]],'stoneD');p.sh(q=>{q.moveTo(-.46,.18);q.quadraticCurveTo(-.5,-.4,-.17,-.86);q.lineTo(.17,-.86);q.quadraticCurveTo(.5,-.4,.46,.18);q.quadraticCurveTo(0,.44,-.46,.18)},'stone',{cy:-.3,b:.6});for(const d of[-1,1])p.poly([[d*.1,-.48],[d*.31,-.36],[d*.15,-.3]],'fire',{lw:.05});p.circ(0,-.82,.09,'dark',{flat:1,lw:.04})};
 LAY.head2=p=>{face(p);for(const a of[-.9,-.45,0,.45,.9])p.poly([[Math.sin(a)*.4-.1,0],[Math.sin(a)*1.15,.95-Math.abs(a)*.45],[Math.sin(a)*.4+.1,0]],a?(Math.abs(a)>.6?'purple':'red'):'yellow',{lw:.08});p.sh(q=>{q.moveTo(-.44,-.3);q.quadraticCurveTo(0,-.95,.44,-.3);q.quadraticCurveTo(.4,.2,0,.24);q.quadraticCurveTo(-.4,.2,-.44,-.3)},'bone',{cy:-.25,b:.5});for(const d of[-1,1])p.circ(d*.18,-.36,.11,'dark',{flat:1,lw:.03});p.ln(0,-.2,0,.02,.05)};
-window.bosses=()=>{const S=430,k=60,COL=6,ids=Object.keys(LAY),[c,q]=cv(S*COL,S*Math.ceil(ids.length/COL)),m={size:S,k,ids:{}};
- ids.forEach((id,i)=>{const x=i%COL*S,y=(i/COL|0)*S,[c2,g2]=cv(S,S),p=new Pen(g2,'ember');p.k=.42;g2.translate(S/2,S/2);g2.scale(k,k);LAY[id](p);const d=g2.getImageData(0,0,S,S).data;for(let j=0;j<S;j++)for(const z of[j,(S-1)*S+j,j*S,j*S+S-1])if(d[z*4+3]>20){console.error('boss layer '+id+' is cut at the cell edge');j=S;break}
-  q.drawImage(c2,x,y);m.ids[id]=[x,y]});return[c.toDataURL(),m]};
+LAY.head3=p=>{face(p);for(const d of[-1,1])p.sh(q=>{q.moveTo(d*.42,-.3);q.quadraticCurveTo(d*1.0,-.45,d*1.12,.22);q.quadraticCurveTo(d*.8,-.05,d*.42,.05);q.closePath()},'bone',{flat:1});p.circ(0,-.16,.56,'iron');for(const x of[-.3,-.1,.1,.3])p.ln(x,-.56,x*.9,-.12,.07);p.bar(-.5,-.1,.5,-.1,.1,'gold');for(const d of[-1,1])p.circ(d*.2,-.36,.07,'fire',{flat:1,lw:.03})};
+LAY.head4=p=>{face(p);for(const a of[-1.9,-1.15,1.15,1.9])at(p,0,-.15,a,1,()=>p.poly([[-.17,-.42],[0,-1.02],[.17,-.42]],'#7a6d69',{lw:.13}));stone(p,0,-.17,.56,.2,'#3d3537');for(const d of[-1,1])p.poly([[d*.1,-.42],[d*.36,-.52],[d*.3,-.28]],'#ffd257',{lw:.05});hotc(p,0,.08,.3,1.5)};
+// Trimmed layers on one sheet. ids: [x, y, w, h on the sheet, x, y of the corner from the boss's middle], px; k px = radius 1
+window.bosses=()=>{const S=500,k=60,G=8,W=2048,l=[],m={k,top:TOP,ids:{}};
+ for(const id in LAY){const[c,g2]=cv(S,S),p=new Pen(g2,'ember');p.k=.42;g2.translate(S/2,S/2);g2.scale(k,k);LAY[id](p);const d=g2.getImageData(0,0,S,S).data;let a=S,b=S,e=0,f=0;for(let y=0;y<S;y++)for(let x=0;x<S;x++)if(d[(y*S+x)*4+3]>2){a=Math.min(a,x);b=Math.min(b,y);e=Math.max(e,x+1);f=Math.max(f,y+1)}
+  if(a<1||b<1||e>S-1||f>S-1)console.error('boss layer '+id+' is cut at the cell edge');l.push({id,c,a,b,w:e-a,h:f-b})}
+ l.sort((p,q)=>q.h-p.h);let x=G,y=G,row=0;for(const o of l){if(x+o.w+G>W){x=G;y+=row+G;row=0}o.x=x;o.y=y;x+=o.w+G;row=Math.max(row,o.h)}
+ const[c,q]=cv(W,Math.ceil((y+row+G)/4)*4);for(const o of l){q.drawImage(o.c,o.a,o.b,o.w,o.h,o.x,o.y,o.w,o.h);m.ids[o.id]=[o.x,o.y,o.w,o.h,o.a-S/2,o.b-S/2]}return[c.toDataURL(),m]};
 </script>

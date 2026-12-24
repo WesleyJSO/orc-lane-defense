@@ -29,10 +29,10 @@ A camp in an open field at night, no castle, no taps in the battle. On when the 
 One boss at a time in a round lava crater, against a clock, without taps. On when the cfg has `cc.hunt`; numbers and their meaning in `balance.events.hunt.hunt`.
 
 - Rules: `scripts/hunt_battle.gd` (static functions on the pure sim; `BattleSim.start_castle`, `castle_refresh`, `step` and `progress` hand over to it; state in `sim.hunt`). Heroes stand around the boss and break helmet (stun), shoulder pads (more damage) and weapon (smaller blow) in the boss's own order; his big blow is announced by red ground and heroes get out by chance; under 30% life he rages and the floor shrinks. Out of time or all heroes down = the same boss again.
-- Bosses take turns by level and never end: Rock Breaker (circle), Twin Blades (two cones), Pack Caller (three circles + goblins).
+- Bosses take turns by level and never end: Rock Breaker (circle), Twin Blades (two cones), Pack Caller (three circles + goblins), Chain Dragger (ball and chain, one long lane), Lava Fist (fire everywhere but next to him).
 - Upgrades for event gold, on the heroes and towers tabs: Break (no cap), Dodge, Time (capped); `st.hunt_ups`, back to 0 with a Prestige. The Crest upgrade "gate" gives hunt time here.
 - Score, gold, Crests, shop, ranking: as in every mode. A beaten boss counts `points` for the event mission.
-- Drawing: `scripts/hunt_view.gd` (used by `event_view.gd`), pictures from `node tools/art/bake_hunt.js`. After moving `pads`, bake again: the rocks are part of the crater picture.
+- Drawing: `scripts/hunt_view.gd` (used by `event_view.gd`), pictures from `node tools/art/bake_hunt.js`. Arms have nine poses per boss, a few in between on purpose (Wesley: not too fluid). `tests/boss_reel.gd` (workflow `boss-reel`) films every movement of every boss. After moving `pads`, bake again: the rocks are part of the crater picture.
 - Pace: `events.hunt` has its own `strength_growth` 1.16 / `gold_growth` 1.11 (first Prestige of a free player at L28 after 39 min, L48 after 3 h).
 - Tuning: `EV_HUNT='{"hp":3000}'` and `EV_CFG='{"strength_growth":1.13}'` try other numbers in `tools/event_sim.gd`.
 

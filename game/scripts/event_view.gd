@@ -131,6 +131,10 @@ func _draw() -> void:
 func _draw_unit(u: Dictionary, now: float) -> void:
 	if u.has("boss"):
 		hunt.draw_boss(self, u)
+	elif sim.is_hunt() and u.team > 0:
+		if not hunt.draw_leap(self, u):
+			super(u, now)
+			hunt.draw_mark(self, u)
 	else:
 		super(u, now)
 
@@ -139,7 +143,7 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 func _layout() -> void:
 	if sim.is_hunt():   # the crater, in the middle of what is free
 		sc = minf(size.x / sim.W, size.y / HuntView.ROWS)
-		origin = Vector2((size.x - sim.W * sc) / 2.0, (size.y - HuntView.ROWS * sc) * 0.6)
+		origin = Vector2((size.x - sim.W * sc) / 2.0, (size.y - HuntView.ROWS * sc) * 0.6) + hunt.shake() * sc
 		return
 	if not sim.camp.is_empty():  # the whole field around the bonfire
 		sc = minf(size.x / sim.W, size.y / sim.H)

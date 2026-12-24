@@ -456,7 +456,7 @@ func _hunt_shots() -> void:
 	ui.tab = "heroes"
 	ui.refresh()
 	var s := Events.sim
-	for lv in [49, 50, 51]:   # one of each kind
+	for lv in [46, 47, 48, 49, 50]:   # one of each kind
 		s.start_castle(s.cc, lv)
 		var kind := int(s.hunt.kind)
 		await _hunt_until(func(): return int(s.hunt.phase) == HuntBattle.FIGHT, 5.0)

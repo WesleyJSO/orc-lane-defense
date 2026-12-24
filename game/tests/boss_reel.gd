@@ -1,5 +1,5 @@
 extends Node
-## Films every movement of the three Warlord Hunt bosses with the game's own rules and drawing, for
+## Films every movement of all Warlord Hunt bosses with the game's own rules and drawing, for
 ## reviews of their look. One picture per 1/20 s; reel.json says which movement each picture shows.
 ##   godot --path game --fixed-fps 20 res://tests/boss_reel.tscn -- <output folder>
 
@@ -37,7 +37,7 @@ func _ready() -> void:
 	add_child(view)
 	await get_tree().process_frame
 	view.size = get_viewport().get_visible_rect().size
-	for k in 3:
+	for k in 5:
 		await _boss(k)
 	var f := FileAccess.open(out + "/reel.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(frames))
@@ -51,9 +51,9 @@ func _boss(k: int) -> void:
 	hold = true
 	wait_blow = true
 	s.state = "running"
-	s.start_castle(s.cc, 49 + k)
+	s.start_castle(s.cc, 46 + k)
 	assert(int(s.hunt.kind) == k)
-	await _film("enter", 0.9)
+	await _film("enter", float(s.cc.hunt.enter_s) + 0.3)
 	_only([])
 	await _film("still", 2.5)
 	_only([1])
@@ -80,7 +80,7 @@ func _boss(k: int) -> void:
 	view.hunt._seen = 0.01
 	while int(s.hunt.phase) != HuntBattle.FALL:
 		await _film("fury", DT)
-	await _film("fall", 0.85)
+	await _film("fall", float(s.cc.hunt.fall_s) - 0.05)
 
 
 ## Leaves only these heroes (by place) on the floor; the others do not come back meanwhile.
@@ -100,10 +100,23 @@ func _blow(label: String) -> void:
 	wait_blow = false
 	s.hunt.blow_t = 0.0
 	await _film(label, DT)
+	for u in s.units:   # the first hero in the red ground is hit, the others get out: both to be seen
+		if u.team > 0:
+			u.dodge = null
+	var caught := false
+	for u in s.units:
+		if u.team > 0 and HuntBattle.inside(s.hunt.blow.areas, Vector2(u.x, u.y), float(u.r)):
+			if caught or label == "blow_broken" or _in_red() < 2:
+				u.dodge = HuntBattle._safe_spot(s, u, s.hunt.blow.areas)
+			caught = true
 	while not s.hunt.blow.is_empty():
 		await _film(label, DT)
 	wait_blow = true
 	await _film(label, 1.0)
+
+
+func _in_red() -> int:
+	return s.units.filter(func(u): return u.team > 0 and HuntBattle.inside(s.hunt.blow.areas, Vector2(u.x, u.y), float(u.r))).size()
 
 
 func _break(part: String) -> void:

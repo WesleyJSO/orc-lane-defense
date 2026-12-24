@@ -5228,5 +5228,19 @@
   "ja": "60時間守り抜く城。ランキング付き。",
   "ko": "60시간 동안 지키는 성. 순위가 있어요.",
   "zh_TW": "守護城堡60小時，附排行榜。"
+ },
+ "Chain Dragger": {
+  "pt": "Arrasta-Corrente",
+  "es": "Arrastracadenas",
+  "ja": "鎖引き",
+  "ko": "사슬 끌이",
+  "zh_TW": "拖鏈者"
+ },
+ "Lava Fist": {
+  "pt": "Punho-de-Lava",
+  "es": "Puño de Lava",
+  "ja": "溶岩の拳",
+  "ko": "용암 주먹",
+  "zh_TW": "熔岩之拳"
  }
 }
