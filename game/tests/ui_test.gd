@@ -959,10 +959,10 @@ func _event_shop_test(main: Control) -> void:
 	Events.st.best = 3000
 	var crests := Events.rebuild_gain()
 	ok(Events.offer_x("crest_x") == 1.0 and not Events.buy(_shop_item("ev_x2g")), "Gold offer: once, no Crests")
-	Events.st.claimed = [3]   # an activity with Sigils claimed before the offer
+	Events.st.claimed = [2]   # an activity with Sigils claimed before the offer
 	var s1 := Game.sigils
 	ok(Events.buy(_shop_item("ev_x3")) and is_equal_approx(Events.gold_mult(), g * 3.0) and Events.rebuild_gain() == crests * 3, "Deluxe offer replaces the x2, no adding up")
-	ok(Game.sigils == s1 + 2 * int(Events.cfg().milestone_rewards[3].sigils), "activities claimed before get the missing Sigils")
+	ok(Game.sigils == s1 + 2 * int(Events.cfg().milestone_rewards[2].sigils), "activities claimed before get the missing Sigils")
 	ok(not Events.can_buy(_shop_item("ev_x2")) and Events.can_buy(_shop_item("ev_x5")), "smaller offers leave the shop, the bigger one stays")
 	main.event_ui._offer_card(_shop_item("ev_x5"))
 	var txt := ""
@@ -971,7 +971,7 @@ func _event_shop_test(main: Control) -> void:
 	ok(txt.contains(tr("Offers do not add up.")) and txt.contains("x3") and txt.contains("x5"), "the card warns that offers do not add up")
 	main._close_popup()
 	ok(not Events.has_crown() and Events.buy(_shop_item("ev_x5")) and Events.has_crown() and Events._tag().ends_with("+"), "Supreme offer gives the crown")
-	ok(Events.result_reward({"rank": 1, "score": 3000, "sigil_x": 5.0}).sigils == 50 and Events.result_reward({"rank": 1, "score": 3000}).sigils == 10, "first place: 50 Sigils with x5, 10 without")
+	ok(Events.result_reward({"rank": 1, "score": 3000, "sigil_x": 5.0}).sigils == 75 and Events.result_reward({"rank": 1, "score": 3000}).sigils == 15, "first place: 75 Sigils with x5, 15 without")
 	# time skips
 	Events.st.rate = 10.0
 	Events.st.best_rate = 0.0
