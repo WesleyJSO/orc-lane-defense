@@ -46,7 +46,7 @@ const UPS := {
 	"walls": {"step": 0.10, "k": 1.0, "max": 999},
 	"glory": {"step": 0.05, "k": 5.0, "max": 10, "growth": 1.6},
 	"speed": {"step": 0.02, "k": 3.0, "max": 10},
-	"start": {"step": 5.0, "k": 10.0, "max": 5},
+	"start": {"step": 5.0, "k": 5.0, "max": 5},
 }
 
 
