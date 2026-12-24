@@ -684,15 +684,15 @@ func test_level_gains(B: Dictionary) -> void:
 	ok(float(BattleSim.leveled(B, arrow, 10).cd) < float(arrow.cd), "arrow levels attack faster")
 	# Warlord Hunt: no range from levels, and nothing paid for it
 	var balli: Dictionary = {}
-	var drum: Dictionary = {}
+	var drum_t: Dictionary = {}
 	for d in B.towers:
 		if d.id == "ballista":
 			balli = d
 		if d.id == "drum":
-			drum = d
+			drum_t = d
 	var bh := BattleSim.leveled(B, balli, 20, true)
 	ok(float(bh.range) == float(balli.range) and is_equal_approx(float(bh.dmg_k), 1.0), "hunt: ballista keeps its range and full damage per level")
-	ok(float(BattleSim.leveled(B, drum, 20, true).range) == float(drum.range) and BattleSim.leveled(B, drum, 50, true).maxed and not BattleSim.leveled(B, drum, 49, true).maxed, "hunt: drum grows only haste, Max at its cap")
+	ok(float(BattleSim.leveled(B, drum_t, 20, true).range) == float(drum_t.range) and BattleSim.leveled(B, drum_t, 50, true).maxed and not BattleSim.leveled(B, drum_t, 49, true).maxed, "hunt: drum grows only haste, Max at its cap")
 	ok(is_equal_approx(float(BattleSim.leveled(B, arrow, 500).cd), float(arrow.cd) / 2.0), "arrow attack speed stops at its cap")
 	ok(int(BattleSim.leveled(B, _def(B.towers, "spike"), 8).spikes) == int(_def(B.towers, "spike").spikes) + 2, "spike post gets more spikes")
 	ok(float(BattleSim.leveled(B, _def(B.towers, "ballista"), 10).range) > float(_def(B.towers, "ballista").range), "ballista levels reach farther")
