@@ -1131,20 +1131,15 @@
   "mute_hours": 24
  },
  "events": {
-  "_doc": "3-day castle events, docs/plan/events.md. Times UTC. slots: day 0 = Monday. Score = castle level x 100 + % of the level.",
+  "_doc": "Castle events, docs/plan/events.md. Times UTC. slots: day 0 = Monday, hour = UTC start, hours of play, then results_s of results. Score = castle level x 100 + % of the level. Schedule (Wesley, 2026-12-24): 60 h, Tue and Fri 10:00 UTC (7h Brasilia) to Thu and Sun 22:00 UTC (19h Brasilia); legacy = the old 3-day schedule, kept until the last event that started under it ends.",
   "id_prefix": "ev",
   "start_utc_hour": 0,
   "results_s": 3600,
   "slots": [
-   {
-    "day": 1,
-    "days": 3
-   },
-   {
-    "day": 4,
-    "days": 3
-   }
+   {"day": 1, "hour": 10, "hours": 60},
+   {"day": 4, "hour": 10, "hours": 60}
   ],
+  "legacy": {"until": 1798156800, "start_utc_hour": 0, "slots": [{"day": 1, "days": 3}, {"day": 4, "days": 3}]},
   "types": [
    "siege",
    "hunt",

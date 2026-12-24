@@ -3115,13 +3115,6 @@
   "ko": "성 이벤트",
   "zh_TW": "城堡活動"
  },
- "A castle to defend for 3 days, with a ranking.": {
-  "pt": "Um castelo para defender por 3 dias, com ranking.",
-  "es": "Un castillo que defender durante 3 días, con clasificación.",
-  "ja": "3日間、城を守ってランキングを競います。",
-  "ko": "3일 동안 성을 지키며 순위를 겨룹니다.",
-  "zh_TW": "防守城堡 3 天並競爭排名。"
- },
  "Rewards for reaching levels in the event.": {
   "pt": "Recompensas por alcançar níveis no evento.",
   "es": "Recompensas por alcanzar niveles en el evento.",
@@ -5228,5 +5221,12 @@
   "ja": "堅固な塔",
   "ko": "튼튼한 탑",
   "zh_TW": "堅固塔樓"
+ },
+ "A castle to defend for 60 hours, with a ranking.": {
+  "pt": "Um castelo para defender por 60 horas, com ranking.",
+  "es": "Un castillo que defender durante 60 horas, con ranking.",
+  "ja": "60時間守り抜く城。ランキング付き。",
+  "ko": "60시간 동안 지키는 성. 순위가 있어요.",
+  "zh_TW": "守護城堡60小時，附排行榜。"
  }
 }

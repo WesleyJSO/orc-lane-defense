@@ -263,7 +263,7 @@ func _build_hud() -> void:
 	boost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boost_btn.add_child(boost_lbl)
 
-	# 3-day castle events (Tue-Thu, Fri-Sun): green castle button below Boost with the time left
+	# castle events (Tue-Thu, Fri-Sun, 60 h): green castle button below Boost with the time left
 	# and the room rank; it switches the whole screen to the castle
 	event_btn = Button.new()
 	event_btn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED

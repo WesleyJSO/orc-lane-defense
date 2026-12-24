@@ -18,19 +18,23 @@ C = B["events"]
 
 def info_at(t):
     """Same as EventSchedule.info_at in the game."""
-    h0 = C["start_utc_hour"] * 3600
+    c = dict(C)
+    if "legacy" in c and t < c["legacy"]["until"]:
+        c.update(c.pop("legacy"))
+    h0 = c["start_utc_hour"] * 3600
     day = (t - h0) // 86400
     wk = (day + 3) // 7
-    slots = C["slots"]
+    slots = c["slots"]
     for k in range(2):
         ws = ((wk + k) * 7 - 3) * 86400 + h0
         for i, s in enumerate(slots):
-            s0 = ws + s["day"] * 86400
-            e = s0 + s["days"] * 86400
+            s0 = ws + s["day"] * 86400 + s.get("hour", 0) * 3600
+            pe = s0 + s["hours"] * 3600 if "hours" in s else s0 + s["days"] * 86400 - c["results_s"]
+            e = pe + c["results_s"]
             if t < e:
                 n = (wk + k) * len(slots) + i
-                return {"id": f"{C['id_prefix']}{n}", "n": n, "type": C["types"][(n + C["rotation_offset"]) % len(C["types"])],
-                        "start": s0, "play_end": e - C["results_s"], "end": e}
+                return {"id": f"{c['id_prefix']}{n}", "n": n, "type": c["types"][(n + c["rotation_offset"]) % len(c["types"])],
+                        "start": s0, "play_end": pe, "end": e}
 
 
 def main(a):

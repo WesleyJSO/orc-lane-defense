@@ -1,5 +1,5 @@
 extends Node
-## 3-day competitive castle events (balance.events, design: docs/plan/events.md).
+## Competitive castle events (60 h, Tue and Fri) (balance.events, design: docs/plan/events.md).
 ## Schedule (UTC): Monday rest, one event Tuesday-Thursday, one Friday-Sunday; the last hour of
 ## each is the results hour. Types rotate: Castle Siege, Warlord Hunt, Horde Night.
 ## The event is its own place: a castle held by event towers (wall pads) and event heroes (gate)
@@ -173,7 +173,7 @@ func _expire_results() -> void:
 		save()
 
 
-## Development only (Game.DEV_TOOLS): start a local test event of `type` now, for 3 days, with no
+## Development only (Game.DEV_TOOLS): start a local test event of `type` now, for 60 hours, with no
 ## room or rewards; "" stops it and goes back to the real schedule.
 func test_event(type: String) -> void:
 	sim = null
@@ -185,7 +185,7 @@ func test_event(type: String) -> void:
 		tick()
 	else:
 		var t := now()
-		st = _new_state({"id": "test", "type": type, "start": t - 1.0, "play_end": t + 3.0 * 86400.0, "end": t + 3.0 * 86400.0 + 3600.0})
+		st = _new_state({"id": "test", "type": type, "start": t - 1.0, "play_end": t + 60.0 * 3600.0, "end": t + 61.0 * 3600.0})
 		st.test = true
 		st.relaxed = true
 	save()

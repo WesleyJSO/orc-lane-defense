@@ -922,22 +922,29 @@ func test_unlocks(B: Dictionary) -> void:
 
 func test_events(B: Dictionary) -> void:
 	var c: Dictionary = B.events
-	# unix day 4 (1970-01-05) was a Monday
-	var mon := 4 * 86400.0 + 52 * 7 * 86400.0 * 56   # a Monday (2025-10-27)
+	var mon := float(c.legacy.until) + 3 * 86400.0   # Monday 2026-12-28, after the switch to 60 h events
+	var h := 3600.0
 	var r := EventSchedule.info_at(c, mon + 43200.0)
-	ok(r.phase == "rest" and r.start == mon + 86400.0, "Monday: rest day, next event on Tuesday 00:00 UTC")
-	var a := EventSchedule.info_at(c, mon + 86400.0 + 100.0)
-	ok(a.phase == "play" and a.play_end == mon + 4 * 86400.0 - 3600.0, "Tuesday event runs to Thursday 23:00 UTC")
-	var a2 := EventSchedule.info_at(c, mon + 4 * 86400.0 - 1800.0)
-	ok(a2.phase == "results" and a2.id == a.id, "Thursday 23:30 UTC: results hour")
-	var f := EventSchedule.info_at(c, mon + 4 * 86400.0 + 100.0)
-	ok(f.phase == "play" and f.id != a.id and f.type != a.type, "Friday: the next event, another type")
+	ok(r.phase == "rest" and r.start == mon + 86400.0 + 10 * h, "Monday: rest day, next event on Tuesday 10:00 UTC")
+	var a := EventSchedule.info_at(c, mon + 86400.0 + 10 * h + 100.0)
+	ok(a.phase == "play" and a.play_end == mon + 3 * 86400.0 + 22 * h and a.play_end - a.start == 60 * h, "Tuesday event plays 60 h, to Thursday 22:00 UTC")
+	var a2 := EventSchedule.info_at(c, mon + 3 * 86400.0 + 22.5 * h)
+	ok(a2.phase == "results" and a2.id == a.id, "Thursday 22:30 UTC: results hour")
+	var gap := EventSchedule.info_at(c, mon + 4 * 86400.0 + 5 * h)
+	ok(gap.phase == "rest" and gap.start == mon + 4 * 86400.0 + 10 * h, "Friday morning rests until 10:00 UTC")
+	var f := EventSchedule.info_at(c, mon + 4 * 86400.0 + 10 * h + 100.0)
+	ok(f.phase == "play" and f.id != a.id and f.type != a.type and f.play_end == mon + 6 * 86400.0 + 22 * h, "Friday: the next event, another type, to Sunday 22:00 UTC")
 	var nxt := EventSchedule.info_at(c, mon + 7 * 86400.0 + 100.0)
 	ok(nxt.phase == "rest" and nxt.n == f.n + 1, "next Monday rests again")
 	var seen := {}
 	for k in 3:
-		seen[EventSchedule.info_at(c, mon + 86400.0 + 100.0 + k * 3.5 * 86400.0).type] = true
+		seen[EventSchedule.info_at(c, mon + 86400.0 + 10 * h + 100.0 + k * 3.5 * 86400.0).type] = true
 	ok(seen.size() == 3, "3 event types rotate")
+	# the event that started under the old 3-day schedule ends as it began, with the same ids
+	var old := EventSchedule.info_at(c, float(c.legacy.until) - 1800.0)
+	ok(old.phase == "results" and old.end == float(c.legacy.until) and old.start == float(c.legacy.until) - 3 * 86400.0, "old event keeps its 3 days")
+	var first := EventSchedule.info_at(c, float(c.legacy.until) + 100.0)
+	ok(first.phase == "rest" and first.n == old.n + 1 and first.start == float(c.legacy.until) + 10 * h, "first 60 h event: Friday 10:00 UTC, next id")
 	var b := EventSchedule.sort_board({"a": {"n": "A", "s": 5, "t": 20}, "b": {"n": "B", "s": 9, "t": 30}, "c": {"n": "C", "s": 5, "t": 10}}, "a")
 	ok(b[0].u == "b" and b[1].u == "c" and b[2].u == "a" and b[2].me, "ranking: score, then who got there first")
 	# the castle: a fresh castle holds the first levels; strong towers and heroes go far

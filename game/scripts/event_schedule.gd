@@ -3,8 +3,15 @@ extends RefCounted
 ## Pure helpers for the events (no autoloads, so the headless tests can use them).
 
 ## The event at unix time t: {id, n, type, start, play_end, end, phase}; phase is "play",
-## "results" (the last hour) or "rest" (no event now: the fields describe the next one).
+## "results" (the hour after play_end) or "rest" (no event now: the fields describe the next one).
+## A slot is {day (0 = Monday), hour (UTC start), hours (of play)}; the old form {day, days} (start at
+## start_utc_hour, results in the last hour) still works. Before c.legacy.until the legacy keys apply,
+## so an event that started under the old schedule ends as it began.
 static func info_at(c: Dictionary, t: float) -> Dictionary:
+	if c.has("legacy") and t < float(c.legacy.until):
+		c = c.duplicate()
+		c.merge(c.legacy, true)
+		c.erase("legacy")
 	var h0 := float(c.start_utc_hour) * 3600.0
 	var day := int(floor((t - h0) / 86400.0))
 	var wk := int(floor((day + 3) / 7.0))   # weeks start on Monday (unix day 0 was a Thursday)
@@ -12,13 +19,15 @@ static func info_at(c: Dictionary, t: float) -> Dictionary:
 	for k in 2:
 		var week_start := (float(wk + k) * 7.0 - 3.0) * 86400.0 + h0
 		for i in slots.size():
-			var s0 := week_start + float(slots[i].day) * 86400.0
-			var e := s0 + float(slots[i].days) * 86400.0
+			var sl: Dictionary = slots[i]
+			var s0 := week_start + float(sl.day) * 86400.0 + float(sl.get("hour", 0)) * 3600.0
+			var pe := s0 + float(sl.hours) * 3600.0 if sl.has("hours") else s0 + float(sl.days) * 86400.0 - float(c.results_s)
+			var e := pe + float(c.results_s)
 			if t < e:
 				var n := (wk + k) * slots.size() + i
 				var types: Array = c.types
 				var d := {"id": "%s%d" % [c.id_prefix, n], "n": n, "type": types[posmod(n + int(c.rotation_offset), types.size())],
-					"start": s0, "play_end": e - float(c.results_s), "end": e}
+					"start": s0, "play_end": pe, "end": e}
 				d.phase = "rest" if t < s0 else ("play" if t < d.play_end else "results")
 				return d
 	return {}

@@ -22,7 +22,7 @@ func groups() -> Array:
 			["heropass", tr("Hero Pass"), tr("Rewards for every 10 maps you clear, new each month.")],
 			["offer", tr("Special offer"), tr("A pack for real money. A new one comes every 2 days.")],
 			["boost", tr("Gold x2"), tr("Doubles all gold for 1 hour.")],
-			["castle", tr("Castle event"), tr("A castle to defend for 3 days, with a ranking.")],
+			["castle", tr("Castle event"), tr("A castle to defend for 60 hours, with a ranking.")],
 			["activities", tr("Event activities"), tr("Rewards for reaching levels in the event.")],
 			["chat", tr("Chat"), tr("Talk to other players.")],
 			["back", tr("Back"), tr("Goes to the screen before.")],
