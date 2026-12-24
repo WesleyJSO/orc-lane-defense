@@ -113,10 +113,11 @@ func _chip(st: Array) -> Control:
 	return p
 
 
-## The unit on light rays, square at the bottom where the card goes on.
+## The unit (or an icon) on light rays, square at the bottom where the card goes on.
 class Picture extends Control:
 	const R := 10.0
 	var unit := ""
+	var icon := ""      # instead of a unit
 	var look := "gold"
 
 	func _init() -> void:
@@ -134,4 +135,7 @@ class Picture extends Control:
 		ShopLook.draw_rays(self, shape, mid, mid.length(), look, 0.17)
 		draw_rect(Rect2(0, size.y - 3, size.x, 3), Color("0d0f12"))
 		var s := minf(size.x - 30.0, size.y - 30.0)
+		if icon != "":
+			draw_texture_rect(Art.icon(icon), Rect2(mid - Vector2(s, s) / 2.0, Vector2(s, s)), false)
+			return
 		Art.draw_fitted(self, unit, Rect2(mid - Vector2(s, s) / 2.0, Vector2(s, s)))

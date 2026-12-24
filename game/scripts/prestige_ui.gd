@@ -45,9 +45,13 @@ func open_event(done: Callable) -> void:
 		rows.append(["hunt_break", m.tr("Hunt upgrades"), _lv(_most(["break", "dodge", "time"], Events.hunt_up_level)), _lv(0)])
 	elif not Events.fire_ups().is_empty():
 		rows.append(["campfire", m.tr("Bonfire upgrades"), _lv(_most(Events.fire_ups().map(func(u): return str(u.id)), Events.level)), _lv(0)])
+	var note: String = m.tr("Your best level stays for the ranking.")
+	var left := float(Events.st.gold)
+	if left >= maxf(1000.0, Events.away_card_min() * Events.gold_mult()):   # 5 minutes of income: worth spending first
+		note += "\n" + m.tr("You still have %s unspent. It is lost.") % ("● " + Game.fmt(left))
 	_open("crest", "prestige_ev", "crest", Events.rebuild_gain(), m.tr("Crests for the event's upgrades"), rows,
 		[["prizes", m.tr("Best level")], ["diamond", m.tr("Diamonds")], ["up_walls", m.tr("Crest upgrades")], ["crest", m.tr("Crests")]],
-		m.tr("Your best level stays for the ranking."), func():
+		note, func():
 			if Events.rebuild():
 				done.call())
 

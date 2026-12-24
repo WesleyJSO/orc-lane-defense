@@ -805,10 +805,29 @@ func _stats(d: Dictionary, kind: String) -> Array:
 	return parts
 
 
+## The Prestige banner, then the Crest upgrades as cards, three in a row (picked by Wesley, 2026-12-24).
 func _build_rebuild() -> void:
-	var rc := _card("", 22)
-	rc.add_theme_stylebox_override("panel", m._box(m.PANEL, 10, GREEN))
-	var rl: Label = rc.get_child(0).get_child(0)
+	var rc := ShopLook.RayPanel.new()
+	rc.look = "glory"
+	rc.light_x = 66.0
+	rc.add_theme_stylebox_override("panel", m._box(m.CARD, 12))
+	rc.custom_minimum_size.y = 118
+	list.add_child(rc)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	rc.add_child(h)
+	h.add_child(m._icon("prestige_ev", 92))
+	var tv := VBoxContainer.new()
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_child(tv)
+	for t in [[tr("Prestige"), 36], [tr("Start the event over and get Crests."), 21]]:
+		var l: Label = m._label(t[0], t[1])
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+		l.add_theme_constant_override("shadow_offset_x", 0)
+		l.add_theme_constant_override("shadow_offset_y", 2)
+		tv.add_child(l)
 	var rb: Button = m._button("", 28)
 	m._paint(rb, m.BTN_GLORY)
 	m._side_icon(rb, "crest")
@@ -816,27 +835,86 @@ func _build_rebuild() -> void:
 		_toast(tr("Prestige! Back to Level 1"))
 		refresh()))
 	_btn_on(rc, rb)
+	rb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_dyn.append(func():
 		var g := Events.rebuild_gain()
-		rl.text = tr("Prestige")
 		rb.text = "+%d" % g   # the Crests you would get now; off at 0 (Wesley, 2026-12-23)
 		m._side_icon(rb, "crest")
 		rb.disabled = g <= 0)
 	_head(tr("Crest upgrades (kept until the event ends)"))
+	var g3: GridContainer = m.look.grid(list, 3)
 	for u in Events.cfg().castle.upgrades:
-		var pid: String = u.id
-		var row := _up_row("timer" if pid == "away" or (pid == "gate" and _is_hunt()) else "campfire" if _is_camp_gate(pid) else "up_" + pid, "crest", Color("a9b3bd"))
-		var pl: Label = row[0]
-		var ps: VBoxContainer = row[1]
-		var pb: Button = row[2]
-		pb.pressed.connect(func(): Events.buy_up(pid))
-		_dyn.append(func():
-			var ud: Dictionary = Events.up_def(pid)
-			pl.text = _up_name(pid) + "   " + ("%d/%d" % [Events.up_level(pid), int(ud.max)] if ud.has("max") else str(Events.up_level(pid)))
-			m._fill_stats(ps, _up_stats(pid), 22)
-			var cost := Events.up_cost(pid)
-			pb.text = tr("Max") if cost < 0 else str(cost)
-			pb.disabled = cost < 0 or int(Events.st.keystones) < cost)
+		_up_card(g3, str(u.id))
+
+
+const UP_LOOK := {"walls": "gold", "heroes": "lux", "chest": "supreme", "gate": "red", "start": "steel", "away": "teal"}
+
+## One Crest upgrade: picture on light rays with its level, name, what it gives now and (green) the next step.
+func _up_card(g: GridContainer, id: String) -> void:
+	var p := PanelContainer.new()
+	var face: StyleBoxFlat = m._box(m.CARD, 12)
+	face.set_content_margin_all(2)
+	p.add_theme_stylebox_override("panel", face)
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.custom_minimum_size.x = 1
+	g.add_child(p)
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 0)
+	p.add_child(all)
+	var pic := ChoiceUI.Picture.new()
+	pic.icon = "timer" if id == "away" or (id == "gate" and _is_hunt()) else "campfire" if _is_camp_gate(id) else "up_" + id
+	pic.look = UP_LOOK.get(id, "steel")
+	pic.custom_minimum_size.y = 112
+	all.add_child(pic)
+	var lv: Label = m._outlined(m._label("", 22))
+	pic.add_child(lv)
+	lv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	lv.offset_right = -9
+	lv.offset_bottom = -4
+	lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	lv.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	var pad := MarginContainer.new()
+	pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for k in ["left", "right", "top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + k, 8)
+	all.add_child(pad)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	pad.add_child(v)
+	var name_l: Label = m._label(_up_name(id), 23)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_l.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(name_l)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 7)
+	v.add_child(row)
+	for st in _up_stats(id):
+		row.add_child(m._icon(st[0], 26))
+	m._hint_on(row, str(_up_stats(id)[0][0]))
+	var now: Label = m.look.number("", 23)
+	row.add_child(now)
+	var more: Label = m.look.number("", 23)
+	more.add_theme_color_override("font_color", GREEN)
+	row.add_child(more)
+	var b: Button = m._button("", 27)
+	m._paint(b, m.BTN_GLORY)
+	b.custom_minimum_size = Vector2(0, 66)
+	m._side_icon(b, "crest")
+	b.pressed.connect(func(): Events.buy_up(id))
+	v.add_child(b)
+	_dyn.append(func():
+		var ud: Dictionary = Events.up_def(id)
+		var n := Events.up_level(id)
+		lv.text = "%d/%d" % [n, int(ud.max)] if ud.has("max") else tr("Lv %d") % n
+		var parts: PackedStringArray = str(_up_stats(id)[0][1]).split("  (")   # "+30%  (+10%)"
+		var cost := Events.up_cost(id)
+		now.text = parts[0]
+		more.text = parts[1].trim_suffix(")") if parts.size() > 1 and cost >= 0 else ""
+		b.text = tr("Max") if cost < 0 else str(cost)
+		b.disabled = cost < 0 or int(Events.st.keystones) < cost)
 
 
 ## A row of an upgrade list: picture, name over its numbers, buy button. [name label, stats box, button]
