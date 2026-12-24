@@ -70,7 +70,7 @@ func _ready() -> void:
 	main._on_tab("army")
 	main._troop_popup(Game.troop_def("knight"))
 	await _shot("troop_card")
-	main._show_hint(main.popup.find_children("*", "HBoxContainer", true, false).filter(func(h): return h.get_meta("hint", "") == "attackspeed")[0], "attackspeed")
+	main._show_hint(main.popup.find_children("*", "PanelContainer", true, false).filter(func(h): return h.get_meta("hint", "") == "attackspeed")[0], "attackspeed")
 	await _shot("icon_hint")
 	main._squad_popup(Game.hero_def("champion"))
 	await _shot("hero_card")
