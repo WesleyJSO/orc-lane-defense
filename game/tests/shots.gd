@@ -53,7 +53,7 @@ func _ready() -> void:
 		main.battle.force_look = "snow"   # the lightest look: the time must stay readable, with no box behind it
 		await _fight()
 		var at := (float(ei.play_end) if ei.phase == "play" else float(ei.start)) - 600.0
-		var base := floor(at)
+		var base := floorf(at)
 		base += 1.0 if posmod(int(base), 2) == 1 else 2.0   # an even second: red time, at the start of a beat
 		Events.time_shift = base - Game.now()
 		await _frames(2)
