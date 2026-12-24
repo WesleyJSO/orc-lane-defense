@@ -5004,5 +5004,19 @@
   "ja": "時間",
   "ko": "시간",
   "zh_TW": "時間"
+ },
+ "Next big prize": {
+  "pt": "Próximo prêmio grande",
+  "es": "Próximo gran premio",
+  "ja": "次の大きな報酬",
+  "ko": "다음 큰 보상",
+  "zh_TW": "下一個大獎"
+ },
+ "Step %d": {
+  "pt": "Etapa %d",
+  "es": "Etapa %d",
+  "ja": "ステップ%d",
+  "ko": "%d단계",
+  "zh_TW": "第 %d 階段"
  }
 }

@@ -76,12 +76,13 @@ static func round_shape(r: Rect2, radius: float) -> PackedVector2Array:
 ## A panel whose face has light rays from behind its picture on the left. look "" = plain panel.
 class RayPanel extends PanelContainer:
 	var look := ""
+	var light_x := 52.0
 
 	func _draw() -> void:
 		if look == "":
 			return
 		var all := Rect2(Vector2.ZERO, size)
-		var light := Vector2(52, size.y / 2.0)
+		var light := Vector2(light_x, size.y / 2.0)
 		var s: StyleBoxFlat = get_theme_stylebox("panel")
 		ShopLook.draw_rays(self, ShopLook.round_shape(all.grow(-1), float(s.corner_radius_top_left)), light, light.distance_to(size), look, 0.15)
 		var rim: StyleBoxFlat = s.duplicate()
@@ -270,7 +271,8 @@ func timer(left: Callable) -> HBoxContainer:
 	var h: HBoxContainer = m._stat_box("timer", 26, 34)
 	var tick := func(): h.get_child(1).text = m._days_clock(left.call())
 	tick.call()
-	m._pop_dyn.append(tick)
+	# only once it is in the pop-up: opening one clears the list of the pop-up before it
+	h.tree_entered.connect(func(): m._pop_dyn.append(tick), CONNECT_ONE_SHOT)
 	return h
 
 

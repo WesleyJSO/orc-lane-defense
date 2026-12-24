@@ -1,12 +1,17 @@
 class_name HeroPassUI
 extends RefCounted
 ## Screens of the Hero Pass (rules in hero_pass.gd), built with main.gd's widgets: the track with a
-## free and a paid reward per step, and the card shown before paying.
+## free and a paid reward per step, and the card shown before paying. Look of the track: model "Next
+## big prize" approved by Wesley, 2026-12-24.
 
-const PAID := Color("332c47")
-const CELL_H := 84.0
-const ROW_H := 98.0
-const NODE_W := 84.0
+const PAID := Color("40306b")
+const RIM := Color("a986f5")
+const TODAY := Color("ffd65a")
+const CELL_H := 66.0
+const ROW_H := 76.0
+const NODE_W := 72.0
+const NODE := 50.0
+const BIG := 5                 # every 5th step has a bigger prize
 
 var m: Control                 # main.gd
 
@@ -23,20 +28,11 @@ func _pass() -> HeroPass:
 func open(at := -1) -> void:
 	var hp := _pass()
 	hp.roll()
-	var v: VBoxContainer = m._popup_head(m.tr("Hero Pass"))
-	v.add_theme_constant_override("separation", 12)
-	v.get_parent().custom_minimum_size.x = 648
-	var head: HBoxContainer = v.get_child(0)
-	var time: HBoxContainer = m._stat_box("timer", 26, 36)
-	head.add_child(time)
-	head.move_child(time, head.get_child_count() - 2)
-
-	# maps toward the next step
+	# in the head: time left, and maps toward the next step
+	var time: HBoxContainer = m.look.timer(hp.season_left)
 	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 14)
-	v.add_child(line)
-	var map_icon: TextureRect = m._icon("map", 44)
-	line.add_child(map_icon)
+	line.add_theme_constant_override("separation", 8)
+	line.add_child(m._icon("map", 42))
 	var bar: ProgressBar = m._bar(m.GOLD, Color("0f1114"))
 	bar.custom_minimum_size = Vector2(0, 36)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -49,10 +45,12 @@ func open(at := -1) -> void:
 	bar_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bar.add_child(bar_l)
 	line.add_child(_node(mini(hp.steps(), hp.steps_done() + 1), hp.steps_done() >= hp.steps(), false))
-	var note: Label = m._label("", 22)
-	note.modulate = m.DIM
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(note)
+	var v: VBoxContainer = m.look.popup(m.tr("Hero Pass"), "lux", "pass", {"under": [time, line]})
+	v.add_theme_constant_override("separation", 10)
+	var note: Label = m.look.note(v, "")
+	note.add_theme_font_size_override("font_size", 22)
+	if hp.steps_done() < hp.steps():
+		v.add_child(_big_prize())
 
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 12)
@@ -65,7 +63,7 @@ func open(at := -1) -> void:
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	sc.scroll_deadzone = m.SCROLL_DEADZONE
-	sc.custom_minimum_size = Vector2(0, clampf(m.size.y - m._safe_top() - 560.0, 300.0, 960.0))
+	sc.custom_minimum_size = Vector2(0, clampf(m.size.y - m._safe_top() - 850.0, 250.0, ROW_H * 9))
 	v.add_child(sc)
 	var rows := VBoxContainer.new()
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -97,11 +95,11 @@ func open(at := -1) -> void:
 		m._side_icon(buy, "heropass")
 		buy.pressed.connect(buy_popup.bind(true))
 		m._pair(v, claim, buy)
+		buy.size_flags_stretch_ratio = 1.25
 
 	var shown := hp.steps_done()
 	var shown_season := hp.season
 	var live := func():
-		time.get_child(1).text = m._days_clock(hp.season_left())
 		bar.value = hp.step_progress()
 		bar_l.text = "%d / %d" % [hp.step_progress(), int(hp.cfg().step_maps)]
 		note.text = m.tr("All steps done. The next season starts on the 1st.") if hp.steps_done() >= hp.steps() \
@@ -116,6 +114,57 @@ func open(at := -1) -> void:
 	await m.get_tree().process_frame
 	if is_instance_valid(sc):
 		sc.scroll_vertical = at
+
+
+## The next step with a bigger paid prize, and beside it the prize of the last step.
+func _big_prize() -> Control:
+	var hp := _pass()
+	var n := mini(hp.steps(), (hp.steps_done() / BIG + 1) * BIG)
+	var r := show_reward(hp.reward("paid", n))
+	var p := ShopLook.RayPanel.new()
+	p.look = "lux"
+	p.light_x = 78.0
+	var s: StyleBoxFlat = m._box(m.CARD, 13, RIM)
+	s.set_content_margin_all(12)
+	p.add_theme_stylebox_override("panel", s)
+	p.custom_minimum_size.y = 150
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	p.add_child(h)
+	h.add_child(m._gap(2))
+	h.add_child(m._icon(r[0], 104))
+	var tv := VBoxContainer.new()
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.alignment = BoxContainer.ALIGNMENT_CENTER
+	tv.add_theme_constant_override("separation", -2)
+	h.add_child(tv)
+	var name: Label = m._label(m.tr("Next big prize"), 23)
+	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for l: Label in [name, m._label(r[1], 48), m._label(m.tr("Step %d") % n, 22)]:
+		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+		l.add_theme_constant_override("shadow_offset_x", 0)
+		l.add_theme_constant_override("shadow_offset_y", 3)
+		tv.add_child(l)
+	if n < hp.steps():
+		var last := show_reward(hp.reward("paid", hp.steps()))
+		var box := PanelContainer.new()
+		var sb: StyleBoxFlat = m._box(Color(0.05, 0.06, 0.07, 0.72), 12)
+		sb.set_content_margin_all(6)
+		box.add_theme_stylebox_override("panel", sb)
+		box.custom_minimum_size.x = 150
+		h.add_child(box)
+		var bv := VBoxContainer.new()
+		bv.alignment = BoxContainer.ALIGNMENT_CENTER
+		bv.add_theme_constant_override("separation", 0)
+		box.add_child(bv)
+		var i: TextureRect = m._icon(last[0], 58)
+		i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		bv.add_child(i)
+		bv.add_child(m.look.number(last[1], 27))
+		var at: Label = m.look.number(m.tr("Step %d") % hp.steps(), 20)
+		at.modulate = m.DIM
+		bv.add_child(at)
+	return p
 
 
 ## The step to show first: the oldest one to claim, or the next one to reach.
@@ -153,10 +202,10 @@ func _col_head(text: String, icons: Array) -> Control:
 ## Step number in a circle, with the line that joins the steps behind it.
 func _node(n: int, done: bool, with_line: bool) -> Control:
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(NODE_W if with_line else 58.0, ROW_H if with_line else 58.0)
+	c.custom_minimum_size = Vector2(NODE_W if with_line else NODE, ROW_H if with_line else NODE)
 	var w := c.custom_minimum_size.x
 	var h := c.custom_minimum_size.y
-	var face: Color = m.GOLD if done else Color("3b424b")
+	var face: Color = TODAY if done else Color("3b424b")
 	if with_line:
 		var l := ColorRect.new()
 		l.color = face
@@ -164,11 +213,11 @@ func _node(n: int, done: bool, with_line: bool) -> Control:
 		l.size = Vector2(10, h)
 		c.add_child(l)
 	var p := Panel.new()
-	p.add_theme_stylebox_override("panel", m._box(face, 29, m.INK))
-	p.position = Vector2(w / 2.0 - 29.0, h / 2.0 - 29.0)
-	p.size = Vector2(58, 58)
+	p.add_theme_stylebox_override("panel", m._box(face, int(NODE / 2.0), m.INK))
+	p.position = Vector2(w / 2.0 - NODE / 2.0, h / 2.0 - NODE / 2.0)
+	p.size = Vector2(NODE, NODE)
 	c.add_child(p)
-	var t: Label = m._label(str(n), 26)
+	var t: Label = m._label(str(n), 24)
 	t.set_anchors_preset(Control.PRESET_FULL_RECT)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -181,27 +230,46 @@ func _node(n: int, done: bool, with_line: bool) -> Control:
 ## [icon, text] of a reward.
 static func show_reward(r: Dictionary) -> Array:
 	if r.has("diamonds"):
-		return ["diamond", str(int(r.diamonds))]
+		return ["diamond", "+%d" % int(r.diamonds)]
 	if r.has("sigils"):
-		return ["sigil", str(int(r.sigils))]
+		return ["sigil", "+%d" % int(r.sigils)]
 	if r.has("glory"):
-		return ["glory", str(int(r.glory))]
+		return ["glory", "+%d" % int(r.glory)]
 	if r.has("gold_minutes"):
 		return ["goldchest", TranslationServer.translate("%d h") % int(r.gold_minutes / 60.0)]
 	return ["boost", TranslationServer.translate("%d h") % int(r.boost_hours)]
 
 
-## One reward. Gold frame = tap to claim, check = claimed, lock = needs the pass.
+## Button of a reward, with light rays when there is something to look at.
+class Cell extends Button:
+	var look := ""
+
+	func _draw() -> void:
+		if look == "":
+			return
+		var all := Rect2(Vector2.ZERO, size)
+		var rim: StyleBoxFlat = get_theme_stylebox("normal").duplicate()
+		ShopLook.draw_rays(self, ShopLook.round_shape(all.grow(-1), float(rim.corner_radius_top_left)), size / 2.0, size.length() / 2.0, look, 0.17)
+		rim.draw_center = false
+		rim.shadow_size = 0
+		draw_style_box(rim, all)
+
+
+## One reward. Gold = tap to claim, check = claimed, lock = needs the pass.
 func _cell(side: String, n: int, sc: ScrollContainer) -> Button:
 	var hp := _pass()
 	var ready := hp.can_claim(side, n)
 	var got := hp.is_claimed(side, n)
 	var locked := side == "paid" and not hp.bought
-	var b := Button.new()
+	var b := Cell.new()
+	b.look = "supreme" if ready else ("lux" if side == "paid" and n % BIG == 0 and not got else "")
 	b.custom_minimum_size = Vector2(1, CELL_H)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var s: StyleBoxFlat = m._box(PAID if side == "paid" else m.CARD, 10, m.GOLD if ready else m.INK)
+	var s: StyleBoxFlat = m._box(PAID if side == "paid" else m.CARD, 12, TODAY if ready else m.INK)
+	if ready:
+		s.shadow_color = Color(1.0, 0.79, 0.29, 0.4)
+		s.shadow_size = 7
 	for k in ["normal", "hover", "pressed", "disabled"]:
 		b.add_theme_stylebox_override(k, s)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
@@ -213,13 +281,11 @@ func _cell(side: String, n: int, sc: ScrollContainer) -> Button:
 	h.add_theme_constant_override("separation", 10)
 	mid.add_child(h)
 	var r := show_reward(hp.reward(side, n))
-	h.add_child(m._icon(r[0], 54 if n % 5 == 0 else 44))
-	var l: Label = m._label(r[1], 28)
+	h.add_child(m._icon(r[0], 48 if n % BIG == 0 else 40))
+	var l: Label = m._label(r[1], 26)
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(l)
 	mid.modulate.a = 0.35 if got else 1.0
-	if not ready:
-		l.modulate = m.DIM
 	if got or locked:
 		var badge: TextureRect = m._place_icon(b, "check" if got else "lock", Rect2(0, 0, 30, 30))
 		badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
