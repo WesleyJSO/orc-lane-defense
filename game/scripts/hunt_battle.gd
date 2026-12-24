@@ -143,7 +143,7 @@ static func step(s: BattleSim, dt: float) -> void:
 	for u in s.units:
 		if not u.has("boss"):
 			_keep_in(s, u)
-		if dt > 0.0:
+		if dt > 0.0 and u.has("px"):   # not the goblins that came in this step
 			u.vx = (u.x - u.px) / dt
 			u.vy = (u.y - u.py) / dt
 	_cleanup(s)

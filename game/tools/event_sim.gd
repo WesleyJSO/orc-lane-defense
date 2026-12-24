@@ -25,7 +25,7 @@ func _init() -> void:
 		spends = [1.0, 2.0, 3.0, 5.0]
 	for sp in spends:
 		var r := _play(type, minutes, sp)
-		print("EVENT %s %.0f min spend x%.1f: best level %d (%s), rebuilds %d, falls %s, keystones %d, pads %d, heroes %d, gold/h %s, speed x%s hp x%s shot x%s, skip %s h, 2h skip pays %s, hunt ups %s" % [type, minutes, sp, r.best / 100, r.marks, r.rebuilds, r.falls, r.ks_total, r.pads, r.heroes, String.num(r.gold_h, 0), OS.get_environment("EV_SPEED"), OS.get_environment("EV_HP"), OS.get_environment("EV_SHOT"), OS.get_environment("EV_SKIP"), r.pay, r.hups])
+		print("EVENT %s %.0f min spend x%.1f: best level %d (%s), rebuilds %d (first %s), falls %s, keystones %d, pads %d, heroes %d, gold/h %s, speed x%s hp x%s shot x%s, skip %s h, 2h skip pays %s, hunt ups %s" % [type, minutes, sp, r.best / 100, r.marks, r.rebuilds, r.first, r.falls, r.ks_total, r.pads, r.heroes, String.num(r.gold_h, 0), OS.get_environment("EV_SPEED"), OS.get_environment("EV_HP"), OS.get_environment("EV_SHOT"), OS.get_environment("EV_SKIP"), r.pay, r.hups])
 	quit(0)
 
 
@@ -74,6 +74,7 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 	var best_min := 0.0
 	var pay: Array = []       # what a 2 h time skip pays when the castle first reaches these levels
 	var rebuilds := 0
+	var first_reb := ""   # level and minute of the first forced Prestige
 	var falls := 0
 	var stuck_t := 0.0
 	var best := 100
@@ -149,6 +150,8 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 			ks += g
 			ks_total += g
 			rebuilds += 1
+			if first_reb == "":
+				first_reb = "L%d@%dm" % [top, int(t / 60.0)]
 			stuck_t = 0.0
 			top = 1
 			gold = float(C.start_gold)
@@ -224,4 +227,4 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		if changed:
 			setup.call(s.map_index, false)
 	marks.append("end:L%d" % (best / 100))
-	return {"best": best, "marks": " ".join(marks), "rebuilds": rebuilds, "falls": "%d (%d heroes fell)" % [falls, fell] if C.has("hunt") else str(falls), "hups": hups, "ks_total": ks_total, "pads": pads.size(), "heroes": heroes.size(), "pay": " ".join(pay), "gold_h": gold_total / (minutes / 60.0)}
+	return {"best": best, "marks": " ".join(marks), "rebuilds": rebuilds, "first": first_reb, "falls": "%d (%d heroes fell)" % [falls, fell] if C.has("hunt") else str(falls), "hups": hups, "ks_total": ks_total, "pads": pads.size(), "heroes": heroes.size(), "pay": " ".join(pay), "gold_h": gold_total / (minutes / 60.0)}
