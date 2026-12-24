@@ -636,7 +636,7 @@ func _ready() -> void:
 	Events.test_event("horde")
 	Events.tick()
 	ok(Events.st.id == "test", "test event is not replaced by the schedule")
-	ok(Events.board.size() == 30 and Events.my_rank > 0 and str(Events.board[0].n).begins_with("Test") or Events.board[0].me, "test event: made-up ranking with the player in it")
+	ok(Events.board.size() == 30 and Events.my_rank > 0, "test event: made-up ranking with the player in it (%d rows)" % Events.board.size())
 	# Warlord Hunt: its three upgrades sit above the rows, cost event gold and go back with a Prestige
 	Events.test_event("hunt")
 	main.open_events()

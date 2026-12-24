@@ -211,6 +211,8 @@ func test_event(type: String) -> void:
 	_forget_room()
 	board = []
 	my_rank = -1
+	_test_board_at = -INF
+	_test_made = []
 	if type == "":
 		st = {}
 		tick()
