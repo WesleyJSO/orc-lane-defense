@@ -4661,5 +4661,12 @@
   "ja": "所持 %d",
   "ko": "보유 %d",
   "zh_TW": "擁有 %d"
+ },
+ "Tap where %s goes.": {
+  "pt": "Toque onde %s vai ficar.",
+  "es": "Toca donde irá %s.",
+  "ja": "%sを置く場所をタップ。",
+  "ko": "%s을(를) 둘 곳을 누르세요.",
+  "zh_TW": "點一下%s要放的位置。"
  }
 }
