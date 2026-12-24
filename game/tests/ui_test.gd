@@ -96,6 +96,14 @@ func _ready() -> void:
 	await get_tree().process_frame
 	ok(Game.pick_troop(Game.troop_offer[0]), "pick a troop")
 	ok(Game.owned_troops.size() == 3, "army has 3 troops")
+	# the diamonds tip (nothing to do) goes away by itself (Wesley 2026-12-24: it stayed on screen)
+	var keep_step: int = Game.tutorial_step
+	Game.tutorial_step = main.TIPS.size() - 1
+	main._show_tip()
+	ok(main.tip_lbl.visible, "diamonds tip shows")
+	await get_tree().create_timer(main.TIP_INFO_S + 0.5).timeout
+	ok(not main.tip_lbl.visible and Game.tutorial_step == main.TIPS.size(), "diamonds tip goes away by itself")
+	Game.tutorial_step = maxi(keep_step, main.TIPS.size())
 	main._close_popup()
 	# buy a slot from its row, close the choice without picking (tap outside): the Add stays usable
 	Game.diamonds = 100000
