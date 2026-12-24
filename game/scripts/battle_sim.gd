@@ -53,6 +53,7 @@ var troop_ranks: Dictionary = {}
 var army_bonus := 0.0  # +damage/+life for all troops from levels of heroes/towers in battle  # diamond ranks per troop (0..50), see gem_bonus
 var gold_mult := 1.0
 var hero_stars: Dictionary = {}  # stars per hero id (HeroPowers): abilities on the main lane
+var glory_up := {}            # Glory upgrades of the main game: {atk, hp, rate} as fractions (0.1 = +10%)
 var army_hp_bonus := 0.0     # extra troop life from star passives (Warden)
 var banners: Array = []      # Warden banners: {x, y, t, r, buff, heal}
 var froze := false           # Oracle star 5 used this map
@@ -780,7 +781,7 @@ func _make_unit(def: Dictionary, team: int, x: float, y: float, mult: float) -> 
 
 ## Units per second for one troop type: upgrades raise it (the game's "speed" comes from upgrades).
 func troop_rate(id: String) -> float:
-	return float(_troop_def(id).rate) * (1.0 + B.upgrade.rate_per_level * float(troop_levels.get(id, 0)))
+	return float(_troop_def(id).rate) * (1.0 + B.upgrade.rate_per_level * float(troop_levels.get(id, 0))) * (1.0 + float(glory_up.get("rate", 0.0)))
 
 
 ## Where new troops and heroes come in: just below the bottom edge of the screen
@@ -796,8 +797,8 @@ func _spawn_troop(id: String) -> void:
 	var r := row(sy)
 	var u := _make_unit(def, 1, r[0] + 0.5 + _rng.randf() * (r[1] - r[0] - 1), sy, troop_mult(def.id))
 	var g := gem_bonus(B, int(troop_ranks.get(id, 0)), def)
-	u.atk *= (1.0 + g.atk) * (1.0 + army_bonus)
-	u.hp *= (1.0 + g.hp) * (1.0 + army_bonus) * (1.0 + army_hp_bonus)
+	u.atk *= (1.0 + g.atk) * (1.0 + army_bonus) * (1.0 + float(glory_up.get("atk", 0.0)))
+	u.hp *= (1.0 + g.hp) * (1.0 + army_bonus) * (1.0 + army_hp_bonus) * (1.0 + float(glory_up.get("hp", 0.0)))
 	u.maxhp = u.hp
 	u.spd *= 1.0 + g.speed
 	u.cd /= 1.0 + g.atk_speed
