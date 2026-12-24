@@ -262,7 +262,7 @@ func _build_panel() -> void:
 	pv.add_child(tabs)
 	for t in ["ranking", "heroes", "rebuild", "towers", "fire", "shop"]:
 		# the ranking tab shows the trophy and the prizes button the medal (Wesley, 2026-12-23)
-		var b: Button = m._tab_button({"rebuild": "coin_again", "ranking": "prizes", "fire": "campfire"}.get(t, t), 68)
+		var b: Button = m._tab_button({"rebuild": "coin", "ranking": "prizes", "fire": "campfire"}.get(t, t), 68)
 		b.pressed.connect(func():
 			tab = t
 			_shown_tab = ""   # tapping the open ranking tab goes back to the own row
