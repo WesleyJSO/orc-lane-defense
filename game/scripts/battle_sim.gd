@@ -598,7 +598,9 @@ static func castle_mult(c: Dictionary, lv: int) -> float:
 ## (balance.json level_gains: arrow attack speed, spike count, ballista range, area, chain, and
 ## the effect and reach of supports), up to a cap. Damage per hit gives part of its growth back
 ## for it: multiply it by the returned dmg_k. Same in the main game and the event.
-static func leveled(B_: Dictionary, def: Dictionary, lv: int) -> Dictionary:
+## no_range: the Warlord Hunt, where every tower reaches the boss: levels give no range there, and
+## nothing is paid for it (Wesley, 2026-12-24).
+static func leveled(B_: Dictionary, def: Dictionary, lv: int, no_range := false) -> Dictionary:
 	var g: Dictionary = B_.get("level_gains", {}).get(str(def.get("id", "")), {})
 	var d := def.duplicate()
 	d["dmg_k"] = 1.0
@@ -608,7 +610,7 @@ static func leveled(B_: Dictionary, def: Dictionary, lv: int) -> Dictionary:
 	var worth := 0.0
 	var all_max := true
 	for stat in g:
-		if str(stat).begins_with("_"):
+		if str(stat).begins_with("_") or (no_range and str(stat) == "range"):
 			continue
 		var s: Dictionary = g[stat]
 		var add := minf(float(s.per) * maxi(lv, 0), float(s.max))
@@ -670,7 +672,7 @@ func castle_refresh() -> void:
 			var m := castle_mult(cc, hlv) * (1.0 + hero_bonus)
 			var hb := _hero_base(str(u.def.id))
 			if not hb.is_empty():
-				u.def = leveled(B, castle_def(hb), hlv)
+				u.def = leveled(B, castle_def(hb), hlv, is_hunt())
 			var frac: float = u.hp / maxf(1.0, u.maxhp)
 			u.maxhp = float(u.def.hp) * m
 			u.hp = u.maxhp * frac
@@ -749,7 +751,7 @@ func _level_towers() -> void:
 		if int(t.get("lv", -1)) != lv:
 			t.base = base
 			t.lv = lv
-			t.def = leveled(B, base, lv)
+			t.def = leveled(B, base, lv, is_hunt())
 
 
 ## Layout maps have wide high ground: keep towers beside a path, in reach of it.
@@ -857,7 +859,7 @@ func _spawn_hero(def: Dictionary) -> void:
 	var lv := float(hero_levels.get(def.id, 0))
 	if mode == "castle":
 		var hm := castle_mult(cc, int(lv)) * (1.0 + hero_bonus)
-		var hu := _make_unit(leveled(B, castle_def(def), int(lv)), 1, W / 2 + _rng.randf_range(-2, 2), float(cc.hero_row), hm)
+		var hu := _make_unit(leveled(B, castle_def(def), int(lv), is_hunt()), 1, W / 2 + _rng.randf_range(-2, 2), float(cc.hero_row), hm)
 		hu.hero = true
 		hu.share = 0.0
 		hu.cd /= _shot_haste(def)

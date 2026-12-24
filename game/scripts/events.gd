@@ -135,7 +135,32 @@ func tick() -> void:
 		changed.emit()
 	if sim != null and not playing():
 		sim = null
+	if testing and playing() and now() - _test_board_at >= 2.0:
+		_test_board()
 	_expire_results()
+
+
+var _test_board_at := -INF
+var _test_made: Array = []   # the last made-up board (a board set by hand, as in tests, is kept)
+
+
+## Test events only (Game.DEV_TOOLS): a made-up room of 29 "Test" players around the player's own
+## score, on this phone only. Nothing goes to the live rooms and no prizes come of it.
+func _test_board() -> void:
+	_test_board_at = now()
+	if not board.is_empty() and board != _test_made:
+		return
+	var mine := maxi(100, score())
+	var age := maxf(0.0, now() - float(st.start))
+	var rows := {}
+	for k in 29:
+		var pace := 0.35 + 1.5 * fposmod(sin(float(k) * 12.9898) * 43758.5453, 1.0)   # fixed per player
+		var s := int(100.0 + (float(mine) - 100.0) * pace + age / 60.0 * pace)
+		rows["test%02d" % k] = {"n": "Test %02d" % (k + 1), "s": s, "t": float(k)}
+	rows[Chat.uid] = {"n": Chat.my_name, "s": mine, "t": 1e12}
+	_rows = rows
+	_show_rows()
+	_test_made = board
 
 
 func _forget_room() -> void:
@@ -247,7 +272,12 @@ func level_cost(id: String) -> float:
 
 ## A no-attack tower whose effect and reach are both at their cap: more levels would add nothing.
 func level_maxed(id: String) -> bool:
-	return bool(BattleSim.leveled(Game.B, def_of(id), level(id)).maxed)
+	return bool(BattleSim.leveled(Game.B, def_of(id), level(id), is_hunt()).maxed)
+
+
+## Warlord Hunt: every tower reaches the boss, so range means nothing there.
+func is_hunt() -> bool:
+	return not st.is_empty() and str(st.type) == "hunt"
 
 
 func buy_level(id: String) -> bool:
