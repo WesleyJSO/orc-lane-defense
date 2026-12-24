@@ -284,14 +284,9 @@ func _ready() -> void:
 				main.event_ui.refresh()
 				await _shot("event_horde_" + t)
 		if ty == "siege":
-			# Castle Siege: orc drummers on the earth between the roads, orcs blinking red (on / off)
-			main.event_ui.view.blink = 1
+			# Castle Siege: orc drummers on the earth between the roads, berserk orcs (claw circles)
 			await _frames(3)
 			await _shot("event_drummers_on")
-			main.event_ui.view.blink = 0
-			await _frames(3)
-			await _shot("event_drummers_off")
-			main.event_ui.view.blink = -1
 			await _ring_shots(main.event_ui.view, "event_rings")
 			for t in ["towers", "heroes", "rebuild", "shop", "ranking"]:
 				main.event_ui.tab = t

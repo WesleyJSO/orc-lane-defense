@@ -20,7 +20,6 @@ var sim: BattleSim
 var sc := 20.0
 var origin := Vector2.ZERO
 var paused := false
-var blink := -1              # screenshots: 1 / 0 holds the orc speed blink on / off (-1: runs)
 var fx := BattleFx.new()
 
 
@@ -181,6 +180,10 @@ func _draw_rings(u: Dictionary, now: float) -> void:
 	var at := to_screen(u.x, u.y)
 	var r := Art.body_of(u, sim.mode == "castle") * sc * RING_R
 	var spin := now + float(u.id) * 0.7
+	# Castle Siege: the orc drummers make every orc faster (balance events.siege orc_speed) = berserk
+	if u.team < 0 and sim.mode == "castle" and not sim.cc.get("drummers", []).is_empty():
+		_ring(8, at, r * 0.92, spin * 0.6)
+		r *= 1.2
 	if float(u.get("stun", 0.0)) > 0.0:
 		_ring(6 if _frozen(u) else 5, at, r, 0.0 if _frozen(u) else spin)
 		r *= 1.3
@@ -236,15 +239,6 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	u.gait = float(u.get("gait", float(u.id) * 0.37)) + (v.length() * get_process_delta_time() / STRIDE if not paused else 0.0)
 	var grow := Art.body_of(u, sim.mode == "castle") / Art.body(u.def.id)
 	var tint: Color = COLD if u.slow > 0.0 or _frozen(u) else Color.WHITE  # slowed and frozen ones are icy
-	# Castle Siege: the orc drummers make every orc faster (balance events.siege orc_speed);
-	# orcs blink red, a hard on/off flash with a red rim (buffs are circles on the ground)
-	if u.team < 0 and sim.mode == "castle" and not sim.cc.get("drummers", []).is_empty():
-		var on := (int(now * 2.5 + float(u.id) * 0.05) % 2 == 0) if blink < 0 else blink == 1
-		if on:
-			var at2 := to_screen(u.x, u.y)
-			var rr2: float = float(u.r) * sc * grow * 1.15
-			draw_arc(at2, rr2, 0.0, TAU, 20, Color("ff2a1a"), maxf(2.0, 0.18 * sc))
-			tint = Color(1.9, 0.55, 0.5)
 	Art.draw_unit(self, u.def, u.team, to_screen(u.x, u.y), sc * grow, u.ang, tint, _pose(u, walking))
 	if float(u.hp) < float(u.get("seen_hp", u.hp)) - 0.01:
 		u.hurt_at = now
