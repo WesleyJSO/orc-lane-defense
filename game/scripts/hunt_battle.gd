@@ -67,7 +67,7 @@ static func start(s: BattleSim) -> void:
 	var clock := clock_for(s)
 	s.hunt = {"boss": u, "kind": kind, "phase": ENTER, "t": float(h.enter_s), "clock": clock, "clock_max": clock,
 		"parts": parts, "order": b.order, "focus": str(b.order[0]), "blow": {}, "blow_t": float(h.blow_every) * 0.6,
-		"stun": 0.0, "fury": false, "floor_r": float(h.floor_r), "seen_hp": float(u.hp)}
+		"stun": 0.0, "land": 0.0, "fury": false, "floor_r": float(h.floor_r), "seen_hp": float(u.hp)}
 
 
 static func clock_for(s: BattleSim) -> float:
@@ -251,6 +251,9 @@ static func _boss(s: BattleSim, dt: float) -> void:
 		if st.blow.t <= 0.0:
 			_land(s)
 		return
+	if float(st.land) > 0.0:   # his weapon is still on the ground
+		st.land -= dt
+		return
 	var heroes := _heroes(s)
 	if heroes.is_empty():
 		return
@@ -375,6 +378,7 @@ static func _land(s: BattleSim) -> void:
 				s._log({"k": "power", "x": m.x, "y": m.y, "r": float(a.r) * 0.45})
 	_drop_blow(s)
 	st.blow_t = float(h.blow_every)
+	st.land = float(h.land_s)
 	_note(s, {"k": "part", "part": "blow", "x": b.x, "y": b.y, "r": b.r})
 
 

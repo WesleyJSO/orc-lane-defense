@@ -17,7 +17,7 @@ const EDGE := Color("120d0e")
 const RED := Color("ff3b22")
 const EMBER := Color("ff9b3d")
 const LAND_S := 0.45         # s of the big blow's last pose, weapon on the ground
-const GHOST_S := 0.3         # s a hero's trail stays after a leap
+const GHOST_S := 0.4         # s a hero's trail stays after a leap
 const HURT_S := 0.55         # s a hero hit by the big blow stays red
 const SAFE_S := 0.55         # s a hero who got out shines
 const DROP_S := 0.45         # s of his jump into the crater
@@ -143,7 +143,7 @@ func sync(sim: BattleSim, delta: float) -> void:
 		if u.team > 0 and HuntBattle.dashing(sim, u):
 			if not _leaps.has(int(u.id)):
 				_leaps[int(u.id)] = t
-				_puff(Vector2(u.x, u.y), 0.6, Color("cfe9ff"))
+				_puff(Vector2(u.x, u.y), 0.4, Color("8fb4cc"))
 			_ghosts.append({"def": u.def, "at": Vector2(u.x, u.y), "ang": Vector2.UP.angle_to(u.dodge - Vector2(u.x, u.y)), "t": 0.0})
 		else:
 			_leaps.erase(int(u.id))
@@ -155,7 +155,7 @@ func sync(sim: BattleSim, delta: float) -> void:
 		_dealt += _seen - hp
 	_seen = hp
 	_number_t -= delta
-	if _dealt > 0.0 and _number_t <= 0.0:
+	if _dealt >= 0.5 and _number_t <= 0.0:
 		_side = -_side
 		_pop(Vector2(b.x + _side * 2.9, b.y - 0.6 - 0.5 * _side), "-" + Game.fmt(_dealt), Color("ffe7b0"), 0.9)
 		_dealt = 0.0
@@ -459,7 +459,7 @@ func draw_leap(v: EventView, u: Dictionary) -> bool:
 	var grow := Art.body_of(u, true) / Art.body(u.def.id)
 	for g in _ghosts:
 		if is_same(g.def, u.def):
-			Art.draw_unit(v, g.def, 1, v.to_screen(g.at.x, g.at.y), v.sc * grow, g.ang, Color(0.55, 0.85, 1.0, 0.45 * (1.0 - float(g.t) / GHOST_S)), Art.STEP_A)
+			Art.draw_unit(v, g.def, 1, v.to_screen(g.at.x, g.at.y), v.sc * grow, g.ang, Color(0.55, 0.85, 1.0, 0.6 * (1.0 - float(g.t) / GHOST_S)), Art.STEP_A)
 	var k := clampf((t - float(_leaps.get(int(u.id), t))) / float(v.sim.cc.hunt.dodge_s), 0.0, 1.0)
 	var high := sin(PI * k)
 	u.ang = Vector2.UP.angle_to((u.dodge as Vector2) - Vector2(u.x, u.y))

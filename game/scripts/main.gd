@@ -71,6 +71,7 @@ var missions_dot: Control
 var pass_ui := HeroPassUI.new(self)
 var offers_ui := OffersUI.new(self)
 var daily_ui := DailyUI.new(self)
+var next_event_ui := NextEventUI.new(self)
 var missions_ui := MissionsUI.new(self)
 var boost_ui := BoostUI.new(self)
 var prestige_ui := PrestigeUI.new(self)
@@ -411,8 +412,8 @@ func _process(delta: float) -> void:
 		event_btn.visible = not ei.is_empty()
 		if event_btn.visible:
 			var live := Events.playing()
-			if not live and ei.phase == "results":   # once play ends the button points at the next event (Wesley, 2026-12-24)
-				ei = EventSchedule.info_at(Events.cfg(), float(ei.end) + 1.0)
+			if not live:   # once play ends the button points at the next event (Wesley, 2026-12-24)
+				ei = Events.next_info()
 			var ev_left: float = (float(Events.st.play_end) if live else (float(ei.play_end) if ei.phase == "play" else float(ei.start))) - Events.now()
 			event_lbl.text = _days_clock(maxf(0.0, ev_left)) + ("\n#%d" % Events.my_rank if live and Events.my_rank > 0 else "")
 			event_dot.visible = Events.any_ready()
@@ -1824,13 +1825,14 @@ func _check_event_result() -> void:
 
 ## The castle event: switches the whole screen to the castle ("Main game" comes back).
 ## The main lane pauses while it is open and pays offline gold when it closes.
+## Between two events it opens the pop-up about the next one instead.
 func open_events() -> void:
 	if event_ui != null and is_instance_valid(event_ui):
 		return
-	if not Events.playing() and Events.results.is_empty():
-		var ei := Events.info()
-		if not ei.is_empty():
-			_toast(tr("%s starts in %s") % [Events.type_name(ei.type), _days_clock(maxf(0.0, float(ei.start) - Events.now()))])
+	if not Events.playing():
+		Events.tick()   # it may have started this very second
+	if not Events.playing():
+		next_event_ui.open()
 		return
 	_close_popup()
 	battle.paused = true

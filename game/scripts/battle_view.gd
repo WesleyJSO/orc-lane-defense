@@ -321,6 +321,8 @@ const REACH_SHOW := 1.8   # seconds the reach shows after a level-up or a new to
 ## No tower shows its reach all the time (Wesley, 2026-12-23): after a level-up (or when it is
 ## built) its reach at the new level shows for a moment and fades out. Quick level-ups restart it.
 func _draw_reach(t: Dictionary, c: Vector2, now: float) -> void:
+	if sim.has_method("is_hunt") and sim.is_hunt():
+		return   # Warlord Hunt: every tower reaches the boss, so no reach to show (Wesley, 2026-12-24)
 	var id := str(t.def.id)
 	var lv := int(t.get("lv", 0))
 	if not _reach_lv.has(id) or int(_reach_lv[id]) != lv:

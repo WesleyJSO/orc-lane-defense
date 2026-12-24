@@ -27,7 +27,7 @@ window.floor=()=>{const Z=1.4,N=576,c=cv(Math.round(N*Z),Math.round(N*Z)),R=256;
  g.save();blob(0,0,R-2,.045,5);g.clip();for(let i=0;i<R/4.5;i++){const a=rnd()*6.28,q=Math.sqrt(rnd())*R;blob(Math.cos(a)*q,Math.sin(a)*q,14+rnd()*34,.25,rnd()*9);g.fillStyle=rnd()<.5?'#5b504f':'#746764';g.fill()}
  for(let i=0;i<9;i++){let a=i/9*6.28+rnd()*.4,x=Math.cos(a)*R*.3,y=Math.sin(a)*R*.3;g.beginPath();g.moveTo(x,y);for(let j=0;j<7;j++){a+=(rnd()-.5)*.9;x+=Math.cos(a)*R*.1;y+=Math.sin(a)*R*.1;g.lineTo(x,y)}g.lineJoin='round';g.strokeStyle='#2a2020';g.lineWidth=5;g.stroke();if(i%3==0){g.strokeStyle='#ff8a2a';g.lineWidth=2;g.stroke()}}
  const q=g.createRadialGradient(0,0,R*.6,0,0,R);q.addColorStop(0,'#0000');q.addColorStop(1,'#1a0c0a66');g.fillStyle=q;g.fillRect(-N/2,-N/2,N,N);g.restore();return c[0].toDataURL()};
-// ---- bosses, radius 1, facing up: 0 Rock Breaker (hammer), 1 Twin Blades (axes), 2 Pack Caller (staff),
+// ---- bosses, radius 1, facing up: 0 Rock Breaker (hammer), 1 Twin Blades (axes), 2 Shaman Master (staff),
 // 3 Chain Dragger (ball and chain; HuntView draws the ball and its chain), 4 Lava Fist (stone fists)
 // Layers: foot, cape, body, arms (nine poses, weapon whole or broken), shoulder pads, head. HuntView moves the
 // feet, the cape and the whole boss; the arms go through the poses, a few in between (Wesley, 2026-12-24).

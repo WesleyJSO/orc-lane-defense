@@ -75,6 +75,12 @@ func info() -> Dictionary:
 	return EventSchedule.info_at(cfg(), now())
 
 
+## The event that is on, or the next one once play has ended (its results hour included).
+func next_info() -> Dictionary:
+	var i := info()
+	return EventSchedule.info_at(cfg(), float(i.end) + 1.0) if i.get("phase", "") == "results" else i
+
+
 func playing() -> bool:
 	return not st.is_empty() and now() >= float(st.start) and now() < float(st.play_end)
 

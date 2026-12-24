@@ -278,6 +278,14 @@ func close() -> void:
 	queue_free()
 
 
+func _leave() -> void:
+	if is_queued_for_deletion():
+		return
+	m._close_popup()
+	close()
+	m.next_event_ui.open()
+
+
 ## Level passed or lost. Short, because the event's battle goes on meanwhile.
 func _on_level_ended(won: bool, text: String) -> void:
 	var icon: String = str(Events.st.get("type", "siege")) if won else "orcs"
@@ -322,35 +330,28 @@ func _process(delta: float) -> void:
 
 
 func _update() -> void:
-	var i := Events.info()
+	if not Events.playing():   # time is up: back to the main game, with what comes next
+		_leave()
+		return
 	var st: Dictionary = Events.st
-	var live := Events.playing()
-	title_lbl.text = Events.type_name(st.type) if live else tr("Events")
+	title_lbl.text = Events.type_name(st.type)
 	title_lbl.add_theme_font_size_override("font_size", clampi(680 / maxi(1, title_lbl.text.length()), 22, 34))  # long names stay between the buttons
-	if live:
-		time_lbl.text = m._days_clock(float(st.play_end) - Events.now())
-	elif not i.is_empty():
-		var nxt: float = float(i.start) if i.phase == "rest" else float(i.end)
-		time_lbl.text = tr("Next event in %s") % m._days_clock(maxf(0.0, nxt - Events.now()))
+	time_lbl.text = m._days_clock(float(st.play_end) - Events.now())
 	acts_dot.visible = _activity_ready()
 	gem_lbl.text = Game.grouped(Game.diamonds)
 	# the main game's banner stays in view, so both panels have the same height
 	root.offset_bottom = -m.banner.size.y if m.banner.visible else 0.0
 	bg.offset_bottom = root.offset_bottom
-	for c in chips + [plate, gate_bar, view, acts_btn]:
-		c.visible = live
-	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL if live else Control.SIZE_FILL
 	stage.custom_minimum_size.y = view.top
 	var s := Events.sim
-	if live:
-		gold_lbl.text = Game.fmt(float(st.gold))
-		ks_lbl.text = str(int(st.keystones))
-		lvl_lbl.text = str(int(st.level) if s == null else s.map_index)
-		if Events.drums_left() > 0:
-			time_lbl.text += "  x2 " + m._clock(Events.drums_left())
-	if live and s != null:
+	gold_lbl.text = Game.fmt(float(st.gold))
+	ks_lbl.text = str(int(st.keystones))
+	lvl_lbl.text = str(int(st.level) if s == null else s.map_index)
+	if Events.drums_left() > 0:
+		time_lbl.text += "  x2 " + m._clock(Events.drums_left())
+	if s != null:
 		orcs_lbl.text = "%d / %d" % [s.kills, s.kill_target]
-	var hunting := live and s != null and s.is_hunt()
+	var hunting := s != null and s.is_hunt()
 	hunt_clock.visible = hunting
 	armour.visible = hunting
 	hunt_bar.visible = hunting
@@ -358,7 +359,7 @@ func _update() -> void:
 	orcs_lbl.get_parent().visible = not hunting   # one boss: nothing to count
 	if hunting:
 		_update_hunt(s)
-	elif live and s != null:
+	elif s != null:
 		gate_bar.max_value = maxf(1.0, s.gate_max)
 		gate_bar.value = s.gate_hp
 		gate_lbl.text = "%s / %s" % [Game.fmt(maxf(0.0, s.gate_hp)), Game.fmt(s.gate_max)]
@@ -389,22 +390,22 @@ func refresh() -> void:
 	head_box.visible = false
 	for k in tab_btns:
 		m._paint_tab(tab_btns[k], k == tab)
-	if Events.st.is_empty() or not Events.playing():
-		_build_rest()
-	else:
-		match tab:
-			"towers":
-				_build_units("tower")
-			"heroes":
-				_build_units("hero")
-			"rebuild":
-				_build_rebuild()
-			"fire":
-				_build_fire()
-			"shop":
-				_build_shop()
-			"ranking":
-				_build_ranking()
+	if not Events.playing():
+		_leave()
+		return
+	match tab:
+		"towers":
+			_build_units("tower")
+		"heroes":
+			_build_units("hero")
+		"rebuild":
+			_build_rebuild()
+		"fire":
+			_build_fire()
+		"shop":
+			_build_shop()
+		"ranking":
+			_build_ranking()
 	m._let_touches_scroll(list)
 	_update()
 
@@ -449,25 +450,6 @@ func _head(text: String) -> void:
 	l.add_theme_color_override("font_color", m.GOLD)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(l)
-
-
-func _build_rest() -> void:
-	var i := Events.info()
-	if not i.is_empty():
-		_card(tr("Next: %s") % Events.type_name(i.type) + "\n" + _goal_text(i.type), 24)
-		_note(tr("Events run Tuesday to Thursday and Friday to Sunday. Monday is a rest day."))
-	_build_results()
-
-
-func _goal_text(t: String) -> String:
-	match t:
-		"siege":
-			return tr("Hold the castle against endless orcs. Orc drummers make them faster. Your best castle level counts.")
-		"hunt":
-			return tr("One giant boss at a time, against the clock, in a lava crater. Your best boss counts.")
-		"horde":
-			return tr("Orcs come from every side of your night camp. Keep the bonfire burning: towers only hit what it lights. Your best night counts.")
-	return ""
 
 
 ## Towers or heroes tab: the next pad / spot to build in the strip on top, then the owned ones,
@@ -773,6 +755,8 @@ func _unit_popup(d: Dictionary, kind: String) -> void:
 		lv_l.text = tr("Lv %d") % (lv + 1)
 		var now := _values(d, kind)
 		var items: Array = m._unit_items(_ld(d), now)
+		if Events.st.get("type", "") == "hunt":   # every tower reaches the boss: range means nothing here
+			items = items.filter(func(it): return it[0] != "range")
 		if kind != "tower":
 			items.append(["movespeed", Game.num(float(d.get("speed", 0.0)), 1)])
 		if now.area <= 0.0 and now.chain <= 0.0 and now.damage > 0.0 and items.size() % 3 > 0:
