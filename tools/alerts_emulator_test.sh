@@ -35,7 +35,9 @@ N=$(alarms 1-planned); echo "alarm lines: $N"; [ "$N" -ge 4 ]; ok $? "two alarms
 
 # the phone restarts: the alarms must come back without opening the game
 adb reboot; sleep 10; boot
-sleep 20
+for i in $(seq 40); do   # Android tells the apps about the restart in its own time
+  N=$(alarms 2-reboot); [ "$N" -ge 4 ] && break; sleep 3
+done; echo "waited $((i*3)) s"
 N=$(alarms 2-reboot); echo "alarm lines: $N"; [ "$N" -ge 4 ]; ok $? "alarms are back after a restart"
 
 # the clock reaches the start of the next event, the game stays closed
