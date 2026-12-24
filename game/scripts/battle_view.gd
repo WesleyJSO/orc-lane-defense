@@ -169,6 +169,8 @@ func _draw_drummers(now: float) -> void:
 ## Circles under healed and buffed units (Wesley picked them, 2026-12-24): green with plus signs =
 ## gets life back, yellow turning dashes = faster attacks, red spikes = more damage, blue hexagon =
 ## takes less damage (or has the Oracle's extra life). Several at once lie one around the other.
+## What holds a unit back lies closest to it, only the strongest one: ice spikes = frozen, stars =
+## stunned, snowflakes = slowed (picked by Wesley, 2026-12-24).
 func _draw_rings(u: Dictionary, now: float) -> void:
 	if float(u.get("healed", 0.0)) > 0.0 and now - float(u.get("heal_at", -9.0)) > HEAL_TIME * 0.8:
 		u.heal_at = now
@@ -179,6 +181,12 @@ func _draw_rings(u: Dictionary, now: float) -> void:
 	var at := to_screen(u.x, u.y)
 	var r := Art.body_of(u, sim.mode == "castle") * sc * RING_R
 	var spin := now + float(u.id) * 0.7
+	if float(u.get("stun", 0.0)) > 0.0:
+		_ring(6 if _frozen(u) else 5, at, r, 0.0 if _frozen(u) else spin)
+		r *= 1.3
+	elif float(u.slow) > 0.0:
+		_ring(7, at, r, spin * 0.5)
+		r *= 1.22
 	if float(u.shield) > 0.0 or float(u.hp) > float(u.maxhp) * 1.001:
 		_ring(4, at, r, spin * 0.35)
 		r *= 1.22
@@ -202,6 +210,10 @@ func _draw_rings(u: Dictionary, now: float) -> void:
 			draw_texture_rect_region(RINGS, Rect2(c - side / 2.0, side), Rect2(256, 0, 256, 256), Color(1, 1, 1, (0.4 + 0.6 * left) * fade))
 
 
+static func _frozen(u: Dictionary) -> bool:
+	return float(u.get("stun", 0.0)) > 0.0 and float(u.get("ice", 0.0)) > 0.0
+
+
 ## One cell of the rings picture (its circle has a radius of 84 of the 256 px), turned by ang.
 func _ring(cell: int, at: Vector2, r: float, ang: float, alpha := 1.0) -> void:
 	var half := r * 128.0 / 84.0
@@ -214,7 +226,7 @@ func _ring(cell: int, at: Vector2, r: float, ang: float, alpha := 1.0) -> void:
 func _draw_unit(u: Dictionary, now: float) -> void:
 	var v := Vector2(float(u.get("vx", 0.0)), float(u.get("vy", 0.0)))
 	var up := Vector2.UP if u.team > 0 else Vector2.DOWN
-	var walking := v.length() > 0.35
+	var walking := v.length() > 0.35 and float(u.get("stun", 0.0)) <= 0.0
 	var want := up.angle_to(v) if walking else 0.0
 	if u.tg != null and not walking:
 		want = up.angle_to(Vector2(u.tg.x - u.x, u.tg.y - u.y))
@@ -223,7 +235,7 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	u.ang = lerp_angle(float(u.get("ang", 0.0)), want, 0.15)
 	u.gait = float(u.get("gait", float(u.id) * 0.37)) + (v.length() * get_process_delta_time() / STRIDE if not paused else 0.0)
 	var grow := Art.body_of(u, sim.mode == "castle") / Art.body(u.def.id)
-	var tint: Color = COLD if u.slow > 0.0 else Color.WHITE  # slowed ones stay icy
+	var tint: Color = COLD if u.slow > 0.0 or _frozen(u) else Color.WHITE  # slowed and frozen ones are icy
 	# Castle Siege: the orc drummers make every orc faster (balance events.siege orc_speed);
 	# orcs blink red, a hard on/off flash with a red rim (buffs are circles on the ground)
 	if u.team < 0 and sim.mode == "castle" and not sim.cc.get("drummers", []).is_empty():

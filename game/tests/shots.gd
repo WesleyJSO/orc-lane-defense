@@ -59,6 +59,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	await _shot("battle_stages")
 	await _ring_shots(main.battle, "battle_rings")
+	await _held_shots(main.battle, "battle_held")
 	main._on_tab("heroes")
 	await _shot("heroes_stages")
 	main._troop_popup(Game.troop_def("mage"))
@@ -521,6 +522,28 @@ func _ring_shots(view: BattleView, shot_name: String) -> void:
 	await get_tree().create_timer(0.3).timeout
 	await _shot(shot_name)
 	Events.set_process(true)
+	view.paused = was
+
+
+## Circles of what holds a unit back: stunned, frozen, slowed, and slowed with a buff.
+func _held_shots(view: BattleView, shot_name: String) -> void:
+	var was := view.paused
+	view.paused = true
+	var n := 0
+	for u in view.sim.units:
+		u.haste = 0.3 if n % 4 == 3 else 0.0
+		u.dmgb = 0.0
+		u.shield = 0.0
+		u.erase("heal_at")
+		u.slow = 0.4 if n % 4 >= 2 else 0.0
+		u.stun = 2.0 if n % 4 < 2 else 0.0
+		u.ice = 2.0 if n % 4 == 1 else 0.0
+		n += 1
+	await _frames(3)
+	await _shot(shot_name)
+	for u in view.sim.units:
+		u.stun = 0.0
+		u.ice = 0.0
 	view.paused = was
 
 
