@@ -32,7 +32,7 @@ var max_hours := 2.5
 var run_seed := 42
 var up_growth := 1.3
 var up_cost := 2.0
-var glory_step := 0.05   # glory_step=0.02: a lower top for the Glory upgrade (10 levels)
+var steps := {}          # step.speed=0.03: another step for one upgrade
 var up_on: PackedStringArray = []
 var up_lv := {}
 
@@ -45,6 +45,7 @@ const UPS := {
 	"heroes": {"step": 0.10, "k": 1.0, "max": 999},
 	"walls": {"step": 0.10, "k": 1.0, "max": 999},
 	"glory": {"step": 0.05, "k": 5.0, "max": 10, "growth": 1.6},
+	"speed": {"step": 0.02, "k": 3.0, "max": 10},
 	"start": {"step": 5.0, "k": 10.0, "max": 5},
 }
 
@@ -66,6 +67,9 @@ func _init() -> void:
 		if kv[0] == "free_gems":
 			free_gems = float(kv[1])
 			continue
+		if kv[0].begins_with("step."):
+			steps[kv[0].trim_prefix("step.")] = float(kv[1])
+			continue
 		match kv[0]:
 			"hours":
 				max_hours = float(kv[1])
@@ -78,9 +82,6 @@ func _init() -> void:
 				continue
 			"up_growth":
 				up_growth = float(kv[1])
-				continue
-			"glory_step":
-				glory_step = float(kv[1])
 				continue
 			"up_cost":
 				up_cost = float(kv[1])
@@ -133,6 +134,7 @@ func _init() -> void:
 			if fmod(t, 5.0) < DT:
 				_spend_gold()
 		gold += s.take_gold() * (1.0 + _up("gold"))
+		t /= 1.0 + _up("speed")   # a faster game: the same battle in less real time
 		total += t
 		free_acc += free_gems * t / 3600.0
 		gems += int(free_acc)
@@ -234,7 +236,7 @@ func _spend_points() -> void:
 
 
 func _up(id: String) -> float:
-	return (glory_step if id == "glory" else float(UPS[id].step)) * int(up_lv.get(id, 0))
+	return float(steps.get(id, UPS[id].step)) * int(up_lv.get(id, 0))
 
 
 ## Glory for the next level of an upgrade, -1 at the top.
