@@ -38,9 +38,9 @@ func _ready() -> void:
 
 	var name_box := VBoxContainer.new()
 	name_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	name_box.anchor_top = 0.055
-	name_box.anchor_bottom = 0.055
-	name_box.add_theme_constant_override("separation", -46)
+	name_box.anchor_top = 0.018
+	name_box.anchor_bottom = 0.018
+	name_box.add_theme_constant_override("separation", -100)
 	add_child(name_box)
 	for e in [["Orc Lane", 168, Color("f0b03a")], ["Defense", 104, Color("f1ede3")]]:
 		var l := _text(e[0], e[1], I18n.ui_font(true, true))
