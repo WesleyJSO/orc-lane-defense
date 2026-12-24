@@ -755,6 +755,8 @@ func _unit_popup(d: Dictionary, kind: String) -> void:
 		lv_l.text = tr("Lv %d") % (lv + 1)
 		var now := _values(d, kind)
 		var items: Array = m._unit_items(_ld(d), now)
+		if Events.st.get("type", "") == "hunt":   # every tower reaches the boss: range means nothing here
+			items = items.filter(func(it): return it[0] != "range")
 		if kind != "tower":
 			items.append(["movespeed", Game.num(float(d.get("speed", 0.0)), 1)])
 		if now.area <= 0.0 and now.chain <= 0.0 and now.damage > 0.0 and items.size() % 3 > 0:
