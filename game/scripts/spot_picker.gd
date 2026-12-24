@@ -51,7 +51,7 @@ static func open(parent: Control, ui: Node, field: BattleView, free: Array, ids:
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(l)
-	var back: Button = ui._button(tr("Back"), 24)
+	var back: Button = ui._button(ui.tr("Back"), 24)
 	ui._paint(back, ui.BTN_OFF)
 	back.custom_minimum_size = Vector2(150, 72)
 	back.pressed.connect(func():
