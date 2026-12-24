@@ -548,6 +548,24 @@ func _ready() -> void:
 	main.event_ui.refresh()
 	var rel_left: bool = main.event_ui.list.find_children("*", "CheckButton", true, false).is_empty()
 	ok(rel_left and main.event_ui.list.find_children("*", "PanelContainer", true, false).size() >= 2, "live ranking rows are in the ranking tab, no Relaxed switch")
+	# the list opens with the own row in view and in the middle, at any place
+	var ev_ui = main.event_ui
+	for mine in [1, 14]:
+		Events.board = []
+		for k in 30:
+			Events.board.append({"n": "P%d" % k, "s": 9000 - k * 100, "me": k == mine})
+		ev_ui.tab = "heroes"
+		ev_ui.refresh()
+		ev_ui.tab = "ranking"
+		ev_ui.refresh()
+		for k in 5:
+			await get_tree().process_frame
+		var tag: Array = ev_ui.list.find_children("*", "Label", true, false).filter(func(l): return l.text == tr("You"))
+		var box: Rect2 = ev_ui.scroll.get_global_rect()
+		var tag_y: float = tag[0].get_global_rect().get_center().y if tag.size() == 1 else -1.0
+		ok(tag.size() == 1 and box.has_point(tag[0].get_global_rect().get_center()), "ranking opens with the own row in view (place %d)" % (mine + 1))
+		if mine > 2:
+			ok(absf(tag_y - box.get_center().y) < 24.0, "own row in the middle of the list (%.0f vs %.0f)" % [tag_y, box.get_center().y])
 	Events.board = []
 	await _live_ranking_test(main)
 	main.event_ui._prizes_popup()
@@ -925,6 +943,19 @@ func _event_shop_test(main: Control) -> void:
 	var gem0 := Game.diamonds
 	main._close_popup()
 	Events.st.bought = {}
+	# promotion: the first x2 for less, once per player; no dearer gold offer beside it
+	var x2 := _shop_item("ev_x2")
+	var log0: Array = Game.spend_log.duplicate()
+	Game.bought_once.erase("ev_x2_first")
+	ok(Events.promo(x2) and Events.price(x2) == 2.99 and not Events.can_buy(_shop_item("ev_x2g")), "first x2 on promotion, the gold offer waits")
+	main.event_ui._offer_card(x2)
+	main._close_popup()
+	ok(Events.buy(x2) and is_equal_approx(float(Game.spend_log[-1][1]), 2.99) and Events.offer_x("sigil_x") == 2.0, "the promotion gives the whole x2 offer")
+	Events.st.bought = {}
+	ok(not Events.promo(x2) and Events.price(x2) == 9.99 and Events.can_buy(_shop_item("ev_x2g")), "the next event has the full price again")
+	Game.spend_log = log0
+	Game.diamonds = gem0
+	Game.sigils = sig0
 	Events.st.boosts = {}
 	Events.st.claimed = []
 	var seen := {}
@@ -941,10 +972,10 @@ func _event_shop_test(main: Control) -> void:
 	Events.st.best = 3000
 	var crests := Events.rebuild_gain()
 	ok(Events.offer_x("crest_x") == 1.0 and not Events.buy(_shop_item("ev_x2g")), "Gold offer: once, no Crests")
-	Events.st.claimed = [3]   # an activity with Sigils claimed before the offer
+	Events.st.claimed = [2]   # an activity with Sigils claimed before the offer
 	var s1 := Game.sigils
 	ok(Events.buy(_shop_item("ev_x3")) and is_equal_approx(Events.gold_mult(), g * 3.0) and Events.rebuild_gain() == crests * 3, "Deluxe offer replaces the x2, no adding up")
-	ok(Game.sigils == s1 + 2 * int(Events.cfg().milestone_rewards[3].sigils), "activities claimed before get the missing Sigils")
+	ok(Game.sigils == s1 + 2 * int(Events.cfg().milestone_rewards[2].sigils), "activities claimed before get the missing Sigils")
 	ok(not Events.can_buy(_shop_item("ev_x2")) and Events.can_buy(_shop_item("ev_x5")), "smaller offers leave the shop, the bigger one stays")
 	main.event_ui._offer_card(_shop_item("ev_x5"))
 	var txt := ""
@@ -953,7 +984,7 @@ func _event_shop_test(main: Control) -> void:
 	ok(txt.contains(tr("Offers do not add up.")) and txt.contains("x3") and txt.contains("x5"), "the card warns that offers do not add up")
 	main._close_popup()
 	ok(not Events.has_crown() and Events.buy(_shop_item("ev_x5")) and Events.has_crown() and Events._tag().ends_with("+"), "Supreme offer gives the crown")
-	ok(Events.result_reward({"rank": 1, "score": 3000, "sigil_x": 5.0}).sigils == 50 and Events.result_reward({"rank": 1, "score": 3000}).sigils == 10, "first place: 50 Sigils with x5, 10 without")
+	ok(Events.result_reward({"rank": 1, "score": 3000, "sigil_x": 5.0}).sigils == 75 and Events.result_reward({"rank": 1, "score": 3000}).sigils == 15, "first place: 75 Sigils with x5, 15 without")
 	# time skips
 	Events.st.rate = 10.0
 	Events.st.best_rate = 0.0

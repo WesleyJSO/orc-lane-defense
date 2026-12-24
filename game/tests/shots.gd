@@ -66,6 +66,7 @@ func _ready() -> void:
 	await _shot("battle_stages")
 	await _held_shots(main.battle, "battle_held")
 	await _ring_shots()
+	await _power_shots()
 	main._on_tab("heroes")
 	await _shot("heroes_stages")
 	main._troop_popup(Game.troop_def("mage"))
@@ -334,13 +335,29 @@ func _ready() -> void:
 			Events.st.claimed = claimed_was
 			main._close_popup()
 			# a made-up room for the ranking
-			var names := ["IronOwl", "Marina", "GreyWolf", "Tobi_77", "You", "StoneFox", "Lena", "OrcEater", "Kenji", "Bruno_R"]
+			var names := ["IronOwl_2207", "DarkBoar_1348", "GreyWolf_5120", "Tobi_77", "Marina", "StoneFox", "StormTusk_4861", "Lena", "OrcEater", "Kenji", "Bruno_R"]
 			Events.board = []
 			for k in names.size():
-				Events.board.append({"n": names[k], "s": 6240 - k * 437, "me": names[k] == "You", "crown": k in [0, 4]})
+				Events.board.append({"n": names[k], "s": 6240 - k * 437, "me": k == 6, "crown": k in [0, 6]})
+			Events.my_rank = 7
+			var lang_was := TranslationServer.get_locale()
+			TranslationServer.set_locale("pt")   # as Wesley sees it
 			main.event_ui.tab = "ranking"
 			main.event_ui.refresh()
+			await _frames(4)
 			await _shot("event_live_ranking")
+			_hide_test_note(main.event_ui)
+			main.event_ui.scroll.scroll_vertical = 0
+			await _shot("event_live_ranking_top")
+			for k in names.size():   # the player second
+				Events.board[k].me = k == 1
+			Events.my_rank = 2
+			main.event_ui._shown_tab = ""
+			main.event_ui.refresh()
+			_hide_test_note(main.event_ui)
+			await _shot("event_live_ranking_2nd")
+			Events.my_rank = -1
+			TranslationServer.set_locale(lang_was)
 			main.event_ui._prizes_popup()
 			await _shot("event_prizes")
 			Events.board = []
@@ -529,6 +546,77 @@ func _ring_shots() -> void:
 	main.battle.start()
 
 
+## Every hero ability at 1 star by day and at 5 stars by night: a small fight in the middle of the
+## single lane, played by the real rules on a clock of its own. [hero, seconds after the cast for each picture].
+func _power_shots() -> void:
+	var view: BattleView = main.battle
+	var sim: BattleSim = view.sim
+	var stars: Dictionary = Game.hero_stars
+	view.set_process(false)
+	for h in [["captain", 0.15, 0.6], ["ranger", 0.75, 1.4], ["chaplain", 0.35, 0.8], ["warlord", 0.2, 0.55, 1.0], ["sharpshooter", 0.0, 0.12],
+			["sage", 0.4, 1.3], ["champion", 0.6, 1.5], ["stormcaller", 0.5, 1.2], ["oracle", 0.3, 1.5, 5.15], ["warden", 0.2, 1.2]]:
+		for st in [1, 5]:
+			var id: String = h[0]
+			view.force_look = "day" if st == 1 else "night"
+			Game.hero_stars = {id: st}
+			view.fx.clear()
+			Game.setup_map(sim)
+			sim.hero_stars = {id: st}
+			sim.heroes = []
+			sim.start_map(1)
+			sim.units.clear()
+			var mid := sim.W / 2.0
+			var row := sim.H * 0.5
+			for i in 16:
+				var tr_def: Dictionary = Game.B.troops[i % 10]
+				var t := sim._make_unit(tr_def, 1, mid + (i % 8 - 3.5) * 1.9, row + 1.5 + 2.2 * (i / 8) + 0.5 * (i % 3), 400.0)
+				t.hp = t.maxhp * 0.6
+				sim.units.append(t)
+			for i in 20:
+				var o := sim._make_unit(sim._orc_def(["grunt", "goblin", "brute", "orc_archer", "grunt"][i % 5]), -1, mid + (i % 7 - 3.0) * 1.7 + 0.4 * (i % 2), row - 2.2 - 1.7 * (i / 7), 40.0)
+				o.gold = 1.0
+				sim.units.append(o)
+			var hero := sim._make_unit(Game.hero_def(id), 1, mid, row, 400.0)
+			hero.hero = true
+			hero.share = 0.0
+			hero.own_hp = hero.maxhp
+			sim.units.append(hero)
+			HeroPowers.on_spawn(sim, hero)
+			hero.pcd = 0.3
+			hero.shots = 9
+			for k in 200:
+				if h[1] == 0.0 and hero.tg != null and hero.t > 0.0 and hero.t < 0.12:
+					await _power_shot(view, "%s_%d_1" % [id, st])
+					hero.t = 0.0
+				_step(view, 0.033)
+				if int(hero.get("casts", 0)) > 0:
+					break
+			if int(hero.get("casts", 0)) == 0:
+				print("NO CAST: ", id, " ", st)
+			var at := 0.0
+			for i in range(1, h.size()):
+				while at < h[i]:
+					_step(view, 0.033)
+					at += 0.033
+				if h[i] > 0.0:
+					await _power_shot(view, "%s_%d_%d" % [id, st, i])
+	view.force_look = ""
+	Game.hero_stars = stars
+	view.set_process(true)
+	view.start()
+
+
+func _step(view: BattleView, dt: float) -> void:
+	view.sim.step(dt)
+	view.fx.sync(view.sim, dt)
+
+
+func _power_shot(view: BattleView, shot_name: String) -> void:
+	view._sync_ground()
+	view.queue_redraw()
+	await _shot("power_" + shot_name)
+
+
 func _event_ring_shots() -> void:
 	var view: BattleView = main.event_ui.view
 	var keep: Array = view.sim.units.duplicate()
@@ -581,6 +669,13 @@ func _held_shots(view: BattleView, shot_name: String) -> void:
 		u.stun = 0.0
 		u.ice = 0.0
 	view.paused = was
+
+
+## The line only a test event has above the ranking, so the picture is what players see.
+func _hide_test_note(ui) -> void:
+	for l in ui.list.find_children("*", "Label", true, false):
+		if l.text == tr("Test event: no room or ranking.") and not l.is_queued_for_deletion():
+			l.hide()
 
 
 func _frames(k: int) -> void:

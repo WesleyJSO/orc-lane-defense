@@ -353,6 +353,30 @@ func once_tag() -> PanelContainer:
 	return p
 
 
+## The full price with a line through it, beside a promotion price.
+func old_price(usd: float, fs: int) -> Label:
+	var l := number(Game.local_price(usd), fs)
+	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.modulate = Color(1, 1, 1, 0.8)
+	l.draw.connect(func(): l.draw_line(Vector2(-3, l.size.y * 0.62), Vector2(l.size.x + 3, l.size.y * 0.46), Color("ff6a55"), 3.0, true))
+	return l
+
+
+## Red tag with the discount of a promotion, worked out from the prices shown and rounded down.
+func sale_tag(now_usd: float, full_usd: float, fs := 24) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb: StyleBoxFlat = m._box(Color("c8321f"), 8)
+	sb.set_content_margin_all(3)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	p.add_theme_stylebox_override("panel", sb)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(number("-%d%%" % int(floor((1.0 - Game.local_value(now_usd) / Game.local_value(full_usd)) * 100.0)), fs))
+	return p
+
+
 ## What you get, as tiles: [[icon, text], ...].
 func tiles(v: VBoxContainer, items: Array) -> void:
 	var h := HBoxContainer.new()
@@ -482,7 +506,8 @@ func pic(color: Color, icon_id: String, unit := "") -> Panel:
 
 
 ## One offer of a shop: picture, name, a line of text, what it gives and the button.
-## o: badge (icon after the name), rim (border colour), left (Callable, seconds left).
+## o: badge (icon after the name), rim (border colour), left (Callable, seconds left),
+## tag (control after the name), under (control below the text), was (full price of a promotion).
 func card(color: Color, picture: Control, name: String, text: String, items: Array, b: Button, o := {}) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", m._box(color, 12, o.get("rim", Color(0, 0, 0, 0))))
@@ -503,6 +528,8 @@ func card(color: Color, picture: Control, name: String, text: String, items: Arr
 	th.add_child(n)
 	if o.has("badge"):
 		th.add_child(m._icon(o.badge, 38))
+	elif o.has("tag"):
+		th.add_child(o.tag)
 	else:
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -515,12 +542,21 @@ func card(color: Color, picture: Control, name: String, text: String, items: Arr
 	var d: Label = m._label(text, 22)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tv.add_child(d)
+	if o.has("under"):
+		tv.add_child(o.under)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	v.add_child(row)
 	row.add_child(chips(items))
 	b.custom_minimum_size = Vector2(158, 64)
-	row.add_child(b)
+	if o.has("was"):
+		var pay := VBoxContainer.new()
+		pay.add_theme_constant_override("separation", 0)
+		pay.add_child(old_price(o.was, 24))
+		pay.add_child(b)
+		row.add_child(pay)
+	else:
+		row.add_child(b)
 	return p
 
 

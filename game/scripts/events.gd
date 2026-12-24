@@ -796,12 +796,25 @@ func ads_left(it: Dictionary) -> int:
 	return int(it.day_limit) - int(st.ads)
 
 
+## One-time promotion: the first purchase of an offer with first_usd costs that, once per player
+## (Wesley, 2026-12-24). The real store needs its own product for it.
+func promo(it: Dictionary) -> bool:
+	return it.has("first_usd") and not Game.bought_once.has(str(it.id) + "_first")
+
+
+func price(it: Dictionary) -> float:
+	return float(it.first_usd if promo(it) else it.get("usd", 0.0))
+
+
 func can_buy(it: Dictionary, check_gems := true) -> bool:
 	if not playing():
 		return false
 	if it.has("gold_x"):   # once per event, and gone when a bigger one is bought
 		for o in shop_items():
 			if o.has("gold_x") and bought(o.id) > 0 and float(o.usd) >= float(it.usd):
+				return false
+			# never sell a smaller offer that costs more than a bigger one on promotion
+			if promo(o) and float(o.usd) > float(it.usd) and price(o) <= price(it):
 				return false
 	if it.has("skip_h") and not skips_open():
 		return false
@@ -819,7 +832,9 @@ func buy(it: Dictionary) -> bool:
 		return false
 	if it.has("cost_diamonds"):
 		Game.diamonds -= int(it.cost_diamonds)
-	Game.record_spend(float(it.get("usd", 0.0)))
+	Game.record_spend(price(it))
+	if promo(it):
+		Game.bought_once.append(str(it.id) + "_first")
 	var sigils_before := offer_x("sigil_x")
 	st.bought[it.id] = bought(it.id) + 1
 	if it.get("ad", false):

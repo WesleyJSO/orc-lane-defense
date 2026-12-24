@@ -47,17 +47,22 @@ var jumps: Array = []      # lightning: {a, b, t}
 var impacts: Array = []    # {at, kind, r, t, dir}
 var bodies: Array = []     # {def, team, at, dir, turn, ang, wait, t, life, hero, puffed}
 var _fresh: Array = []     # shots fired since the last frame
+var heroes := HeroFx.new() # the animations of the hero abilities
+var _drawn := -1           # target of a headshot HeroFx draws: no bullet for it
 
 
 func clear() -> void:
 	for a in [shots, jumps, impacts, bodies, _fresh]:
 		a.clear()
+	heroes.clear()
+	_drawn = -1
 
 
 func sync(sim: BattleSim, delta: float) -> void:
 	sim.fx_on = true
 	_move(delta)
 	_fresh.clear()
+	heroes.tick(delta)
 	for e in sim.fx:
 		match e.k:
 			"shot":
@@ -66,7 +71,12 @@ func sync(sim: BattleSim, delta: float) -> void:
 				_jump(Vector2(e.x, e.y), Vector2(e.x2, e.y2))
 			"death":
 				_body(e.u)
-			"power":  # a hero ability (HeroPowers)
+			"power":  # a hero ability (HeroPowers), or a blow of the Warlord Hunt
+				if e.has("hero"):
+					heroes.start(e)
+					if e.hero == "sharpshooter":
+						_drawn = int(e.tg.id)
+					continue
 				_impact(Vector2(e.x, e.y), "slam", float(e.r))
 			"escape":
 				_impact(Vector2(e.u.x, e.u.y), "puff", float(e.u.def.r) * 1.6)
@@ -81,6 +91,8 @@ func sync(sim: BattleSim, delta: float) -> void:
 
 ## Seconds until the shot fired this frame at u (or beside it, with splash) lands. 0 = hit by hand.
 func wait_for(u: Dictionary) -> float:
+	if heroes.late.has(int(u.id)):
+		return heroes.late[int(u.id)][0]
 	for s in _fresh:
 		if int(s.tg.id) == int(u.id) or (s.splash > 0.0 and s.to.distance_to(Vector2(u.x, u.y)) <= s.splash + float(u.r)):
 			return s.time
@@ -113,6 +125,9 @@ func _shot(e: Dictionary) -> void:
 	var def: Dictionary = e.def
 	var from := Vector2(e.x, e.y)
 	var to := Vector2(e.tg.x, e.tg.y)
+	if _drawn >= 0 and def.id == "sharpshooter" and int(e.tg.id) == _drawn:
+		_drawn = -1
+		return
 	if e.get("team", 0) > 0 and MUZZLE.has(def.id):
 		var ang: float = float(e.get("ang", Vector2.UP.angle_to(to - from)))
 		from += MUZZLE[def.id].rotated(ang) * Art.body_of(e, bool(e.get("castle", false)))
@@ -202,6 +217,9 @@ func _body(u: Dictionary) -> void:
 	for s in _fresh:
 		if int(s.tg.id) == int(u.id):
 			dir = (s.to - s.from).normalized()
+	var held: Array = heroes.late.get(int(u.id), [])
+	if not held.is_empty() and held[1] != Vector2.INF and at.distance_to(held[1]) > 0.1:
+		dir = (at - held[1]).normalized()
 	bodies.append({"def": u.def, "team": u.team, "at": at, "dir": dir, "ang": float(u.get("ang", 0.0)),
 		"turn": 0.7 if int(u.id) % 2 == 0 else -0.7, "wait": wait_for(u), "t": 0.0, "hero": u.hero,
 		"life": 1.8 if u.hero else 1.1, "puffed": false})
