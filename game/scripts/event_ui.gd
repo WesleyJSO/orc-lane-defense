@@ -540,14 +540,19 @@ func _build_units(kind: String) -> void:
 		var b: Button = m._button("", 26)
 		m._paint(b, m.BTN_GOLD)
 		m._side_icon(b, "gold")
+		# a choice of the other kind left open (tap outside) comes back first, so this button never
+		# looks stuck (Wesley 2026-12-24)
 		b.pressed.connect(func():
-			if Events.build(kind):
+			if not Events.st.offer.is_empty():
+				m._toast(tr("Finish choosing your tower first") if Events.st.offer.kind == "tower" else tr("Finish choosing your hero first"))
+				_show_offer()
+			elif Events.build(kind):
 				_show_offer())
 		_btn_on(c, b)
 		_dyn.append(func():
 			var cost := Events.build_cost(kind)
 			b.text = Game.fmt(cost)
-			b.disabled = cost < 0 or float(Events.st.gold) < cost or not Events.st.offer.is_empty())
+			b.disabled = Events.st.offer.is_empty() and (cost < 0 or float(Events.st.gold) < cost))
 
 
 # ---------- Warlord Hunt ----------
