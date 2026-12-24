@@ -6,7 +6,7 @@ extends RefCounted
 
 const CUPS := preload("res://art/trophies.png")   # 512 px cells: 1st, 2nd, 3rd, the rest
 ## per place: [column height, trophy size, colour in ShopLook.COLORS]
-const STEPS := [[428.0, 196.0, "supreme"], [384.0, 172.0, "silver"], [352.0, 156.0, "bronze"]]
+const STEPS := [[428.0, 196.0, "supreme"], [384.0, 172.0, "silver"], [352.0, 156.0, "copper"]]
 
 var m: Control                 # main.gd
 

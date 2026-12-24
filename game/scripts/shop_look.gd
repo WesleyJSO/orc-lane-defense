@@ -19,14 +19,16 @@ const COLORS := {
 	"steel": [Color("8fb0c9"), Color("456178"), Color("263a4b")],
 	"teal": [Color("6fd0c8"), Color("25706e"), Color("134442")],
 	"red": [Color("f08a6d"), Color("a33b32"), Color("651f1f")],
+	"bronze": [Color("d9a06a"), Color("875630"), Color("4d2f1a")],
 	"glory": [Color("ffbe62"), Color("a35c18"), Color("5c300a")],
 	"green": [Color("8fd07c"), Color("3f7f47"), Color("1e4527")],
 	"silver": [Color("dfe6ee"), Color("8b97a5"), Color("4b5561")],
-	"bronze": [Color("e7a06a"), Color("a05a2c"), Color("5b2f14")],
+	"copper": [Color("e7a06a"), Color("a05a2c"), Color("5b2f14")],
 }
 
 ## Pictures of the heads: [icon ("spark" = a glint, "unit" = the given unit), x, y, size, turn in degrees].
 const ART := {
+	"card": [],   # a unit's card: its framed picture is a control (o.pic)
 	"gold": [["gold", 12, 56, 70, -12], ["gold", 120, 60, 66, 12], ["gold", 52, 14, 112, 0]],
 	"crest": [["crest", 18, 40, 88, -14], ["crest", 116, 40, 88, 14], ["crest", 48, 8, 128, 0]],
 	"lux": [["sigil", 8, 16, 122, -6], ["crest", 98, 22, 118, 8], ["spark", 6, 14, 22, 0], ["spark", 190, 16, 22, 0]],
@@ -179,6 +181,7 @@ class Head extends MarginContainer:
 
 ## A pop-up with the coloured head; returns the box under it, to fill.
 ## o: unit (its picture), under (controls below the title), x (big multiplier, "x3"), h (head's height),
+## pic (a 172 px control in place of the picture), left (where the title starts),
 ## outside (what a tap outside and the X do; default: just close), back (adds a back arrow).
 func popup(title: String, look: String, art: String, o := {}) -> VBoxContainer:
 	var v: VBoxContainer = m._popup_box("", o.get("outside", Callable()))
@@ -212,7 +215,7 @@ func head(title: String, look: String, art: String, o: Dictionary, shut: Callabl
 	top.zoom = zoom
 	top.custom_minimum_size.y = float(o.get("h", 214.0 * zoom))
 	var right := 24.0 if o.get("no_x", false) else HEAD_RIGHT
-	for k in [["left", HEAD_LEFT * zoom], ["right", right], ["top", 24], ["bottom", 16]]:
+	for k in [["left", float(o.get("left", HEAD_LEFT * zoom))], ["right", right], ["top", 24], ["bottom", 16]]:
 		top.add_theme_constant_override("margin_" + k[0], int(k[1]))
 	var tv := VBoxContainer.new()
 	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -234,6 +237,10 @@ func head(title: String, look: String, art: String, o: Dictionary, shut: Callabl
 	var over := Control.new()
 	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(over)
+	if o.has("pic"):
+		over.add_child(o.pic)
+		o.pic.position = Vector2(22.0 - float(o.get("left", HEAD_LEFT)), -8)
+		o.pic.size = o.pic.custom_minimum_size
 	if o.has("x"):
 		var x: Label = m._label(str(o.x), 100)
 		x.add_theme_color_override("font_color", Color("ffd65a"))
