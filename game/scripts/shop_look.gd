@@ -40,6 +40,7 @@ const ART := {
 	"pouch": [["diamond", 14, 66, 56, -10], ["diamond", 144, 66, 56, 10], ["pouch", 48, 14, 120, 0]],
 	"bag": [["diamond", -2, 56, 70, -10], ["diamond", 140, 56, 70, 10], ["bag", 38, -4, 144, 0]],
 	"daily": [["gold", 3, 69, 72, -12], ["diamond", 138, 71, 72, 12], ["daily", 40, 4, 138, 0], ["spark", 12, 12, 21, 0], ["spark", 187, 7, 22, 0]],
+	"activities": [["diamond", 1, 78, 64, -12], ["sigil", 142, 76, 68, 12], ["activities", 32, 0, 142, 0], ["spark", 12, 12, 21, 0], ["spark", 187, 7, 22, 0]],
 	"missions": [["diamond", 1, 72, 66, -12], ["diamond", 141, 72, 66, 12], ["missions", 36, 2, 138, 0], ["spark", 12, 12, 21, 0], ["spark", 187, 7, 22, 0]],
 	"chest": [["diamond", -4, 62, 70, -10], ["diamond", 146, 62, 70, 10], ["chest", 34, -2, 148, 0]],
 }
@@ -508,3 +509,79 @@ func tile(g: GridContainer, icon_id: String, px: float, name: String, line_icon:
 	b.custom_minimum_size = Vector2(0, 68)
 	v.add_child(b)
 	return l
+
+
+# ---------- task lists ----------
+
+const TASK_PAY_W := 128.0
+
+## A task with a prize (missions, event activities): picture, name, progress bar, and the button that
+## claims it. Ready = gold, taken = faded with a check. prize = [icon, amount].
+## look: light rays of a row that is not ready yet ("" = plain).
+func task_row(icon: String, name: String, done: int, goal: int, prize: Array, taken: bool, look: String, claim: Callable, height := 108.0) -> Control:
+	var ready := done >= goal and not taken
+	var p := RayPanel.new()
+	p.look = "supreme" if ready else ("" if taken else look)
+	p.add_theme_stylebox_override("panel", _task_frame(ready, look != "" and not taken))
+	p.custom_minimum_size.y = height
+	var h := HBoxContainer.new()
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("separation", 14)
+	p.add_child(h)
+
+	var box: Panel = pic_box(Color("7a4a10") if ready else (Color("33235f") if look != "" else m.PANEL))
+	box.custom_minimum_size = Vector2(80, 80)
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	m._place_icon(box, icon, Rect2(10, 10, 60, 60))
+	h.add_child(box)
+
+	var mid := VBoxContainer.new()
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_theme_constant_override("separation", 6)
+	h.add_child(mid)
+	var l: Label = m._label(name, 24)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_constant_override("line_spacing", -3)
+	if ready or look != "":
+		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+		l.add_theme_constant_override("shadow_offset_x", 0)
+		l.add_theme_constant_override("shadow_offset_y", 2)
+	mid.add_child(l)
+	var bar: ProgressBar = m._bar(Color("6fb562") if done >= goal else m.GOLD, Color("0f1114"))
+	bar.custom_minimum_size = Vector2(0, 28)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.max_value = goal
+	bar.value = done
+	mid.add_child(bar)
+	var n: Label = m._outlined(m._label("%s / %s" % [Game.grouped(mini(done, goal)), Game.grouped(goal)], 20))
+	n.set_anchors_preset(Control.PRESET_FULL_RECT)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bar.add_child(n)
+
+	if taken:
+		box.modulate.a = 0.4
+		mid.modulate.a = 0.4
+		var ok: TextureRect = m._icon("check", 54)
+		ok.custom_minimum_size.x = TASK_PAY_W
+		h.add_child(ok)
+		return p
+	var b: Button = m._button(str(prize[1]), 27)
+	b.custom_minimum_size = Vector2(TASK_PAY_W, 62)
+	m._paint(b, m.BTN_MONEY)
+	m._side_icon(b, str(prize[0]), 36)
+	b.disabled = not ready
+	b.pressed.connect(claim)
+	h.add_child(b)
+	return p
+
+
+func _task_frame(ready: bool, bonus: bool) -> StyleBoxFlat:
+	var s: StyleBoxFlat = m._box(m.CARD, 13, Color("ffd65a") if ready else (Color("a986f5") if bonus else m.INK))
+	s.set_content_margin_all(11)
+	if ready:
+		s.shadow_color = Color(1.0, 0.79, 0.29, 0.4)
+		s.shadow_size = 10
+	return s
