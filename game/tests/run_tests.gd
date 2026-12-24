@@ -953,7 +953,7 @@ func test_events(B: Dictionary) -> void:
 	fresh.tower_pads = [0]
 	fresh.heroes = [_def(B.heroes, "captain")]
 	# orcs x2 since 2026-12-24 (Wesley): the start gold and the first kills buy a couple of levels
-	fresh.tower_levels = {"arrow": 2}
+	fresh.tower_levels = {"arrow": 3}
 	fresh.hero_levels = {"captain": 1}
 	fresh.start_castle(wc, 1)
 	var tf := 0.0
