@@ -694,9 +694,13 @@ func _axe_shots() -> void:
 		hero.share = 0.0
 		hero.own_hp = hero.maxhp
 		sim.units.append(hero)
-		sim.units.append(sim._make_unit(sim._orc_def("warboss"), -1, mid, row - 2.0, 4000.0))
+		var big := sim._make_unit(sim._orc_def("warboss"), -1, mid, row - 2.0, 4000.0)
+		big.gold = 1.0
+		sim.units.append(big)
 		for i in 4:
-			sim.units.append(sim._make_unit(sim._orc_def("grunt"), -1, mid + [-4.5, -2.6, 2.8, 5.0][i], row - 1.0, 4000.0))
+			var o := sim._make_unit(sim._orc_def("grunt"), -1, mid + [-4.5, -2.6, 2.8, 5.0][i], row - 1.0, 4000.0)
+			o.gold = 1.0
+			sim.units.append(o)
 		for i in 4:
 			for k in [6, 28, 7, 9][i]:
 				_step(view, 0.033)
