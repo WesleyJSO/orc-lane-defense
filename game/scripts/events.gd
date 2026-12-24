@@ -445,9 +445,38 @@ func rebuild() -> bool:
 	for id in st.pads + st.heroes:
 		lv[id] = hs
 	st.levels = lv
+	st.hunt_ups = {}
 	Analytics.event("event_rebuild", {"event": str(st.type), "keystones": g})
 	_start_sim()
 	save()
+	changed.emit()
+	return true
+
+
+# ---------- Warlord Hunt upgrades (event gold, back to 0 with a Prestige like the levels) ----------
+
+func hunt_up_level(id: String) -> int:
+	return int(st.get("hunt_ups", {}).get(id, 0))
+
+
+## -1 = at its cap.
+func hunt_up_cost(id: String) -> float:
+	return HuntBattle.up_cost(castle_cfg().hunt, id, hunt_up_level(id))
+
+
+func hunt_up_value(id: String) -> float:
+	return HuntBattle.up_value(castle_cfg().hunt, id, hunt_up_level(id))
+
+
+func buy_hunt_up(id: String) -> bool:
+	var c := hunt_up_cost(id)
+	if not playing() or c < 0.0 or float(st.gold) < c:
+		return false
+	st.gold = float(st.gold) - c
+	if not st.has("hunt_ups"):
+		st.hunt_ups = {}
+	st.hunt_ups[id] = hunt_up_level(id) + 1
+	_refresh_sim()
 	changed.emit()
 	return true
 
@@ -539,6 +568,10 @@ func make_sim() -> BattleSim:
 func _setup(s: BattleSim) -> void:
 	var c := castle_cfg()
 	c["gate_bonus"] = up_value("gate")
+	if c.has("hunt"):   # the Crest upgrade "gate" gives hunt time instead: there is no gate
+		c["hunt_ups"] = st.get("hunt_ups", {})
+		c.hunt = c.hunt.duplicate()
+		c.hunt.clock = float(c.hunt.clock) * (1.0 + float(c.hunt.gate_time) * up_level("gate"))
 	s.cc = c
 	s.tower_defs = []
 	s.tower_pads = []
@@ -608,9 +641,13 @@ func castle_step(delta: float) -> void:
 		_rate_t = 0.0
 	if s.map_index == l0 and s.kills > k0:
 		Game.mission_add("event_points", s.kills - k0)
+	elif s.is_hunt() and s.map_index > l0:
+		Game.mission_add("event_points", int(s.cc.hunt.points) * (s.map_index - l0))   # a boss counts like a level of orcs
 	if s.state == "failed":
 		st.falls = int(st.falls) + 1
-		if viewing:
+		if viewing and s.is_hunt():
+			toast.emit((tr("Out of time! Boss %d again.") if s.end_reason == "time" else tr("The heroes fell! Boss %d again.")) % s.map_index)
+		elif viewing:
 			toast.emit(tr("The gate fell! Level %d starts again.") % s.map_index)
 		Analytics.event("event_gate_fell", {"event": str(st.type), "level": s.map_index})
 		s.start_castle(s.cc, s.map_index)

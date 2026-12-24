@@ -1,0 +1,59 @@
+<body><script src="units.js"></script><script>
+// Pictures of the Warlord Hunt (see bake_hunt.js): the lava crater, its floor and the bosses in layers.
+const INK='#0d0f12',PI=Math.PI;
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
+let g;
+const blob=(x,y,r,k,s,n=60)=>{g.beginPath();for(let i=0;i<=n;i++){const a=i/n*6.2832,q=r*(1+k*(.5*Math.sin(3*a+s)+.35*Math.sin(5*a+2*s)+.3*Math.sin(9*a+s*3)));g[i?'lineTo':'moveTo'](x+Math.cos(a)*q,y+Math.sin(a)*q)}g.closePath()};
+const rock=(x,y,r,s,c='#3b3233')=>{blob(x+3,y+5,r,.16,s,14);g.fillStyle='#0008';g.fill();blob(x,y,r,.16,s,14);g.fillStyle=c;g.fill();g.lineWidth=3.5;g.strokeStyle=INK;g.stroke();g.save();g.clip();blob(x-r*.3,y-r*.35,r*.55,.2,s+1,14);g.fillStyle='#ffffff18';g.fill();g.restore()};
+const skull=(x,y,k,a)=>{const p=new Pen(g,'ember');g.save();g.translate(x,y);g.rotate(a);g.scale(k,k);p.ell(0,.5,.42,.4,'bone',{flat:1});p.circ(0,-.1,.62,'bone');for(const d of[-1,1])p.circ(d*.25,.05,.15,'dark',{flat:1,lw:.05});horns(p,-.2,1.1);g.restore()};
+// 40 units = 1 S. Crater picture: 18 S wide, from row -4 to row 25. pads = spots of the towers (S).
+window.crater=pads=>{const Z=1.4,w=720,h=1160,y0=-160,cx=360,cy=496,L=332,R=195,c=cv(w*Z,h*Z);g=c[1];g.scale(Z,Z);g.translate(0,-y0);
+ g.fillStyle='#2b2425';g.fillRect(0,y0,w,h);
+ for(let i=0;i<w*h/9000;i++){blob(rnd()*w,y0+rnd()*h,20+rnd()*40,.25,rnd()*9);g.fillStyle=rnd()<.5?'#211b1d':'#332a2b';g.fill()}
+ blob(cx,cy,L+20,.05,2);g.fillStyle='#120d0e';g.fill();blob(cx,cy,L+9,.05,2);g.fillStyle='#4a3a37';g.fill();
+ blob(cx,cy,L,.05,2);g.fillStyle=INK;g.fill();g.save();blob(cx,cy+7,L-4,.05,2);g.clip();g.fillStyle='#e8571a';g.fillRect(0,y0,w,h);
+ for(let i=0;i<230;i++){const a=rnd()*6.28,q=R-10+rnd()*(L-R+20);blob(cx+Math.cos(a)*q,cy+Math.sin(a)*q,6+rnd()*17,.3,rnd()*9,18);g.fillStyle=['#ff8a2a','#ffb347','#c33f12','#ff7a22'][i%4];g.fill()}
+ for(let i=0;i<60;i++){const a=rnd()*6.28,q=R+8+rnd()*(L-R);blob(cx+Math.cos(a)*q,cy+Math.sin(a)*q,4+rnd()*9,.3,rnd()*9,12);g.fillStyle='#4a1d12';g.fill();g.lineWidth=2;g.strokeStyle='#7a2a12';g.stroke()}g.restore();
+ for(const[x,y,r]of[[30,250,34],[690,215,40],[668,820,46],[150,860,34],[590,868,26],[24,700,30],[700,650,28],[90,-60,40],[610,-20,34],[400,-110,30]])rock(x,y,r,x);
+ skull(228,150,20,-.4);skull(505,148,20,.5);skull(62,770,17,-.8);skull(420,-40,18,.3);
+ for(const[x,y]of pads)rock(x*40,y*40+4,47,x*4,'#4f4442');
+ // darker toward the edges, warm light over the lava
+ const q=g.createRadialGradient(cx,cy,L*.95,cx,cy,L*2);q.addColorStop(0,'#0c060800');q.addColorStop(1,'#0c0608c0');g.fillStyle=q;g.fillRect(0,y0,w,h);
+ return c[0].toDataURL()};
+// the floor: 14.4 S square, its radius is 6.4 S (256)
+window.floor=()=>{const Z=1.4,N=576,c=cv(Math.round(N*Z),Math.round(N*Z)),R=256;seed=41;g=c[1];g.scale(Z,Z);g.translate(N/2,N/2);
+ blob(0,10,R+7,.045,5);g.fillStyle='#ffd77a';g.fill();blob(0,7,R+4,.045,5);g.fillStyle=INK;g.fill();blob(0,0,R,.045,5);g.fillStyle='#6b5f5d';g.fill();
+ g.save();blob(0,0,R-2,.045,5);g.clip();for(let i=0;i<R/4.5;i++){const a=rnd()*6.28,q=Math.sqrt(rnd())*R;blob(Math.cos(a)*q,Math.sin(a)*q,14+rnd()*34,.25,rnd()*9);g.fillStyle=rnd()<.5?'#5b504f':'#746764';g.fill()}
+ for(let i=0;i<9;i++){let a=i/9*6.28+rnd()*.4,x=Math.cos(a)*R*.3,y=Math.sin(a)*R*.3;g.beginPath();g.moveTo(x,y);for(let j=0;j<7;j++){a+=(rnd()-.5)*.9;x+=Math.cos(a)*R*.1;y+=Math.sin(a)*R*.1;g.lineTo(x,y)}g.lineJoin='round';g.strokeStyle='#2a2020';g.lineWidth=5;g.stroke();if(i%3==0){g.strokeStyle='#ff8a2a';g.lineWidth=2;g.stroke()}}
+ const q=g.createRadialGradient(0,0,R*.6,0,0,R);q.addColorStop(0,'#0000');q.addColorStop(1,'#1a0c0a66');g.fillStyle=q;g.fillRect(-N/2,-N/2,N,N);g.restore();return c[0].toDataURL()};
+// ---- bosses, radius 1, facing up: 0 Rock Breaker (hammer), 1 Twin Blades (axes), 2 Pack Caller (staff)
+const LAY={};
+for(const k of[0,1,2])LAY['body'+k]=p=>{for(const d of[-1,1])p.ell(d*.5,.25+d*.45,.32,.46,'orcD',{flat:1});cape(p,['rust','stoneD','purple'][k],1.35,1.55);chest(p,1.25,.8,'orcD',.12);
+ p.sh(q=>{q.moveTo(-.75,-.2);q.lineTo(.75,-.2);q.quadraticCurveTo(.7,.6,0,.8);q.quadraticCurveTo(-.7,.6,-.75,-.2)},['iron','leather','teal'][k],{cy:.1,b:.7})};
+const armOf=(p,d,hx,hy)=>{p.bar(d*1.0,-.02,hx,hy,.42,'orcD');p.circ(hx,hy,.27,'orcD',{flat:1});p.bar(hx-d*.02-.12,hy+.24,hx+.12,hy+.24,.1,'leather')};
+// pose: 0 at rest, 1 weapon raised, 2 strike; w = weapon whole
+const ARMS=[
+ (p,ps,w)=>{const c=p.g;c.save();if(ps==1){c.translate(.35,-.1);c.rotate(-.75)}if(ps==2){c.translate(-.75,-.55);c.rotate(.2)}
+  armOf(p,1,1.12,-.85);armOf(p,-1,.35,-1.02);p.bar(-.25,-.98,w?2.05:1.75,-.86,.17,'wood');
+  if(w){p.sh(q=>q.rect(1.55,-1.6,.78,1.42),'iron',{cx:1.9,cy:-1,b:.8});for(const y of[-1.6,-.42])p.sh(q=>q.rect(1.46,y,.96,.26),'gold',{flat:1});p.poly([[2.33,-1.1],[2.75,-.9],[2.33,-.7]],'bone')}
+  else p.poly([[1.5,-1.2],[1.8,-1.05],[1.95,-1.3],[2.1,-.95],[1.95,-.55],[1.5,-.6]],'iron',{lw:.15});
+  p.circ(1.12,-.92,.23,'orcD',{flat:1});p.circ(.35,-.96,.23,'orcD',{flat:1});c.restore()},
+ (p,ps,w)=>{for(const d of[-1,1]){const hx=d*(ps==1?1.6:ps==2?.95:1.35),hy=ps==1?-.35:ps==2?-1.1:-.7,c=p.g;armOf(p,d,hx,hy);c.save();c.translate(hx,hy);c.rotate(d*(ps==1?1.15:ps==2?-.35:.55));c.scale(d,1);p.bar(0,.5,0,-1.35,.15,'wood');
+  if(w)p.sh(q=>{q.moveTo(0,-1.2);q.quadraticCurveTo(.5,-1.3,.85,-1.7);q.quadraticCurveTo(1.25,-.95,.8,-.25);q.quadraticCurveTo(.5,-.65,0,-.7);q.closePath()},'steel',{cx:.5,cy:-1,b:.6});else p.poly([[0,-1.2],[.4,-1.28],[.3,-1.02],[.52,-.9],[.28,-.68],[0,-.7]],'steel',{lw:.14});
+  p.circ(0,0,.2,'orcD',{flat:1});c.restore()}},
+ (p,ps,w)=>{const c=p.g,y=ps==1?.35:ps==2?-.35:0;c.save();c.translate(0,y);armOf(p,1,1.2,-.75);armOf(p,-1,-1.05,-.8);p.bar(1.2,1.0,1.2,w?-1.75:-1.45,.15,'wood');
+  if(w){p.glow(1.2,-1.95,ps?1:.8,'#7dff6a',.9);p.circ(1.2,-1.95,.36,'bone');for(const d of[-1,1])p.circ(1.2+d*.13,-2.0,.08,'dark',{flat:1,lw:.02})}else p.poly([[1.05,-1.4],[1.12,-1.75],[1.22,-1.55],[1.36,-1.7],[1.35,-1.38]],'bone',{lw:.1});
+  p.circ(1.2,-.75,.2,'orcD',{flat:1});if(w){p.glow(-1.05,-1.1,.9,'#7dff6a',ps?1:.6);p.circ(-1.05,-1.1,ps?.2:.13,'#7dff6a',{flat:1})}c.restore()}];
+for(const k of[0,1,2])for(const ps of[0,1,2])for(const w of[1,0])LAY[`arms${k}_${ps}_${w}`]=p=>ARMS[k](p,ps,w);
+LAY.pads1=p=>{for(const d of[1,-1]){for(const k of[-.5,0,.5]){p.g.save();p.g.translate(d*1.05,0);p.g.rotate(d*.45+k*1.5);p.poly([[-.15,-.4],[0,-.98],[.15,-.4]],'bone');p.g.restore()}p.circ(d*1.05,0,.52,'iron');p.arc(d*1.05,0,.34,0,7,.07,'rust');p.circ(d*1.05,0,.1,'gold',{flat:1})}};
+LAY.pads0=p=>{for(const d of[1,-1]){p.circ(d*1.02,.02,.44,'orcD');p.ln(d*.85,-.15,d*1.2,.2,.07,'red');p.ln(d*1.0,-.25,d*1.28,.05,.05,'red')}};
+const face=p=>{for(const d of[-1,1])p.poly([[d*.34,-.32],[d*1.0,-.3],[d*.42,.1]],'orcD');p.circ(0,-.18,.52,'orcD');for(const d of[-1,1]){p.poly([[d*.36,-.55],[d*.27,-1.0],[d*.1,-.64]],'bone');p.circ(d*.2,-.42,.075,'fire',{flat:1})}};
+LAY.head_bare=p=>{face(p);p.poly([[-.1,.3],[-.13,-.3],[0,-.5],[.13,-.3],[.1,.3]],'dark');p.ln(.2,-.2,.4,.08,.06,'red')};
+LAY.head0=p=>{face(p);horns(p,-.2,1.45);p.sh(q=>{q.moveTo(-.5,-.2);q.arc(0,-.12,.5,PI*1.05,-.05*PI);q.lineTo(.42,.2);q.quadraticCurveTo(0,.52,-.42,.2);q.closePath()},'iron',{cy:-.12,b:.6});p.bar(0,-.52,0,.24,.09,'gold');for(const d of[-1,1])p.circ(d*.27,-.12,.05,'gold',{flat:1,lw:.05})};
+LAY.head1=p=>{face(p);for(const d of[-1,1])p.poly([[d*.12,-.1],[d*.58,.18],[d*.46,-.32]],'stoneD');p.sh(q=>{q.moveTo(-.46,.18);q.quadraticCurveTo(-.5,-.4,-.17,-.86);q.lineTo(.17,-.86);q.quadraticCurveTo(.5,-.4,.46,.18);q.quadraticCurveTo(0,.44,-.46,.18)},'stone',{cy:-.3,b:.6});for(const d of[-1,1])p.poly([[d*.1,-.48],[d*.31,-.36],[d*.15,-.3]],'fire',{lw:.05});p.circ(0,-.82,.09,'dark',{flat:1,lw:.04})};
+LAY.head2=p=>{face(p);for(const a of[-.9,-.45,0,.45,.9])p.poly([[Math.sin(a)*.4-.1,0],[Math.sin(a)*1.15,.95-Math.abs(a)*.45],[Math.sin(a)*.4+.1,0]],a?(Math.abs(a)>.6?'purple':'red'):'yellow',{lw:.08});p.sh(q=>{q.moveTo(-.44,-.3);q.quadraticCurveTo(0,-.95,.44,-.3);q.quadraticCurveTo(.4,.2,0,.24);q.quadraticCurveTo(-.4,.2,-.44,-.3)},'bone',{cy:-.25,b:.5});for(const d of[-1,1])p.circ(d*.18,-.36,.11,'dark',{flat:1,lw:.03});p.ln(0,-.2,0,.02,.05)};
+window.bosses=()=>{const S=430,k=60,COL=6,ids=Object.keys(LAY),[c,q]=cv(S*COL,S*Math.ceil(ids.length/COL)),m={size:S,k,ids:{}};
+ ids.forEach((id,i)=>{const x=i%COL*S,y=(i/COL|0)*S,[c2,g2]=cv(S,S),p=new Pen(g2,'ember');p.k=.42;g2.translate(S/2,S/2);g2.scale(k,k);LAY[id](p);const d=g2.getImageData(0,0,S,S).data;for(let j=0;j<S;j++)for(const z of[j,(S-1)*S+j,j*S,j*S+S-1])if(d[z*4+3]>20){console.error('boss layer '+id+' is cut at the cell edge');j=S;break}
+  q.drawImage(c2,x,y);m.ids[id]=[x,y]});return[c.toDataURL(),m]};
+</script>

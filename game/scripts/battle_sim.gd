@@ -68,6 +68,7 @@ var gate_max := 1.0
 var tower_bonus := 0.0       # castle: +damage for towers (Keystone upgrades, veteran bonus)
 var hero_bonus := 0.0        # castle: +damage and life for heroes
 var tower_pads: Array = []   # castle: pad index for each tower_defs entry
+var hunt: Dictionary = {}    # Warlord Hunt (cc.hunt): the boss and its fight, see HuntBattle
 
 # Log for BattleFx: shots, lightning jumps, deaths. Only filled while a view reads it; never changes the battle.
 const FX_MAX := 160
@@ -633,6 +634,14 @@ func start_castle(cfg: Dictionary, level: int) -> void:
 	start_map(maxi(1, level))
 	gate_max = float(cc.gate_hp) * pow(float(cc.gate_growth), map_index - 1) * (1.0 + float(cc.get("gate_bonus", 0.0)))
 	gate_hp = gate_max
+	hunt = {}
+	if is_hunt():
+		HuntBattle.start(self)
+
+
+## Warlord Hunt: one boss in a crater instead of a castle (cfg block cc.hunt).
+func is_hunt() -> bool:
+	return mode == "castle" and cc.has("hunt")
 
 
 ## Castle: towers built or levels bought while it runs.
@@ -660,6 +669,8 @@ func castle_refresh() -> void:
 	for h in heroes:
 		if not have.has(h.id) and not _hero_dead.has(h.id):
 			_spawn_hero(h)
+	if is_hunt():
+		HuntBattle.refresh(self)
 
 
 func _hero_base(id: String) -> Dictionary:
@@ -913,6 +924,8 @@ func _orc_def(id: String) -> Dictionary:
 
 ## 0..1 share of the kill target defeated.
 func progress() -> float:
+	if is_hunt():
+		return HuntBattle.progress(self)
 	return clampf(float(kills) / max(1, kill_target), 0.0, 1.0)
 
 
@@ -937,6 +950,9 @@ func orcs_alive() -> int:
 
 func step(dt: float) -> void:
 	if state != "running":
+		return
+	if is_hunt():
+		HuntBattle.step(self, dt)
 		return
 	_spawn_orcs(dt)
 	var troops := units.size() - orcs_alive()

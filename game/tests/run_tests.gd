@@ -28,6 +28,7 @@ func _init() -> void:
 	test_looks(B)
 	test_unlocks(B)
 	test_events(B)
+	test_hunt(B)
 	test_i18n()
 	test_sage_and_weight(B)
 	test_tower_gap(B)
@@ -817,7 +818,7 @@ func test_events(B: Dictionary) -> void:
 		print("castle %s: %s, level %d after %.0fs, gate %.0f/%.0f, gold %.0f, kills %d/%d, spawned %d, orcs %d (%d above hero_top, top y %.1f)" % [kind, s.state, s.map_index, t, s.gate_hp, s.gate_max, gold, s.kills, s.kill_target, s.spawned, s.orcs_alive(), high, top])
 		ok(s.map_index >= 4 and s.state == "running", "castle %s: strong defenders climb levels" % kind)
 		ok(gold > 0.0, "castle %s gives event gold" % kind)
-		ok(s.towers.size() == 3 and is_equal_approx(s.towers[0].x, float(cas.pads[0][0])), "towers stand on their wall pads")
+		ok(s.towers.size() == 3 and is_equal_approx(s.towers[0].x, float(cc.pads[0][0])), "towers stand on their wall pads")
 	var weak := BattleSim.new(B, 3)
 	var wc: Dictionary = cas.duplicate()
 	weak.cc = wc
@@ -846,6 +847,87 @@ func test_events(B: Dictionary) -> void:
 
 
 ## Night maps: a few torches beside the road on every layout, all on the high ground.
+## Warlord Hunt: bosses by turns, armour, the big blow and dodging, the clock, upgrades, gold.
+func test_hunt(B: Dictionary) -> void:
+	var cc: Dictionary = B.events.castle.duplicate()
+	cc.merge(B.events.hunt, true)
+	var h: Dictionary = cc.hunt
+	var make := func(ups: Dictionary, lv: int, level: int, seed_: int) -> BattleSim:
+		var s := BattleSim.new(B, seed_)
+		var c := cc.duplicate()
+		c["hunt_ups"] = ups
+		s.cc = c
+		s.tower_defs = [_def(B.towers, "arrow"), _def(B.towers, "frost")]
+		s.tower_pads = [5, 0]
+		s.heroes = [_def(B.heroes, "captain"), _def(B.heroes, "ranger"), _def(B.heroes, "oracle")]
+		for d in s.heroes + s.tower_defs:
+			s.hero_levels[d.id] = lv
+			s.tower_levels[d.id] = lv
+		s.start_castle(c, level)
+		return s
+	var s: BattleSim = make.call({}, 20, 1, 4)
+	ok(s.is_hunt() and s.orcs_alive() == 1 and s.hunt.parts.size() == 3, "hunt: one boss with three pieces of armour")
+	ok(is_equal_approx(s.towers[0].x, float(cc.pads[5][0])) and is_equal_approx(s.towers[0].y, float(cc.pads[5][1])), "hunt: towers stand on the picked lava rocks")
+	var seen := {}
+	var out := 0
+	var t := 0.0
+	while s.state == "running" and s.map_index < 5 and t < 400.0:
+		s.step(0.05)
+		t += 0.05
+		seen[int(s.hunt.kind)] = true
+		for u in s.units:
+			if Vector2(u.x, u.y).distance_to(HuntBattle.center(s)) > float(h.floor_r) + 0.01:
+				out += 1
+	print("hunt: %s, level %d after %.0f s" % [s.state, s.map_index, t])
+	ok(s.map_index == 5 and seen.size() == 3, "hunt: strong hunters beat every kind of boss")
+	ok(out == 0, "hunt: nobody leaves the crater floor (%d)" % out)
+	var g := s.take_gold()
+	ok(g > float(h.gold) * 4.0 * 0.98, "hunt: a beaten boss pays all its gold (%.0f)" % g)
+	# the clock: weak hunters lose the hunt, but the damage paid
+	var weak: BattleSim = make.call({}, 0, 25, 5)
+	t = 0.0
+	while weak.state == "running" and t < 100.0:
+		weak.step(0.05)
+		t += 0.05
+	ok(weak.state == "failed" and weak.map_index == 25 and t <= float(h.clock) + 2.0, "hunt: too weak, lost after %.0f s (%s)" % [t, weak.end_reason])
+	ok(weak.take_gold() > 0.0 and weak.progress() > 0.0 and weak.progress() < 1.0, "hunt: a lost hunt pays for its damage")
+	# the big blow: chance 0 always hits, chance 1 never
+	for sure in [false, true]:
+		var c2 := cc.duplicate()
+		c2.hunt = h.duplicate()
+		c2.hunt.upgrades = [{"id": "break", "base": 0.0, "step": 0.0, "cost": 1, "growth": 1.1}, {"id": "dodge", "base": 1.0 if sure else 0.0, "step": 0.0, "cost": 1, "growth": 1.1}, {"id": "time", "base": 0, "step": 0, "cost": 1, "growth": 1.1}]
+		c2.hunt.cd = 999.0
+		var d := BattleSim.new(B, 6)
+		d.fx_on = true
+		d.heroes = [_def(B.heroes, "captain")]
+		d.hero_levels = {"captain": 0}
+		d.start_castle(c2, 13)
+		d.hunt.boss.t = 999.0
+		var dodged := 0
+		t = 0.0
+		var hurt := 0.0
+		while d.state == "running" and t < 20.0:
+			d.step(0.05)
+			t += 0.05
+			for e in d.fx:
+				if e.k == "dodge":
+					dodged += 1
+			d.fx.clear()
+			for u in d.units:
+				if u.team > 0:
+					hurt = maxf(hurt, float(u.maxhp) - float(u.hp))
+			if not d._hero_dead.is_empty():
+				hurt = 1e9
+		ok((dodged > 0 and hurt <= 0.0) if sure else (dodged == 0 and hurt > 0.0), "hunt: dodge chance %s (dodged %d, hurt %.0f)" % ["1" if sure else "0", dodged, hurt])
+	# upgrades: faster breaking, a cap on the dodge, more time on the running clock
+	ok(HuntBattle.up_value(h, "break", 10) > HuntBattle.up_value(h, "break", 0), "hunt: break grows")
+	ok(is_equal_approx(HuntBattle.up_value(h, "dodge", 999), 0.7) and HuntBattle.up_cost(h, "dodge", 999) < 0.0 and HuntBattle.up_cost(h, "break", 500) > 0.0, "hunt: the dodge has a cap, breaking has none")
+	var tm: BattleSim = make.call({}, 0, 10, 7)
+	tm.cc["hunt_ups"] = {"time": 3}
+	tm.castle_refresh()
+	ok(is_equal_approx(float(tm.hunt.clock_max), float(h.clock) + 6.0) and is_equal_approx(float(tm.hunt.clock), float(tm.hunt.clock_max)), "hunt: more time counts at once")
+
+
 ## The pushed room changes: event texts cut anywhere, and what each change does to the rows.
 func test_live_ranking() -> void:
 	var got: Array = []

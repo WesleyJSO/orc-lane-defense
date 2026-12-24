@@ -25,7 +25,7 @@ func _init() -> void:
 		spends = [1.0, 2.0, 3.0, 5.0]
 	for sp in spends:
 		var r := _play(type, minutes, sp)
-		print("EVENT %s %.0f min spend x%.1f: best level %d (%s), rebuilds %d, falls %d, keystones %d, pads %d, heroes %d, gold/h %s, speed x%s hp x%s shot x%s, skip %s h, 2h skip pays %s" % [type, minutes, sp, r.best / 100, r.marks, r.rebuilds, r.falls, r.ks_total, r.pads, r.heroes, String.num(r.gold_h, 0), OS.get_environment("EV_SPEED"), OS.get_environment("EV_HP"), OS.get_environment("EV_SHOT"), OS.get_environment("EV_SKIP"), r.pay])
+		print("EVENT %s %.0f min spend x%.1f: best level %d (%s), rebuilds %d, falls %s, keystones %d, pads %d, heroes %d, gold/h %s, speed x%s hp x%s shot x%s, skip %s h, 2h skip pays %s, hunt ups %s" % [type, minutes, sp, r.best / 100, r.marks, r.rebuilds, r.falls, r.ks_total, r.pads, r.heroes, String.num(r.gold_h, 0), OS.get_environment("EV_SPEED"), OS.get_environment("EV_HP"), OS.get_environment("EV_SHOT"), OS.get_environment("EV_SKIP"), r.pay, r.hups])
 	quit(0)
 
 
@@ -61,6 +61,8 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 	var heroes: Array = []
 	var levels := {}
 	var ups := {}
+	var hups := {}            # Warlord Hunt: levels of its three upgrades
+	var fell := 0             # hunts lost because every hero fell (the others: out of time)
 	var gold := float(C.start_gold)
 	var ks := 0
 	var ks_total := 0
@@ -85,6 +87,10 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 	var setup := func(level: int, restart: bool) -> void:
 		var cc := C.duplicate()
 		cc["gate_bonus"] = 0.2 * int(ups.get("gate", 0))
+		if cc.has("hunt"):   # like Events._setup
+			cc["hunt_ups"] = hups
+			cc.hunt = C.hunt.duplicate()
+			cc.hunt.clock = float(C.hunt.clock) * (1.0 + float(C.hunt.gate_time) * int(ups.get("gate", 0)))
 		s.cc = cc
 		s.tower_defs = pads.map(func(id): return _def(B.towers, id))
 		s.tower_pads = range(pads.size())
@@ -121,6 +127,8 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		t += DT
 		if s.state == "failed":
 			falls += 1
+			if s.end_reason == "heroes":
+				fell += 1
 			s.start_castle(s.cc, s.map_index)
 		if s.map_index > top:
 			top = s.map_index
@@ -147,6 +155,7 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 			var hs := 5 * int(ups.get("start", 0))
 			for id in pads + heroes:
 				levels[id] = hs
+			hups.clear()
 			# spend Keystones on the cheapest upgrades
 			var bought := true
 			while bought:
@@ -197,12 +206,22 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 				if c < cheap_c:
 					cheap_c = c
 					cheapest = id
+			for u in C.get("hunt", {}).get("upgrades", []):
+				var uc := HuntBattle.up_cost(C.hunt, u.id, int(hups.get(u.id, 0)))
+				if uc >= 0.0 and uc < cheap_c:
+					cheap_c = uc
+					cheapest = "hunt:" + str(u.id)
 			if cheapest == "" or cheap_c > gold:
 				break
 			gold -= cheap_c
+			if cheapest.begins_with("hunt:"):
+				var hid := cheapest.trim_prefix("hunt:")
+				hups[hid] = int(hups.get(hid, 0)) + 1
+				changed = true
+				continue
 			levels[cheapest] = int(levels.get(cheapest, 0)) + 1
 			changed = true
 		if changed:
 			setup.call(s.map_index, false)
 	marks.append("end:L%d" % (best / 100))
-	return {"best": best, "marks": " ".join(marks), "rebuilds": rebuilds, "falls": falls, "ks_total": ks_total, "pads": pads.size(), "heroes": heroes.size(), "pay": " ".join(pay), "gold_h": gold_total / (minutes / 60.0)}
+	return {"best": best, "marks": " ".join(marks), "rebuilds": rebuilds, "falls": "%d (%d heroes fell)" % [falls, fell] if C.has("hunt") else str(falls), "hups": hups, "ks_total": ks_total, "pads": pads.size(), "heroes": heroes.size(), "pay": " ".join(pay), "gold_h": gold_total / (minutes / 60.0)}
