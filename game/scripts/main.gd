@@ -2373,7 +2373,7 @@ func _hint_on(c: Control, id: String) -> void:
 			if e.pressed:
 				from[0] = e.global_position
 			elif from[0].distance_to(e.global_position) < SCROLL_DEADZONE:
-				_show_hint(c, id))
+				_show_hint(c, str(c.get_meta("hint", id))))
 
 
 func _show_hint(at: Control, id: String) -> void:

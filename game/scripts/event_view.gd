@@ -36,9 +36,55 @@ func wall_row() -> float:
 	return float(sim.cc.gate_y) + 0.4
 
 
+const FLAME := Color(1.0, 0.55, 0.16)
+
+## Horde Night: the charge of the Great Flame as a ring around the bonfire (no button: it goes off
+## by itself), and the torches lying on the ground.
+func _draw_under(_now: float) -> void:
+	if sim.camp.is_empty():
+		return
+	var c := to_screen(sim.cc.camp.x, sim.cc.camp.y)
+	var r: float = float(sim.cc.camp.fire_r) * sc
+	draw_arc(c, r * 1.32, 0.0, TAU, 48, Art.INK, 0.5 * sc)
+	if float(sim.camp.charge) > 0.0:
+		draw_arc(c, r * 1.32, -PI / 2.0, -PI / 2.0 + TAU * float(sim.camp.charge), 48, Color("ffd257"), 0.26 * sc)
+	Art.draw_prop(self, "campfire", c, r * 0.95)
+	for t in sim.camp.torches:
+		if t.air <= 0.0:
+			Art.draw_prop(self, "brand", to_screen(t.x, t.y), 0.75 * sc * minf(1.0, float(t.left) * 2.0))
+
+
+## The bonfire's flame (as big as its life), torches in the air and the ring of the Great Flame.
+func _draw_over(now: float) -> void:
+	if sim.camp.is_empty():
+		return
+	var mid := Camp.centre(sim)
+	var c := to_screen(mid.x, mid.y)
+	var life := clampf(sim.gate_hp / maxf(1.0, sim.gate_max), 0.0, 1.0)
+	var r := float(sim.cc.camp.fire_r) * sc * lerpf(0.4, 1.1, life)
+	Art.draw_prop(self, "flame", c - Vector2(0, r * 0.25), r * (1.0 + 0.05 * sin(now * 9.0)), Color.WHITE, 1.0 + 0.06 * sin(now * 13.0))
+	for t in sim.camp.torches:
+		if t.air > 0.0:
+			var k := 1.0 - float(t.air) / float(t.fly)
+			var p := mid.lerp(Vector2(t.x, t.y), k) - Vector2(0, 2.5 * sin(PI * k))
+			Art.draw_turned(self, "brand", to_screen(p.x, p.y), 0.8 * sc, k * TAU * 1.5)
+	var ring := float(sim.camp.ring)
+	if ring > 0.0:
+		var a := clampf(5.0 * (1.0 - ring / float(sim.cc.camp.flame_r)), 0.0, 1.0)
+		draw_arc(c, ring * sc, 0.0, TAU, 72, Color(FLAME, 0.55 * a), 2.2 * sc)
+		draw_arc(c, ring * sc, 0.0, TAU, 72, Color("ffe9a0", a), 0.4 * sc)
+		var n := 12 + int(ring * 2.5)
+		for i in n:
+			var at := c + Vector2.from_angle(i * TAU / n + 0.35 * sin(i * 7.0)) * ring * sc
+			Art.draw_prop(self, "flame", at, (1.15 + 0.25 * sin(now * 11.0 + i * 2.0)) * sc, Color(1, 1, 1, a))
+
+
 ## The big wooden gate and the empty tower pads on the wall.
 func draw_wall_extra(l: Control) -> void:
 	var c: Dictionary = sim.cc
+	if not sim.camp.is_empty():
+		_draw_pads(l, c)
+		return
 	var wall := wall_row()
 	var g := Rect2(to_screen(sim.W / 2.0 - 2.0, wall - 0.5), Vector2(4.0, 3.6) * sc)
 	l.draw_rect(g, Art.INK)
@@ -46,6 +92,10 @@ func draw_wall_extra(l: Control) -> void:
 		l.draw_rect(Rect2(g.position + Vector2(0.2 + i * 0.74, 0.2) * sc, Vector2(0.64, 3.2) * sc), Color("8a6a4b"))
 	for y in [0.7, 2.4]:
 		l.draw_rect(Rect2(g.position + Vector2(0.2, y) * sc, Vector2(3.6, 0.35) * sc), Color("5a6069"))
+	_draw_pads(l, c)
+
+
+func _draw_pads(l: Control, c: Dictionary) -> void:
 	# every wall spot without a tower (the player picks the spot, so built ones can be anywhere)
 	var used := {}
 	for i in sim.towers.size():
@@ -90,6 +140,10 @@ func _layout() -> void:
 	if sim.is_hunt():   # the crater, in the middle of what is free
 		sc = minf(size.x / sim.W, size.y / HuntView.ROWS)
 		origin = Vector2((size.x - sim.W * sc) / 2.0, (size.y - HuntView.ROWS * sc) * 0.6)
+		return
+	if not sim.camp.is_empty():  # the whole field around the bonfire
+		sc = minf(size.x / sim.W, size.y / sim.H)
+		origin = (size - Vector2(sim.W, sim.H) * sc) / 2.0
 		return
 	sc = minf(size.x / sim.W, size.y / ROWS)  # the orc gate sits at the top edge, under the title
 	origin = Vector2((size.x - sim.W * sc) / 2.0, size.y - ROWS * sc)

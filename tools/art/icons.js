@@ -77,6 +77,7 @@ const bow=T('M13 4c24 7 24 33 0 40','wood',4)+L('M13 4v40','bone',2)+T('M4 24h31
 const chain=T('M13 34l8-10 5 6 9-14','gold',3.500)+at(orc,-1,25,.46,2.600)+at(orc,26.500,-1,.46,2.600);
 const flagS=T('M10 4v40','wood',3.500)+B('M11 6h33l-8 10.500 8 10.500H11z','ember')+B(starD(22,17,7,3.200),'gold',{li:.8,sh:.8});
 // ---- the set: id: [name, svg, what it means]
+const fireD='M24 2c3 9 16 14 16 27 0 10-7 16-16 16S8 39 8 29c0-7 5-10 6-18 4 2 5 5 5 8 4-4 5-10 5-17z', fireI=B(fireD,'ember')+F('M24 20c2 5 8 8 8 14 0 5-3 8-8 8s-8-3-8-8c0-4 6-8 8-14z','#ffd66b'), brandI=T('M24 26v19','wood',4)+at(fireI,8,0,.68);
 const IC={
 'Money':{
  gold:['Gold',coin,'Earned in battle. Buys troop levels.'],
@@ -170,6 +171,12 @@ const IC={
  lock:['Locked',lockI,'You do not have it yet.'],
  revive:['Revive',loop(heart,.56),'Come back with a full base.'],
  info:['Glossary',book,'What every icon means.']},
+'Horde Night':{
+ campfire:['Bonfire',fireI,'What you defend at night, and your light. At 0 the night starts again.'],
+ up_reach:['Bonfire reach',main(fireI)+at(up,25,24,.46,2.600),'The bonfire lights a bigger area.'],
+ up_torches:['More torches',at(brandI,-4,6,.8)+at(brandI,15,1,.8),'More torches in each throw.'],
+ up_torchfast:['Faster torches',at(brandI,-5,1,.95)+sub(clock,.52),'Less time between throws.'],
+ up_flame:['Great Flame',L(O(24,24,20),'ink',8)+L(O(24,24,20),'ember',3.500)+at(fireI,9,7,.62),'A ring of fire that goes off by itself when enough orcs fall.']},
 'Events and places':{
  siege:['Castle Siege',castle,'Event: defend the castle.'],
  hunt:['Warlord Hunt',at(orc,3.500,7.500,.85)+B('M12 17C1 16 1 6 5 1c1 7 6 9 13 9zM36 17c11-1 11-11 7-16-1 7-6 9-13 9z','bone',{li:1,sh:1.500}),'Event: a boss with a small guard.'],

@@ -255,9 +255,9 @@ func _build_panel() -> void:
 	tabs.custom_minimum_size = Vector2(0, 100)
 	tabs.add_theme_constant_override("separation", 0)
 	pv.add_child(tabs)
-	for t in ["ranking", "heroes", "rebuild", "towers", "shop"]:
+	for t in ["ranking", "heroes", "rebuild", "towers", "fire", "shop"]:
 		# the ranking tab shows the trophy and the prizes button the medal (Wesley, 2026-12-23)
-		var b: Button = m._tab_button({"rebuild": "prestige_ev", "ranking": "prizes"}.get(t, t), 68)
+		var b: Button = m._tab_button({"rebuild": "prestige_ev", "ranking": "prizes", "fire": "campfire"}.get(t, t), 68)
 		b.pressed.connect(func():
 			tab = t
 			refresh())
@@ -367,6 +367,12 @@ func refresh() -> void:
 	_shown_offer = not Events.st.get("offer", {}).is_empty()
 	_shown_results = Events.results.size()
 	_dyn.clear()
+	# Horde Night: a tab with the bonfire's upgrades, and the bonfire instead of the gate in the bar
+	var camp := Events.playing() and not Events.fire_ups().is_empty()
+	tab_btns.fire.visible = camp
+	if tab == "fire" and not camp:
+		tab = "towers"
+	_bar_icon("campfire" if camp else "base")
 	for c in list.get_children():
 		c.queue_free()
 	for k in tab_btns:
@@ -381,12 +387,23 @@ func refresh() -> void:
 				_build_units("hero")
 			"rebuild":
 				_build_rebuild()
+			"fire":
+				_build_fire()
 			"shop":
 				_build_shop()
 			"ranking":
 				_build_ranking()
 	m._let_touches_scroll(list)
 	_update()
+
+
+## Icon in the bar with the life of what the player defends.
+func _bar_icon(id: String) -> void:
+	var st: Node = gate_lbl.get_parent()
+	if st.get_child(0).texture == Art.icon(id):
+		return
+	(st.get_child(0) as TextureRect).texture = Art.icon(id)
+	st.set_meta("hint", id)
 
 
 func _card(text: String, fs := 22) -> PanelContainer:
@@ -437,7 +454,7 @@ func _goal_text(t: String) -> String:
 		"hunt":
 			return tr("One giant boss at a time, against the clock, in a lava crater. Your best boss counts.")
 		"horde":
-			return tr("Twice the orcs, half as tough. Your best castle level counts.")
+			return tr("Orcs come from every side of your night camp. Keep the bonfire burning: towers only hit what it lights. Your best night counts.")
 	return ""
 
 
@@ -513,7 +530,7 @@ func _build_units(kind: String) -> void:
 			b.disabled = maxed or float(Events.st.gold) < cost)
 	var offer: Dictionary = st.offer
 	if not offer.is_empty() and offer.kind == kind:
-		var c := _card(tr("Choose a tower for the new pad") if kind == "tower" else (tr("Choose a hero for the hunt") if _is_hunt() else tr("Choose a hero for the gate")), 22)
+		var c := _card(_offer_title(kind), 22)
 		var ob: Button = m._button(tr("Choose"), 24)
 		m._paint(ob, m.BTN_ON)
 		ob.pressed.connect(_show_offer)
@@ -568,11 +585,17 @@ func _build_hunt_stage() -> void:
 		tile.custom_minimum_size = Vector2(68, 52)
 		armour.add_child(tile)
 		m._place_icon(tile, "hunt_" + p, Rect2(18, 3, 32, 32))
-		var bar: ProgressBar = m._bar(m.GOLD, Color("14171b"))
-		bar.position = Vector2(8, 38)
-		bar.size = Vector2(52, 9)
+		var back := ColorRect.new()   # too thin for a ProgressBar with the panel's margins
+		back.color = Color("14171b")
+		back.position = Vector2(8, 38)
+		back.size = Vector2(52, 8)
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(back)
+		var bar := ColorRect.new()
+		bar.color = m.GOLD
+		bar.size = back.size
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tile.add_child(bar)
+		back.add_child(bar)
 		tile.set_meta("part", p)
 		tile.set_meta("bar", bar)
 		m._hint_on(tile, "hunt_" + p)
@@ -589,9 +612,8 @@ func _update_hunt(s: BattleSim) -> void:
 	for tile in armour.get_children():
 		var p := str(tile.get_meta("part"))
 		var part: Dictionary = h.parts[p]
-		var bar: ProgressBar = tile.get_meta("bar")
-		bar.max_value = float(part.max)
-		bar.value = float(part.hp)
+		var bar: ColorRect = tile.get_meta("bar")
+		bar.size.x = 52.0 * clampf(float(part.hp) / float(part.max), 0.0, 1.0)
 		tile.modulate.a = 0.45 if HuntBattle.broken(s, p) else 1.0
 		var on := str(h.focus) == p
 		if not tile.has_meta("on") or bool(tile.get_meta("on")) != on:
@@ -649,6 +671,14 @@ func _build_hunt_ups() -> void:
 			b.disabled = cost < 0.0 or float(Events.st.gold) < cost)
 
 
+func _offer_title(kind: String) -> String:
+	if kind == "tower":
+		return tr("Choose a tower for the new pad")
+	if _is_hunt():
+		return tr("Choose a hero for the hunt")
+	return tr("Choose a hero for the camp") if not Events.fire_ups().is_empty() else tr("Choose a hero for the gate")
+
+
 ## The 1-of-3 choice for a new pad or hero spot, as cards side by side (main.gd's popup).
 func _show_offer() -> void:
 	if picker != null and is_instance_valid(picker):
@@ -665,7 +695,7 @@ func _show_offer() -> void:
 		if kind == "tower":
 			after = func(): _pad_popup(oid)
 		opts.append([d, kind == "tower", kind == "hero", _stats(d, kind), after])
-	m._choice_cards(tr("Choose a tower for the new pad") if kind == "tower" else (tr("Choose a hero for the hunt") if _is_hunt() else tr("Choose a hero for the gate")), tr("Pick one. It starts at Lv %d.") % (Events.head_start() + 1), opts)
+	m._choice_cards(_offer_title(kind), tr("Pick one. It starts at Lv %d.") % (Events.head_start() + 1), opts)
 
 
 ## After choosing a tower: the free wall spots glow on the castle and a tap near one puts the tower
@@ -803,26 +833,12 @@ func _build_rebuild() -> void:
 		rb.disabled = g <= 0)
 	_head(tr("Crest upgrades (kept until the event ends)"))
 	for u in Events.cfg().castle.upgrades:
-		var pc := _card("", 22)
-		var pl: Label = pc.get_child(0).get_child(0)
-		var ic: TextureRect = m._icon("timer" if str(u.id) == "away" or (str(u.id) == "gate" and _is_hunt()) else "up_" + str(u.id), 64)
-		pc.get_child(0).add_child(ic)
-		pc.get_child(0).move_child(ic, 0)
-		var pv := VBoxContainer.new()
-		pv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pv.alignment = BoxContainer.ALIGNMENT_CENTER
-		pc.get_child(0).remove_child(pl)
-		pc.get_child(0).add_child(pv)
-		pc.get_child(0).move_child(pv, 1)
-		pv.add_child(pl)
-		var ps := VBoxContainer.new()
-		pv.add_child(ps)
-		var pb: Button = m._button("", 22)
-		m._paint(pb, Color("a9b3bd"))
-		m._side_icon(pb, "crest")
 		var pid: String = u.id
+		var row := _up_row("timer" if pid == "away" or (pid == "gate" and _is_hunt()) else "campfire" if _is_camp_gate(pid) else "up_" + pid, "crest", Color("a9b3bd"))
+		var pl: Label = row[0]
+		var ps: VBoxContainer = row[1]
+		var pb: Button = row[2]
 		pb.pressed.connect(func(): Events.buy_up(pid))
-		_btn_on(pc, pb)
 		_dyn.append(func():
 			var ud: Dictionary = Events.up_def(pid)
 			pl.text = _up_name(pid) + "   " + ("%d/%d" % [Events.up_level(pid), int(ud.max)] if ud.has("max") else str(Events.up_level(pid)))
@@ -830,6 +846,82 @@ func _build_rebuild() -> void:
 			var cost := Events.up_cost(pid)
 			pb.text = tr("Max") if cost < 0 else str(cost)
 			pb.disabled = cost < 0 or int(Events.st.keystones) < cost)
+
+
+## A row of an upgrade list: picture, name over its numbers, buy button. [name label, stats box, button]
+func _up_row(icon: String, pay: String, col: Color) -> Array:
+	var h: HBoxContainer = _card("", 22).get_child(0)
+	var name_l: Label = h.get_child(0)
+	var ic: TextureRect = m._icon(icon, 64)
+	h.add_child(ic)
+	h.move_child(ic, 0)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.remove_child(name_l)
+	h.add_child(v)
+	v.add_child(name_l)
+	var stats := VBoxContainer.new()
+	v.add_child(stats)
+	var b: Button = m._button("", 22)
+	m._paint(b, col)
+	m._side_icon(b, pay)
+	_btn_on(h.get_parent(), b)
+	return [name_l, stats, b]
+
+
+## Horde Night: the bonfire's upgrades, for event gold like tower levels (hold to buy more).
+func _build_fire() -> void:
+	for u in Events.fire_ups():
+		var id: String = u.id
+		var row := _up_row({"fire_reach": "up_reach", "fire_torches": "up_torches", "fire_speed": "up_torchfast", "fire_flame": "up_flame"}[id], "gold", m.BTN_GOLD)
+		var name_l: Label = row[0]
+		var stats: VBoxContainer = row[1]
+		var b: Button = row[2]
+		var buy := func() -> bool: return Events.buy_fire(id)
+		b.pressed.connect(buy)
+		b.button_down.connect(Callable(m, "_on_hold_start").bind(b, buy))
+		b.button_up.connect(Callable(m, "_on_hold_end"))
+		_dyn.append(func():
+			var maxed := Events.fire_maxed(id)
+			var cost := Events.fire_cost(id)
+			name_l.text = _fire_name(id) + "   " + tr("Lv %d") % (Events.level(id) + 1)
+			m._fill_stats(stats, _fire_stats(id), 22)
+			b.text = tr("Max") if maxed else Game.fmt(cost)
+			b.disabled = maxed or float(Events.st.gold) < cost)
+
+
+func _fire_name(id: String) -> String:
+	match id:
+		"fire_reach":
+			return tr("Bonfire reach")
+		"fire_torches":
+			return tr("More torches")
+		"fire_speed":
+			return tr("Faster torches")
+	return tr("Great Flame")
+
+
+## What a bonfire upgrade gives now, and the next step: [[stat icon, text]].
+func _fire_stats(id: String) -> Array:
+	var c := Events.castle_cfg()
+	var now := Camp.value(c, id, Events.level(id))
+	var more := Camp.value(c, id, Events.level(id) + 1) - now
+	var end := Events.fire_maxed(id)
+	match id:
+		"fire_reach":
+			return [["range", "%.1f" % now + ("" if end else "  (+%.2f)" % more)]]
+		"fire_torches":
+			return [["up_torches", "%d" % int(now) + ("" if end else "  (+%d)" % int(more))]]
+		"fire_speed":
+			return [["timer", "%.1f s" % now + ("" if end else "  (%.1f)" % more)]]
+	var k := 1.0 + Events.up_value("walls") + Events.veteran_bonus()
+	return [["damage", Game.fmt(now * k) + "  (+%s)" % Game.fmt(more * k)]]
+
+
+## The Crest upgrade of the gate's life is the bonfire's life at the camp.
+func _is_camp_gate(id: String) -> bool:
+	return id == "gate" and not Events.fire_ups().is_empty()
 
 
 func _up_name(id: String) -> String:
@@ -841,7 +933,9 @@ func _up_name(id: String) -> String:
 		"chest":
 			return tr("War chest")
 		"gate":
-			return tr("Longer hunt") if _is_hunt() else tr("Iron gate")
+			if _is_hunt():
+				return tr("Longer hunt")
+			return tr("Dry wood") if _is_camp_gate(id) else tr("Iron gate")
 		"start":
 			return tr("Head start")
 		"away":
@@ -869,7 +963,7 @@ func _up_stats(id: String) -> Array:
 		"chest":
 			return [["gold", pct]]
 		"gate":
-			return [["base", pct]]
+			return [["campfire" if _is_camp_gate(id) else "base", pct]]
 	return []
 
 

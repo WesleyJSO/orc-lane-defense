@@ -550,6 +550,28 @@ func _ready() -> void:
 	ok(Events.playing() and Events.st.levels.is_empty() and Events.st.pads.is_empty() and int(Events.st.keystones) == 0, "next event: fresh castle")
 	Events.test_event("horde")
 	ok(Events.playing() and Events.st.type == "horde" and Events.st.test, "dev test event starts now")
+	# Horde Night: the bonfire tab buys its upgrades with event gold; Prestige starts them over
+	main.open_events()
+	await get_tree().process_frame
+	ok(main.event_ui.tab_btns.fire.visible, "Horde Night has the bonfire tab")
+	main.event_ui.tab = "fire"
+	main.event_ui.refresh()
+	Events.st.gold = 1e6
+	for u in Events.fire_ups():
+		ok(Events.buy_fire(str(u.id)) and Events.level(str(u.id)) == 1, "bonfire upgrade bought: " + str(u.id))
+	ok(float(Events.st.gold) < 1e6, "bonfire upgrades cost event gold")
+	main.event_ui._update()
+	Events.st.top = 40
+	ok(Events.rebuild() and Events.level("fire_reach") == 0, "Prestige starts the bonfire upgrades over")
+	main.event_ui.close()
+	await get_tree().process_frame
+	Events.test_event("siege")
+	main.open_events()
+	await get_tree().process_frame
+	ok(not main.event_ui.tab_btns.fire.visible, "Castle Siege has no bonfire tab")
+	main.event_ui.close()
+	await get_tree().process_frame
+	Events.test_event("horde")
 	Events.tick()
 	ok(Events.st.id == "test", "test event is not replaced by the schedule")
 	# Warlord Hunt: its three upgrades sit above the rows, cost event gold and go back with a Prestige

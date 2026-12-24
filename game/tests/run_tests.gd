@@ -37,6 +37,8 @@ func _init() -> void:
 	test_single_shot(B)
 	test_live_ranking()
 	test_healer_alone(B)
+	test_camp(B)
+	test_castle_scaling(B)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -471,6 +473,26 @@ func test_single_shot(B: Dictionary) -> void:
 
 
 ## A castle with only a healer (Chaplain or Oracle) still kills orcs, slowly (Wesley, 2026-12-23).
+## Wesley 2026-12-24: the gate gets life only from the Crest upgrade; +10 orcs every 10 levels.
+func test_castle_scaling(B: Dictionary) -> void:
+	var cc: Dictionary = B.events.castle.duplicate()
+	cc.merge(B.events.siege, true)
+	var s := BattleSim.new(B, 3)
+	s.cc = cc
+	s.tower_defs = []
+	s.tower_pads = []
+	s.heroes = []
+	s.hero_levels = {}
+	s.start_castle(cc, 1)
+	var g1 := s.gate_max
+	s.start_castle(cc, 40)
+	ok(is_equal_approx(s.gate_max, g1), "castle: gate life does not grow with the level (%s / %s)" % [g1, s.gate_max])
+	ok(s.kill_target_for(1) == 90 and s.kill_target_for(10) == 90 and s.kill_target_for(11) == 100 and s.kill_target_for(31) == 120, "castle: +10 orcs every 10 levels (%d %d %d)" % [s.kill_target_for(1), s.kill_target_for(11), s.kill_target_for(31)])
+	cc["gate_bonus"] = 0.4
+	s.start_castle(cc, 40)
+	ok(s.gate_max > g1 * 1.3, "castle: the Crest gate upgrade still adds life")
+
+
 func test_healer_alone(B: Dictionary) -> void:
 	for id in ["chaplain", "oracle"]:
 		var cc: Dictionary = B.events.castle.duplicate()
@@ -488,6 +510,101 @@ func test_healer_alone(B: Dictionary) -> void:
 			t += 0.05
 		print("castle %s alone: %s, level %d, kills %d/%d after %.0f s" % [id, s.state, s.map_index, s.kills, s.kill_target, t])
 		ok(s.kills > 0, "castle: a %s alone kills orcs" % id)
+
+
+## Horde Night: light, torches, the bonfire that shrinks and grows back, the Great Flame, all sides.
+func test_camp(B: Dictionary) -> void:
+	var cc: Dictionary = B.events.castle.duplicate()
+	cc.merge(B.events.horde, true)
+	var c: Dictionary = cc.camp
+	var mid := Vector2(float(c.x), float(c.y))
+	var s := BattleSim.new(B, 5)
+	s.start_castle(cc, 1)
+	var orc := func(at: Vector2, id := "grunt") -> Dictionary:
+		var o: Dictionary = s._make_unit(s._orc_def(id), -1, at.x, at.y, 1.0)
+		s.units.append(o)
+		return o
+	# only lit orcs can be hit
+	var near: Dictionary = orc.call(mid + Vector2(5.0, 0))
+	var far: Dictionary = orc.call(mid + Vector2(-10.0, 0))
+	near.tg = null
+	s._build_grid()
+	Camp._mark(s)
+	ok(near.lit and not far.lit, "camp: the bonfire lights a small area at first")
+	ok(s._find_target(mid.x - 8.0, mid.y, 1, 0.0, 6.0) == null, "camp: an orc in the dark can't be hit")
+	s.camp.torches = [{"x": far.x, "y": far.y, "air": 0.0, "fly": 1.0, "left": 3.0}]
+	Camp._mark(s)
+	ok(s._find_target(mid.x - 8.0, mid.y, 1, 0.0, 6.0) != null, "camp: a torch makes it a target")
+	# torches go by themselves to the orcs in the dark, one at first and more with levels
+	s.camp.torches = []
+	for i in 6:
+		orc.call(Vector2(3.0, 5.0 + i * 4.5))
+	Camp._mark(s)
+	ok(Camp._throw(s) and s.camp.torches.size() == 1, "camp: one torch per throw at level 1")
+	s.camp.torches = []
+	s.tower_levels = {"fire_torches": 2}
+	Camp._throw(s)
+	ok(s.camp.torches.size() == 3, "camp: more torches with levels")
+	# the light: less when hurt, back to the full reach after a few quiet seconds, more with levels
+	s.units.clear()
+	s.tower_levels = {}
+	var full := Camp.light(s)
+	Camp.hurt(s, s.gate_max * 0.5)
+	ok(Camp.light(s) < full and Camp.light(s) >= float(c.light_min), "camp: a hit bonfire lights less")
+	for i in 10:
+		Camp.step(s, 0.1)
+	ok(is_equal_approx(s.gate_hp, s.gate_max * 0.5), "camp: it does not grow back right after a hit")
+	for i in 150:
+		Camp.step(s, 0.1)
+	ok(is_equal_approx(Camp.light(s), full), "camp: left alone it grows back to its full reach")
+	s.tower_levels = {"fire_reach": 10}
+	ok(Camp.light(s) > full + 1.0, "camp: reach levels light more")
+	ok(Camp.maxed(cc, "fire_reach", 100) and Camp.maxed(cc, "fire_torches", 100) and Camp.maxed(cc, "fire_speed", 100) and not Camp.maxed(cc, "fire_flame", 500), "camp: reach and torches end, the Great Flame never does")
+	# the Great Flame goes off by itself and burns what its ring passes, once
+	s.tower_levels = {}
+	for i in 8:
+		var o: Dictionary = orc.call(mid + Vector2.from_angle(i * 0.7) * 5.0)
+		o.hp = 1000.0
+	s.camp.charge = 1.0
+	for i in 40:
+		Camp._great_flame(s, 0.05)
+	ok(s.units.all(func(o): return is_equal_approx(o.hp, 1000.0 - float(c.flame_atk))) and s.camp.ring < 0.0 and s.camp.charge < 1.0, "camp: the Great Flame burns each orc once")
+	# a real night: orcs from every side, it ends only when all are dead, then the next one starts
+	var n := BattleSim.new(B, 9)
+	n.tower_defs = [_def(B.towers, "arrow"), _def(B.towers, "spike"), _def(B.towers, "ballista")]
+	n.tower_pads = [0, 3, 4]
+	n.heroes = [_def(B.heroes, "captain")]
+	n.tower_levels = {"arrow": 20, "spike": 20, "ballista": 20}
+	n.hero_levels = {"captain": 20}
+	n.start_castle(cc, 1)
+	var sides := {}
+	var t := 0.0
+	var clean := true
+	while n.map_index == 1 and n.state == "running" and t < 200.0:
+		var alive := n.orcs_alive()
+		n.step(0.05)
+		t += 0.05
+		for u in n.units:
+			if u.team < 0:
+				if u.y < 1.0: sides["top"] = true
+				if u.y > n.H - 1.0: sides["bottom"] = true
+				if u.x < 1.0: sides["left"] = true
+				if u.x > n.W - 1.0: sides["right"] = true
+				clean = clean and u.x >= -2.01 and u.x <= n.W + 2.01 and u.y >= -2.01 and u.y <= n.H + 2.01
+		if n.map_index == 2:
+			ok(n.orcs_alive() == 0 and alive > 0, "camp: a night ends when its last orc is dead")
+	print("camp night 1: %.0f s, bonfire %.0f/%.0f" % [t, n.gate_hp, n.gate_max])
+	ok(n.map_index == 2, "camp: good towers win night 1")
+	ok(sides.size() == 4, "camp: orcs come from all four sides (%s)" % str(sides.keys()))
+	ok(clean, "camp: nobody leaves the field")
+	# nobody defends: the bonfire goes out
+	var lost := BattleSim.new(B, 9)
+	lost.start_castle(cc, 1)
+	t = 0.0
+	while lost.state == "running" and t < 300.0:
+		lost.step(0.05)
+		t += 0.05
+	ok(lost.state == "failed", "camp: without defenders the bonfire goes out (%.0f s)" % t)
 
 
 ## Three-gate castle: a hero on the middle road reaches an archer shooting at it from a side road,
@@ -836,13 +953,16 @@ func test_events(B: Dictionary) -> void:
 	fresh.tower_defs = [_def(B.towers, "arrow")]
 	fresh.tower_pads = [0]
 	fresh.heroes = [_def(B.heroes, "captain")]
+	# orcs x2 since 2026-12-24 (Wesley): the start gold and the first kills buy a couple of levels
+	fresh.tower_levels = {"arrow": 2}
+	fresh.hero_levels = {"captain": 1}
 	fresh.start_castle(wc, 1)
 	var tf := 0.0
 	while fresh.state == "running" and tf < 120.0:
 		fresh.step(0.05)
 		tf += 0.05
 	print("castle fresh: %s, level %d after %.0fs, gate %.0f/%.0f, kills %d/%d" % [fresh.state, fresh.map_index, tf, fresh.gate_hp, fresh.gate_max, fresh.kills, fresh.kill_target])
-	ok(fresh.map_index >= 2, "castle: a fresh castle clears level 1")
+	ok(fresh.map_index >= 2, "castle: a fresh castle (first levels bought) clears level 1")
 	ok(BattleSim.castle_mult(cas, 10) > BattleSim.castle_mult(cas, 9) * 1.5, "castle stats jump every 10 levels")
 
 
@@ -865,7 +985,7 @@ func test_warlord_hunt(B: Dictionary) -> void:
 			s.tower_levels[d.id] = lv
 		s.start_castle(c, level)
 		return s
-	var s: BattleSim = make.call({}, 20, 1, 4)
+	var s: BattleSim = make.call({}, 45, 1, 4)
 	ok(s.is_hunt() and s.orcs_alive() == 1 and s.hunt.parts.size() == 3, "hunt: one boss with three pieces of armour")
 	ok(is_equal_approx(s.towers[0].x, float(cc.pads[5][0])) and is_equal_approx(s.towers[0].y, float(cc.pads[5][1])), "hunt: towers stand on the picked lava rocks")
 	var seen := {}
@@ -925,7 +1045,7 @@ func test_warlord_hunt(B: Dictionary) -> void:
 	var tm: BattleSim = make.call({}, 0, 10, 7)
 	tm.cc["hunt_ups"] = {"time": 3}
 	tm.castle_refresh()
-	ok(is_equal_approx(float(tm.hunt.clock_max), float(h.clock) + 6.0) and is_equal_approx(float(tm.hunt.clock), float(tm.hunt.clock_max)), "hunt: more time counts at once")
+	ok(is_equal_approx(float(tm.hunt.clock_max), float(h.clock) + 3.0 * float(HuntBattle.up_def(h, "time").step)) and is_equal_approx(float(tm.hunt.clock), float(tm.hunt.clock_max)), "hunt: more time counts at once")
 
 
 ## The pushed room changes: event texts cut anywhere, and what each change does to the rows.

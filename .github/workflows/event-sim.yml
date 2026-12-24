@@ -31,14 +31,14 @@ jobs:
           EV_HUNT="$a" EV_CFG="$b" timeout 2000 ~/godot-editor/godot --headless --script res://tools/event_sim.gd -- hunt 180 1 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error" | sort | uniq -c | while read -r l; do echo "$1 => $l"; done
           R
           cat > /tmp/jobs <<'J'
-          {"hp":1000,"gold":60}|{}
-          {"hp":1000,"gold":60}|{"strength_growth":1.14}
-          {"hp":2000,"gold":60}|{}
-          {"hp":1000,"gold":30}|{}
-          {"hp":800,"gold":80}|{"strength_growth":1.15}
-          {"hp":1500,"gold":60}|{"strength_growth":1.13}
-          {"hp":1000,"gold":60,"atk":4}|{"strength_growth":1.14}
-          {"hp":3000,"gold":60,"atk":9}|{}
+          {}|{}
+          {"atk":9}|{}
+          {"gold":90}|{}
+          {"hp":2200}|{}
+          {"hp":4000,"gold":90}|{}
+          {}|{"strength_growth":1.13}
+          {"hp":4000}|{}
+          {"atk":5}|{}
           J
           tr '\n' '\0' < /tmp/jobs | xargs -0 -P 4 -n 1 bash /tmp/run.sh | tee ../sim.log
       - name: Publish log

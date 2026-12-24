@@ -2184,13 +2184,6 @@
   "ko": "성문이 무너졌습니다! 레벨 %d을 다시 시작합니다.",
   "zh_TW": "城門被攻破! 等級 %d 重新開始。"
  },
- "Twice the orcs, half as tough. Your best castle level counts.": {
-  "pt": "O dobro de orcs, com metade da força. Conta o seu melhor nível do castelo.",
-  "es": "El doble de orcos, la mitad de duros. Cuenta tu mejor nivel del castillo.",
-  "ja": "オークは2倍、強さは半分。城の最高レベルがスコア。",
-  "ko": "오크는 두 배, 강함은 절반. 최고 성 레벨이 점수입니다.",
-  "zh_TW": "獸人數量加倍,強度減半。以城堡最高等級計分。"
- },
  "Wall towers (%d of %d pads)": {
   "pt": "Torres da muralha (%d de %d pontos)",
   "es": "Torres de la muralla (%d de %d puntos)",
@@ -4620,6 +4613,111 @@
   "ko": "보유 %d",
   "zh_TW": "擁有 %d"
  },
+ "Orcs come from every side of your night camp. Keep the bonfire burning: towers only hit what it lights. Your best night counts.": {
+  "pt": "Os orcs vêm de todos os lados do acampamento. Mantenha a fogueira acesa: as torres só acertam o que está iluminado. Vale a sua melhor noite.",
+  "es": "Los orcos llegan por todos los lados del campamento. Mantén viva la hoguera: las torres solo dan a lo iluminado. Cuenta tu mejor noche.",
+  "ja": "夜の野営地に四方からオークが来る。たき火を守れ。塔は明るい所の敵だけを攻撃する。最高の夜が記録になる。",
+  "ko": "밤 야영지로 사방에서 오크가 옵니다. 모닥불을 지키세요. 타워는 밝은 곳의 적만 공격합니다. 최고 밤이 기록됩니다.",
+  "zh_TW": "獸人從四面八方攻向夜間營地。守住營火：塔只能攻擊被照亮的敵人。以最佳夜晚計分。"
+ },
+ "The bonfire went out! Night %d starts again.": {
+  "pt": "A fogueira apagou! A noite %d recomeça.",
+  "es": "¡La hoguera se apagó! La noche %d empieza de nuevo.",
+  "ja": "たき火が消えた！夜 %d をやり直し。",
+  "ko": "모닥불이 꺼졌습니다! 밤 %d 다시 시작.",
+  "zh_TW": "營火熄滅了！第 %d 夜重新開始。"
+ },
+ "Choose a hero for the camp": {
+  "pt": "Escolha um herói para o acampamento",
+  "es": "Elige un héroe para el campamento",
+  "ja": "野営地の英雄を選ぶ",
+  "ko": "야영지의 영웅 선택",
+  "zh_TW": "選擇營地的英雄"
+ },
+ "Bonfire": {
+  "pt": "Fogueira",
+  "es": "Hoguera",
+  "ja": "たき火",
+  "ko": "모닥불",
+  "zh_TW": "營火"
+ },
+ "What you defend in Horde Night, and your light. At 0 the night starts again.": {
+  "pt": "O que você defende na Noite da Horda, e a sua luz. Em 0, a noite recomeça.",
+  "es": "Lo que defiendes en la Noche de la Horda, y tu luz. En 0, la noche empieza de nuevo.",
+  "ja": "大群の夜で守るもの、そして明かり。0 になると夜をやり直し。",
+  "ko": "무리의 밤에서 지키는 것이자 빛입니다. 0이 되면 밤을 다시 시작합니다.",
+  "zh_TW": "獸群之夜要守護的目標，也是你的光。歸零時該夜重新開始。"
+ },
+ "Bonfire upgrades": {
+  "pt": "Melhorias da fogueira",
+  "es": "Mejoras de la hoguera",
+  "ja": "たき火の強化",
+  "ko": "모닥불 강화",
+  "zh_TW": "營火升級"
+ },
+ "Bonfire reach": {
+  "pt": "Alcance da fogueira",
+  "es": "Alcance de la hoguera",
+  "ja": "たき火の範囲",
+  "ko": "모닥불 범위",
+  "zh_TW": "營火範圍"
+ },
+ "The bonfire lights a bigger area.": {
+  "pt": "A fogueira ilumina uma área maior.",
+  "es": "La hoguera ilumina un área mayor.",
+  "ja": "たき火がより広く照らす。",
+  "ko": "모닥불이 더 넓게 비춥니다.",
+  "zh_TW": "營火照亮更大的範圍。"
+ },
+ "More torches": {
+  "pt": "Mais tochas",
+  "es": "Más antorchas",
+  "ja": "たいまつ追加",
+  "ko": "횃불 추가",
+  "zh_TW": "更多火把"
+ },
+ "More torches in each throw.": {
+  "pt": "Mais tochas em cada jogada.",
+  "es": "Más antorchas en cada lanzamiento.",
+  "ja": "一度に投げるたいまつが増える。",
+  "ko": "한 번에 던지는 횃불이 늘어납니다.",
+  "zh_TW": "每次投出更多火把。"
+ },
+ "Faster torches": {
+  "pt": "Tochas mais rápidas",
+  "es": "Antorchas más rápidas",
+  "ja": "たいまつ加速",
+  "ko": "더 빠른 횃불",
+  "zh_TW": "更快的火把"
+ },
+ "Less time between throws.": {
+  "pt": "Menos tempo entre as jogadas.",
+  "es": "Menos tiempo entre lanzamientos.",
+  "ja": "投げる間隔が短くなる。",
+  "ko": "던지는 간격이 짧아집니다.",
+  "zh_TW": "縮短投擲間隔。"
+ },
+ "Great Flame": {
+  "pt": "Grande Chama",
+  "es": "Gran Llama",
+  "ja": "大いなる炎",
+  "ko": "거대한 불꽃",
+  "zh_TW": "烈焰"
+ },
+ "A ring of fire that goes off by itself when enough orcs fall.": {
+  "pt": "Um anel de fogo que dispara sozinho quando muitos orcs caem.",
+  "es": "Un anillo de fuego que se dispara solo cuando caen muchos orcos.",
+  "ja": "多くのオークを倒すと自動で放たれる炎の輪。",
+  "ko": "오크를 충분히 쓰러뜨리면 저절로 터지는 불의 고리입니다.",
+  "zh_TW": "擊倒足夠獸人後自動釋放的火環。"
+ },
+ "Dry wood": {
+  "pt": "Lenha seca",
+  "es": "Leña seca",
+  "ja": "乾いた薪",
+  "ko": "마른 장작",
+  "zh_TW": "乾柴"
+ },
  "Tap where %s goes.": {
   "pt": "Toque onde %s vai ficar.",
   "es": "Toca donde irá %s.",
@@ -4654,6 +4752,13 @@
   "ja": "マップ %d クリア",
   "ko": "맵 %d 클리어",
   "zh_TW": "地圖 %d 通關"
+ },
+ "Night %d cleared": {
+  "pt": "Noite %d vencida",
+  "es": "Noche %d superada",
+  "ja": "夜 %d クリア",
+  "ko": "밤 %d 클리어",
+  "zh_TW": "第 %d 夜通關"
  },
  "Level %d cleared": {
   "pt": "Nível %d vencido",

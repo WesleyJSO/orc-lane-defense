@@ -6,6 +6,13 @@ extends Control
 
 const GROUND := preload("res://shaders/ground.gdshader")
 const NIGHT := preload("res://shaders/night.gdshader")
+const CAMP_NIGHT := preload("res://shaders/camp_night.gdshader")
+const CAMP_DARK := Color(0.02, 0.035, 0.085, 0.87)
+const CAMP_EARTH := [Color("6f5a45"), Color("5f4c3a")]
+const CAMP_LIGHTS := 16    # size of the light list in camp_night.gdshader
+## Horde Night: trails from the edges to the bonfire and tents, [x, y] / [x, y, turn, look] in S.
+const TRAILS := [[[-1.0, 2.0], [6.0, 8.5]], [[29.0, 3.0], [21.5, 9.0]], [[-1.0, 31.0], [7.0, 26.5]], [[29.0, 32.0], [21.5, 27.0]], [[14.8, -1.0], [13.2, 8.0]], [[13.5, 35.0], [14.8, 27.5]]]
+const TENTS := [[6.6, 14.2, -0.5, "tent1"], [21.4, 14.0, 0.5, "tent2"], [7.0, 23.4, 0.45, "tent3"], [21.0, 23.6, -0.45, "tent1"]]
 const MASK_PX := 6        # mask pixels per S
 const DECO := 110         # trees, rocks and grass per map
 const FIRE := Color(1.0, 0.47, 0.18)
@@ -25,6 +32,8 @@ var _weather := Layer.new()
 var _deco: Array = []     # [sprite, x, y, size]
 var _torches: Array = []  # Vector2, torches along the road (night)
 var _lights: Array = []   # [x, y, radius, colour, strength]
+var _night_mat := ShaderMaterial.new()
+var _camp_mat := ShaderMaterial.new()
 
 
 ## One drawing layer: calls its function when it redraws.
@@ -52,9 +61,9 @@ func _init(view) -> void:
 	gm.set_shader_parameter("pattern", preload("res://art/pattern.png"))
 	gm.set_shader_parameter("noise", preload("res://art/noise.png"))
 	_quad.material = gm
-	var nm := ShaderMaterial.new()
-	nm.shader = NIGHT
-	_dark.material = nm
+	_night_mat.shader = NIGHT
+	_camp_mat.shader = CAMP_NIGHT
+	_dark.material = _night_mat
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_glow.material = add
@@ -79,6 +88,8 @@ func sync(new_look: String) -> void:
 		_key = key
 		look = new_look
 		_rebuild()
+	if not s.camp.is_empty():
+		_sync_camp(s)
 	if _weather.visible:
 		_weather.queue_redraw()
 
@@ -97,12 +108,22 @@ func _rebuild() -> void:
 	gm.set_shader_parameter("origin", _view.origin)
 	gm.set_shader_parameter("sc", _view.sc)
 	gm.set_shader_parameter("mask", _mask(low, int(s.W), int(s.H)))
+	var camp := not s.camp.is_empty()
+	gm.set_shader_parameter("soft", 1.0 if camp else 0.0)  # worn earth, not a road between cliffs
+	if camp:
+		gm.set_shader_parameter("floor1", CAMP_EARTH[0])
+		gm.set_shader_parameter("floor2", CAMP_EARTH[1])
+		gm.set_shader_parameter("cliff", CAMP_EARTH[1])
 	_torches = road_torches(s, _view.wall_row()) if lk.get("torches", false) and s.mode != "castle" else []
 	_place_deco(s)
-	_place_lights(s, lk)
+	if camp:
+		_lights.clear()
+	else:
+		_place_lights(s, lk)
 	var dark: Color = lk.dark
-	_dark.visible = dark.a > 0.0
-	if _dark.visible:
+	_dark.visible = dark.a > 0.0 or camp
+	_dark.material = _camp_mat if camp else _night_mat
+	if _dark.visible and not camp:
 		var nm: ShaderMaterial = _dark.material
 		nm.set_shader_parameter("dark", dark)
 		_light_map(s, nm)
@@ -116,10 +137,74 @@ static func _road_grid(s: BattleSim) -> PackedFloat32Array:
 	var h := int(s.H)
 	var g := PackedFloat32Array()
 	g.resize(w * h)
+	if not s.camp.is_empty():
+		for y in h:
+			for x in w:
+				g[y * w + x] = 1.0 if on_camp_ground(s, Vector2(x + 0.5, y + 0.5), 0.0) else 0.0
+		return g
 	for y in h:
 		for x in w:
 			g[y * w + x] = 0.0 if s.is_high(x + 0.5, y + 0.5) else 1.0
 	return g
+
+
+## Horde Night: is p on the clearing or a trail (or closer to one than more)?
+static func on_camp_ground(s: BattleSim, p: Vector2, more: float) -> bool:
+	var mid := Camp.centre(s)
+	var d := p - mid
+	var a := d.angle()
+	if d.length() < 7.2 + 0.5 * sin(3.0 * a + 1.0) + 0.4 * sin(5.0 * a) + more:
+		return true
+	for t in TRAILS:
+		var a0 := Vector2(t[0][0], t[0][1])
+		var b0 := Vector2(t[1][0], t[1][1])
+		for seg in [[a0, b0], [b0, mid]]:
+			if Geometry2D.get_closest_point_to_segment(p, seg[0], seg[1]).distance_to(p) < 1.4 + more:
+				return true
+	return false
+
+
+## Horde Night: the lights move all the time, so they go to the shader every frame: the bonfire (or
+## the Great Flame's ring, when it is wider) and the torches.
+func _camp_lights(s: BattleSim) -> Array:
+	var out: Array = [[float(s.cc.camp.x), float(s.cc.camp.y), maxf(float(s.camp.light), float(s.camp.ring) + 1.0)]]
+	for i in range(s.camp.torches.size() - 1, -1, -1):
+		var t: Dictionary = s.camp.torches[i]
+		if t.air <= 0.0 and out.size() < CAMP_LIGHTS:
+			out.append([t.x, t.y, float(s.cc.camp.torch_r) * minf(1.0, float(t.left) * 2.0)])
+	return out
+
+
+func _sync_camp(s: BattleSim) -> void:
+	_lights = _camp_lights(s)
+	var spots := PackedVector3Array()
+	for l in _lights:
+		var p: Vector2 = _view.to_screen(l[0], l[1])
+		spots.append(Vector3(p.x, p.y, float(l[2]) * _view.sc))
+	spots.resize(CAMP_LIGHTS)
+	_camp_mat.set_shader_parameter("dark", CAMP_DARK)
+	_camp_mat.set_shader_parameter("spots", spots)
+	_camp_mat.set_shader_parameter("count", _lights.size())
+	_glow.queue_redraw()
+
+
+## Warm light around the fires, and the eyes of the orcs in the dark.
+func _draw_camp_glow(l: Control, s: BattleSim) -> void:
+	var sc: float = _view.sc
+	for g in _lights:
+		var c: Vector2 = _view.to_screen(g[0], g[1])
+		Art.draw_prop(l, "glow", c, float(g[2]) * 0.8 * sc, Color(1.0, 0.5, 0.18, 0.24))
+		Art.draw_prop(l, "glow", c, float(g[2]) * 0.4 * sc, Color(1.0, 0.6, 0.25, 0.12))
+	for u in s.units:
+		if u.team > 0 or _lights.any(func(g): return Vector2(u.x - g[0], u.y - g[1]).length() < g[2] * 0.85):
+			continue
+		var c: Vector2 = _view.to_screen(u.x, u.y)
+		var face := Vector2.DOWN.rotated(float(u.get("ang", 0.0)))
+		var side := face.orthogonal() * 0.17 * sc
+		var at := c + face * 0.2 * sc
+		Art.draw_prop(l, "glow", at, 0.55 * sc, Color(1.0, 0.25, 0.08, 0.5))
+		for d in [-1.0, 1.0]:
+			Art.draw_prop(l, "dot", at + side * d, 0.11 * sc, Color(1.0, 0.7, 0.2))
 
 
 ## Road tiles as a small smooth texture: blur once (1 2 1), then scale up.
@@ -146,12 +231,13 @@ func _place_deco(s: BattleSim) -> void:
 	var x0: float = -_view.origin.x / _view.sc
 	var y0: float = -_view.origin.y / _view.sc
 	var x1: float = x0 + size.x / _view.sc
-	var bottom: float = _view.wall_row() - 0.8
+	var camp := not s.camp.is_empty()
+	var bottom: float = y0 + size.y / _view.sc if camp else _view.wall_row() - 0.8
 	var tries := 0
 	while _deco.size() < DECO and tries < 1500:
 		tries += 1
 		var p := Vector2(rng.randf_range(x0, x1), rng.randf_range(y0, bottom))
-		if _near_road(s, p, 1.15):
+		if on_camp_ground(s, p, 0.9) if camp else _near_road(s, p, 1.15):
 			continue
 		if s.towers.any(func(t): return Vector2(t.x, t.y).distance_to(p) < float(t.def.r) + 1.0):
 			continue
@@ -273,6 +359,11 @@ func _draw_props(l: Control) -> void:
 	var sc: float = _view.sc
 	for d in _deco:
 		Art.draw_prop(l, d[0], _view.to_screen(d[1], d[2]), d[3] * sc)
+	if not s.camp.is_empty():
+		for t in TENTS:
+			Art.draw_turned(l, t[3], _view.to_screen(t[0], t[1]), 1.25 * sc, t[2])
+		_view.draw_wall_extra(l)
+		return
 	for p in _torches:
 		Art.draw_prop(l, "torch", _view.to_screen(p.x, p.y), 0.6 * sc)
 	# orc gates: stakes, a beam with a skull (a blue flag once taken), torches
@@ -301,6 +392,9 @@ func _draw_props(l: Control) -> void:
 
 func _draw_glow(l: Control) -> void:
 	if _view.sim == null or look == "":
+		return
+	if not _view.sim.camp.is_empty():
+		_draw_camp_glow(l, _view.sim)
 		return
 	var fire: float = Looks.ALL[look].fire
 	for g in _lights:

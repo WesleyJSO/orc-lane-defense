@@ -1289,12 +1289,15 @@
    "hero_top": 16.0,
    "gate_y": 29.6, "spawn_above": 2.0,
    "gate_hp": 150,
-   "gate_growth": 1.12,
+   "_doc_gate_growth": "1.0: the gate gets life only from the Crest upgrade, not from levels (Wesley, 2026-12-24).",
+   "gate_growth": 1.0,
    "gate_heal": 0.25,
    "gate_heal_share": 0.25,
    "orcs_per_level": 30,
+   "_doc_orcs_step": "+orcs_step orcs to kill (as shown) every orcs_step_every levels: 90, 100 from L11, 110 from L21... (Wesley, 2026-12-24). orc_speed 1.1 and strength 2 (x2 life and attack) also from that ask.",
+   "orcs_step": 10, "orcs_step_every": 10, "orc_speed": 1.1,
    "spawn_s": 0.8,
-   "crowd": 3.0, "shot_haste": 2.5, "strength": 1.0, "orc_gold": 2.0, "layout": {"id": "castle3", "w": 18, "base": [3, 15], "gates": [[2.4, 2.8], [9.0, 4.4], [15.6, 2.8]], "routes": [{"gate": 0, "w": 3.2, "pts": [[2.4, 0], [2.4, 12.0], [7.0, 17.5], [9.0, 20.0], [9.0, 36.0]]}, {"gate": 1, "w": 4.6, "pts": [[9.0, 0], [9.0, 36.0]]}, {"gate": 2, "w": 3.2, "pts": [[15.6, 0], [15.6, 12.0], [11.0, 17.5], [9.0, 20.0], [9.0, 36.0]]}], "extra": [{"w": 8.0, "pts": [[9.0, 17.0], [9.0, 36.0]]}]},
+   "crowd": 3.0, "shot_haste": 2.5, "strength": 2.0, "orc_gold": 2.0, "layout": {"id": "castle3", "w": 18, "base": [3, 15], "gates": [[2.4, 2.8], [9.0, 4.4], [15.6, 2.8]], "routes": [{"gate": 0, "w": 3.2, "pts": [[2.4, 0], [2.4, 12.0], [7.0, 17.5], [9.0, 20.0], [9.0, 36.0]]}, {"gate": 1, "w": 4.6, "pts": [[9.0, 0], [9.0, 36.0]]}, {"gate": 2, "w": 3.2, "pts": [[15.6, 0], [15.6, 12.0], [11.0, 17.5], [9.0, 20.0], [9.0, 36.0]]}], "extra": [{"w": 8.0, "pts": [[9.0, 17.0], [9.0, 36.0]]}]},
    "max_alive": 40,
    "strength_growth": 1.12,
    "gold_growth": 1.11,
@@ -1349,7 +1352,7 @@
    "burst": 300,
    "_doc_drummers": "Two orc drummers on the earth between the roads (spots in S): every orc walks orc_speed x faster with orc_hp x life (Wesley, 2026-12-23).",
    "drummers": [[5.35, 8.0], [12.65, 8.0]],
-   "orc_speed": 1.2,
+   "orc_speed": 1.3,
    "orc_hp": 0.75
   },
   "hunt": {
@@ -1362,7 +1365,7 @@
    "layout": {},
    "hero_row": 17.0,
    "hero_top": 1.0,
-   "pads": [[1.8, 8.8], [16.2, 8.8], [1.6, 14.0], [16.4, 14.0], [4.9, 19.2], [13.1, 19.2]],
+   "pads": [[1.8, 8.8], [16.2, 8.8], [2.9, 16.6], [15.1, 16.6], [5.9, 19.5], [12.1, 19.5]],
    "hunt": {
     "_doc": "hp/atk/gold = boss of level 1; blow = the big hit (blow_x times atk, warned warn_s before); part_hp = share of the boss's life; gold_damage/gold_part = share of the level's gold paid with damage / per broken piece, the rest when he falls; gate_time = more clock per Iron gate upgrade; boss_x evens out towers made for crowds.",
     "center": [9.0, 12.4],
@@ -1376,11 +1379,11 @@
     "respawn": 8,
     "hero_speed": 1.6,
     "r": 1.5,
-    "hp": 420,
-    "atk": 6,
+    "hp": 3000,
+    "atk": 7,
     "cd": 1.3,
     "reach": 2.4,
-    "gold": 120,
+    "gold": 60,
     "gold_damage": 0.5,
     "gold_part": 0.08,
     "gate_time": 0.05,
@@ -1406,20 +1409,37 @@
     ],
     "upgrades": [
      {"id": "break", "base": 1.0, "step": 0.1, "cost": 40, "growth": 1.22},
-     {"id": "dodge", "base": 0.2, "step": 0.02, "cap": 0.7, "cost": 30, "growth": 1.25},
-     {"id": "time", "base": 0, "step": 2, "cap": 40, "cost": 50, "growth": 1.35}
+     {"id": "dodge", "base": 0.2, "step": 0.01, "cap": 0.7, "cost": 30, "growth": 1.25},
+     {"id": "time", "base": 0, "step": 1, "cap": 40, "cost": 50, "growth": 1.3}
     ]
    }
   },
   "horde": {
+   "_doc": "Horde Night (Wesley, 2026-12-24): a camp in the open, orcs from every side, see scripts/camp.gd. gate_hp = life of the bonfire. No taps in the battle.",
    "count_mult": 2.0,
    "shot_haste": 3.0,
-   "spawn_mult": 0.5,
+   "spawn_mult": 0.35,
    "hp_mult": 0.5,
    "gold_mult": 0.55,
+   "orc_speed": 1.3,
    "max_alive": 60,
    "rate": 10,
-   "burst": 300
+   "burst": 300,
+   "field": {"w": 28, "h": 34, "base_row": 34, "open": true},
+   "layout": {},
+   "pads": [[10.3, 14.4], [17.7, 14.4], [8.5, 18.3], [19.5, 18.3], [10.5, 22.2], [17.5, 22.2]],
+   "hero_row": 21.4,
+   "gate_y": 18.0,
+   "camp": {
+    "_doc": "Sizes in S, times in s. reach = how far the bonfire lights at full life (light_low = share left at 0 life, never under light_min). regen_wait without a hit, then regen of its life per s. Torches: thrown every torch_every, light torch_r for torch_s. Great Flame: flame_kills kills charge it, the ring runs to flame_r. hot_share of the orcs comes from one side, another one every hot_s. ups = gold upgrades, reset by Prestige.",
+    "x": 14.0, "y": 18.0, "fire_r": 1.7, "pause": 2.0,
+    "reach": 6.5, "reach_step": 0.25, "reach_max": 14.0, "light_low": 0.4, "light_min": 3.4,
+    "regen_wait": 3.0, "regen": 0.1,
+    "torch_first": 2.0, "torch_every": 8.0, "torch_step": 0.08, "torch_min": 3.0, "torches_max": 6, "torch_r": 4.2, "torch_s": 5.0, "torch_fly": 16.0,
+    "flame_atk": 4.0, "flame_kills": 90, "flame_min": 6, "flame_r": 12.0, "flame_speed": 11.0,
+    "hero_light": 2.5, "hero_leash": 10.0, "orc_sight": 3.0, "hot_share": 0.4, "hot_s": 9.0,
+    "ups": [{"id": "fire_reach", "cost": 15, "growth": 1.25}, {"id": "fire_torches", "cost": 500, "growth": 5.0}, {"id": "fire_speed", "cost": 150, "growth": 1.3}, {"id": "fire_flame", "cost": 150, "growth": 1.15}]
+   }
   },
   "shop_doc": "Event shop (Wesley, 2026-12-23). Offers (gold_x) multiply gold, Crests per Prestige and Hero Sigils of this event: only the highest one bought counts, and it takes itself and the smaller ones off the shelf. skip_h = hours of gold at the best rate of the event, from skip_level on. boost_x = short gold boosts for diamonds.",
   "skip_level": 10,
