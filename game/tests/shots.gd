@@ -530,42 +530,60 @@ func _ring_shots() -> void:
 	main.battle.start()
 
 
-## Every hero ability at 1 and at 5 stars, played by the real rules on a clock of its own:
-## [hero, seconds after the cast for each picture].
+## Every hero ability at 1 star by day and at 5 stars by night: a small fight in the middle of the
+## single lane, played by the real rules on a clock of its own. [hero, seconds after the cast for each picture].
 func _power_shots() -> void:
 	var view: BattleView = main.battle
 	var sim: BattleSim = view.sim
 	var stars: Dictionary = Game.hero_stars
 	view.set_process(false)
-	for h in [["captain", 0.15, 0.6], ["ranger", 0.7, 1.4], ["chaplain", 0.35, 0.8], ["warlord", 0.2, 0.55, 1.0], ["sharpshooter", -0.1, 0.12],
+	for h in [["captain", 0.15, 0.6], ["ranger", 0.75, 1.4], ["chaplain", 0.35, 0.8], ["warlord", 0.2, 0.55, 1.0], ["sharpshooter", 0.0, 0.12],
 			["sage", 0.4, 1.3], ["champion", 0.6, 1.5], ["stormcaller", 0.5, 1.2], ["oracle", 0.3, 1.5, 5.15], ["warden", 0.2, 1.2]]:
 		for st in [1, 5]:
-			Game.hero_stars = {h[0]: st}
+			var id: String = h[0]
+			view.force_look = "day" if st == 1 else "night"
+			Game.hero_stars = {id: st}
 			view.fx.clear()
 			Game.setup_map(sim)
-			sim.heroes = [Game.hero_def(h[0])]
-			sim.hero_stars = {h[0]: st}
-			sim.start_map(27)
-			var hero: Dictionary = {}
-			var early: bool = h[1] < 0.0
-			for k in 2400:
-				var before := int(hero.get("casts", 0))
+			sim.hero_stars = {id: st}
+			sim.heroes = []
+			sim.start_map(1)
+			sim.units.clear()
+			var mid := sim.W / 2.0
+			var row := sim.H * 0.5
+			for i in 16:
+				var tr_def: Dictionary = Game.B.troops[i % 10]
+				var t := sim._make_unit(tr_def, 1, mid + (i % 8 - 3.5) * 1.9, row + 1.5 + 2.2 * (i / 8) + 0.5 * (i % 3), 400.0)
+				t.hp = t.maxhp * 0.6
+				sim.units.append(t)
+			for i in 20:
+				var o := sim._make_unit(sim._orc_def(["grunt", "goblin", "brute", "orc_archer", "grunt"][i % 5]), -1, mid + (i % 7 - 3.0) * 1.7 + 0.4 * (i % 2), row - 2.0 - 1.7 * (i / 7), 40.0)
+				sim.units.append(o)
+			var hero := sim._make_unit(Game.hero_def(id), 1, mid, row, 400.0)
+			hero.hero = true
+			hero.share = 0.0
+			hero.own_hp = hero.maxhp
+			sim.units.append(hero)
+			HeroPowers.on_spawn(sim, hero)
+			hero.pcd = 0.3
+			hero.shots = 9
+			for k in 200:
+				if h[1] == 0.0 and hero.tg != null and hero.t > 0.0 and hero.t < 0.12:
+					await _power_shot(view, "%s_%d_1" % [id, st])
+					hero.t = 0.0
 				_step(view, 0.033)
-				for u in sim.units:
-					if u.team > 0 and u.hero:
-						hero = u
-				if early and not hero.is_empty() and hero.tg != null and HeroPowers.headshot_next(sim, hero) and hero.t < 0.15:
-					await _power_shot(view, "%s_%d_0" % [h[0], st])
-					early = false
-				if int(hero.get("casts", 0)) > before and k > 400 and not early:
+				if int(hero.get("casts", 0)) > 0:
 					break
+			if int(hero.get("casts", 0)) == 0:
+				print("NO CAST: ", id, " ", st)
 			var at := 0.0
 			for i in range(1, h.size()):
 				while at < h[i]:
 					_step(view, 0.033)
 					at += 0.033
 				if h[i] > 0.0:
-					await _power_shot(view, "%s_%d_%d" % [h[0], st, i])
+					await _power_shot(view, "%s_%d_%d" % [id, st, i])
+	view.force_look = ""
 	Game.hero_stars = stars
 	view.set_process(true)
 	view.start()
