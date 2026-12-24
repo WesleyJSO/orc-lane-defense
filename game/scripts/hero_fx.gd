@@ -101,6 +101,8 @@ func start(e: Dictionary) -> void:
 			for u in e.hits:
 				if not u.has("bubble"):
 					u.bubble = t + _wave_at(e, u)
+				u.bubble_end = t + float(e.time)
+				u.bubble_hp = float(u.hp) - float(u.maxhp) * float(e.gain)
 
 
 func _hold(hits: Array, time: float, from: Vector2) -> void:
@@ -524,8 +526,8 @@ func _bolt(pts: PackedVector2Array, w: float, a: float) -> void:
 	ci.draw_polyline(pts, Color(1.0, 0.98, 0.88, a), w * 0.4 * sc)
 
 
-# ---- Oracle: the crystal shines and a bubble closes around each troop, there as long as the extra
-# life is (star 3: it bursts at the end, star 5: the first one freezes every orc)
+# ---- Oracle: the crystal shines and a bubble closes around each troop, until the extra life or
+# the time of the shield is used up (star 3: it bursts at the end, star 5: the first one freezes every orc)
 
 func _crystal(c: Dictionary) -> void:
 	var a: float = _in(c.t, 0.0, 0.2) * (1.0 - _in(c.t, 0.7, 1.2))
@@ -541,7 +543,7 @@ func _crystal(c: Dictionary) -> void:
 func _bubble(u: Dictionary) -> void:
 	var r: float = Art.body_of(u, false) * 1.55
 	var age: float = t - float(u.bubble)
-	if u.hp <= u.maxhp * 1.001:  # the extra life is used up
+	if u.hp <= u.bubble_hp or t > float(u.bubble_end):  # the extra life is used up, or the time
 		u.erase("bubble")
 		if age > 0.0 and casts.size() < MAX_CASTS / 2:
 			casts.append({"hero": "pop", "t": 0.0, "st": 1, "seed": 0, "at": Vector2(u.x, u.y), "r": r})

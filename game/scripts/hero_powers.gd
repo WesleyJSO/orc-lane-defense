@@ -240,7 +240,8 @@ static func _cast(sim: BattleSim, u: Dictionary, p: Dictionary, st: int, army: f
 					if o.team < 0:
 						o.stun = maxf(float(o.get("stun", 0.0)), float(p.freeze5))
 						o.ice = float(p.freeze5)  # stunned by ice: only the drawing differs
-			_fx(sim, "oracle", u, float(u.range) * 1.5, {"hits": allies})
+			_fx(sim, "oracle", u, float(u.range) * 1.5, {"hits": allies,
+				"gain": float(p.shield) * float(u.get("shieldm", 1.0)), "time": float(p.t)})
 			return true
 		"warden":
 			if _orcs_near(sim, u.x, u.y, float(sim.B.sight)).is_empty():
