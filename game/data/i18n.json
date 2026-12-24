@@ -4627,7 +4627,90 @@
   "ko": "%s을(를) 둘 곳을 누르세요.",
   "zh_TW": "點一下%s要放的位置。"
  },
-<<<<<<< HEAD
+ "VICTORY!": {
+  "pt": "VITÓRIA!",
+  "es": "¡VICTORIA!",
+  "ja": "勝利！",
+  "ko": "승리!",
+  "zh_TW": "勝利！"
+ },
+ "DEFEAT": {
+  "pt": "DERROTA",
+  "es": "DERROTA",
+  "ja": "敗北",
+  "ko": "패배",
+  "zh_TW": "失敗"
+ },
+ "LEVEL %d!": {
+  "pt": "NÍVEL %d!",
+  "es": "¡NIVEL %d!",
+  "ja": "レベル %d！",
+  "ko": "레벨 %d!",
+  "zh_TW": "等級 %d！"
+ },
+ "Map %d cleared": {
+  "pt": "Mapa %d concluído",
+  "es": "Mapa %d superado",
+  "ja": "マップ %d クリア",
+  "ko": "맵 %d 클리어",
+  "zh_TW": "地圖 %d 通關"
+ },
+ "Level %d cleared": {
+  "pt": "Nível %d vencido",
+  "es": "Nivel %d superado",
+  "ja": "レベル %d クリア",
+  "ko": "레벨 %d 클리어",
+  "zh_TW": "等級 %d 通關"
+ },
+ "Revive": {
+  "pt": "Reviver",
+  "es": "Revivir",
+  "ja": "復活",
+  "ko": "부활",
+  "zh_TW": "復活"
+ },
+ "A troop reached the top! Map cleared!": {
+  "pt": "Uma tropa chegou ao topo! Mapa concluído!",
+  "es": "¡Una tropa llegó a la cima! ¡Mapa superado!",
+  "ja": "部隊が頂上に到達！マップクリア！",
+  "ko": "부대가 정상에 도달! 맵 클리어!",
+  "zh_TW": "部隊抵達頂端！地圖通關！"
+ },
+ "Map cleared!": {
+  "pt": "Mapa concluído!",
+  "es": "¡Mapa superado!",
+  "ja": "マップクリア！",
+  "ko": "맵 클리어!",
+  "zh_TW": "地圖通關！"
+ },
+ "Revive (ad)": {
+  "pt": "Reviver (anúncio)",
+  "es": "Revivir (anuncio)",
+  "ja": "復活（広告）",
+  "ko": "부활 (광고)",
+  "zh_TW": "復活（廣告）"
+ },
+ "Watch an ad to revive with a full base, or retry the map.": {
+  "pt": "Veja um anúncio para reviver com a base cheia, ou tente o mapa de novo.",
+  "es": "Mira un anuncio para revivir con la base llena, o reintenta el mapa.",
+  "ja": "広告を見て拠点を全回復して復活するか、マップをやり直します。",
+  "ko": "광고를 보고 기지를 완전히 회복해 부활하거나, 맵을 다시 하세요.",
+  "zh_TW": "觀看廣告以滿血基地復活，或重試此地圖。"
+ },
+ "FINAL RANK": {
+  "pt": "POSIÇÃO FINAL",
+  "es": "PUESTO FINAL",
+  "ja": "最終順位",
+  "ko": "최종 순위",
+  "zh_TW": "最終排名"
+ },
+ "REWARDS": {
+  "pt": "RECOMPENSAS",
+  "es": "RECOMPENSAS",
+  "ja": "報酬",
+  "ko": "보상",
+  "zh_TW": "獎勵"
+ },
  "Boss": {
   "pt": "Chefe",
   "es": "Jefe",
@@ -4795,48 +4878,5 @@
   "ja": "時間",
   "ko": "시간",
   "zh_TW": "時間"
-=======
- "VICTORY!": {
-  "pt": "VITÓRIA!",
-  "es": "¡VICTORIA!",
-  "ja": "勝利！",
-  "ko": "승리!",
-  "zh_TW": "勝利！"
- },
- "DEFEAT": {
-  "pt": "DERROTA",
-  "es": "DERROTA",
-  "ja": "敗北",
-  "ko": "패배",
-  "zh_TW": "失敗"
- },
- "LEVEL %d!": {
-  "pt": "NÍVEL %d!",
-  "es": "¡NIVEL %d!",
-  "ja": "レベル %d！",
-  "ko": "레벨 %d!",
-  "zh_TW": "等級 %d！"
- },
- "Map %d cleared": {
-  "pt": "Mapa %d concluído",
-  "es": "Mapa %d superado",
-  "ja": "マップ %d クリア",
-  "ko": "맵 %d 클리어",
-  "zh_TW": "地圖 %d 通關"
- },
- "Level %d cleared": {
-  "pt": "Nível %d vencido",
-  "es": "Nivel %d superado",
-  "ja": "レベル %d クリア",
-  "ko": "레벨 %d 클리어",
-  "zh_TW": "等級 %d 通關"
- },
- "Revive": {
-  "pt": "Reviver",
-  "es": "Revivir",
-  "ja": "復活",
-  "ko": "부활",
-  "zh_TW": "復活"
->>>>>>> origin/claude/project-thread-9f84gu
  }
 }

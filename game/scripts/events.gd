@@ -652,15 +652,8 @@ func castle_step(delta: float) -> void:
 		Game.mission_add("event_points", int(s.cc.hunt.points) * (s.map_index - l0))   # a boss counts like a level of orcs
 	if s.state == "failed":
 		st.falls = int(st.falls) + 1
-<<<<<<< HEAD
-		if viewing and s.is_hunt():
-			toast.emit((tr("Out of time! Boss %d again.") if s.end_reason == "time" else tr("The heroes fell! Boss %d again.")) % s.map_index)
-		elif viewing:
-			toast.emit(tr("The gate fell! Level %d starts again.") % s.map_index)
-=======
 		if viewing:
 			level_ended.emit(false, _lost_text(s))
->>>>>>> origin/claude/project-thread-9f84gu
 		Analytics.event("event_gate_fell", {"event": str(st.type), "level": s.map_index})
 		s.start_castle(s.cc, s.map_index)
 	elif s.map_index > l0 and viewing:
@@ -677,11 +670,15 @@ func castle_step(delta: float) -> void:
 
 
 ## Words under VICTORY! and DEFEAT; an event with its own mechanic adds its own here.
-func _won_text(_s: BattleSim, done: int) -> String:
+func _won_text(s: BattleSim, done: int) -> String:
+	if s.is_hunt():
+		return tr("%s fell!") % boss_name(s, done)
 	return tr("Level %d cleared") % done
 
 
 func _lost_text(s: BattleSim) -> String:
+	if s.is_hunt():
+		return (tr("Out of time! Boss %d again.") if s.end_reason == "time" else tr("The heroes fell! Boss %d again.")) % s.map_index
 	return tr("The gate fell! Level %d starts again.") % s.map_index
 
 

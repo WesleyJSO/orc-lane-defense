@@ -57,6 +57,12 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		C["orc_hp"] = float(OS.get_environment("EV_HP"))
 	if OS.get_environment("EV_SHOT") != "":
 		C["shot_haste"] = float(OS.get_environment("EV_SHOT"))
+	# EV_HUNT = JSON merged into the hunt's own block, EV_CFG = into the event's block
+	if OS.get_environment("EV_HUNT") != "" and C.has("hunt"):
+		C.hunt = C.hunt.duplicate()
+		C.hunt.merge(JSON.parse_string(OS.get_environment("EV_HUNT")), true)
+	if OS.get_environment("EV_CFG") != "":
+		C.merge(JSON.parse_string(OS.get_environment("EV_CFG")), true)
 	var pads: Array = []
 	var heroes: Array = []
 	var levels := {}

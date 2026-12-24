@@ -558,7 +558,11 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var hui: EventUI = main.event_ui
 	Events.st.gold = 1e6
-	ok(Events.build("tower") and Events.pick_offer(Events.st.offer.ids[0]) and Events.build("hero") and Events.pick_offer(Events.st.offer.ids[0]), "hunt: a tower and a hero")
+	for kd in ["tower", "hero"]:
+		if Events.build(kd):
+			Events.pick_offer(Events.st.offer.ids[0])
+	Events.castle_step(0.03)
+	ok(Events.st.pads.size() == 1 and Events.st.heroes.size() == 1 and Events.sim.is_hunt(), "hunt: a tower and a hero")
 	for ht in ["towers", "heroes"]:
 		hui.tab = ht
 		hui.refresh()
