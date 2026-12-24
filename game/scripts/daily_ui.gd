@@ -118,7 +118,7 @@ class Day extends Control:
 		_box(all, Color("2b3037"), R)
 		if today or (last and not taken):
 			var mid := Vector2(size.x / 2.0, STRIP + (size.y - STRIP) * 0.45)
-			ShopLook.draw_rays(self, _round(all.grow(-1)), mid, mid.distance_to(size), "supreme" if today else "lux", 0.18 if today else 0.13)
+			ShopLook.draw_rays(self, ShopLook.round_shape(all.grow(-1), R), mid, mid.distance_to(size), "supreme" if today else "lux", 0.18 if today else 0.13)
 		var strip := StyleBoxFlat.new()
 		strip.bg_color = TODAY if today else Color(INK, 0.56)
 		strip.corner_radius_top_left = int(R)
@@ -155,7 +155,7 @@ class Day extends Control:
 			one = [[-0.39, 0.17, 0.66, -12.0], [0.39, 0.17, 0.66, 12.0], [0.0, -0.07, 0.86, 0.0]]
 		for shadow in [true, false]:
 			for o in one:
-				var px := Vector2(s, s) * o[2]
+				var px := Vector2(s, s) * float(o[2])
 				draw_set_transform(at + Vector2(o[0], o[1]) * s + Vector2(0, 5 if shadow else 0), deg_to_rad(o[3]))
 				draw_texture_rect(Art.icon(id), Rect2(-px / 2.0, px), false, Color(0, 0, 0, 0.4 * fade) if shadow else Color(1, 1, 1, fade))
 		draw_set_transform(Vector2.ZERO)
@@ -186,11 +186,3 @@ class Day extends Control:
 		s.shadow_color = glow
 		s.shadow_size = glow_px
 		draw_style_box(s, r)
-
-	func _round(r: Rect2) -> PackedVector2Array:
-		var a := PackedVector2Array()
-		for q in 4:
-			var mid := Vector2(r.position.x + R if q in [0, 3] else r.end.x - R, r.position.y + R if q < 2 else r.end.y - R)
-			for k in 5:
-				a.append(mid + Vector2.from_angle(PI + q * PI / 2.0 + k * PI / 8.0) * R)
-		return a

@@ -69,6 +69,7 @@ var missions_dot: Control
 var pass_ui := HeroPassUI.new(self)
 var offers_ui := OffersUI.new(self)
 var daily_ui := DailyUI.new(self)
+var missions_ui := MissionsUI.new(self)
 var look := ShopLook.new(self)
 var pass_lbl: Label
 var pass_dot: Control
@@ -1817,99 +1818,8 @@ func _daily_popup() -> void:
 	daily_ui.open()
 
 
-const MISSION_TEXT := {
-	"ads": "Watch %d ads",
-	"clear_maps": "Clear %d maps",
-	"kill_orcs": "Defeat %d orcs",
-	"buy_levels": "Buy %d troop levels",
-	"buy_rank": "Buy a troop rank",
-	"boost": "Start a Boost",
-	"daily": "Claim the daily reward",
-	"new_campaign": "Do a Prestige",
-	"event_points": "Defeat %d orcs in events",
-}
-## Weekly missions can ask for several of these.
-const MISSION_TEXT_MANY := {
-	"buy_rank": "Buy %d troop ranks",
-	"boost": "Start %d Boosts",
-	"daily": "Claim the daily reward %d times",
-}
-
-
-func _mission_text(ms: Dictionary) -> String:
-	var key: String = MISSION_TEXT.get(ms.id, ms.id)
-	if int(ms.goal) > 1 and MISSION_TEXT_MANY.has(ms.id):
-		key = MISSION_TEXT_MANY[ms.id]
-	var txt: String = tr(key)
-	return txt % int(ms.goal) if txt.contains("%d") else txt
-
-
-## Daily missions: 5 a day (the ad one is always there), ◆5 each, bonus for all.
 func _missions_popup(show_weekly := false) -> void:
-	var v := _popup_box(tr("Weekly missions") if show_weekly else tr("Daily missions"))
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 8)
-	for spec in [[tr("Daily"), false, Game.missions_ready()], [tr("Weekly"), true, Game.weekly_ready()]]:
-		var tb := _button(spec[0] + (" •" if spec[2] else ""), 24)
-		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_paint(tb, BTN_ON if spec[1] == show_weekly else BTN_OFF)
-		var wk: bool = spec[1]
-		tb.pressed.connect(func(): _missions_popup(wk))
-		tabs.add_child(tb)
-	v.add_child(tabs)
-	var note := _label(tr("New missions every Monday. %d days left.") % Game.week_days_left() if show_weekly else tr("New missions every day."), 20)
-	note.modulate = DIM
-	v.add_child(note)
-	var list_m := Game.weekly_missions() if show_weekly else Game.daily_missions()
-	var cfg: Dictionary = Game.B.weekly if show_weekly else Game.B.missions
-	for i in list_m.size():
-		var ms: Dictionary = list_m[i]
-		var row := PanelContainer.new()
-		row.add_theme_stylebox_override("panel", _box(CARD, 10))
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 10)
-		row.add_child(h)
-		var l := _label(_mission_text(ms) + "\n" + "%d / %d" % [int(ms.done), int(ms.goal)], 22)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		h.add_child(l)
-		v.add_child(row)
-		if ms.claimed:
-			h.add_child(_done_mark())
-			continue
-		var b := _button(str(int(cfg.reward)), 28)
-		b.custom_minimum_size = Vector2(130, 70)
-		_paint(b, BTN_GEM)
-		_side_icon(b, "diamond")
-		b.disabled = int(ms.done) < int(ms.goal)
-		var idx: int = i
-		b.pressed.connect(func():
-			if (Game.claim_weekly(idx) if show_weekly else Game.claim_mission(idx)):
-				_toast("◆ +%d" % int(cfg.reward))
-				_missions_popup(show_weekly))
-		h.add_child(b)
-	var got := Game.weekly_bonus if show_weekly else Game.missions_bonus
-	if got:
-		var line := HBoxContainer.new()
-		var all := _label(tr("All missions"), 24)
-		all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.add_child(_gap(4))
-		line.add_child(all)
-		line.add_child(_done_mark())
-		line.add_child(_gap(8))
-		v.add_child(line)
-		v.add_child(_close_button())
-		return
-	var all_done := Game.weekly_all_claimed() if show_weekly else Game.missions_all_claimed()
-	var bonus := _button(tr("All missions") + "  %d" % int(cfg.bonus), 28)
-	_paint(bonus, BTN_GEM)
-	_side_icon(bonus, "diamond")
-	bonus.disabled = not all_done
-	bonus.pressed.connect(func():
-		if (Game.claim_weekly_bonus() if show_weekly else Game.claim_missions_bonus()):
-			_toast("◆ +%d" % int(cfg.bonus))
-			_missions_popup(show_weekly))
-	_pair(v, _close_button(), bonus)
+	missions_ui.open(show_weekly)
 
 
 ## After an event ends and its final rank is known: the results popup with CLAIM (once per start).

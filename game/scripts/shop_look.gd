@@ -38,6 +38,7 @@ const ART := {
 	"pouch": [["diamond", 14, 66, 56, -10], ["diamond", 144, 66, 56, 10], ["pouch", 48, 14, 120, 0]],
 	"bag": [["diamond", -2, 56, 70, -10], ["diamond", 140, 56, 70, 10], ["bag", 38, -4, 144, 0]],
 	"daily": [["gold", 3, 69, 72, -12], ["diamond", 138, 71, 72, 12], ["daily", 40, 4, 138, 0], ["spark", 12, 12, 21, 0], ["spark", 187, 7, 22, 0]],
+	"missions": [["diamond", 1, 72, 66, -12], ["diamond", 141, 72, 66, 12], ["missions", 36, 2, 138, 0], ["spark", 12, 12, 21, 0], ["spark", 187, 7, 22, 0]],
 	"chest": [["diamond", -4, 62, 70, -10], ["diamond", 146, 62, 70, 10], ["chest", 34, -2, 148, 0]],
 }
 
@@ -60,6 +61,33 @@ static func draw_rays(on: CanvasItem, shape: PackedVector2Array, light: Vector2,
 		for part in Geometry2D.intersect_polygons(shape, ray):
 			if part.size() >= 3:
 				on.draw_colored_polygon(part, Color(1, 1, 1, strength))
+
+
+## Outline of a box with round corners.
+static func round_shape(r: Rect2, radius: float) -> PackedVector2Array:
+	var a := PackedVector2Array()
+	for q in 4:
+		var mid := Vector2(r.position.x + radius if q in [0, 3] else r.end.x - radius, r.position.y + radius if q < 2 else r.end.y - radius)
+		for k in 5:
+			a.append(mid + Vector2.from_angle(PI + q * PI / 2.0 + k * PI / 8.0) * radius)
+	return a
+
+
+## A panel whose face has light rays from behind its picture on the left. look "" = plain panel.
+class RayPanel extends PanelContainer:
+	var look := ""
+
+	func _draw() -> void:
+		if look == "":
+			return
+		var all := Rect2(Vector2.ZERO, size)
+		var light := Vector2(52, size.y / 2.0)
+		var s: StyleBoxFlat = get_theme_stylebox("panel")
+		ShopLook.draw_rays(self, ShopLook.round_shape(all.grow(-1), float(s.corner_radius_top_left)), light, light.distance_to(size), look, 0.15)
+		var rim: StyleBoxFlat = s.duplicate()
+		rim.draw_center = false
+		rim.shadow_size = 0
+		draw_style_box(rim, all)
 
 
 static var _faces: Dictionary = {}
