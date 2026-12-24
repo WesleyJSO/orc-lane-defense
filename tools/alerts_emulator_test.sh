@@ -9,18 +9,22 @@ boot() { adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed 2>
 alarms() { adb shell dumpsys alarm > "$OUT/alarm_$1.txt"; grep -c "tag=\*walarm\*:$P.EVENT_ALERT" "$OUT/alarm_$1.txt"; }
 notes() { adb shell dumpsys notification --noredact > "$OUT/notification_$1.txt"; grep -c "NotificationRecord.*pkg=$P" "$OUT/notification_$1.txt"; }
 
+open_game() { adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $P | tail -1 | tr -d '\r')"; }
+
 boot
 echo booted
 adb shell "setprop persist.sys.locale pt-BR; setprop persist.sys.timezone America/Sao_Paulo; settings put global auto_time 0; settings put global window_animation_scale 0"
 adb reboot; sleep 8; boot
 adb install -r "$APK"; ok $? "install"
 adb logcat -c
-adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 > /dev/null
+open_game
 for i in $(seq 40); do adb shell test -f /data/data/$P/shared_prefs/event_alerts.xml && break; sleep 2; done; sleep 5
 shot 1-game
-adb shell run-as $P true 2>/dev/null
+adb logcat -d > "$OUT/logcat1.txt"
+grep -iE "$P|godot|EventAlerts|AndroidRuntime|DEBUG  *:" "$OUT/logcat1.txt" | cut -c1-230 | head -${LOG_LINES:-90}
 adb shell cat /data/data/$P/shared_prefs/event_alerts.xml | tee "$OUT/plan.xml"
 grep -q "Ca.*come" "$OUT/plan.xml"; ok $? "the game handed the phone a plan in Portuguese"
+[ "$FAILS" = 0 ] || exit 1
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS; ok $? "permission"
 adb shell input keyevent HOME; sleep 5
 N=$(alarms 1-planned); echo "alarm lines: $N"; [ "$N" -ge 4 ]; ok $? "two alarms for each of the next two events"
@@ -41,7 +45,7 @@ N=$(notes 5-after); echo "notifications: $N"; [ "$N" -ge 1 ]; ok $? "the notific
 adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; sleep 2; shot 2-home
 adb shell cmd statusbar expand-notifications; sleep 3; shot 3-notification
 adb shell cmd statusbar collapse
-adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 > /dev/null; sleep 20; shot 4-opened
+open_game; sleep 20; shot 4-opened
 [ "$(notes 6-opened)" = 0 ]; ok $? "opening the game clears it"
 adb logcat -d > "$OUT/logcat.txt"
 grep -iE "alerts|SCRIPT ERROR|FATAL" "$OUT/logcat.txt" | head -20
