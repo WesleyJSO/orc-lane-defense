@@ -147,7 +147,7 @@ const IC={
  pass:['Castle Pass',B('M8 3h32v42l-16-9-16 9z','ember')+at(castle,9.500,6,.6),'More gold and rewards all event.'],
  drums:['War drums',B('M6 16v18c0 13 36 13 36 0V16z','red')+T('M9 27l8 12 7-11 7 11 8-12','gold',2)+`<g>${B('M6 16a18 9 0 1 1 36 0a18 9 0 1 1 -36 0z','bone')}</g>`+T('M10 3l11 12M38 3L27 15','wood',3),'The castle fights at double speed.']},
 'Castle upgrades':{
- up_walls:['Strong walls',upg(wall,.92),'Towers hit harder.'],
+ up_walls:['Strong towers',upg(wall,.92),'Towers hit harder.'],
  up_heroes:['Hero training',upg(hero),'Heroes get more damage and life.'],
  up_chest:['War chest',upg(chestCoin),'More event gold.'],
  up_gate:['Iron gate',at(gate,-1.500,4,.84)+at(heart,20,21,.58,2.600)+at(up,25,-1,.46,2.600),'The gate has more health.'],

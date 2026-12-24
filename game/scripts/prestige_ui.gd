@@ -20,7 +20,7 @@ func _ups() -> Dictionary:
 		"hp": ["up_hp", "gold", m.tr("Strong armor"), ["life"]],
 		"gold": ["up_chest", "supreme", m.tr("War chest"), ["gold"]],
 		"heroes": ["up_heroes", "lux", m.tr("Hero training"), ["damage", "life"]],
-		"walls": ["up_walls", "bronze", m.tr("Strong walls"), ["damage"]],
+		"walls": ["up_walls", "bronze", m.tr("Strong towers"), ["damage"]],
 		"rate": ["up_rate", "green", m.tr("Reinforcements"), ["rate"]],
 		"start": ["up_start", "steel", m.tr("Head start"), ["levelup"]],
 		"away": ["timer", "teal", m.tr("Offline time"), ["timer"]],

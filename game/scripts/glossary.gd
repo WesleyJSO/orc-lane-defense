@@ -97,7 +97,7 @@ func groups() -> Array:
 			["up_speed", tr("Game speed"), tr("The whole battle runs faster.")],
 		]],
 		[tr("Castle upgrades"), [
-			["up_walls", tr("Strong walls"), tr("Towers hit harder.")],
+			["up_walls", tr("Strong towers"), tr("Towers hit harder.")],
 			["up_heroes", tr("Hero training"), tr("Heroes get more damage and life.")],
 			["up_chest", tr("War chest"), tr("More event gold.")],
 			["up_gate", tr("Iron gate"), tr("The gate has more life.")],

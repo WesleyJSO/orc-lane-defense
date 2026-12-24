@@ -912,7 +912,7 @@ func _is_camp_gate(id: String) -> bool:
 func _up_name(id: String) -> String:
 	match id:
 		"walls":
-			return tr("Strong walls")
+			return tr("Strong towers")
 		"heroes":
 			return tr("Hero training")
 		"chest":

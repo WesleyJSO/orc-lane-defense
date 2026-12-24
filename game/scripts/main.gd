@@ -1048,7 +1048,7 @@ func _squad_row(d: Dictionary) -> Control:
 	return row
 
 
-## Attack (and a hero's life) from the Glory upgrades: Hero training, Strong walls.
+## Attack (and a hero's life) from the Glory upgrades: Hero training, Strong towers.
 func _glory_k(d: Dictionary) -> float:
 	return 1.0 + Game.glory_up_value("heroes" if Game.is_hero(d) else "walls")
 
