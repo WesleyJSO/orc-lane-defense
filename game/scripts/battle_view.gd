@@ -10,7 +10,7 @@ const HIT_TIME := 0.12     # s a hit flash stays
 const MAX_FLASHES := 14
 const STRIDE := 1.5         # S walked in two steps
 const RINGS := preload("res://art/rings.png")  # tools/art/bake_rings.js
-const RING_R := 1.75        # radius of a heal or buff circle, in body radii
+const RING_R := 1.55        # radius of a heal or buff circle, in body radii
 const HEAL_TIME := 1.5      # s one pulse of the heal circle runs
 const BAR_TIME := 2.0      # s a life bar stays after the last hit
 
@@ -181,13 +181,13 @@ func _draw_rings(u: Dictionary, now: float) -> void:
 	var spin := now + float(u.id) * 0.7
 	if float(u.shield) > 0.0 or float(u.hp) > float(u.maxhp) * 1.001:
 		_ring(4, at, r, spin * 0.35)
-		r *= 1.22
+		r *= 1.14
 	if float(u.haste) > 0.0:
 		_ring(2, at, r, spin * 4.0)
-		r *= 1.22
+		r *= 1.14
 	if float(u.get("dmgb", 0.0)) > 0.0:
 		_ring(3, at, r * (1.0 + 0.05 * sin(spin * 8.0)), spin * 0.9)
-		r *= 1.3
+		r *= 1.2
 	var age := now - float(u.get("heal_at", -9.0))
 	if age < HEAL_TIME + 0.3:
 		var k := minf(1.0, age / HEAL_TIME)
