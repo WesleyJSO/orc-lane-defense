@@ -193,6 +193,9 @@ func test_stars(B: Dictionary) -> void:
 			s.heroes = [h]
 			s.hero_stars = {h.id: stars}
 			s.start_map(1)  # the single lane
+			s.fx_on = true
+			var drawn := {}  # abilities HeroFx gets to draw
+			var pics := HeroFx.new()
 			var hero: Dictionary = {}
 			var banner := false
 			var t := 0.0
@@ -200,6 +203,12 @@ func test_stars(B: Dictionary) -> void:
 				s.step(0.05)
 				t += 0.05
 				banner = banner or not s.banners.is_empty()
+				pics.tick(0.05)
+				for e in s.fx:
+					if e.k == "power":
+						drawn[e.hero] = true
+						pics.start(e)
+				s.fx.clear()
 				for u in s.units:
 					if u.hero:
 						hero = u
@@ -208,7 +217,9 @@ func test_stars(B: Dictionary) -> void:
 				ok(casts == 0, "%s has no ability at 0 stars" % h.id)
 			else:
 				ok(casts > 0, "%s uses its star ability (%d times)" % [h.id, casts])
-				if h.id == "warden":
+				if h.id != "warden":
+					ok(drawn.has(h.id), "%s's ability is drawn" % h.id)
+				else:
 					ok(banner, "the Warden plants banners")
 
 

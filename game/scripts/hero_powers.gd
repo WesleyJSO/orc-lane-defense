@@ -36,6 +36,9 @@ static func spec(B: Dictionary, id: String) -> Dictionary:
 static func on_spawn(sim: BattleSim, u: Dictionary) -> void:
 	var st := int(sim.hero_stars.get(u.def.id, 0))
 	var p := spec(sim.B, u.def.id)
+	if sim.reborn == String(u.def.id):  # brought back by the Chaplain: light falls on it
+		sim.reborn = ""
+		_fx(sim, "revive", u, 1.0)
 	if st < 1 or p.is_empty():
 		return
 	u.stars = st
@@ -114,6 +117,7 @@ static func step(sim: BattleSim, dt: float, army: float) -> void:
 		if u.get("aegis", 0.0) > 0.0:
 			u.aegis -= dt
 			if u.aegis <= 0.0 and st >= 3:
+				_fx(sim, "burst", u, float(u.range), {"hits": _orcs_near(sim, u.x, u.y, float(u.range))})
 				_area(sim, u.x, u.y, float(u.range), army * float(p.burst3), u)
 		if not p.has("cd"):
 			continue
@@ -146,17 +150,23 @@ static func _cast(sim: BattleSim, u: Dictionary, p: Dictionary, st: int, army: f
 				for o in _allies_near(sim, u.x, u.y, 4.0):
 					o.bd = float(p.buff)
 					o.bd_t = float(p.buff_t)
-			_fx(sim, "power", u, rad)
+			_fx(sim, "captain", u, rad, {"hits": hit})
 			return true
 		"ranger", "warlord":
 			var n := int(p.count5) if st >= 5 else 1
-			var done := false
+			var from := Vector2(u.x, u.y)
+			var size := 0.0
+			var spots: Array = []   # for HeroFx: the groups it hits, and who stood there
+			var groups: Array = []
 			for i in n:
 				var c: Variant = _crowd(sim, u, float(sim.B.sight))
 				if c == null:
 					break
 				var rad := float(p.get("radius3", p.radius)) if st >= 3 else float(p.radius)
 				var mult := float(p.mult) * (1.0 + (float(p.get("burn3", 0.0)) if st >= 3 else 0.0))
+				var at := Vector2(c.x, c.y)
+				if sim.fx_on:
+					groups.append(_orcs_near(sim, at.x, at.y, rad))
 				_area(sim, c.x, c.y, rad, base * mult, u)
 				if p.has("stun3") and st >= 3:
 					for o in _orcs_near(sim, c.x, c.y, rad):
@@ -164,9 +174,12 @@ static func _cast(sim: BattleSim, u: Dictionary, p: Dictionary, st: int, army: f
 				if u.def.id == "warlord" and i == 0:
 					u.x = c.x
 					u.y = c.y + 0.8
-				_fx(sim, "power", {"x": c.x, "y": c.y, "def": u.def}, rad)
-				done = true
-			return done
+				size = rad
+				spots.append(at)
+			if spots.is_empty():
+				return false
+			_fx(sim, String(u.def.id), u, size, {"x": from.x, "y": from.y, "pts": spots, "groups": groups})
+			return true
 		"chaplain":
 			var allies := _allies_near(sim, u.x, u.y, float(u.range) * 1.5)
 			if allies.is_empty():
@@ -176,7 +189,7 @@ static func _cast(sim: BattleSim, u: Dictionary, p: Dictionary, st: int, army: f
 				if st >= 3:
 					o.ba = float(p.armor3)
 					o.ba_t = float(p.armor_t)
-			_fx(sim, "power", u, float(u.range) * 1.5)
+			_fx(sim, "chaplain", u, float(u.range) * 1.5)
 			return true
 		"sage":
 			if _orcs_near(sim, u.x, u.y, float(sim.B.sight)).is_empty():
@@ -189,7 +202,7 @@ static func _cast(sim: BattleSim, u: Dictionary, p: Dictionary, st: int, army: f
 				for o in _orcs_near(sim, u.x, u.y, rad * 1.5):
 					o.bsl = float(p.slow3)
 					o.bsl_t = float(p.t)
-			_fx(sim, "power", u, rad)
+			_fx(sim, "sage", u, rad)
 			return true
 		"champion":
 			if _orcs_near(sim, u.x, u.y, float(p.radius) + 1.0).is_empty():
@@ -206,13 +219,12 @@ static func _cast(sim: BattleSim, u: Dictionary, p: Dictionary, st: int, army: f
 				return false
 			orcs.sort_custom(func(a, b): return a.hp > b.hp)
 			var n := int(p.count)
+			_fx(sim, "stormcaller", u, 1.0, {"hits": orcs.slice(0, n)})
 			for _k in (2 if st >= 5 else 1):
 				for o in orcs.slice(0, n):
 					o.hp -= base * float(p.mult)
 					if st >= 3:
 						o.stun = maxf(float(o.get("stun", 0.0)), float(p.stun3))
-					if sim.fx_on:
-						sim._log({"k": "jump", "x": u.x, "y": u.y, "x2": o.x, "y2": o.y})
 			return true
 		"oracle":
 			var allies := _allies_near(sim, u.x, u.y, float(u.range) * 1.5)
@@ -223,11 +235,12 @@ static func _cast(sim: BattleSim, u: Dictionary, p: Dictionary, st: int, army: f
 			u.aegis = float(p.t)
 			if st >= 5 and not sim.froze:
 				sim.froze = true
+				_fx(sim, "freeze", u, sim.H)
 				for o in sim.units:
 					if o.team < 0:
 						o.stun = maxf(float(o.get("stun", 0.0)), float(p.freeze5))
 						o.ice = float(p.freeze5)  # stunned by ice: only the drawing differs
-			_fx(sim, "power", u, float(u.range) * 1.5)
+			_fx(sim, "oracle", u, float(u.range) * 1.5, {"hits": allies})
 			return true
 		"warden":
 			if _orcs_near(sim, u.x, u.y, float(sim.B.sight)).is_empty():
@@ -235,10 +248,28 @@ static func _cast(sim: BattleSim, u: Dictionary, p: Dictionary, st: int, army: f
 			var n := int(p.count5) if st >= 5 else 1
 			for i in n:
 				var spot := Vector2(u.x + (i - (n - 1) * 0.5) * 3.0, u.y - 1.0)
-				sim.banners.append({"x": spot.x, "y": spot.y, "t": float(p.t), "r": float(p.radius),
+				sim.banners.append({"x": spot.x, "y": spot.y, "t": float(p.t), "life": float(p.t), "r": float(p.radius),
 					"buff": float(p.buff), "heal": float(p.heal3) if st >= 3 else 0.0})
 			return true
 	return false
+
+
+## The next shot of a Sharpshooter is a headshot.
+static func headshot_next(sim: BattleSim, u: Dictionary) -> bool:
+	var st := int(u.get("stars", 0))
+	if st < 1 or u.def.id != "sharpshooter":
+		return false
+	var p := spec(sim.B, "sharpshooter")
+	return int(u.get("shots", 0)) + 1 >= (int(p.every5) if st >= 5 else int(p.every))
+
+
+## The strongest orc in range, else the one it aims at.
+static func headshot_target(sim: BattleSim, u: Dictionary, tg: Dictionary) -> Dictionary:
+	var best: Dictionary = tg
+	for o in sim._near(u.x, u.y, float(u.range) + 1.0):
+		if o.team < 0 and o.hp > best.hp and Vector2(o.x - u.x, o.y - u.y).length() <= float(u.range) + o.r:
+			best = o
+	return best
 
 
 ## Sharpshooter: every Nth shot hits the strongest orc in range much harder (star 3: and the one behind).
@@ -246,21 +277,21 @@ static func shot(sim: BattleSim, u: Dictionary, tg: Dictionary, dmg: float) -> A
 	var st := int(u.get("stars", 0))
 	if st < 1 or u.def.id != "sharpshooter":
 		return [tg, dmg]
-	var p := spec(sim.B, "sharpshooter")
-	u.shots = int(u.get("shots", 0)) + 1
-	if u.shots < (int(p.every5) if st >= 5 else int(p.every)):
+	if not headshot_next(sim, u):
+		u.shots = int(u.get("shots", 0)) + 1
 		return [tg, dmg]
+	var p := spec(sim.B, "sharpshooter")
 	u.shots = 0
 	u.casts = int(u.get("casts", 0)) + 1
-	var best: Dictionary = tg
-	for o in sim._near(u.x, u.y, float(u.range) + 1.0):
-		if o.team < 0 and o.hp > best.hp and Vector2(o.x - u.x, o.y - u.y).length() <= float(u.range) + o.r:
-			best = o
+	var best := headshot_target(sim, u, tg)
+	var spots: Array = [Vector2(best.x, best.y)]
 	if st >= 3:
 		for o in sim._near(best.x, best.y, 1.6):
 			if o.team < 0 and o.id != best.id:
 				o.hp -= dmg * float(p.mult) * 0.5
+				spots.append(Vector2(o.x, o.y))
 				break
+	_fx(sim, "sharpshooter", u, 1.0, {"pts": spots, "tg": best})
 	return [best, dmg * float(p.mult)]
 
 
@@ -282,7 +313,11 @@ static func _spin(sim: BattleSim, u: Dictionary, p: Dictionary, dt: float, army:
 				o.y += d.normalized().y * float(p.pull3)
 	if st >= 5:
 		BattleSim.heal(u, float(p.heal5) * hit.size())
-	_fx(sim, "power", u, float(p.radius))
+	if sim.fx_on:
+		var spots: Array = []
+		for o in hit.slice(0, 8):
+			spots.append(Vector2(o.x, o.y))
+		_fx(sim, "champion", u, float(p.radius), {"pts": spots, "hits": hit})
 
 
 ## Warden banners: troops near one deal more damage (star 3: and heal).
@@ -305,6 +340,8 @@ static func respawn_time(sim: BattleSim, u: Dictionary) -> float:
 	for h in sim.units:
 		if h.team == 1 and h.hero and h.def.id == "chaplain" and int(h.get("stars", 0)) >= 5 and not sim.revived and h.hp > 0:
 			sim.revived = true
+			sim.reborn = String(u.def.id)
+			_fx(sim, "revive", u, 1.0)
 			return 0.05
 	return float(u.def.respawn)
 
@@ -342,6 +379,10 @@ static func _area(sim: BattleSim, x: float, y: float, rad: float, dmg: float, _s
 		o.hp -= dmg * (1.0 - o.shield)
 
 
-static func _fx(sim: BattleSim, k: String, at: Dictionary, rad: float) -> void:
-	if sim.fx_on:
-		sim._log({"k": k, "x": at.x, "y": at.y, "r": rad, "def": at.def})
+## Tells HeroFx which ability to draw; more = what that animation needs to know.
+static func _fx(sim: BattleSim, id: String, u: Dictionary, rad: float, more := {}) -> void:
+	if not sim.fx_on:
+		return
+	var e := {"k": "power", "hero": id, "u": u, "st": int(u.get("stars", 0)), "x": u.x, "y": u.y, "r": rad}
+	e.merge(more, true)
+	sim._log(e)
