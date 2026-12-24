@@ -516,7 +516,7 @@ func _unit_row(uid: String, kind: String) -> Control:
 		row.show_level(tr("Lv %d") % (lv + 1))
 		var items: Array = _row_stats(d, kind).slice(1)
 		row.show_stats(items)
-		row.show_gain([items[0][0], "" if Events.level_maxed(uid) else m._gain_of(items[0][0], _values(d, kind), _values(d, kind, lv + 1))]))
+		row.show_gain(["damage", ""] if Events.level_maxed(uid) else m._row_gain(items, _values(d, kind), _values(d, kind, lv + 1))))
 	return row
 
 

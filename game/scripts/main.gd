@@ -759,8 +759,11 @@ func _unit_items(ld: Dictionary, v: Dictionary) -> Array:
 			x[1] = shots
 	var all: Array = grow.filter(func(x): return BUFFS.values().has(x[0]))
 	var hits: bool = v.damage > 0.0
-	if all.is_empty() and hits:
-		all.append(["damage", _amount(v.damage)])
+	if all.is_empty():
+		if hits:
+			all.append(["damage", _amount(v.damage)])
+		else:   # the Warden: help that his levels don't raise
+			all = _power(ld).filter(func(x): return BUFFS.values().has(x[0]))
 	all.append_array(grow)
 	if v.life > 0.0:
 		all.append(["life", _amount(v.life)])
@@ -784,6 +787,15 @@ func _unit_items(ld: Dictionary, v: Dictionary) -> Array:
 func _gain_of(id: String, a: Dictionary, b: Dictionary) -> String:
 	var t := _plus(float(b.get(id, 0.0)) - float(a.get(id, 0.0)))
 	return t + "%" if t != "" and PERCENT.has(id) else t
+
+
+## For under the price of a row: what the next level adds to the first of its three stats that grows.
+func _row_gain(items: Array, now: Dictionary, next: Dictionary) -> Array:
+	for it in items.slice(0, UnitRow.STATS):
+		var g := _gain_of(it[0], now, next)
+		if g != "":
+			return [it[0], g]
+	return ["damage", ""]
 
 
 ## Tiles of a unit's card: items with what each gains (next empty: no gains).
@@ -1051,7 +1063,7 @@ func _squad_row(d: Dictionary) -> Control:
 		b.text = Game.fmt(Game.level_cost(d))
 		b.disabled = Game.points < Game.level_cost(d)
 		var next := _squad_at(d, lv + 1)
-		row.show_gain([items[0][0], _gain_of(items[0][0], now[1], next[1])]))
+		row.show_gain(_row_gain(items, now[1], next[1])))
 	return row
 
 
