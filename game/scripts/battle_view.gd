@@ -21,6 +21,7 @@ var sc := 20.0
 var origin := Vector2.ZERO
 var paused := false
 var fx := BattleFx.new()
+var powers := Control.new()  # hero abilities: they shine through the night
 
 
 func _ready() -> void:
@@ -36,6 +37,17 @@ func _add_ground() -> void:
 	ground = Ground.new(self)
 	add_child(ground)
 	add_child(ground.cover)  # first children: the HUD added later stays above the darkness
+	powers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	powers.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	powers.draw.connect(func() -> void:
+		if sim != null:
+			fx.heroes.draw_over(fx_look(powers)))
+	add_child(powers)
+
+
+## What HeroFx needs to draw on ci, this node or its layer above the darkness.
+func fx_look(ci: CanvasItem) -> Dictionary:
+	return {"ci": ci, "sim": sim, "sc": sc, "origin": origin, "area": size}
 
 
 ## Look of the current map: it changes with every level.
@@ -114,25 +126,26 @@ func _draw() -> void:
 	items.sort_custom(func(a, b): return a.y < b.y)
 	var now := Time.get_ticks_msec() / 1000.0
 	_draw_under(now)
+	fx.heroes.draw_under(fx_look(self))
 	fx.draw_bodies(self)
 	_draw_drummers(now)
 	for u in sim.units:  # on the ground: below every unit
 		_draw_rings(u, now)
+	var in_air: Array = []  # a leaping Warlord: above everyone
 	for u in items:
 		if u.has("team"):
+			if u.team > 0 and not fx.heroes.leap(u).is_empty():
+				in_air.append(u)
+				continue
 			_draw_unit(u, now)
 		else:
 			_draw_tower(u, now)
+	for u in in_air:
+		_draw_unit(u, now)
 	_reach_ready = true
 	fx.draw_shots(self)
 	_draw_over(now)
-	for b in sim.banners:  # Warden banners: pole, blue flag, and the area they cover
-		var at := to_screen(b.x, b.y)
-		fx.ring(self, at, float(b.r) * sc, Color("6fa8dc"), 0.35)
-		var top := at + Vector2(0, -2.2 * sc)
-		draw_line(at, top, Art.INK, 0.3 * sc)
-		draw_line(at, top, Color("a7793f"), 0.16 * sc)
-		draw_colored_polygon(PackedVector2Array([top, top + Vector2(1.2, 0.2) * sc, top + Vector2(0.9, 0.55) * sc, top + Vector2(1.2, 0.9) * sc, top + Vector2(0, 0.9) * sc]), Color("6fa8dc"))
+	powers.queue_redraw()
 	_draw_marks(now)
 	if Game.debug_lines:
 		_draw_debug()
@@ -175,7 +188,7 @@ func _draw_rings(u: Dictionary, now: float) -> void:
 		u.heal_at = now
 		u.heal_part = float(u.healed) / float(u.maxhp)
 		u.healed = 0.0
-	if u.has("boss") or u.hp <= 0.0:
+	if u.has("boss") or u.hp <= 0.0 or not fx.heroes.leap(u).is_empty():
 		return
 	var at := to_screen(u.x, u.y)
 	var r := Art.body_of(u, sim.mode == "castle") * sc * RING_R
@@ -190,7 +203,7 @@ func _draw_rings(u: Dictionary, now: float) -> void:
 	elif float(u.slow) > 0.0:
 		_ring(7, at, r, spin * 0.5)
 		r *= 1.22
-	if float(u.shield) > 0.0 or float(u.hp) > float(u.maxhp) * 1.001:
+	if float(u.shield) > 0.0 or (float(u.hp) > float(u.maxhp) * 1.001 and not u.has("bubble")):
 		_ring(4, at, r, spin * 0.35)
 		r *= 1.14
 	if float(u.haste) > 0.0:
@@ -239,7 +252,22 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	u.gait = float(u.get("gait", float(u.id) * 0.37)) + (v.length() * get_process_delta_time() / STRIDE if not paused else 0.0)
 	var grow := Art.body_of(u, sim.mode == "castle") / Art.body(u.def.id)
 	var tint: Color = COLD if u.slow > 0.0 or _frozen(u) else Color.WHITE  # slowed and frozen ones are icy
-	Art.draw_unit(self, u.def, u.team, to_screen(u.x, u.y), sc * grow, u.ang, tint, _pose(u, walking))
+	var at := to_screen(u.x, u.y)
+	var pose := _pose(u, walking)
+	if float(u.get("spin", 0.0)) > 0.0:  # the Champion's whirlwind
+		u.ang = fx.heroes.spin_angle(u)
+		pose = Art.STAND
+	elif u.hero and fx.heroes.casting(u):
+		pose = Art.HIT
+	var jump: Array = fx.heroes.leap(u) if u.hero else []
+	if not jump.is_empty():
+		var high: float = jump[1]
+		at = to_screen(jump[0].x, jump[0].y)
+		Art.draw_prop(self, "dot", at, Art.body_of(u, false) * sc, Color(0, 0, 0, 0.4), 0.7)
+		at.y -= high * sc
+		grow *= 1.0 + 0.5 * high / HeroFx.LEAP_HIGH
+		pose = Art.WIND
+	Art.draw_unit(self, u.def, u.team, at, sc * grow, u.ang, tint, pose)
 	if float(u.hp) < float(u.get("seen_hp", u.hp)) - 0.01:
 		u.hurt_at = now
 		if now - float(u.get("hit_at", -9.0)) > HIT_TIME:

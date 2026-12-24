@@ -57,6 +57,7 @@ var army_hp_bonus := 0.0     # extra troop life from star passives (Warden)
 var banners: Array = []      # Warden banners: {x, y, t, r, buff, heal}
 var froze := false           # Oracle star 5 used this map
 var revived := false         # Chaplain star 5 used this map
+var reborn := ""             # the hero it brought back, until it walks in (drawing only)
 
 # Castle event (balance.events.castle + the event type's settings): no troops; event towers on the
 # wall pads and event heroes at the gate hold off endless orcs. Every orcs_per_level kills the castle
@@ -570,6 +571,7 @@ func start_map(m: int) -> void:
 	banners.clear()
 	froze = false
 	revived = false
+	reborn = ""
 	kills = 0
 	spawned = 0
 	escaped = 0
