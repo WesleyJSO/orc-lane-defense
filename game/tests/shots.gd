@@ -557,7 +557,8 @@ func _power_shots() -> void:
 				t.hp = t.maxhp * 0.6
 				sim.units.append(t)
 			for i in 20:
-				var o := sim._make_unit(sim._orc_def(["grunt", "goblin", "brute", "orc_archer", "grunt"][i % 5]), -1, mid + (i % 7 - 3.0) * 1.7 + 0.4 * (i % 2), row - 2.0 - 1.7 * (i / 7), 40.0)
+				var o := sim._make_unit(sim._orc_def(["grunt", "goblin", "brute", "orc_archer", "grunt"][i % 5]), -1, mid + (i % 7 - 3.0) * 1.7 + 0.4 * (i % 2), row - 2.2 - 1.7 * (i / 7), 40.0)
+				o.gold = 1.0
 				sim.units.append(o)
 			var hero := sim._make_unit(Game.hero_def(id), 1, mid, row, 400.0)
 			hero.hero = true

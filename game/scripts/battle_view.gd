@@ -21,6 +21,7 @@ var sc := 20.0
 var origin := Vector2.ZERO
 var paused := false
 var fx := BattleFx.new()
+var powers := Control.new()  # hero abilities: they shine through the night
 
 
 func _ready() -> void:
@@ -36,6 +37,17 @@ func _add_ground() -> void:
 	ground = Ground.new(self)
 	add_child(ground)
 	add_child(ground.cover)  # first children: the HUD added later stays above the darkness
+	powers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	powers.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	powers.draw.connect(func() -> void:
+		if sim != null:
+			fx.heroes.draw_over(fx_look(powers)))
+	add_child(powers)
+
+
+## What HeroFx needs to draw on ci, this node or its layer above the darkness.
+func fx_look(ci: CanvasItem) -> Dictionary:
+	return {"ci": ci, "sim": sim, "sc": sc, "origin": origin, "area": size}
 
 
 ## Look of the current map: it changes with every level.
@@ -114,7 +126,7 @@ func _draw() -> void:
 	items.sort_custom(func(a, b): return a.y < b.y)
 	var now := Time.get_ticks_msec() / 1000.0
 	_draw_under(now)
-	fx.heroes.draw_under(self)
+	fx.heroes.draw_under(fx_look(self))
 	fx.draw_bodies(self)
 	_draw_drummers(now)
 	for u in sim.units:  # on the ground: below every unit
@@ -133,7 +145,7 @@ func _draw() -> void:
 	_reach_ready = true
 	fx.draw_shots(self)
 	_draw_over(now)
-	fx.heroes.draw_over(self)
+	powers.queue_redraw()
 	_draw_marks(now)
 	if Game.debug_lines:
 		_draw_debug()
