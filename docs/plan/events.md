@@ -32,6 +32,7 @@ One boss at a time in a round lava crater, against a clock, without taps. On whe
 - Upgrades for event gold, on the heroes and towers tabs: Break (no cap), Dodge, Time (capped); `st.hunt_ups`, back to 0 with a Prestige. The Crest upgrade "gate" gives hunt time here.
 - Score, gold, Crests, shop, ranking: as in every mode. A beaten boss counts `points` for the event mission.
 - Drawing: `scripts/hunt_view.gd` (used by `event_view.gd`), pictures from `node tools/art/bake_hunt.js`. After moving `pads`, bake again: the rocks are part of the crater picture.
+- Pace: `events.hunt` has its own `strength_growth` 1.16 / `gold_growth` 1.11 (first Prestige of a free player at L28 after 39 min, L48 after 3 h).
 - Tuning: `EV_HUNT='{"hp":3000}'` and `EV_CFG='{"strength_growth":1.13}'` try other numbers in `tools/event_sim.gd`.
 
 ## How an event type plugs in (for new modes, 2026-12-24)

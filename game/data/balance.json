@@ -1358,7 +1358,7 @@
   },
   "hunt": {
    "_doc": "Warlord Hunt (Wesley, 2026-12-24): one boss at a time in a lava crater, against a clock; plays by itself. Battle rules in scripts/hunt_battle.gd. pads = spots on the lava rocks.",
-   "rate": 10,
+   "_doc_growth": "own growth, so castle changes do not move the hunt: a free player needs the first Prestige near level 30 (sim: L28 at 39 min)", "strength_growth": 1.16, "gold_growth": 1.11, "rate": 10,
    "burst": 300,
    "crowd": 1.0,
    "shot_haste": 1.6,
