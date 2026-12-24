@@ -33,7 +33,6 @@ jobs:
           0 horde 180 5
           0 hunt 180 1
           0 hunt 180 5
-          0 horde 180 1 '{"strength_growth":1.17}'
           J
           xargs -P 4 -L 1 sh -c 'EV_SKIP=$0 EV_CFG=$4 timeout 2000 '$G' --headless --script res://tools/event_sim.gd -- $1 $2 $3 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error"' < /tmp/jobs | tee ../sim.log
       - name: Publish log
