@@ -96,8 +96,8 @@ func open_event(done: Callable) -> void:
 	var left := float(Events.st.gold)
 	if left >= maxf(1000.0, Events.away_card_min() * Events.gold_mult()):   # 5 minutes of income: worth spending first
 		note += "\n" + m.tr("You still have %s unspent. It is lost.") % ("● " + Game.fmt(left))
-	_open("crest", "prestige_ev", "crest", Events.rebuild_gain(), m.tr("Crests for the event's upgrades"), rows,
-		[["prizes", m.tr("Best level")], ["diamond", m.tr("Diamonds")], ["up_walls", m.tr("Crest upgrades")], ["crest", m.tr("Crests")]],
+	_open("crest", "prestige_ev", "coin", Events.rebuild_gain(), I18n.coin_tr("Crests for the event's upgrades"), rows,
+		[["prizes", m.tr("Best level")], ["diamond", m.tr("Diamonds")], ["up_walls", I18n.coin_tr("Crest upgrades")], ["coin", I18n.coin_tr("Crests")]],
 		note, func():
 			if Events.rebuild():
 				done.call())

@@ -30,9 +30,9 @@ const COLORS := {
 const ART := {
 	"card": [],   # a unit's card: its framed picture is a control (o.pic)
 	"gold": [["gold", 12, 56, 70, -12], ["gold", 120, 60, 66, 12], ["gold", 52, 14, 112, 0]],
-	"crest": [["crest", 18, 40, 88, -14], ["crest", 116, 40, 88, 14], ["crest", 48, 8, 128, 0]],
-	"lux": [["sigil", 8, 16, 122, -6], ["crest", 98, 22, 118, 8], ["spark", 6, 14, 22, 0], ["spark", 190, 16, 22, 0]],
-	"supreme": [["gold", -4, 84, 66, -10], ["gold", 146, 84, 66, 10], ["sigil", 6, 42, 106, -8], ["crest", 98, 44, 108, 8],
+	"crest": [["coin", 18, 40, 88, -14], ["coin", 116, 40, 88, 14], ["coin", 48, 8, 128, 0]],
+	"lux": [["sigil", 8, 16, 122, -6], ["coin", 98, 22, 118, 8], ["spark", 6, 14, 22, 0], ["spark", 190, 16, 22, 0]],
+	"supreme": [["gold", -4, 84, 66, -10], ["gold", 146, 84, 66, 10], ["sigil", 6, 42, 106, -8], ["coin", 98, 44, 108, 8],
 		["crown", 64, -12, 82, 0], ["spark", 20, 14, 22, 0], ["spark", 178, 12, 26, 0], ["spark", 196, 140, 16, 0]],
 	"welcome": [["gold", 12, 56, 70, -12], ["gold", 120, 60, 66, 12], ["gold", 52, 14, 112, 0], ["spark", 8, 20, 22, 0], ["spark", 188, 14, 22, 0]],
 	"unit": [["unit", 24, -4, 152, 0]],
@@ -42,7 +42,7 @@ const ART := {
 	"towers": [["towers", 34, 8, 140, 0], ["spark", 12, 14, 22, 0], ["spark", 186, 10, 22, 0]],
 	"heroes": [["heroes", 34, 8, 140, 0], ["spark", 12, 14, 22, 0], ["spark", 186, 10, 22, 0]],
 	"prestige": [["prestige", 24, 2, 156, 0]],
-	"prestige_ev": [["prestige_ev", 24, 2, 156, 0]],
+	"prestige_ev": [["coin_again", 24, 2, 156, 0]],
 	"pass": [["heropass", 38, 4, 142, -6], ["spark", 16, 24, 22, 0], ["spark", 186, 16, 24, 0]],
 	"starter": [["diamond", 6, 52, 70, -10], ["diamond", 130, 54, 70, 10], ["starter", 44, 6, 132, 0]],
 	"noads": [["noads", 42, 10, 132, 0]],

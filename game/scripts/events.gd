@@ -17,7 +17,10 @@ const STATE_PATH := "user://events.json"
 const DB_URL := "https://orc-lane-defense-default-rtdb.firebaseio.com"
 
 var online := false
-var st: Dictionary = {}       # the current event (see _new_state)
+var st: Dictionary = {}:      # the current event (see _new_state)
+	set(v):
+		st = v
+		Art.coin_type = str(v.get("type", "siege"))
 var results: Array = []       # past events: {id, type, score, room, rank (-1 = not known yet), claimed, until}
 var history: Array = []       # last events played: {id, rank, secs} (for the competitive group)
 var board: Array = []         # the room: [{u, n, s, me}], best first

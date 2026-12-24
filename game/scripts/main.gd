@@ -2213,6 +2213,7 @@ func _glossary_popup() -> void:
 
 ## Tapping c shows the name and meaning of its icon for a moment. A drag still scrolls the list.
 func _hint_on(c: Control, id: String) -> void:
+	id = Art.coin_id(id)
 	c.set_meta("hint", id)
 	c.mouse_filter = Control.MOUSE_FILTER_PASS
 	var from := [Vector2.INF]
@@ -2394,7 +2395,7 @@ func _label(text: String, fs: int) -> Label:
 	return l
 
 
-const SIGNS := {"◆": "diamond", "★": "glory", "●": "gold", "✦": "sigil", "⚑": "crest"}
+const SIGNS := {"◆": "diamond", "★": "glory", "●": "gold", "✦": "sigil", "⚑": "coin"}
 
 
 ## Paints the diamond, glory, gold, Hero Sigil and Crest icons over the ◆, ★, ●, ✦ and ⚑ signs in a label's text.

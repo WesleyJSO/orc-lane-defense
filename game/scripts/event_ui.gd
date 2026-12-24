@@ -206,7 +206,7 @@ func _build_stage() -> void:
 	gem_lbl = m._label("", 30)
 	ks_lbl = m._label("", 30)
 	var cy := y + 12.0
-	for c in [["gold", gold_lbl], ["diamond", gem_lbl], ["crest", ks_lbl]]:
+	for c in [["gold", gold_lbl], ["diamond", gem_lbl], ["coin", ks_lbl]]:
 		var chip: PanelContainer = m._chip(c[0], c[1])
 		chip.position = Vector2(16, cy)
 		cy += 66.0
@@ -262,7 +262,7 @@ func _build_panel() -> void:
 	pv.add_child(tabs)
 	for t in ["ranking", "heroes", "rebuild", "towers", "fire", "shop"]:
 		# the ranking tab shows the trophy and the prizes button the medal (Wesley, 2026-12-23)
-		var b: Button = m._tab_button({"rebuild": "prestige_ev", "ranking": "prizes", "fire": "campfire"}.get(t, t), 68)
+		var b: Button = m._tab_button({"rebuild": "coin_again", "ranking": "prizes", "fire": "campfire"}.get(t, t), 68)
 		b.pressed.connect(func():
 			tab = t
 			_shown_tab = ""   # tapping the open ranking tab goes back to the own row
@@ -796,12 +796,12 @@ func _stats(d: Dictionary, kind: String) -> Array:
 
 ## The Prestige banner, then the Crest upgrades as cards, three in a row (picked by Wesley, 2026-12-24).
 func _build_rebuild() -> void:
-	_dyn.append(UpCard.banner(m, list, {"icon": "prestige_ev", "pay": "crest", "gain": Events.rebuild_gain,
-		"text": func(): return tr("Start the event over and get Crests."),
+	_dyn.append(UpCard.banner(m, list, {"icon": "coin_again", "pay": "coin", "gain": Events.rebuild_gain,
+		"text": func(): return I18n.coin_tr("Start the event over and get Crests."),
 		"go": func(): m.prestige_ui.open_event(func():
 			_toast(tr("Prestige! Back to Level 1"))
 			refresh())}))
-	_head(tr("Crest upgrades (kept until the event ends)"))
+	_head(I18n.coin_tr("Crest upgrades (kept until the event ends)"))
 	var g3: GridContainer = m.look.grid(list, 3)
 	for u in Events.cfg().castle.upgrades:
 		_up_card(g3, str(u.id))
@@ -811,8 +811,8 @@ const UP_LOOK := {"walls": "gold", "heroes": "lux", "chest": "supreme", "gate": 
 
 ## One Crest upgrade: picture on light rays with its level, name, what it gives now and (green) the next step.
 func _up_card(g: GridContainer, id: String) -> void:
-	_dyn.append(UpCard.make(m, g, {"id": id, "look": UP_LOOK.get(id, "steel"), "name": _up_name(id), "pay": "crest",
-		"icon": "timer" if id == "away" or (id == "gate" and _is_hunt()) else "campfire" if _is_camp_gate(id) else "up_" + id,
+	_dyn.append(UpCard.make(m, g, {"id": id, "look": UP_LOOK.get(id, "steel"), "name": _up_name(id), "pay": "coin",
+		"icon": "timer" if id == "away" else "up_hunt" if id == "gate" and _is_hunt() else "up_fire" if _is_camp_gate(id) else "up_" + id,
 		"stats": _up_stats.bind(id), "level": Events.up_level.bind(id), "top": int(Events.up_def(id).get("max", 0)),
 		"cost": Events.up_cost.bind(id), "money": func(): return int(Events.st.keystones), "buy": Events.buy_up.bind(id)}))
 
@@ -954,31 +954,45 @@ func _up_text(id: String) -> String:
 	return id
 
 
-const OFFER_LOOK := {   # card, picture box, big pictures, head of the pop-up (approved by Wesley, 2026-12-23)
-	"ev_x2g": [Color("2d5f8f"), Color("3f83c0"), ["gold"], "gold"],
-	"ev_x2": [Color("8a3f35"), Color("b85a4b"), ["crest"], "crest"],
-	"ev_x3": [Color("5f479c"), Color("33235f"), ["sigil", "crest"], "lux"],
-	"ev_x5": [Color("7a5313"), Color("b98120"), ["sigil", "crest"], "supreme"],
+## Card, picture box and head of the pop-up of each offer; names and pictures are the event's own
+## (approved by Wesley, 2026-12-24).
+const OFFER_LOOK := {
+	"ev_x2g": [Color("2d5f8f"), Color("3f83c0"), "gold"],
+	"ev_x2": [Color("8a3f35"), Color("b85a4b"), "crest"],
+	"ev_x3": [Color("5f479c"), Color("33235f"), "lux"],
+	"ev_x5": [Color("7a5313"), Color("b98120"), "supreme"],
 }
+
+
+func _offer_name(it: Dictionary) -> String:
+	return tr(str(it.names[Events.st.get("type", "siege")]))
+
+
+func _offer_icon(it: Dictionary) -> String:
+	return "offer_%s%d" % [Events.st.get("type", "siege"), OFFER_LOOK.keys().find(it.id) + 1]
 
 
 func _offer_text(id: String) -> String:
 	match id:
 		"ev_x2g":
-			return tr("All event gold doubled.")
+			return _by_event(tr("All gold of the siege doubled."), tr("All gold of the hunt doubled."), tr("All gold of the night doubled."))
 		"ev_x2":
-			return tr("Event Sigils, Crests and gold doubled.")
+			return I18n.coin_tr("Crests, Sigils and gold doubled.")
 		"ev_x3":
-			return tr("Event Sigils, Crests and gold tripled.")
+			return I18n.coin_tr("Crests, Sigils and gold tripled.")
 		"ev_x5":
-			return tr("Event Sigils, Crests and gold x5, and a crown beside your name in the ranking.")
+			return I18n.coin_tr("Crests, Sigils and gold x5, and a crown in the ranking.")
 	return ""
+
+
+func _by_event(siege: String, hunt: String, horde: String) -> String:
+	return {"hunt": hunt, "horde": horde}.get(Events.st.get("type", ""), siege)
 
 
 ## What an offer gives, most important first (Wesley, 2026-12-23): Sigils, Crests, gold, diamonds.
 func _offer_items(it: Dictionary, with_gems := true) -> Array:
 	var a: Array = []
-	for k in [["sigil", "sigil_x"], ["crest", "crest_x"], ["gold", "gold_x"]]:
+	for k in [["sigil", "sigil_x"], ["coin", "crest_x"], ["gold", "gold_x"]]:
 		if it.has(k[1]):
 			a.append([k[0], "x%d" % int(it[k[1]])])
 	if with_gems and int(it.get("diamonds", 0)) > 0:
@@ -988,14 +1002,8 @@ func _offer_items(it: Dictionary, with_gems := true) -> Array:
 
 ## The offer's picture with its multiplier in the corner.
 func _offer_pic(it: Dictionary) -> Control:
-	var look: Array = OFFER_LOOK[it.id]
-	var p: Panel = m.look.pic_box(look[1])
-	var pics: Array = look[2]
-	if pics.size() == 1:
-		m._place_icon(p, pics[0], Rect2(12, 28, 66, 66))
-	else:
-		m._place_icon(p, pics[0], Rect2(7, 36, 50, 50))
-		m._place_icon(p, pics[1], Rect2(44, 39, 54, 54))
+	var p: Panel = m.look.pic_box(OFFER_LOOK[it.id][1])
+	m._place_icon(p, _offer_icon(it), Rect2(8, 22, 78, 78))
 	var x: Label = m._outlined(m._label("x%d" % int(it.gold_x), 30))
 	x.remove_theme_font_override("font")
 	x.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -1016,8 +1024,8 @@ func _bought_offer(it: Dictionary) -> void:
 ## An offer on its own card, before paying. With a smaller offer already bought it shows what
 ## changes and that they do not add up (Wesley, 2026-12-23).
 func _offer_card(it: Dictionary) -> void:
-	var face: String = OFFER_LOOK[it.id][3]
-	var v: VBoxContainer = m.look.popup(tr(str(it.name)), face, face, {"x": "x%d" % int(it.gold_x), "h": 252.0 if face == "supreme" else 226.0,
+	var face: String = OFFER_LOOK[it.id][2]
+	var v: VBoxContainer = m.look.popup(_offer_name(it), face, _offer_icon(it), {"x": "x%d" % int(it.gold_x), "h": 252.0 if face == "supreme" else 226.0,
 			"under": [m.look.once_tag()] if Events.promo(it) else []})
 	var own := Events.top_offer()
 	if own.is_empty():
@@ -1062,7 +1070,7 @@ func _shop_offer_row(it: Dictionary) -> void:
 	var o := {"badge": "crown", "rim": m.GOLD} if it.get("crown", false) else {}
 	if Events.promo(it):
 		o = {"tag": m.look.sale_tag(Events.price(it), float(it.usd)), "under": m.look.once_tag(), "was": float(it.usd), "rim": Color("ff6a55")}
-	list.add_child(m.look.card(OFFER_LOOK[it.id][0], _offer_pic(it), tr(str(it.name)), _offer_text(str(it.id)), _offer_items(it), b, o))
+	list.add_child(m.look.card(OFFER_LOOK[it.id][0], _offer_pic(it), _offer_name(it), _offer_text(str(it.id)), _offer_items(it), b, o))
 
 
 ## A small shop card: big line (icon and text), a dim line under it, the button. Returns the dim line's label.
@@ -1119,7 +1127,7 @@ func _build_shop() -> void:
 
 	var open := Events.skips_open()
 	if open:
-		m.look.title(list, tr("Time skips"))
+		m.look.title(list, _by_event(tr("Fast-forward the siege"), tr("Fast-forward the hunt"), tr("Fast-forward the night")))
 		var g: GridContainer = m.look.grid(list, 3)
 		for it in items.filter(func(x): return x.has("skip_h")):
 			var h := int(it.skip_h)
@@ -1131,7 +1139,7 @@ func _build_shop() -> void:
 		if Events.skips_open() != open:
 			refresh.call_deferred())
 
-	m.look.title(list, tr("Boosts"))
+	m.look.title(list, _by_event(tr("Drums of the siege"), tr("Fury of the hunt"), tr("Fire of the night")))
 	var bg_: GridContainer = m.look.grid(list, 2)
 	for it in items.filter(func(x): return x.has("boost_x") or x.has("drums_s")):
 		var ad: bool = it.get("ad", false)
@@ -1491,7 +1499,7 @@ func _activities_popup() -> void:
 
 ## [icon, amount] of an activity's reward.
 func _prize(r: Dictionary) -> Array:
-	for k: Array in [["sigils", "sigil"], ["diamonds", "diamond"], ["glory", "glory"], ["keystones", "crest"]]:
+	for k: Array in [["sigils", "sigil"], ["diamonds", "diamond"], ["glory", "glory"], ["keystones", "coin"]]:
 		if int(r.get(k[0], 0)) > 0:
 			return [k[1], "+%d" % int(r[k[0]])]
 	return ["goldchest", tr("%d h") % int(float(r.get("gold_minutes", 0)) / 60.0)]

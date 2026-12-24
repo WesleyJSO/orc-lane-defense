@@ -13,6 +13,8 @@ func groups() -> Array:
 			["glory", tr("Glory"), tr("You get it from Prestige. Buys upgrades, hero and tower levels.")],
 			["sigil", tr("Hero Sigils"), tr("From events, the Hero Pass and offers. Buys hero stars.")],
 			["crest", tr("Crests"), tr("Event money. Buys castle upgrades.")],
+			["crest_hunt", tr("Warlord Souls"), tr("Money of the Warlord Hunt. Buys event upgrades.")],
+			["crest_horde", tr("Orc Ears"), tr("Money of Horde Night. Buys event upgrades.")],
 			["ticket", tr("Name change ticket"), tr("Changes your chat name once.")],
 		]],
 		[tr("Main screen"), [
@@ -36,6 +38,8 @@ func groups() -> Array:
 			["prizes", tr("Ranking"), tr("Your place in the event.")],
 			["prestige", tr("Prestige"), tr("Start over from map 1 and get Glory.")],
 			["prestige_ev", tr("Event Prestige"), tr("Start the event over and get Crests.")],
+			["prestige_hunt", tr("Event Prestige"), tr("Start the event over and get Souls.")],
+			["prestige_horde", tr("Event Prestige"), tr("Start the event over and get Ears.")],
 			["ranking", tr("Prizes"), tr("What each place in the ranking wins.")],
 		]],
 		[tr("Battle"), [
@@ -80,7 +84,7 @@ func groups() -> Array:
 			["chest", tr("Chest of diamonds"), tr("The biggest pack of diamonds.")],
 			["goldchest", tr("Gold chest"), tr("A lot of gold at once.")],
 			["timeskip", tr("Time skip"), tr("The event gold of some hours, at once.")],
-			["crown", tr("Crown"), tr("This player bought the Supreme offer in this event.")],
+			["crown", tr("Crown"), tr("This player bought the x5 offer in this event.")],
 		]],
 		[tr("Warlord Hunt"), [
 			["hunt_boss", tr("Boss"), tr("The boss of this hunt and his life.")],
@@ -101,6 +105,8 @@ func groups() -> Array:
 			["up_heroes", tr("Hero training"), tr("Heroes get more damage and life.")],
 			["up_chest", tr("War chest"), tr("More event gold.")],
 			["up_gate", tr("Iron gate"), tr("The gate has more life.")],
+			["up_fire", tr("Dry wood"), tr("The bonfire has more life.")],
+			["up_hunt", tr("Longer hunt"), tr("More time to beat each boss.")],
 			["up_start", tr("Head start"), tr("Start each Prestige at a higher level.")],
 		]],
 		[tr("Bonfire upgrades"), [
