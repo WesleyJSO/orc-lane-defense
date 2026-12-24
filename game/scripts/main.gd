@@ -545,7 +545,7 @@ func _refresh() -> void:
 			var alive := _stat_box("troops", 28, 42)
 			head_box.add_child(alive)
 			_dyn.append(func():
-				rate.get_child(1).text = "%.1f" % _army_rate()
+				rate.get_child(1).text = "%.1f/s" % _army_rate()
 				alive.get_child(1).text = str(battle.sim.troops_alive()))
 			head_box.add_child(_spacer())
 			# the Glory you would get now; its card explains the rest
