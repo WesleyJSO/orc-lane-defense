@@ -286,6 +286,9 @@ func _ready() -> void:
 				main.event_ui.tab = t
 				main.event_ui.refresh()
 				await _shot("event_" + t)
+			main.event_ui._unit_popup(Events.def_of(Events.st.pads[-1]), "tower")
+			await _shot("event_tower_card")
+			main._close_popup()
 			Events.st.best = 1200
 			Events.st.best_rate = 11.0
 			main.event_ui.tab = "shop"
