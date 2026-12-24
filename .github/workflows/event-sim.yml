@@ -25,20 +25,16 @@ jobs:
         run: |
           G=~/godot-editor/godot
           cd game && ($G --headless --import > /dev/null 2>&1 || true)
-          run1() { EV_CFG="{\"strength_growth\":$1,\"gold_growth\":$2}" timeout 1200 $G --headless --script res://tools/event_sim.gd -- hunt 180 $3 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error" | sed "s/^/CASE $1 $2 x$3 /"; }
-          export -f run1; export G
-          xargs -P 4 -L 1 bash -c 'run1 $0 $1 $2' <<'J' | tee ../sim.log
-          1.16 1.11 1
-          1.18 1.11 1
-          1.2 1.11 1
-          1.2 1.13 1
-          1.22 1.13 1
-          1.25 1.13 1
-          1.25 1.15 1
-          1.2 1.11 5
-          1.22 1.13 5
-          1.25 1.13 5
+          cat > /tmp/jobs <<'J'
+          0 siege 180 1
+          0 siege 180 5
+          72 siege 180 5
+          0 horde 180 1
+          0 horde 180 5
+          0 hunt 180 1
+          0 hunt 180 5
           J
+          xargs -P 4 -L 1 sh -c 'EV_SKIP=$0 timeout 2000 '$G' --headless --script res://tools/event_sim.gd -- $1 $2 $3 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error"' < /tmp/jobs | tee ../sim.log
       - name: Publish log
         if: always()
         run: |
