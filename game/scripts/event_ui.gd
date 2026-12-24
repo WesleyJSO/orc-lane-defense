@@ -1365,14 +1365,16 @@ func _my_row() -> int:
 	return -1
 
 
-## The list opens on the player's own row, in the middle. The top 3 are all in view at the top.
+## The list opens on the player's own row, in the middle. For the top 3 it stays at the top.
 func _scroll_to_me(row: Control, k: int) -> void:
 	for i in 2:   # the new rows need their places first
 		await get_tree().process_frame
 	if not is_instance_valid(row) or not row.is_inside_tree() or tab != "ranking":
 		return
-	var y := row.global_position.y - list.global_position.y + row.size.y / 2.0
-	scroll.scroll_vertical = 0 if k < 3 else int(maxf(0.0, y - scroll.size.y / 2.0))
+	var y := row.global_position.y - list.global_position.y
+	# a top card: from the top of the list, moved only as far as a short screen needs to show it whole
+	var to := y + row.size.y + 8.0 - scroll.size.y if k < 3 else y + (row.size.y - scroll.size.y) / 2.0
+	scroll.scroll_vertical = int(maxf(0.0, to))
 
 
 const ME := Color("7fe05a")   # green around the player's own row (Wesley, 2026-12-24)

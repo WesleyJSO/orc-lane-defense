@@ -339,10 +339,13 @@ func _ready() -> void:
 			for k in names.size():
 				Events.board.append({"n": names[k], "s": 6240 - k * 437, "me": k == 6, "crown": k in [0, 6]})
 			Events.my_rank = 7
+			var lang_was := TranslationServer.get_locale()
+			TranslationServer.set_locale("pt")   # as Wesley sees it
 			main.event_ui.tab = "ranking"
 			main.event_ui.refresh()
 			await _frames(4)
 			await _shot("event_live_ranking")
+			_hide_test_note(main.event_ui)
 			main.event_ui.scroll.scroll_vertical = 0
 			await _shot("event_live_ranking_top")
 			for k in names.size():   # the player second
@@ -350,9 +353,10 @@ func _ready() -> void:
 			Events.my_rank = 2
 			main.event_ui._shown_tab = ""
 			main.event_ui.refresh()
-			await _frames(4)
+			_hide_test_note(main.event_ui)
 			await _shot("event_live_ranking_2nd")
 			Events.my_rank = -1
+			TranslationServer.set_locale(lang_was)
 			main.event_ui._prizes_popup()
 			await _shot("event_prizes")
 			Events.board = []
@@ -593,6 +597,13 @@ func _held_shots(view: BattleView, shot_name: String) -> void:
 		u.stun = 0.0
 		u.ice = 0.0
 	view.paused = was
+
+
+## The line only a test event has above the ranking, so the picture is what players see.
+func _hide_test_note(ui) -> void:
+	for l in ui.list.find_children("*", "Label", true, false):
+		if l.text == tr("Test event: no room or ranking.") and not l.is_queued_for_deletion():
+			l.hide()
 
 
 func _frames(k: int) -> void:
