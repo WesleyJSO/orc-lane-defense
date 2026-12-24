@@ -112,12 +112,26 @@
   "ko": "부스트",
   "zh_TW": "加成"
  },
- "Boost active: gold x2 for %s more.": {
-  "pt": "Bônus ativo: ouro x2 por mais %s.",
-  "es": "Impulso activo: oro x2 durante %s más.",
-  "ja": "ブースト中：ゴールド2倍 残り%s",
-  "ko": "부스트 중: 골드 x2, 남은 시간 %s",
-  "zh_TW": "加成中：金幣 x2，剩餘 %s"
+ "Double gold": {
+  "pt": "Ouro em dobro",
+  "es": "Oro doble",
+  "ja": "ゴールド2倍",
+  "ko": "골드 2배",
+  "zh_TW": "金幣加倍"
+ },
+ "Active": {
+  "pt": "Ativa",
+  "es": "Activa",
+  "ja": "有効",
+  "ko": "활성",
+  "zh_TW": "有效"
+ },
+ "Each ad adds 1 hour, up to %d hours.": {
+  "pt": "Cada anúncio soma mais 1 hora, até %d horas.",
+  "es": "Cada anuncio suma 1 hora más, hasta %d horas.",
+  "ja": "広告1回で1時間追加、最大%d時間。",
+  "ko": "광고 1회마다 1시간 추가, 최대 %d시간.",
+  "zh_TW": "每看一則廣告加1小時，最多%d小時。"
  },
  "Boost is already at the maximum": {
   "pt": "O bônus já está no máximo",

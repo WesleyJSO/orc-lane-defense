@@ -157,6 +157,12 @@ func _ready() -> void:
 	Game.pending_offline = 0.0
 	main._boost_popup()
 	await _shot("boost")
+	var boost_was := Game.boost_until
+	for e in [["boost_on", 5400.0], ["boost_full", 14300.0]]:
+		Game.boost_until = Game.now() + float(e[1])
+		main._boost_popup()
+		await _shot(e[0])
+	Game.boost_until = boost_was
 	main._consent_popup()
 	await _shot("consent")
 	main._reset_popup()

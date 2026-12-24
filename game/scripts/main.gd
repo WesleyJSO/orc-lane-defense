@@ -70,6 +70,7 @@ var pass_ui := HeroPassUI.new(self)
 var offers_ui := OffersUI.new(self)
 var daily_ui := DailyUI.new(self)
 var missions_ui := MissionsUI.new(self)
+var boost_ui := BoostUI.new(self)
 var look := ShopLook.new(self)
 var pass_lbl: Label
 var pass_dot: Control
@@ -1874,25 +1875,20 @@ func _daily_text(r: Dictionary) -> String:
 
 
 func _boost_popup() -> void:
-	var left := Game.boost_left()
-	var body := tr("Watch an ad to double all gold for 1 hour.")
-	if left > 0:
-		body = tr("Boost active: gold x2 for %s more.") % _clock(left)
-	var btns: Array = []
-	if left + 3600.0 <= float(Game.B.boost.max_seconds):
-		btns.append([tr("Watch ad: +1 hour") if left > 0 else tr("Watch ad"), _watch_boost_ad, BTN_AD])
-	btns.append([tr("Close"), func(): pass])
-	_popup(tr("Boost"), body, btns)
+	boost_ui.open()
 
 
-func _watch_boost_ad() -> void:
+## then: what to do once the hour is added (the pop-up draws itself again).
+func _watch_boost_ad(then := Callable()) -> void:
 	if Game.boost_left() + 3600.0 > float(Game.B.boost.max_seconds):
 		_toast(tr("Boost is already at the maximum"))
 		return
 	Ads.show_rewarded("boost", func(ok):
 		if ok:
 			Game.add_boost(float(Game.B.boost.seconds))
-			_toast(tr("Gold x2 for 1 hour!")))
+			_toast(tr("Gold x2 for 1 hour!"))
+			if then.is_valid():
+				then.call())
 
 
 func _troop_choice_popup() -> void:
