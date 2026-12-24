@@ -856,13 +856,16 @@ func test_events(B: Dictionary) -> void:
 	fresh.tower_defs = [_def(B.towers, "arrow")]
 	fresh.tower_pads = [0]
 	fresh.heroes = [_def(B.heroes, "captain")]
+	# orcs x2 since 2026-12-24 (Wesley): the start gold and the first kills buy a couple of levels
+	fresh.tower_levels = {"arrow": 2}
+	fresh.hero_levels = {"captain": 1}
 	fresh.start_castle(wc, 1)
 	var tf := 0.0
 	while fresh.state == "running" and tf < 120.0:
 		fresh.step(0.05)
 		tf += 0.05
 	print("castle fresh: %s, level %d after %.0fs, gate %.0f/%.0f, kills %d/%d" % [fresh.state, fresh.map_index, tf, fresh.gate_hp, fresh.gate_max, fresh.kills, fresh.kill_target])
-	ok(fresh.map_index >= 2, "castle: a fresh castle clears level 1")
+	ok(fresh.map_index >= 2, "castle: a fresh castle (first levels bought) clears level 1")
 	ok(BattleSim.castle_mult(cas, 10) > BattleSim.castle_mult(cas, 9) * 1.5, "castle stats jump every 10 levels")
 
 
