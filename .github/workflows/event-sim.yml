@@ -27,15 +27,11 @@ jobs:
           cd game && ($G --headless --import > /dev/null 2>&1 || true)
           cat > /tmp/jobs <<'J'
           0 hunt 180 1 '{}' '{}'
+          0 hunt 180 2 '{}' '{}'
+          0 hunt 180 3 '{}' '{}'
           0 hunt 180 5 '{}' '{}'
-          0 hunt 180 1 '{}' '{"hp":8000,"atk":14}'
-          0 hunt 180 5 '{}' '{"hp":8000,"atk":14}'
-          0 hunt 180 1 '{"strength_growth":1.19}' '{"hp":8000,"atk":14}'
-          0 hunt 180 5 '{"strength_growth":1.19}' '{"hp":8000,"atk":14}'
-          0 hunt 180 1 '{"strength_growth":1.22}' '{"hp":8000,"atk":14}'
-          0 hunt 180 5 '{"strength_growth":1.22}' '{"hp":8000,"atk":14}'
-          0 hunt 180 1 '{}' '{"hp":16000,"atk":28}'
-          0 hunt 180 5 '{}' '{"hp":16000,"atk":28}'
+          0 siege 180 1 '{}' '{}'
+          0 horde 180 1 '{}' '{}'
           J
           xargs -P 4 -L 1 sh -c 'EV_SKIP=$0 EV_CFG=$4 EV_HUNT=$5 timeout 2000 '$G' --headless --script res://tools/event_sim.gd -- $1 $2 $3 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error" | sed "s/\$/ hunt=$5/"' < /tmp/jobs | tee ../sim.log
       - name: Publish log
