@@ -29,6 +29,7 @@ const HOLD_DELAY := 0.4         # s before hold-to-buy starts repeating
 const HOLD_GAP_START := 0.3     # first gap between repeated buys
 const HOLD_GAP_MIN := 0.05      # fastest repeat
 const HOLD_SPEEDUP := 0.85      # each repeat the gap shrinks by this factor
+const TIP_INFO_S := 12.0       # s the last tip (diamonds, nothing to do) stays on screen
 const TIPS := [
 	"Your army marches up on its own. Defeat the orcs counted at the top, or reach the top of the lane, to clear the map.",
 	"Tap a troop in the Army tab to upgrade it with gold. Upgrades raise damage and units per second. Hold the button to buy fast.",
@@ -2319,11 +2320,17 @@ func _show_tip() -> void:
 	tip_lbl.visible = true
 	tip_lbl.position = Vector2(-320, -290 if Chat.show_chat else -170)
 	tip_lbl.size = Vector2(640, 140)
+	# the diamonds tip only explains: a player without diamonds to spend could never end it
+	# (Wesley 2026-12-24: it stayed on the screen), so it goes by itself after a while
+	if Game.tutorial_step == TIPS.size() - 1:
+		get_tree().create_timer(TIP_INFO_S).timeout.connect(func():
+			if Game.tutorial_step == TIPS.size() - 1:
+				_advance_tip(TIPS.size()))
 
 
 ## Upgrading a troop completes tips 0 and 1; buying a troop slot completes tip 2.
 func _advance_tip(done_step: int) -> void:
-	var next := 2 if done_step == 1 else 3
+	var next := 2 if done_step == 1 else TIPS.size()
 	if Game.tutorial_step < next:
 		Game.tutorial_step = next
 		Analytics.event("tutorial_step", {"step": next, "map": Game.map})

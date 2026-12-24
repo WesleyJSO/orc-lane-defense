@@ -96,6 +96,14 @@ func _ready() -> void:
 	await get_tree().process_frame
 	ok(Game.pick_troop(Game.troop_offer[0]), "pick a troop")
 	ok(Game.owned_troops.size() == 3, "army has 3 troops")
+	# the diamonds tip (nothing to do) goes away by itself (Wesley 2026-12-24: it stayed on screen)
+	var keep_step: int = Game.tutorial_step
+	Game.tutorial_step = main.TIPS.size() - 1
+	main._show_tip()
+	ok(main.tip_lbl.visible, "diamonds tip shows")
+	await get_tree().create_timer(main.TIP_INFO_S + 0.5).timeout
+	ok(not main.tip_lbl.visible and Game.tutorial_step == main.TIPS.size(), "diamonds tip goes away by itself")
+	Game.tutorial_step = maxi(keep_step, main.TIPS.size())
 	main._close_popup()
 	# buy a slot from its row, close the choice without picking (tap outside): the Add stays usable
 	Game.diamonds = 100000
@@ -394,6 +402,24 @@ func _ready() -> void:
 	ok(Events.pad_of_all() == [3] and not Events.free_pads().has(3), "the tower goes on the spot closest to the tap")
 	ok(SpotPicker.nearest([Vector2(2, 30), Vector2(9, 30), Vector2(16, 30)], Vector2(14, 25)) == 2 and SpotPicker.nearest([], Vector2.ZERO) == -1, "nearest spot")
 	ok(Events.build_cost("hero") == 0.0 and Events.build("hero"), "first hero is free")
+	# the hero choice left open, then the towers tab: its build button brings the open choice back
+	main._close_popup()
+	Events.st.gold = 1e9
+	eui.tab = "towers"
+	eui.refresh()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var cost_txt: String = Game.fmt(Events.build_cost("tower"))
+	var gold_b: Array = _buttons(eui).filter(func(b): return b.is_visible_in_tree() and b.text == cost_txt)
+	var open_ok := false
+	for b in gold_b:
+		if not b.disabled:
+			b.pressed.emit()
+			await get_tree().process_frame
+			open_ok = main.popup != null and Events.st.offer.kind == "hero"
+			break
+	ok(open_ok, "a choice left open: the other build button is not stuck and shows that choice")
+	main._close_popup()
 	Events.pick_offer(Events.st.offer.ids[0])
 	var t0: String = Events.st.pads[0]
 	ok(Events.level(t0) == 0, "first picks start at Lv 0")

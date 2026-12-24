@@ -474,8 +474,13 @@ func _build_units(kind: String) -> void:
 	head_box.add_child(n)
 	head_box.add_child(m._spacer())
 	var offer: Dictionary = st.offer
+	# a choice of the other kind left open (tap outside) comes back first, so this button never
+	# looks stuck (Wesley 2026-12-24)
 	var build := func():
-		if Events.build(kind):
+		if not Events.st.offer.is_empty():
+			m._toast(tr("Finish choosing your tower first") if Events.st.offer.kind == "tower" else tr("Finish choosing your hero first"))
+			_show_offer()
+		elif Events.build(kind):
 			_show_offer()
 	if not offer.is_empty() and offer.kind == kind:
 		var c := _card(_offer_title(kind), 22)
@@ -495,10 +500,10 @@ func _build_units(kind: String) -> void:
 		_dyn.append(func():
 			var cost := Events.build_cost(kind)
 			b.text = Game.fmt(cost)
-			b.disabled = cost < 0 or float(Events.st.gold) < cost or not Events.st.offer.is_empty())
+			b.disabled = Events.st.offer.is_empty() and (cost < 0 or float(Events.st.gold) < cost))
 	elif Events.build_cost(kind) >= 0:
 		var b: Button = m._top_button(["plus", "gold"], m.BTN_GOLD, func(): return Game.fmt(Events.build_cost(kind)),
-			func(): return Events.build_cost(kind) < 0 or float(Events.st.gold) < Events.build_cost(kind) or not Events.st.offer.is_empty(), build, _dyn)
+			func(): return Events.st.offer.is_empty() and (Events.build_cost(kind) < 0 or float(Events.st.gold) < Events.build_cost(kind)), build, _dyn)
 		b.set_meta("build", true)
 		head_box.add_child(b)
 	if _is_hunt():

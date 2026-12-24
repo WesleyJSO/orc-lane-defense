@@ -370,6 +370,11 @@ func test_orcs(B: Dictionary) -> void:
 	ok(o.haste > 0.0 and foe.haste == 0.0, "a drummer speeds up orcs only")
 	s._support(sham, 0.1)
 	ok(o.hp > o.maxhp * 0.5, "a shaman heals orcs")
+	ok(float(o.get("healed", 0.0)) > 0.0, "healing is noted for the green circle")
+	o.hp = o.maxhp * 1.2  # extra life from the Oracle
+	o.healed = 0.0
+	BattleSim.heal(o, 0.5)
+	ok(is_equal_approx(o.hp, o.maxhp * 1.2) and o.healed == 0.0, "healing keeps extra life and shows nothing at full life")
 
 
 ## In the lane and the castle nobody jumps sideways: orcs walk around the corners.

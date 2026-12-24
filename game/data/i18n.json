@@ -5018,5 +5018,19 @@
   "ja": "ステップ%d",
   "ko": "%d단계",
   "zh_TW": "第 %d 階段"
+ },
+ "Finish choosing your tower first": {
+  "pt": "Termine de escolher a torre primeiro",
+  "es": "Termina de elegir la torre primero",
+  "ja": "先にタワーを選んでください",
+  "ko": "먼저 탑을 고르세요",
+  "zh_TW": "請先選好塔"
+ },
+ "Finish choosing your hero first": {
+  "pt": "Termine de escolher o herói primeiro",
+  "es": "Termina de elegir el héroe primero",
+  "ja": "先にヒーローを選んでください",
+  "ko": "먼저 영웅을 고르세요",
+  "zh_TW": "請先選好英雄"
  }
 }
