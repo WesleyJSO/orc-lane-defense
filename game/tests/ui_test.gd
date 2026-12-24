@@ -772,10 +772,10 @@ func _ready() -> void:
 	Game.glory_ups.speed = 10
 	ok(Game.glory_up_cost("speed") == -1 and not Game.buy_glory_up("speed"), "game speed stops at level 10")
 	Game.save_game()
-	var kept: Dictionary = Game.glory_ups.duplicate()
+	var ups_kept: Dictionary = Game.glory_ups.duplicate()
 	Game.glory_ups = {}
 	Game.load_game()
-	ok(int(Game.glory_ups.get("speed", 0)) == 10 and Game.glory_ups.size() == kept.size(), "Glory upgrades are saved")
+	ok(int(Game.glory_ups.get("speed", 0)) == 10 and Game.glory_ups.size() == ups_kept.size(), "Glory upgrades are saved")
 	Game.map = 21
 	Game.troop_levels = {}
 	ok(Game._head_start().values().all(func(l): return l == 5) and Game._head_start().size() == Game.B.troops.size(), "Head start: every troop type starts 5 levels up")
