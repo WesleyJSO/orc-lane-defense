@@ -543,6 +543,8 @@ func _ready() -> void:
 		await get_tree().process_frame
 	main._process(0.3)
 	ok(main.event_btn.visible, "castle button on the lane")
+	ok(main.event_pic.texture == Art.icon(main.event_icon(str(Events.st.type))), "event button shows the event's own icon")
+	ok(main.event_icon("hunt") == "hunt" and main.event_icon("horde") == "horde" and main.event_icon("siege") == "castle", "icons per event type")
 	Events.board = [{"n": "A", "s": 900, "me": false}, {"n": "Me", "s": 500, "me": true}]
 	main.event_ui.tab = "ranking"
 	main.event_ui.refresh()

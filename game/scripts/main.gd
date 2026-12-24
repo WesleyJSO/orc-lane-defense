@@ -81,6 +81,8 @@ var look := ShopLook.new(self)
 var pass_lbl: Label
 var pass_dot: Control
 var event_btn: Button
+var event_pic: TextureRect   # the event's own icon: castle (siege), hunt, horde
+var _event_pic_id := ""
 var event_lbl: Label
 var event_dot: Control
 var _hold_btn: Button = null
@@ -274,7 +276,7 @@ func _build_hud() -> void:
 	_paint(event_btn, Color("3f5f34"))
 	event_btn.pressed.connect(open_events)
 	battle.add_child(event_btn)
-	_place_icon(event_btn, "castle", Rect2(13, 9, 66, 66))
+	event_pic = _place_icon(event_btn, "castle", Rect2(13, 9, 66, 66))
 	event_lbl = _outlined(_label("", 20))
 	event_lbl.position = Vector2(-14, 90)
 	event_lbl.size = Vector2(120, 60)
@@ -407,9 +409,15 @@ func _process(delta: float) -> void:
 		event_btn.visible = not ei.is_empty()
 		if event_btn.visible:
 			var live := Events.playing()
-			var ev_left: float = (float(Events.st.play_end) if live else (float(ei.start) if ei.phase == "rest" else float(ei.end))) - Events.now()
+			if not live and ei.phase == "results":   # once play ends the button points at the next event (Wesley, 2026-12-24)
+				ei = EventSchedule.info_at(Events.cfg(), float(ei.end) + 1.0)
+			var ev_left: float = (float(Events.st.play_end) if live else (float(ei.play_end) if ei.phase == "play" else float(ei.start))) - Events.now()
 			event_lbl.text = _days_clock(maxf(0.0, ev_left)) + ("\n#%d" % Events.my_rank if live and Events.my_rank > 0 else "")
 			event_dot.visible = Events.any_ready()
+			var pic := event_icon(str(Events.st.type) if live else str(ei.type))
+			if pic != _event_pic_id:
+				_event_pic_id = pic
+				event_pic.texture = Art.icon(pic)
 		_check_event_result()
 		_update_dynamic()
 
@@ -2456,6 +2464,11 @@ func _gap(px: float) -> Control:
 
 
 ## Icon at a fixed place on a control.
+## Icon of an event type on the main screen's event button (on rest days: the next event's).
+static func event_icon(type: String) -> String:
+	return type if type in ["hunt", "horde"] else "castle"
+
+
 func _place_icon(on: Control, id: String, r: Rect2) -> TextureRect:
 	var t := _icon(id, 0)
 	on.add_child(t)

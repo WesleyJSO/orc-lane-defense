@@ -93,7 +93,7 @@ const IC={
  heropass:['Hero Pass',B(R(3,9,42,30,5),'violet')+B(starD(24,24,12,5.2),'gold',{li:1,sh:2})+L('M10 15v0M10 24v0M10 33v0M38 15v0M38 24v0M38 33v0','ink',4),'Rewards for every 10 maps you clear, new each month.'],
  offer:['Special offer','<g transform="rotate(-8 24 24)">'+B('M4 23L22 5h20v20L24 43z','red')+B(O(35,12,3),'bone',{li:0,sh:0})+L('M21.500 18.500v14M14.500 25.500h14','bone',5)+'</g>','A pack for real money. A new one comes every 2 days.'],
  boost:['Gold x2',at(coin,2,-2,.84)+at(x2,7,8,.88,2.900),'Doubles all gold for 1 hour.'],
- castle:['Castle event',castle,'The 3-day event.'],
+ castle:['Castle event',castle,'The castle event.'],
  activities:['Event activities',steps,'Rewards for reaching levels in the event.'],
  chat:['Chat',bubbleDots,'Talk to other players.'],
  back:['Back',B('M22 5L3 24l19 19V32h23V16H22z','bone'),'Goes to the screen before.'],
@@ -179,7 +179,7 @@ const IC={
  up_flame:['Great Flame',L(O(24,24,20),'ink',8)+L(O(24,24,20),'ember',3.500)+at(fireI,9,7,.62),'A ring of fire that goes off by itself when enough orcs fall.']},
 'Events and places':{
  siege:['Castle Siege',castle,'Event: defend the castle.'],
- hunt:['Warlord Hunt',at(orc,3.500,7.500,.85)+B('M12 17C1 16 1 6 5 1c1 7 6 9 13 9zM36 17c11-1 11-11 7-16-1 7-6 9-13 9z','bone',{li:1,sh:1.500}),'Event: a boss with a small guard.'],
+ hunt:['Warlord Hunt',B('M22 14C15 14 9 10 8 1C2 8 4 19 15 23zM26 14C33 14 39 10 40 1C46 8 44 19 33 23z','bone',{li:1,sh:1.500})+at(orc,3.500,7.500,.85),'Event: a boss with a small guard.'],
  horde:['Horde Night',F(O(33,14,13),'#f4ecc8')+L(O(33,14,13),'ink',3)+three(orc,.56,[-2,14],[22,16],[9,21]),'Event: many orcs at night.'],
  first:['1st place',medal('gold','M20.500 25.500l4.500-3.500v14.500'),'Gold medal.'],
  second:['2nd place',medal('steel','M18.500 26c1-6 11-5 10.500 0-.500 4-10 6-10.500 10h11'),'Silver medal.'],
@@ -232,7 +232,7 @@ const cart=T('M2 7h7l6 25h24','steel',3)+B('M10 12h35l-5 16H15z','red')+L('M22 1
 const listP=B(R(4,4,40,40,5),'bone')+B(R(9,8,30,9,2),'gold',{li:1,sh:1.500})+B(R(9,20,24,8,2),'steel',{li:1,sh:1.500})+B(R(9,31,18,8,2),'#c98249',{li:1,sh:1.500});
 const med1=B('M13 26l-5 19 9-3 7 5 7-5 9 3-5-19z','red')+B(starD(24,19,18.500,15,12),'gold')+num('M20 14.500l5-4v17',4);
 const loop2=(g,k=.5)=>[0,180].map(a=>ROT(L('M6 20A18.500 18.500 0 0 1 36 10','ink',10)+L('M6 20A18.500 18.500 0 0 1 36 10','green',4.500)+B('M33 1l12 13-15 3z','green',{li:1,sh:1.500}),a)).join('')+at(g,24-24*k,24-24*k,k,2.700);
-const loopS=loop('',0), hornO=at(orc,3.500,7.500,.85)+B('M12 17C1 16 1 6 5 1c1 7 6 9 13 9zM36 17c11-1 11-11 7-16-1 7-6 9-13 9z','bone',{li:1,sh:1.500});
+const loopS=loop('',0), hornO=B('M22 14C15 14 9 10 8 1C2 8 4 19 15 23zM26 14C33 14 39 10 40 1C46 8 44 19 33 23z','bone',{li:1,sh:1.500})+at(orc,3.500,7.500,.85);
 const bust=(c='blue')=>B('M4 45c0-17 8-19 20-19s20 2 20 19z',c)+at(helm(),7.500,0,.69);
 const shieldS=k=>at(shield('blue'),0,0,k);
 const pin=B('M24 46C13 32 8 26 8 18a16 16 0 0 1 32 0c0 8-5 14-16 28z','red')+B(O(24,18,6),'bone',{li:0,sh:0});
