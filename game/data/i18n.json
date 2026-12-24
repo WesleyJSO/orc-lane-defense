@@ -5495,12 +5495,12 @@
   "ko": "밤의 약탈품",
   "zh_TW": "夜之掠奪"
  },
- "Ear Shield": {
-  "pt": "Escudo de Orelha",
-  "es": "Escudo de Oreja",
-  "ja": "耳の盾",
-  "ko": "귀 방패",
-  "zh_TW": "耳朵盾牌"
+ "Cauldron of Ears": {
+  "pt": "Caldeirão de Orelhas",
+  "es": "Caldero de Orejas",
+  "ja": "耳の大釜",
+  "ko": "귀 가마솥",
+  "zh_TW": "耳朵大鍋"
  },
  "Horde Cart": {
   "pt": "Carroça da Horda",

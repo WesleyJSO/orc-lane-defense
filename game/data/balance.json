@@ -1461,7 +1461,7 @@
   "skip_level": 10,
   "shop": [
    {"id": "ev_x2g", "names": {"siege": "Castle Chest", "hunt": "Hunter's Pouch", "horde": "Night's Loot"}, "usd": 4.99, "gold_x": 2, "diamonds": 100},
-   {"id": "ev_x2", "names": {"siege": "Royal Banners", "hunt": "Flask of Souls", "horde": "Ear Shield"}, "usd": 9.99, "first_usd": 2.99, "gold_x": 2, "crest_x": 2, "sigil_x": 2, "diamonds": 200},
+   {"id": "ev_x2", "names": {"siege": "Royal Banners", "hunt": "Flask of Souls", "horde": "Cauldron of Ears"}, "usd": 9.99, "first_usd": 2.99, "gold_x": 2, "crest_x": 2, "sigil_x": 2, "diamonds": 200},
    {"id": "ev_x3", "names": {"siege": "King's Treasure", "hunt": "Warlord's Spoils", "horde": "Horde Cart"}, "usd": 29.99, "gold_x": 3, "crest_x": 3, "sigil_x": 3, "diamonds": 700},
    {"id": "ev_x5", "names": {"siege": "Castle Crown", "hunt": "Warlord's Throne", "horde": "Crown of Fire"}, "usd": 69.99, "gold_x": 5, "crest_x": 5, "sigil_x": 5, "diamonds": 2000, "crown": true},
    {"id": "ev_skip2", "usd": 1.99, "skip_h": 2},

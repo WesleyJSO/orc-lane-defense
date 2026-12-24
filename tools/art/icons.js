@@ -384,8 +384,12 @@ const bossBox=B('M8 17C1 17-1 9 1 2c4 5 7 6 10 6zM40 17c7 0 9-8 7-15-4 5-7 6-10 
 const throne=B('M12 13C5 13 2 8 3 1c4 4 8 5 13 5zM36 13c7 0 10-5 9-12-4 4-8 5-13 5z','bone',{li:1,sh:1.500})+B('M10 38V13c0-6 6-10 14-10s14 4 14 10v25z','iron')+B('M15 31V15c0-4 4-6 9-6s9 2 9 6v16z','red',{li:1.500,sh:2})+F(O(24,14.500,1.300)+O(19.500,20,1.300)+O(28.500,20,1.300)+O(24,25.500,1.300),'gold')+B('M8 38h32v7H8z','iron')+B(R(9,30,30,8,3),'red',{li:1.500,sh:2})+B(R(3,25,8.500,20,2),'gold',{li:1.200,sh:1.800})+B(R(36.500,25,8.500,20,2),'gold',{li:1.200,sh:1.800})+B(O(7.250,24,4.500),'gold',{li:1.200,sh:1.500})+B(O(40.750,24,4.500),'gold',{li:1.200,sh:1.500});
 // horde: night-blue loot sack with the moon, coins at its foot
 const nsack=B('M15 13l-5-8 7 1 7-4 7 4 7-1-5 8z','#4d5f9e')+B('M15 14C6 20 3 28 4 36c1 7 7 9 20 9s19-2 20-9c1-8-2-16-11-22z','#4d5f9e')+L('M14 14h20','ink',7)+L('M14 14h20','gold',3.200)+F('M27 20c-7 0-12 4-12 9.500S20 39 27 39c-4-2-6-5.500-6-9.500s2-7.500 6-9.500z','#ffe9a8')+F(starD(30,27,3.400,1.400)+starD(33.500,33.500,2.200,.9),'#ffe9a8')+CO(9,40,5)+CO(39,40,5)+CO(18.500,42,4.500);
-// horde: the approved ear mounted on a wooden shield
-const plaque=B('M24 2.500c6 4 12 5 19 4.500 2 18-3 31-19 38.500C8 38 3 25 5 7c7 .500 13-.500 19-4.500z','gold')+B('M24 7.500c5 3 9.500 4 14.500 4C39.500 25 35 35 24 40.500 13 35 8.500 25 9.500 11.500c5 0 9.500-1 14.500-4z','wood',{li:1.300,sh:1.800})+at(ear,8.5,8,.65,2.800);
+// horde: cauldron seen a little from above, three orc ears float in the brew (Wesley's idea and pick)
+const brew='#9a63d6';
+const E2=(x,y,a,k,flip)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${flip?-k:k} ${k}) translate(-24 -25)" stroke-width="${(2.300/k).toFixed(1)}">`+ear+'</g>';
+const el=(y,rx,ry)=>`M${24-rx} ${y}a${rx} ${ry} 0 1 0 ${2*rx} 0a${rx} ${ry} 0 1 0 ${-2*rx} 0z`;
+const wave=(x,y,w)=>L(`M${x-w} ${y}q${w} 3 ${2*w} 0`,'#c79bf0',1.600);
+const earPot=B('M9 37l-3 8h7l3-6zM39 37l3 8h-7l-3-6z','iron',{li:1,sh:1.500})+B('M4 20C1 31 7 43.500 24 43.500S47 31 44 20z','iron',{li:2,sh:3})+B(el(19,22,10),'iron',{li:1.500,sh:1.500})+B(el(19,17.500,6.800),brew,{li:0,sh:0})+E2(25,11.500,-46,.42)+E2(13.500,14.500,20,.42,1)+E2(35.500,15,-4,.42)+`<g stroke="none">`+F('M7.500 19c3-2 6 1 9.500 0s4-3 7.500-2 5 2.500 8 1.500 5-1 8 .5c-.5 4-8 6.300-16.500 6.300S8 23 7.500 19z',brew)+'</g>'+wave(15,22,3)+wave(31,22.500,3)+shine('M8.500 32c.8 3 2.500 5.200 4.800 6.800',2.400)+B(O(4,29.500,2.800)+O(44,29.500,2.800),'gold',{li:.8,sh:1});
 // horde: loot cart, coins over the planks, spoked wheels
 const wheel=(x,y,r)=>B(O(x,y,r),'#c08d5f',{li:1.300,sh:1.800})+F(O(x,y,r-2.800),'#3a2a20')+L(`M${x-r+2} ${y}h${2*r-4}M${x} ${y-r+2}v${2*r-4}`,'#c08d5f',2.800)+B(O(x,y,2.600),'gold',{li:.7,sh:.9});
 const cart2=at(heapCoin,-1.500,-10,1.060,3)+B('M2 17h44l-5 18H7z','wood')+L('M4 23.500h40M5.500 29.500h37','ink',1.900)+band('M10 17h5.500l1.500 18h-5zM38 17h-5.500L31 35h5z')+band(R(1,14.500,46,5,1.500))+wheel(13,37,8.500)+wheel(35,37,8.500);
@@ -396,7 +400,7 @@ const mural=B('M7 26C5 12 14 7 24 7s19 5 17 19z','red')+band('M21.500 7h5v18h-5z
 // horde: the whole crown is one fire, held by a gold band
 const fc2=B('M6 38C2 29 2 20 6 11c1 4 3 6 6 8 0-7 6-11 11-18 5 6 12 10 12 18 3-2 5-4 6-8 5 9 6 18 1 27z','ember',{li:1.800,sh:2.500})+F('M9 36C6 30 6 25 7.500 20c2 4 5 5 8 6 0-6 5-9 8.500-15 4 6 8.500 9 8.500 15 3-1 6-2 8-6 1.500 5 1.500 10-1.500 16z','#ffb43a')+F('M14 36c-1-5 2-6 4-7 0-4 4-6 6-10 2 4 6 6 6 10 2 1 5 2 4 7z','#fff0a8')+B('M3 33c13 4 29 4 42 0v9c-13 4.500-29 4.500-42 0z','gold',{li:1.500,sh:2.200})+B(P([[24,33.500],[29,39.300],[24,45],[19,39.300]]),'red',{li:1,sh:1.300})+B(O(11.500,38.800,2.600)+O(36.500,38.800,2.600),'red',{li:.8,sh:1});
 const crestI=FLAT.crest[1],crests=at(crestI,-3,5,.62)+at(crestI,21,5,.62)+at(crestI,6,-1,.76);
-for(const[e,l]of Object.entries({hunt:[pouch,flask,bossBox,throne],horde:[nsack,plaque,cart2,fc2],siege:[D2.gold2,crests,royal,mural]}))l.forEach((g,i)=>FLAT['offer_'+e+(i+1)]=['Offer',g,'']);}
+for(const[e,l]of Object.entries({hunt:[pouch,flask,bossBox,throne],horde:[nsack,earPot,cart2,fc2],siege:[D2.gold2,crests,royal,mural]}))l.forEach((g,i)=>FLAT['offer_'+e+(i+1)]=['Offer',g,'']);}
 const icon=(k,s=24)=>{if(!FLAT[k])throw Error('icon '+k);return raw(FLAT[k][1],s)};
 const raw=(g,s)=>{const u='u'+(++n)+'_';return `<svg width="${s}" height="${s}" viewBox="0 0 48 48" stroke="#0d0f12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" style="flex:none;display:block;overflow:visible">${g.replace(/id="k/g,`id="${u}k`).replace(/url\(#k/g,`url(#${u}k`)}</svg>`};
 module.exports={IC,FLAT,icon,C,D2,ALT,raw};
