@@ -23,7 +23,7 @@ const SHOTS := {
 const MUZZLE := {
 	"stormcaller": Vector2(0.98, -1.3), "sage": Vector2(1.0, -1.8), "mage": Vector2(0.95, -1.6),
 	"ranger": Vector2(0.0, -1.0), "archer": Vector2(0.0, -0.95), "sharpshooter": Vector2(0.4, -2.3),
-	"crossbow": Vector2(0.35, -1.4), "slinger": Vector2(1.45, -1.3),
+	"crossbow": Vector2(0.35, -1.4), "slinger": Vector2(-0.6, -1.5),
 }
 const SPIKE := ["spike", 14.0, 0.0, 0.42, "hit"]
 const SPIKE_MISS := ["spike", 14.0, 0.0, 0.42, ""]

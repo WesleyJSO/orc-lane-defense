@@ -1,5 +1,5 @@
-// Evolved looks. EVO[id](p,t): troops t = 0..5 (level 1, 10, 20, 30, 40, 50), heroes t = 0..5 stars.
-// t = 0 is the drawing in units.js. Loaded after units.js; same space (radius 1, facing up), same poses.
+// Stages: the evolved looks (approved by Wesley 2026-12-24). EV[id](p,t): troops t = diamond rank / 10 (0..5),
+// heroes t = stars (0..5). t = 0 is the drawing in units.js (the Slinger's is here). Loaded after units.js; same space (radius 1, facing up), same poses.
 // Ladder of materials, the same for every troop: cloth > leather > iron > steel > steel + gold > gold + light.
 const MAT=[null,'leather','iron','steel','steel','gold'],GOLD='gold';
 const EV={};
@@ -117,4 +117,4 @@ Object.assign(EV,{
   head(p,()=>{if(t>=4)wingsHelm(p,t==5?GOLD:'white');helm(p,t>=4?GOLD:'steel',.52);plume(p,t==5?'white':b);if(t>=2)p.arc(0,-.08,.42,3.5,5.9,.1,t>=4?'white':GOLD)})},
 });
 // Draws a unit at a look (0..5): same as unit(), with the evolved drawing when there is one.
-function unitAt(g,sty,id,t,x,y,r,rot=0,o={}){const f=U[id];if(t>0||id=='slinger')U[id]=p=>EV[id](p,t);try{unit(g,sty,id,x,y,r,rot,o)}finally{U[id]=f}}
+function unitAt(g,sty,id,t,x,y,r,rot=0,o={}){const f=U[id];if(t>0)U[id]=p=>EV[id](p,t);try{unit(g,sty,id,x,y,r,rot,o)}finally{U[id]=f}}
