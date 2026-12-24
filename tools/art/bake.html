@@ -40,6 +40,8 @@ const P={
  grass(p,t){for(const d of[-.5,0,.5])p.ln(d,.3,d*1.5,-.4,.14,t.grass)}};
 const flame=(p,s)=>{p.circ(0,.35,.55,'iron',{flat:1});p.sh(g=>{g.moveTo(0,-1*s);g.bezierCurveTo(.2,-.6,.6,-.4,.5,.1);g.bezierCurveTo(.4,.5,-.4,.5,-.5,.1);g.bezierCurveTo(-.55,-.3,-.2,-.3,0,-1*s)},'fire',{flat:1});p.sh(g=>g.ellipse(0,.12,.2,.28,0,0,7),'bolt',{flat:1,lw:.04})};
 const crack=seed=>p=>{const R=rng(seed),q=[];let x=-.2+R()*.4,y=-1;for(let i=0;i<6;i++){q.push([x,y]);x=Math.max(-.9,Math.min(.9,x+(R()-.5)*1.1));y+=.4}for(const[c,w]of[['#7a2410',.2],['#ff8a2c',.075]]){p.g.strokeStyle=c;p.g.lineWidth=w;p.g.lineJoin=p.g.lineCap='round';p.g.beginPath();q.forEach((z,i)=>p.g[i?'lineTo':'moveTo'](z[0],z[1]));p.g.stroke()}};
+const blaze=(p,s)=>{const b=(k,c,o)=>p.sh(g=>{const q=s*k;g.moveTo(0,-q);g.bezierCurveTo(.15*q,-.58*q,.65*q,-.35*q,.58*q,.2*q);g.bezierCurveTo(.54*q,.62*q,-.54*q,.62*q,-.58*q,.2*q);g.bezierCurveTo(-.62*q,-.12*q,-.38*q,-.27*q,-.35*q,-.62*q);g.bezierCurveTo(-.2*q,-.5*q,-.08*q,-.65*q,0,-q)},c,o);b(1,'#ff9a2e',{flat:1,lw:.13});b(.66,'#ffc63f',{flat:1,lw:.01});b(.34,'#fff0a8',{flat:1,lw:.01})};
+const tent=(a,b)=>p=>{shadow(p,1.15,.85);p.poly([[-1.15,-.8],[1.15,-.8],[1.15,0],[-1.15,0]],a,{lw:.13});p.poly([[-1.15,0],[1.15,0],[1.15,.8],[-1.15,.8]],b,{lw:.13});p.bar(-1.25,0,1.25,0,.1,'wood')};
 const SHARED={
  skull:p=>{p.circ(0,0,.5,'bone');for(const d of[-1,1])p.circ(d*.2,.05,.12,'dark',{flat:1,lw:.02})},
  crack0:crack(4),crack1:crack(9),crack2:crack(17),
@@ -63,7 +65,12 @@ const SHARED={
  ice:p=>{p.glow(0,0,1.36,'ice',.7);p.poly([[0,-1.25],[.42,-.1],[0,1.05],[-.42,-.1]],'ice',{lw:.16});p.ln(0,-1,0,.8,.09)},
  spike:p=>p.poly([[0,-1.2],[.42,.7],[-.42,.7]],'steel',{lw:.2}),
  puff:p=>{const q=[[-.5,.2,.5],[.45,.25,.52],[0,-.3,.62]];for(const[x,y,r]of q)p.circ(x,y,r,'#ffffff',{flat:1,lw:.22});for(const[x,y,r]of q){p.g.fillStyle='#fff';p.g.beginPath();p.g.arc(x,y,r-.08,0,7);p.g.fill()}},
- dot:p=>{p.g.fillStyle='#fff';p.g.beginPath();p.g.arc(0,0,1.2,0,7);p.g.fill()}};
+ dot:p=>{p.g.fillStyle='#fff';p.g.beginPath();p.g.arc(0,0,1.2,0,7);p.g.fill()},
+ // Horde Night: the bonfire (stones and logs, its flame apart), a thrown torch, tents
+ campfire:p=>{for(let i=0;i<11;i++){const A=i/11*6.283;p.circ(Math.cos(A)*1.08,Math.sin(A)*1.08,.27,i%2?'stoneD':'stone',{flat:1,lw:.09})}for(const A of[.5,1.6,2.65])p.bar(-Math.cos(A)*.85,-Math.sin(A)*.85,Math.cos(A)*.85,Math.sin(A)*.85,.3,'wood')},
+ flame:p=>blaze(p,1.3),
+ brand:p=>{p.g.rotate(.35);p.bar(0,1.15,0,.1,.26,'wood');p.g.translate(0,-.25);blaze(p,.75)},
+ tent1:tent('#7d5a48','#94705a'),tent2:tent('#4f6379','#647c96'),tent3:tent('#5d6b51','#738365')};
 window.props=()=>{const S=128,COL=8,k=45,items=[];for(const l of LOOKS)for(const n in P)items.push([l+'_'+n,p=>P[n](p,C[l])]);for(const n in SHARED)items.push([n,SHARED[n]]);
  const[c,g]=cv(S*COL,S*Math.ceil(items.length/COL)),m={size:S,k,ids:{}};
  items.forEach(([n,f],i)=>{const x=i%COL*S,y=(i/COL|0)*S;g.save();g.beginPath();g.rect(x+1,y+1,S-2,S-2);g.clip();g.translate(x+S/2,y+S/2);g.scale(k,k);f(new Pen(g,'ember'));g.restore();m.ids[n]=[x,y]});return[c.toDataURL(),m]};

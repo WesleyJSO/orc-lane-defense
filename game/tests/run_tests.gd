@@ -36,6 +36,7 @@ func _init() -> void:
 	test_single_shot(B)
 	test_live_ranking()
 	test_healer_alone(B)
+	test_camp(B)
 	test_castle_scaling(B)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
@@ -510,6 +511,101 @@ func test_healer_alone(B: Dictionary) -> void:
 		ok(s.kills > 0, "castle: a %s alone kills orcs" % id)
 
 
+## Horde Night: light, torches, the bonfire that shrinks and grows back, the Great Flame, all sides.
+func test_camp(B: Dictionary) -> void:
+	var cc: Dictionary = B.events.castle.duplicate()
+	cc.merge(B.events.horde, true)
+	var c: Dictionary = cc.camp
+	var mid := Vector2(float(c.x), float(c.y))
+	var s := BattleSim.new(B, 5)
+	s.start_castle(cc, 1)
+	var orc := func(at: Vector2, id := "grunt") -> Dictionary:
+		var o: Dictionary = s._make_unit(s._orc_def(id), -1, at.x, at.y, 1.0)
+		s.units.append(o)
+		return o
+	# only lit orcs can be hit
+	var near: Dictionary = orc.call(mid + Vector2(5.0, 0))
+	var far: Dictionary = orc.call(mid + Vector2(-10.0, 0))
+	near.tg = null
+	s._build_grid()
+	Camp._mark(s)
+	ok(near.lit and not far.lit, "camp: the bonfire lights a small area at first")
+	ok(s._find_target(mid.x - 8.0, mid.y, 1, 0.0, 6.0) == null, "camp: an orc in the dark can't be hit")
+	s.camp.torches = [{"x": far.x, "y": far.y, "air": 0.0, "fly": 1.0, "left": 3.0}]
+	Camp._mark(s)
+	ok(s._find_target(mid.x - 8.0, mid.y, 1, 0.0, 6.0) != null, "camp: a torch makes it a target")
+	# torches go by themselves to the orcs in the dark, one at first and more with levels
+	s.camp.torches = []
+	for i in 6:
+		orc.call(Vector2(3.0, 5.0 + i * 4.5))
+	Camp._mark(s)
+	ok(Camp._throw(s) and s.camp.torches.size() == 1, "camp: one torch per throw at level 1")
+	s.camp.torches = []
+	s.tower_levels = {"fire_torches": 2}
+	Camp._throw(s)
+	ok(s.camp.torches.size() == 3, "camp: more torches with levels")
+	# the light: less when hurt, back to the full reach after a few quiet seconds, more with levels
+	s.units.clear()
+	s.tower_levels = {}
+	var full := Camp.light(s)
+	Camp.hurt(s, s.gate_max * 0.5)
+	ok(Camp.light(s) < full and Camp.light(s) >= float(c.light_min), "camp: a hit bonfire lights less")
+	for i in 10:
+		Camp.step(s, 0.1)
+	ok(is_equal_approx(s.gate_hp, s.gate_max * 0.5), "camp: it does not grow back right after a hit")
+	for i in 150:
+		Camp.step(s, 0.1)
+	ok(is_equal_approx(Camp.light(s), full), "camp: left alone it grows back to its full reach")
+	s.tower_levels = {"fire_reach": 10}
+	ok(Camp.light(s) > full + 1.0, "camp: reach levels light more")
+	ok(Camp.maxed(cc, "fire_reach", 100) and Camp.maxed(cc, "fire_torches", 100) and Camp.maxed(cc, "fire_speed", 100) and not Camp.maxed(cc, "fire_flame", 500), "camp: reach and torches end, the Great Flame never does")
+	# the Great Flame goes off by itself and burns what its ring passes, once
+	s.tower_levels = {}
+	for i in 8:
+		var o: Dictionary = orc.call(mid + Vector2.from_angle(i * 0.7) * 5.0)
+		o.hp = 1000.0
+	s.camp.charge = 1.0
+	for i in 40:
+		Camp._great_flame(s, 0.05)
+	ok(s.units.all(func(o): return is_equal_approx(o.hp, 1000.0 - float(c.flame_atk))) and s.camp.ring < 0.0 and s.camp.charge < 1.0, "camp: the Great Flame burns each orc once")
+	# a real night: orcs from every side, it ends only when all are dead, then the next one starts
+	var n := BattleSim.new(B, 9)
+	n.tower_defs = [_def(B.towers, "arrow"), _def(B.towers, "spike"), _def(B.towers, "ballista")]
+	n.tower_pads = [0, 3, 4]
+	n.heroes = [_def(B.heroes, "captain")]
+	n.tower_levels = {"arrow": 20, "spike": 20, "ballista": 20}
+	n.hero_levels = {"captain": 20}
+	n.start_castle(cc, 1)
+	var sides := {}
+	var t := 0.0
+	var clean := true
+	while n.map_index == 1 and n.state == "running" and t < 200.0:
+		var alive := n.orcs_alive()
+		n.step(0.05)
+		t += 0.05
+		for u in n.units:
+			if u.team < 0:
+				if u.y < 1.0: sides["top"] = true
+				if u.y > n.H - 1.0: sides["bottom"] = true
+				if u.x < 1.0: sides["left"] = true
+				if u.x > n.W - 1.0: sides["right"] = true
+				clean = clean and u.x >= -2.01 and u.x <= n.W + 2.01 and u.y >= -2.01 and u.y <= n.H + 2.01
+		if n.map_index == 2:
+			ok(n.orcs_alive() == 0 and alive > 0, "camp: a night ends when its last orc is dead")
+	print("camp night 1: %.0f s, bonfire %.0f/%.0f" % [t, n.gate_hp, n.gate_max])
+	ok(n.map_index == 2, "camp: good towers win night 1")
+	ok(sides.size() == 4, "camp: orcs come from all four sides (%s)" % str(sides.keys()))
+	ok(clean, "camp: nobody leaves the field")
+	# nobody defends: the bonfire goes out
+	var lost := BattleSim.new(B, 9)
+	lost.start_castle(cc, 1)
+	t = 0.0
+	while lost.state == "running" and t < 300.0:
+		lost.step(0.05)
+		t += 0.05
+	ok(lost.state == "failed", "camp: without defenders the bonfire goes out (%.0f s)" % t)
+
+
 ## Three-gate castle: a hero on the middle road reaches an archer shooting at it from a side road,
 ## around the divider (Wesley's 0.19.9 bug: the Captain stood under the divider's tip).
 func test_castle_around_divider(B: Dictionary) -> void:
@@ -838,7 +934,7 @@ func test_events(B: Dictionary) -> void:
 		print("castle %s: %s, level %d after %.0fs, gate %.0f/%.0f, gold %.0f, kills %d/%d, spawned %d, orcs %d (%d above hero_top, top y %.1f)" % [kind, s.state, s.map_index, t, s.gate_hp, s.gate_max, gold, s.kills, s.kill_target, s.spawned, s.orcs_alive(), high, top])
 		ok(s.map_index >= 4 and s.state == "running", "castle %s: strong defenders climb levels" % kind)
 		ok(gold > 0.0, "castle %s gives event gold" % kind)
-		ok(s.towers.size() == 3 and is_equal_approx(s.towers[0].x, float(cas.pads[0][0])), "towers stand on their wall pads")
+		ok(s.towers.size() == 3 and is_equal_approx(s.towers[0].x, float(cc.pads[0][0])), "towers stand on their wall pads")
 	var weak := BattleSim.new(B, 3)
 	var wc: Dictionary = cas.duplicate()
 	weak.cc = wc

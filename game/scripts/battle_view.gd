@@ -111,6 +111,7 @@ func _draw() -> void:
 		items.append(t)
 	items.sort_custom(func(a, b): return a.y < b.y)
 	var now := Time.get_ticks_msec() / 1000.0
+	_draw_under(now)
 	fx.draw_bodies(self)
 	_draw_drummers(now)
 	for u in items:
@@ -120,6 +121,7 @@ func _draw() -> void:
 			_draw_tower(u, now)
 	_reach_ready = true
 	fx.draw_shots(self)
+	_draw_over(now)
 	for b in sim.banners:  # Warden banners: pole, blue flag, and the area they cover
 		var at := to_screen(b.x, b.y)
 		fx.ring(self, at, float(b.r) * sc, Color("6fa8dc"), 0.35)
@@ -130,6 +132,15 @@ func _draw() -> void:
 	_draw_marks(now)
 	if Game.debug_lines:
 		_draw_debug()
+
+
+## More of an event's own drawing, under and over the units (EventView).
+func _draw_under(_now: float) -> void:
+	pass
+
+
+func _draw_over(_now: float) -> void:
+	pass
 
 
 ## Castle Siege: orc drummers standing on the earth between the roads (cc.drummers = spots in S).
@@ -158,6 +169,8 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	var want := up.angle_to(v) if walking else 0.0
 	if u.tg != null and not walking:
 		want = up.angle_to(Vector2(u.tg.x - u.x, u.tg.y - u.y))
+	elif u.team < 0 and not walking and not sim.camp.is_empty():
+		want = up.angle_to(Camp.centre(sim) - Vector2(u.x, u.y))  # beating on the bonfire
 	u.ang = lerp_angle(float(u.get("ang", 0.0)), want, 0.15)
 	u.gait = float(u.get("gait", float(u.id) * 0.37)) + (v.length() * get_process_delta_time() / STRIDE if not paused else 0.0)
 	var grow := Art.body_of(u, sim.mode == "castle") / Art.body(u.def.id)

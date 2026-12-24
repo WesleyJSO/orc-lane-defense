@@ -68,6 +68,7 @@ var gate_max := 1.0
 var tower_bonus := 0.0       # castle: +damage for towers (Keystone upgrades, veteran bonus)
 var hero_bonus := 0.0        # castle: +damage and life for heroes
 var tower_pads: Array = []   # castle: pad index for each tower_defs entry
+var camp: Dictionary = {}    # Horde Night (cc.camp): light, torches and Great Flame, see camp.gd; {} = none
 
 # Log for BattleFx: shots, lightning jumps, deaths. Only filled while a view reads it; never changes the battle.
 const FX_MAX := 160
@@ -100,6 +101,10 @@ func _use_field(f: Dictionary) -> void:
 func _build_terrain() -> void:
 	rows.clear()
 	var wi := int(W)
+	if field.get("open", false):  # no walls at all (Horde Night)
+		for y in int(H):
+			rows.append([0, wi])
+		return
 	for y in int(H):
 		if y < 3:
 			rows.append([1, wi - 1])
@@ -628,6 +633,7 @@ static func leveled(B_: Dictionary, def: Dictionary, lv: int) -> Dictionary:
 func start_castle(cfg: Dictionary, level: int) -> void:
 	mode = "castle"
 	cc = cfg
+	camp = Camp.fresh(cc) if cc.has("camp") else {}
 	if field != cc.field:
 		_use_field(cc.field)
 		_build_terrain()
@@ -677,6 +683,8 @@ func _castle_level_up() -> void:
 	kills = 0
 	spawned = orcs_alive()  # orcs still on the road count toward the next level
 	kill_target = kill_target_for(map_index)
+	if not camp.is_empty():
+		spawn_timer = float(cc.camp.pause)  # a short breath between two nights
 	var old := gate_max
 	gate_max = float(cc.gate_hp) * pow(float(cc.gate_growth), map_index - 1) * (1.0 + float(cc.get("gate_bonus", 0.0)))
 	gate_hp = minf(gate_max, gate_hp * gate_max / old + gate_max * float(cc.gate_heal))
@@ -889,7 +897,10 @@ func _spawn_orc() -> void:
 		route = open[_rng.randi() % open.size()]
 		var g: Array = layout.gates[int(routes[route].gate)]
 		r = [float(g[0]) - float(g[1]) / 2.0, float(g[0]) + float(g[1]) / 2.0]
-	var u := _make_unit(def, -1, r[0] + 0.5 + _rng.randf() * (r[1] - r[0] - 1), sy, orc_strength(map_index, progress()))
+	var at := Vector2(r[0] + 0.5 + _rng.randf() * (r[1] - r[0] - 1), sy)
+	if not camp.is_empty():
+		at = Camp.spawn_point(self)
+	var u := _make_unit(def, -1, at.x, at.y, orc_strength(map_index, progress()))
 	u.gold = def.gold * orc_gold_mult(map_index) * (float(cc.get("orc_gold", 1.0)) if mode == "castle" else 1.0)
 	if mode == "castle":  # event tuning (default 1): orc walk speed and life
 		u.spd = float(u.spd) * float(cc.get("orc_speed", 1.0))
@@ -968,6 +979,8 @@ func step(dt: float) -> void:
 	if mode != "castle":
 		_hero_life()
 		HeroPowers.step(self, dt, army)
+	elif not camp.is_empty():
+		Camp.step(self, dt)
 	_towers(dt, army)
 	for u in units:
 		_act(u, dt, army)
@@ -1031,11 +1044,16 @@ func _near(x: float, y: float, rad: float) -> Array:
 	return out
 
 
+## Horde Night: an orc no light falls on can't be hit.
+func _in_dark(o: Dictionary) -> bool:
+	return o.team < 0 and not camp.is_empty() and not o.get("lit", false)
+
+
 func _find_target(x: float, y: float, team: int, reach_extra: float, rng_: float) -> Variant:
 	var best: Variant = null
 	var bd := 1e9
 	for o in _near(x, y, rng_ + reach_extra + 1.5):
-		if o.team == team or o.hp <= 0:
+		if o.team == team or o.hp <= 0 or _in_dark(o):
 			continue
 		var d: float = Vector2(o.x - x, o.y - y).length() - o.r  # to its edge: heroes are wider
 		if d <= rng_ + reach_extra and d < bd:
@@ -1289,6 +1307,9 @@ func _clamp_tiles(u: Dictionary) -> void:
 ## Keep a unit inside the low ground of its current row. It never jumps: at a corner it waits in its
 ## row while _march walks it sideways.
 func _clamp(u: Dictionary) -> void:
+	if not camp.is_empty():
+		Camp.clamp_unit(self, u)
+		return
 	if not routes.is_empty():
 		_clamp_tiles(u)
 		return
@@ -1336,6 +1357,9 @@ func _auras() -> void:
 ## Castle: heroes go for the closest orc and walk back when there is none; orcs march down
 ## and hit heroes in reach, or the gate once they reach the wall.
 func _castle_act(u: Dictionary, dt: float) -> void:
+	if not camp.is_empty():
+		Camp.act(self, u, dt)
+		return
 	var def: Dictionary = u.def
 	if u.team == 1 and def.role == "s":
 		_support(u, dt)
@@ -1530,7 +1554,7 @@ func _towers(dt: float, army: float) -> void:
 func _burst(t: Dictionary, dmg: float) -> void:
 	var hits: Array = []
 	for o in _near(t.x, t.y, float(t.def.range) + 1.5):
-		if o.team < 0 and o.hp > 0:
+		if o.team < 0 and o.hp > 0 and not _in_dark(o):
 			var d: float = Vector2(o.x - t.x, o.y - t.y).length() - o.r
 			if d <= float(t.def.range):
 				hits.append([d, o])

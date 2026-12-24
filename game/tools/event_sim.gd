@@ -37,6 +37,8 @@ func _def(arr: Array, id: String) -> Dictionary:
 
 
 func _cost(id: String, lv: int) -> float:
+	if id.begins_with("fire_"):
+		return Camp.cost(C, id, lv)
 	var d := _def(B.towers, id)
 	if d.is_empty():
 		d = _def(B.heroes, id)
@@ -59,6 +61,7 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		C["shot_haste"] = float(OS.get_environment("EV_SHOT"))
 	var pads: Array = []
 	var heroes: Array = []
+	var fire: Array = C.get("camp", {}).get("ups", []).map(func(u): return str(u.id))  # Horde Night
 	var levels := {}
 	var ups := {}
 	var gold := float(C.start_gold)
@@ -148,6 +151,8 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 			top = 1
 			gold = float(C.start_gold)
 			var hs := 5 * int(ups.get("start", 0))
+			for id in fire:
+				levels[id] = 0
 			for id in pads + heroes:
 				levels[id] = hs
 			# spend Keystones on the cheapest upgrades
@@ -192,7 +197,9 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		while true:
 			cheapest = ""
 			cheap_c = INF
-			for id in pads + heroes:
+			for id in pads + heroes + fire:
+				if id.begins_with("fire_") and Camp.maxed(C, id, int(levels.get(id, 0))):
+					continue
 				var lid := _def(B.towers, id)
 				if not lid.is_empty() and bool(BattleSim.leveled(B, lid, int(levels.get(id, 0))).maxed):
 					continue  # drum / frost at their cap: the game shows Max

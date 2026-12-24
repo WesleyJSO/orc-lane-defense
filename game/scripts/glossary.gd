@@ -44,6 +44,7 @@ func groups() -> Array:
 			["map", tr("Map"), tr("The map you are on.")],
 			["level", tr("Level"), tr("How far you are. The main game goes up every 10 maps.")],
 			["base", tr("Base health"), tr("What you defend. At 0 you lose.")],
+			["campfire", tr("Bonfire"), tr("What you defend in Horde Night, and your light. At 0 the night starts again.")],
 			["timer", tr("Time left"), tr("Time until it ends.")],
 		]],
 		[tr("Numbers on cards"), [
@@ -87,6 +88,12 @@ func groups() -> Array:
 			["up_chest", tr("War chest"), tr("More event gold.")],
 			["up_gate", tr("Iron gate"), tr("The gate has more life.")],
 			["up_start", tr("Head start"), tr("Start each Prestige at a higher level.")],
+		]],
+		[tr("Bonfire upgrades"), [
+			["up_reach", tr("Bonfire reach"), tr("The bonfire lights a bigger area.")],
+			["up_torches", tr("More torches"), tr("More torches in each throw.")],
+			["up_torchfast", tr("Faster torches"), tr("Less time between throws.")],
+			["up_flame", tr("Great Flame"), tr("A ring of fire that goes off by itself when enough orcs fall.")],
 		]],
 		[tr("Chat"), [
 			["send", tr("Send"), tr("Sends the message.")],
