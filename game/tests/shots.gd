@@ -346,8 +346,10 @@ func _hunt_shots() -> void:
 				await _shot("hunt_choose_hero")
 				main._close_popup()
 			Events.pick_offer(Events.st.offer.ids[0])
-	for id in Events.st.pads + Events.st.heroes:
-		Events.st.levels[id] = 20
+	for id in Events.st.pads:
+		Events.st.levels[id] = 14
+	for id in Events.st.heroes:
+		Events.st.levels[id] = 48
 	for i in 6:
 		Events.buy_hunt_up("break")
 		Events.buy_hunt_up("dodge")
@@ -357,7 +359,7 @@ func _hunt_shots() -> void:
 	ui.tab = "heroes"
 	ui.refresh()
 	var s := Events.sim
-	for lv in [22, 23, 24]:   # one of each kind
+	for lv in [49, 50, 51]:   # one of each kind
 		s.start_castle(s.cc, lv)
 		var kind := int(s.hunt.kind)
 		await _hunt_until(func(): return int(s.hunt.phase) == HuntBattle.FIGHT, 5.0)
@@ -374,7 +376,7 @@ func _hunt_shots() -> void:
 		s.hunt.focus = "weapon"
 		await _hunt_until(func(): return false, 1.0)
 		await _shot("hunt_fury_%d" % kind)
-	s.start_castle(s.cc, 25)
+	s.start_castle(s.cc, 52)
 	await _hunt_until(func(): return int(s.hunt.phase) == HuntBattle.FIGHT, 5.0)
 	s.hunt.parts.helm.hp = 0.01
 	await _hunt_until(func(): return float(s.hunt.stun) > 0.0, 5.0)

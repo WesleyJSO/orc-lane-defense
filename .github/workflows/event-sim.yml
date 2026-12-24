@@ -25,22 +25,16 @@ jobs:
         run: |
           G=~/godot-editor/godot
           cd game && ($G --headless --import > /dev/null 2>&1 || true)
-          # SWEEP (temporary, hunt balance)
-          cat > /tmp/run.sh <<'R'
-          IFS='|' read -r a b <<< "$1"
-          EV_HUNT="$a" EV_CFG="$b" timeout 2000 ~/godot-editor/godot --headless --script res://tools/event_sim.gd -- hunt 180 1 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error" | sort | uniq -c | while read -r l; do echo "$1 => $l"; done
-          R
           cat > /tmp/jobs <<'J'
-          {}|{}
-          {"atk":9}|{}
-          {"gold":90}|{}
-          {"hp":2200}|{}
-          {"hp":4000,"gold":90}|{}
-          {}|{"strength_growth":1.13}
-          {"hp":4000}|{}
-          {"atk":5}|{}
+          0 siege 180 1
+          0 siege 180 5
+          72 siege 180 5
+          0 horde 180 1
+          0 horde 180 5
+          0 hunt 180 1
+          0 hunt 180 5
           J
-          tr '\n' '\0' < /tmp/jobs | xargs -0 -P 4 -n 1 bash /tmp/run.sh | tee ../sim.log
+          xargs -P 4 -L 1 sh -c 'EV_SKIP=$0 timeout 2000 '$G' --headless --script res://tools/event_sim.gd -- $1 $2 $3 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error"' < /tmp/jobs | tee ../sim.log
       - name: Publish log
         if: always()
         run: |
