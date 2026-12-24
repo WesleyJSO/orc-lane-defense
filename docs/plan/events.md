@@ -23,13 +23,24 @@ A camp in an open field at night, no castle, no taps in the battle. On when the 
 - Gold upgrades (tab with the flame, `camp.ups`): reach, number of torches, throwing speed (these three end), Great Flame damage (never ends). Levels in `st.levels` as `fire_*`, so a Prestige resets them. The Crest upgrade `gate` is the bonfire's life here.
 - Drawing: `event_view.gd` (`_draw_under`, `_draw_over`), `ground.gd` (camp ground, moving lights, eyes in the dark), `shaders/camp_night.gdshader`.
 
+## Warlord Hunt (approved by Wesley, 2026-12-24)
+
+One boss at a time in a round lava crater, against a clock, without taps. On when the cfg has `cc.hunt`; numbers and their meaning in `balance.events.hunt.hunt`.
+
+- Rules: `scripts/hunt_battle.gd` (static functions on the pure sim; `BattleSim.start_castle`, `castle_refresh`, `step` and `progress` hand over to it; state in `sim.hunt`). Heroes stand around the boss and break helmet (stun), shoulder pads (more damage) and weapon (smaller blow) in the boss's own order; his big blow is announced by red ground and heroes get out by chance; under 30% life he rages and the floor shrinks. Out of time or all heroes down = the same boss again.
+- Bosses take turns by level and never end: Rock Breaker (circle), Twin Blades (two cones), Pack Caller (three circles + goblins).
+- Upgrades for event gold, on the heroes and towers tabs: Break (no cap), Dodge, Time (capped); `st.hunt_ups`, back to 0 with a Prestige. The Crest upgrade "gate" gives hunt time here.
+- Score, gold, Crests, shop, ranking: as in every mode. A beaten boss counts `points` for the event mission.
+- Drawing: `scripts/hunt_view.gd` (used by `event_view.gd`), pictures from `node tools/art/bake_hunt.js`. After moving `pads`, bake again: the rocks are part of the crater picture.
+- Tuning: `EV_HUNT='{"hp":3000}'` and `EV_CFG='{"strength_growth":1.13}'` try other numbers in `tools/event_sim.gd`.
+
 ## How an event type plugs in (for new modes, 2026-12-24)
 
 Wesley wants Warlord Hunt and Horde Night to play and look different from Castle Siege. Code a new mode only after he approves its design. Today the three types share one engine, and each type is only a set of overrides:
 
 - **Name and rotation:** the type id goes in `balance.events.types` (rotation order) and `Events.type_name()`. The goal line on the "Next" card is `event_ui._goal_text()`, the look (day/lava/night) is `looks.gd` `EVENT`, and the dev buttons are in `main.gd` (Settings > Test event). After changing types, rerun `tools/event_admin.py schedule 26`.
 - **Numbers:** `balance.events.<type>` is merged on top of `events.castle` by `Events.castle_cfg()`, so a mode can change any castle key (layout, gates, crowd, shot_haste, spawn, gold...) without code. The sim reads the result as `sim.cc`.
-- **Mechanics:** a mode switches on rules in `BattleSim` with a cfg key, never with the type name, like `cc.boss` (Warlord Hunt boss, `battle_sim.gd` ~856) or `cc.drummers` (Siege drummers: speed and life in the sim, drawing in `battle_view._draw_drummers`). Keep the sim pure and add `run_tests` checks for the new rule.
+- **Mechanics:** a mode switches on rules in `BattleSim` with a cfg key, never with the type name, like `cc.hunt` (Warlord Hunt), `cc.camp` (Horde Night) or `cc.drummers` (Siege drummers: speed and life in the sim, drawing in `battle_view._draw_drummers`). Keep the sim pure and add `run_tests` checks for the new rule.
 - **Look:** new art goes in `battle_view.gd` and `battle_fx.gd` (drawing only), new road layouts in `events.castle.layout` and `Ground`, and pictures in `tools/art` (baked).
 - **Shared by all modes (don't fork):** state, gold, pads/heroes, Rebuild/Crests, milestones, shop, rooms, live ranking, results and rewards in `events.gd` / `event_ui.gd`. If a mode needs its own score, add it to `Events.score()` keyed by a cfg flag.
 - **Balance:** add the type to `tools/event_sim.gd` and the CI event sims, and aim for the fast 3-day pace (Siege, Horde and Hunt reach about L95-110 in 2-3 h at x1 spend).

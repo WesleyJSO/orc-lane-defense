@@ -874,10 +874,7 @@ func _spawn_hero(def: Dictionary) -> void:
 func _spawn_orc() -> void:
 	var def: Dictionary
 	var boss_now := spawned - escaped == kill_target - 1
-	if mode == "castle" and cc.get("boss", false) and boss_now:
-		def = _orc_def("warboss").duplicate()
-		def["hp"] = float(def.hp) * float(cc.boss_hp) * _cc_crowd()  # the boss stays as tough as before the crowd
-	elif mode != "castle" and map_index % 10 == 0 and boss_now:
+	if mode != "castle" and map_index % 10 == 0 and boss_now:
 		def = _orc_def("warboss")
 	else:
 		var pool: Array = []
