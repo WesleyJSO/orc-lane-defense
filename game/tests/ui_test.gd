@@ -548,6 +548,24 @@ func _ready() -> void:
 	main.event_ui.refresh()
 	var rel_left: bool = main.event_ui.list.find_children("*", "CheckButton", true, false).is_empty()
 	ok(rel_left and main.event_ui.list.find_children("*", "PanelContainer", true, false).size() >= 2, "live ranking rows are in the ranking tab, no Relaxed switch")
+	# the list opens with the own row in view and in the middle, at any place
+	var ev_ui = main.event_ui
+	for mine in [1, 14]:
+		Events.board = []
+		for k in 30:
+			Events.board.append({"n": "P%d" % k, "s": 9000 - k * 100, "me": k == mine})
+		ev_ui.tab = "heroes"
+		ev_ui.refresh()
+		ev_ui.tab = "ranking"
+		ev_ui.refresh()
+		for k in 5:
+			await get_tree().process_frame
+		var tag: Array = ev_ui.list.find_children("*", "Label", true, false).filter(func(l): return l.text == tr("You"))
+		var box: Rect2 = ev_ui.scroll.get_global_rect()
+		var tag_y: float = tag[0].get_global_rect().get_center().y if tag.size() == 1 else -1.0
+		ok(tag.size() == 1 and box.has_point(tag[0].get_global_rect().get_center()), "ranking opens with the own row in view (place %d)" % (mine + 1))
+		if mine > 2:
+			ok(absf(tag_y - box.get_center().y) < 24.0, "own row in the middle of the list (%.0f vs %.0f)" % [tag_y, box.get_center().y])
 	Events.board = []
 	await _live_ranking_test(main)
 	main.event_ui._prizes_popup()

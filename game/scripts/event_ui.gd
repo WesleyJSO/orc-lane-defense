@@ -45,6 +45,8 @@ var _t := 0.0
 var _shown_id := ""
 var _shown_offer := false
 var _shown_results := 0   # ranking tab: rebuilt when past results arrive
+var _shown_tab := ""
+var _find_me := false     # ranking tab just opened: bring the player's own row to the middle
 
 
 func _init(main: Control) -> void:
@@ -263,6 +265,7 @@ func _build_panel() -> void:
 		var b: Button = m._tab_button({"rebuild": "prestige_ev", "ranking": "prizes", "fire": "campfire"}.get(t, t), 68)
 		b.pressed.connect(func():
 			tab = t
+			_shown_tab = ""   # tapping the open ranking tab goes back to the own row
 			refresh())
 		tabs.add_child(b)
 		tab_btns[t] = b
@@ -369,6 +372,11 @@ func refresh() -> void:
 	_shown_id = str(Events.st.get("id", ""))
 	_shown_offer = not Events.st.get("offer", {}).is_empty()
 	_shown_results = Events.results.size()
+	if tab != _shown_tab:
+		_find_me = tab == "ranking"
+		if _find_me:
+			scroll.scroll_vertical = 0
+	_shown_tab = tab
 	_dyn.clear()
 	# Horde Night: a tab with the bonfire's upgrades, and the bonfire instead of the gate in the bar
 	var camp := Events.playing() and not Events.fire_ups().is_empty()
@@ -1258,22 +1266,22 @@ func _build_shop() -> void:
 	_note(tr("Event items are gone when the event ends. Fixed contents, no random boxes."))
 
 
-## Ranking tab: the live leaderboard right in the tab (no popup), with the prizes button on top.
+## Ranking tab: the live leaderboard right in the tab (no popup). The prizes button and the player's
+## place stay above the list. The first place is large, second and third side by side under it
+## (picked by Wesley, 2026-12-24), and it opens with the player's own row in the middle.
 func _build_ranking() -> void:
 	var st: Dictionary = Events.st
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 10)
-	list.add_child(head)
+	head_box.visible = true
 	var pz: Button = m._button("", 20)
 	pz.custom_minimum_size = Vector2(72, 72)
 	m._paint(pz, m.BTN_GLORY)
 	m._place_icon(pz, "ranking", Rect2(10, 8, 52, 52))  # the medal: what each place wins
 	pz.pressed.connect(_prizes_popup)
-	head.add_child(pz)
+	head_box.add_child(pz)
 	var tv := VBoxContainer.new()
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.add_theme_constant_override("separation", -4)
-	head.add_child(tv)
+	head_box.add_child(tv)
 	var place: Label = m._label(tr("Ranking"), 32)
 	place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tv.add_child(place)
@@ -1284,9 +1292,23 @@ func _build_ranking() -> void:
 	if Events.playing():
 		if st.get("test", false):
 			_note(tr("Test event: no room or ranking."))
+		var edge := MarginContainer.new()   # room for the glow around the player's own row
+		for k in ["left", "right", "top"]:
+			edge.add_theme_constant_override("margin_" + k, 6)
+		list.add_child(edge)
 		var rows := VBoxContainer.new()
 		rows.add_theme_constant_override("separation", 8)
-		list.add_child(rows)
+		edge.add_child(rows)
+		var first := VBoxContainer.new()
+		var pair := HBoxContainer.new()
+		pair.add_theme_constant_override("separation", 8)
+		var rest := VBoxContainer.new()
+		rest.add_theme_constant_override("separation", 8)
+		for c in [first, pair, rest]:
+			rows.add_child(c)
+		# where place k (from 0) goes: [its box, its index there]
+		var seat := func(k: int) -> Array:
+			return [first, 0] if k == 0 else ([pair, k - 1] if k < 3 else [rest, k - 3])
 		var shown := []   # one key per row, so a live change redraws only the rows it touches
 		var empty := [null]
 		var fill := func():
@@ -1300,11 +1322,12 @@ func _build_ranking() -> void:
 				empty[0] = m._label(tr("Joining a room...") if Events.online else tr("Ranking needs an internet connection."), 24)
 				empty[0].modulate = m.DIM
 				list.add_child(empty[0])
-				list.move_child(empty[0], rows.get_index())
+				list.move_child(empty[0], edge.get_index())
 			while shown.size() > b.size():
 				shown.pop_back()
-				var gone := rows.get_child(shown.size())
-				rows.remove_child(gone)
+				var from: Array = seat.call(shown.size())
+				var gone: Node = from[0].get_child(from[1])
+				from[0].remove_child(gone)
 				gone.queue_free()
 			for k in b.size():
 				var key := str([b[k].n, b[k].s, b[k].me, b[k].get("crown", false)])
@@ -1313,15 +1336,23 @@ func _build_ranking() -> void:
 				var row := _rank_row(k, b[k])
 				row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				m._let_touches_scroll(row)
-				rows.add_child(row)
+				var at: Array = seat.call(k)
+				at[0].add_child(row)
 				if k < shown.size():
-					var old := rows.get_child(k)
-					rows.remove_child(old)
+					var old: Node = at[0].get_child(at[1])
+					at[0].remove_child(old)
 					old.queue_free()
-					rows.move_child(row, k)
+					at[0].move_child(row, at[1])
 					shown[k] = key
 				else:
 					shown.append(key)
+			pair.visible = b.size() > 1
+			rest.visible = b.size() > 3
+			var mine := _my_row()
+			if _find_me and mine >= 0:
+				_find_me = false
+				var my_seat: Array = seat.call(mine)
+				_scroll_to_me(my_seat[0].get_child(my_seat[1]), mine)
 		fill.call()
 		_dyn.append(fill)
 	_build_results()
@@ -1334,68 +1365,183 @@ func _my_row() -> int:
 	return -1
 
 
-const MEDALS := [[Color("f0b03a"), Color("b97a1c")], [Color("c3cad2"), Color("8b939c")], [Color("d08a4e"), Color("9a5f2e")]]
+## The list opens on the player's own row, in the middle. The top 3 are all in view at the top.
+func _scroll_to_me(row: Control, k: int) -> void:
+	for i in 2:   # the new rows need their places first
+		await get_tree().process_frame
+	if not is_instance_valid(row) or not row.is_inside_tree() or tab != "ranking":
+		return
+	var y := row.global_position.y - list.global_position.y + row.size.y / 2.0
+	scroll.scroll_vertical = 0 if k < 3 else int(maxf(0.0, y - scroll.size.y / 2.0))
 
 
-## One leaderboard row: place, name, level and how far through it. 1-3 get gold, silver, bronze banners.
+const ME := Color("7fe05a")   # green around the player's own row (Wesley, 2026-12-24)
+const CUPS := preload("res://art/trophies.png")   # 512 px cells: 1st, 2nd, 3rd, the rest
+const TOP_LOOKS := ["supreme", "silver", "copper"]   # ShopLook.COLORS
+
+
 func _rank_row(k: int, e: Dictionary) -> Control:
-	var top := k < 3
+	return _top_card(k, e) if k < 3 else _plain_row(k, e)
+
+
+func _mark_me(sb: StyleBoxFlat) -> void:
+	sb.set_border_width_all(4)
+	sb.border_color = ME
+	sb.shadow_color = Color(ME, 0.35)
+	sb.shadow_size = 5
+
+
+## The green "You" on the player's own row.
+func _me_tag() -> Control:
 	var p := PanelContainer.new()
-	var face: Color = MEDALS[k][0] if top else (Color("3a3424") if e.me else m.CARD)
-	var sb: StyleBoxFlat = m._box(face, 10, m.GOLD if e.me and not top else Color(0, 0, 0, 0))
-	if top:
-		sb.border_width_bottom = 8
-		sb.border_color = MEDALS[k][1]
-	sb.set_content_margin_all(8 if not top else 12)
+	var sb: StyleBoxFlat = m._box(ME, 8)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
 	p.add_theme_stylebox_override("panel", sb)
-	p.custom_minimum_size.y = 96 if top else 72
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var l: Label = m._label(tr("You"), 20)
+	l.add_theme_color_override("font_color", Color("10240b"))
+	p.add_child(l)
+	return p
+
+
+## The crown of the x5 offer, on a dark plate: it is gold like the first card.
+func _crown_plate(px: float) -> Control:
+	var p := PanelContainer.new()
+	var sb: StyleBoxFlat = m._box(m.PANEL, 10)
+	sb.set_content_margin_all(px / 8.0)
+	p.add_theme_stylebox_override("panel", sb)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.add_child(m._icon("crown", px))
+	return p
+
+
+func _name_label(e: Dictionary, fs: int) -> Label:
+	var l: Label = m.look.number(str(e.n), fs)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	return l
+
+
+func _level_label(e: Dictionary, fs: int) -> Label:
+	var l: Label = m._label(tr("Lv %d · %d%%") % [int(e.s) / 100, int(e.s) % 100], fs)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return l
+
+
+func _level_bar(e: Dictionary) -> ProgressBar:
+	var bar: ProgressBar = m._bar(GREEN, Color("15181c"))
+	bar.custom_minimum_size = Vector2(100, 14)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.max_value = 100
+	bar.value = int(e.s) % 100
+	return bar
+
+
+func _shade(l: Label) -> Label:
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.65))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 3)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.35))
+	l.add_theme_constant_override("outline_size", 4)
+	return l
+
+
+## Places 1 to 3: light rays, the place's trophy, name and level. The first is the large one.
+func _top_card(k: int, e: Dictionary) -> Control:
+	var big := k == 0
+	var cup := 152.0 if big else 108.0
+	var p := ShopLook.RayPanel.new()
+	p.look = TOP_LOOKS[k]
+	p.light_x = 6.0 + cup / 2.0
+	var sb: StyleBoxFlat = m._box(ShopLook.COLORS[TOP_LOOKS[k]][1], 12)
+	sb.set_border_width_all(3)
+	if e.me:
+		_mark_me(sb)
+	sb.set_content_margin_all(6)
+	sb.content_margin_right = 12
+	p.add_theme_stylebox_override("panel", sb)
+	p.custom_minimum_size = Vector2(1, 164 if big else 128)
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12 if big else 6)
+	p.add_child(h)
+	var pic := TextureRect.new()
+	var cell := AtlasTexture.new()
+	cell.atlas = CUPS
+	cell.region = Rect2(k * 512, 0, 512, 512)
+	pic.texture = cell
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	pic.custom_minimum_size = Vector2(cup, cup)
+	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(pic)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 2 if big else 0)
+	h.add_child(v)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 10)
+	v.add_child(line)
+	line.add_child(_shade(m._label(tr("#%s") % str(k + 1), 44 if big else 34)))
+	if e.get("crown", false):
+		line.add_child(_crown_plate(34.0 if big else 24.0))
+	if e.me:
+		line.add_child(_me_tag())
+	v.add_child(_shade(_name_label(e, 32 if big else 23)))
+	if big:
+		var dark := PanelContainer.new()
+		var db: StyleBoxFlat = m._box(Color(0.05, 0.06, 0.07, 0.77), 10)
+		db.set_border_width_all(0)
+		db.content_margin_top = 4
+		db.content_margin_bottom = 4
+		dark.add_theme_stylebox_override("panel", db)
+		v.add_child(dark)
+		var low := HBoxContainer.new()
+		low.add_theme_constant_override("separation", 14)
+		dark.add_child(low)
+		low.add_child(_level_label(e, 23))
+		var bar := _level_bar(e)
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		low.add_child(bar)
+	else:
+		v.add_child(_shade(_level_label(e, 20)))
+		v.add_child(_level_bar(e))
+	return p
+
+
+## Place 4 and down: place, name, level and how far through it, all alike (Wesley, 2026-12-23).
+func _plain_row(k: int, e: Dictionary) -> Control:
+	var p := PanelContainer.new()
+	var sb: StyleBoxFlat = m._box(Color("27432b") if e.me else m.CARD, 12)
+	if e.me:
+		_mark_me(sb)
+	sb.set_content_margin_all(8)
+	sb.content_margin_right = 12
+	p.add_theme_stylebox_override("panel", sb)
+	p.custom_minimum_size.y = 72
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
 	p.add_child(h)
-	var n: Label = m._label(str(k + 1), 30 if top else 26)
+	var n: Label = m._label(str(k + 1), 26)
 	n.custom_minimum_size.x = 56
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if top:
-		var disc := PanelContainer.new()
-		disc.add_theme_stylebox_override("panel", m._box(m.PANEL, 30))
-		disc.custom_minimum_size = Vector2(60, 60)
-		disc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		n.add_theme_color_override("font_color", MEDALS[k][0])
-		n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		disc.add_child(n)
-		h.add_child(disc)
-	else:
+	if not e.me:
 		n.modulate = m.DIM
-		h.add_child(n)
-	var lv := int(e.s) / 100
-	var pct := int(e.s) % 100
-	var name_l: Label = m._label(str(e.n), 26)
-	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_l.clip_text = true
-	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var lv_l: Label = m._label(tr("Lv %d · %d%%") % [lv, pct], 22)
-	var dark := Color("15181c")
-	# every row alike (Wesley, 2026-12-23): level and % on the right, beside a green bar on a solid dark track (reads on the medal rows too)
-	if top:
-		name_l.add_theme_color_override("font_color", dark)
-		lv_l.add_theme_color_override("font_color", dark)
-	name_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(n)
 	if e.get("crown", false):
-		var plate_ := PanelContainer.new()   # dark behind it: the crown is gold like the first row
-		plate_.add_theme_stylebox_override("panel", m._box(m.PANEL, 10))
-		plate_.get_theme_stylebox("panel").set_content_margin_all(5)
-		plate_.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		plate_.add_child(m._icon("crown", 36))
-		h.add_child(plate_)
-	h.add_child(name_l)
-	lv_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(lv_l)
-	var bar: ProgressBar = m._bar(GREEN, dark)
-	bar.custom_minimum_size = Vector2(100, 12)
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.max_value = 100
-	bar.value = pct
-	h.add_child(bar)
+		h.add_child(_crown_plate(36.0))
+	h.add_child(_name_label(e, 26))
+	if e.me:
+		h.add_child(_me_tag())
+	h.add_child(_level_label(e, 22))
+	h.add_child(_level_bar(e))
 	return p
 
 

@@ -334,13 +334,25 @@ func _ready() -> void:
 			Events.st.claimed = claimed_was
 			main._close_popup()
 			# a made-up room for the ranking
-			var names := ["IronOwl", "Marina", "GreyWolf", "Tobi_77", "You", "StoneFox", "Lena", "OrcEater", "Kenji", "Bruno_R"]
+			var names := ["IronOwl_2207", "DarkBoar_1348", "GreyWolf_5120", "Tobi_77", "Marina", "StoneFox", "StormTusk_4861", "Lena", "OrcEater", "Kenji", "Bruno_R"]
 			Events.board = []
 			for k in names.size():
-				Events.board.append({"n": names[k], "s": 6240 - k * 437, "me": names[k] == "You", "crown": k in [0, 4]})
+				Events.board.append({"n": names[k], "s": 6240 - k * 437, "me": k == 6, "crown": k in [0, 6]})
+			Events.my_rank = 7
 			main.event_ui.tab = "ranking"
 			main.event_ui.refresh()
+			await _frames(4)
 			await _shot("event_live_ranking")
+			main.event_ui.scroll.scroll_vertical = 0
+			await _shot("event_live_ranking_top")
+			for k in names.size():   # the player second
+				Events.board[k].me = k == 1
+			Events.my_rank = 2
+			main.event_ui._shown_tab = ""
+			main.event_ui.refresh()
+			await _frames(4)
+			await _shot("event_live_ranking_2nd")
+			Events.my_rank = -1
 			main.event_ui._prizes_popup()
 			await _shot("event_prizes")
 			Events.board = []
