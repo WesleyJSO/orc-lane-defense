@@ -535,18 +535,28 @@ func currency_code() -> String:
 func local_price(usd: float, code := "") -> String:
 	if code == "":
 		code = currency_code()
-	var c: Dictionary = B.currency
-	var v: float = usd * float(c.usd_rates.get(code, 1.0))
-	var f: Array = c.format.get(code, ["$", 2])
+	var f: Array = B.currency.format.get(code, ["$", 2])
+	var v := local_value(usd, code)
 	var txt := ""
 	if int(f[1]) == 0:
-		var step := 10 if v < 1000.0 else 100
-		txt = _group(str(int(ceil((round(v) + 1.0) / step)) * step - 1))
+		txt = _group(str(int(v)))
 	else:
-		txt = "%.2f" % (ceil(snappedf(v, 0.01) - 0.99 - 0.001) + 0.99)
+		txt = "%.2f" % v
 		if code in ["BRL", "EUR"]:
 			txt = txt.replace(".", ",")
 	return str(f[0]) + txt
+
+
+## The number in local_price.
+func local_value(usd: float, code := "") -> float:
+	if code == "":
+		code = currency_code()
+	var c: Dictionary = B.currency
+	var v: float = usd * float(c.usd_rates.get(code, 1.0))
+	if int(c.format.get(code, ["$", 2])[1]) == 0:
+		var step := 10 if v < 1000.0 else 100
+		return ceil((round(v) + 1.0) / step) * step - 1
+	return ceil(snappedf(v, 0.01) - 0.99 - 0.001) + 0.99
 
 
 static func _group(digits: String) -> String:

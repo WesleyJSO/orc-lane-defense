@@ -1122,7 +1122,8 @@ func _bought_offer(it: Dictionary) -> void:
 ## changes and that they do not add up (Wesley, 2026-12-23).
 func _offer_card(it: Dictionary) -> void:
 	var face: String = OFFER_LOOK[it.id][3]
-	var v: VBoxContainer = m.look.popup(tr(str(it.name)), face, face, {"x": "x%d" % int(it.gold_x), "h": 252.0 if face == "supreme" else 226.0})
+	var v: VBoxContainer = m.look.popup(tr(str(it.name)), face, face, {"x": "x%d" % int(it.gold_x), "h": 252.0 if face == "supreme" else 226.0,
+			"under": [m.look.once_tag()] if Events.promo(it) else []})
 	var own := Events.top_offer()
 	if own.is_empty():
 		m.look.tiles(v, _offer_items(it))
@@ -1146,17 +1147,27 @@ func _offer_card(it: Dictionary) -> void:
 		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		p.add_child(w)
 		v.add_child(p)
-	m.look.pay_buttons(v, tr("Not now"), float(it.usd), _bought_offer.bind(it))
+	if Events.promo(it):
+		var was := HBoxContainer.new()
+		was.alignment = BoxContainer.ALIGNMENT_CENTER
+		was.add_theme_constant_override("separation", 14)
+		was.add_child(m.look.old_price(float(it.usd), 34))
+		was.add_child(m.look.sale_tag(Events.price(it), float(it.usd), 30))
+		v.add_child(was)
+	m.look.pay_buttons(v, tr("Not now"), Events.price(it), _bought_offer.bind(it))
 
 
 func _shop_offer_row(it: Dictionary) -> void:
-	var b: Button = m.look.money_button(float(it.usd), 26)
+	var b: Button = m.look.money_button(Events.price(it), 26)
 	b.pressed.connect(func():
 		if Events.top_offer().is_empty():
 			_bought_offer(it)
 		else:
 			_offer_card(it))
-	list.add_child(m.look.card(OFFER_LOOK[it.id][0], _offer_pic(it), tr(str(it.name)), _offer_text(str(it.id)), _offer_items(it), b, {"badge": "crown", "rim": m.GOLD} if it.get("crown", false) else {}))
+	var o := {"badge": "crown", "rim": m.GOLD} if it.get("crown", false) else {}
+	if Events.promo(it):
+		o = {"tag": m.look.sale_tag(Events.price(it), float(it.usd)), "under": m.look.once_tag(), "was": float(it.usd), "rim": Color("ff6a55")}
+	list.add_child(m.look.card(OFFER_LOOK[it.id][0], _offer_pic(it), tr(str(it.name)), _offer_text(str(it.id)), _offer_items(it), b, o))
 
 
 ## A small shop card: big line (icon and text), a dim line under it, the button. Returns the dim line's label.
