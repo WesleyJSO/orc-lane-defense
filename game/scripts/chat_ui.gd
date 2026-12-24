@@ -337,6 +337,22 @@ func _on_msg_input(ev: InputEvent, msg: Dictionary) -> void:
 # ---------- sheets ----------
 
 func _sheet(title: String) -> VBoxContainer:
+	var v := _sheet_box(24, 16)
+	v.add_child(m._label(title, 32))
+	return v
+
+
+## A sheet with the coloured head of the shop's pop-ups (picture approved by Wesley, 2026-12-24).
+func _look_sheet(title: String, sub: String, look: String, art: String) -> VBoxContainer:
+	var v := _sheet_box(3, 0)
+	var line: Label = m.look.under(sub)
+	line.max_lines_visible = 2
+	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(m.look.head(title, look, art, {"zoom": 0.66, "h": 148, "under": [line]}, _close_sheet))
+	return m.look.body(v)
+
+
+func _sheet_box(margin: int, gap: int) -> VBoxContainer:
 	_close_sheet()
 	sheet = Control.new()
 	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -351,16 +367,14 @@ func _sheet(title: String) -> VBoxContainer:
 	sheet.add_child(dim)
 	var box := PanelContainer.new()
 	var sb: StyleBoxFlat = m._box(m.PANEL, 14, Color("4a515a"))
-	sb.set_content_margin_all(24)
+	sb.set_content_margin_all(margin)
 	box.add_theme_stylebox_override("panel", sb)
 	box.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	sheet.add_child(box)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 16)
+	v.add_theme_constant_override("separation", gap)
 	box.add_child(v)
-	if title != "":
-		v.add_child(m._label(title, 32))
 	return v
 
 
@@ -385,76 +399,103 @@ func _card_button(text: String, fs := 24) -> Button:
 
 
 func player_sheet(msg: Dictionary) -> void:
-	var v := _sheet("")
-	var nm: Label = m._label(str(msg.n), 32)
-	nm.add_theme_color_override("font_color", Color(name_color(str(msg.u))))
-	v.add_child(nm)
-	v.add_child(_dim(tr("Level %d") % int(msg.l) + " · " + tr("%s room") % Chat.room_name(Chat.room_lang())))
+	var v := _look_sheet(str(msg.n), tr("Level %d") % int(msg.l) + " · " + tr("%s room") % Chat.room_name(Chat.room_lang()), "teal", "chat")
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 10)
 	v.add_child(row)
-	var mute := _card_button(tr("Mute") + "\n" + tr("hide %d h") % int(Chat.cfg().mute_hours), 22)
-	mute.custom_minimum_size = Vector2(0, 110)
-	mute.pressed.connect(func():
+	var hours := int(Chat.cfg().mute_hours)
+	_action(row, "mute", "gold", tr("Mute"), tr("hide %d h") % hours, func():
 		Chat.mute(str(msg.u), str(msg.n))
 		_close_sheet()
-		m._toast(tr("Muted for %d h") % int(Chat.cfg().mute_hours)))
-	row.add_child(mute)
-	var blk := _card_button(tr("Block") + "\n" + tr("hide forever"), 22)
-	blk.custom_minimum_size = Vector2(0, 110)
-	blk.pressed.connect(func():
+		m._toast(tr("Muted for %d h") % hours))
+	_action(row, "block", "glory", tr("Block"), tr("hide forever"), func():
 		Chat.block(str(msg.u), str(msg.n))
 		_close_sheet()
 		m._toast(tr("Blocked")))
-	row.add_child(blk)
-	var rep := _card_button(tr("Report") + "\n" + tr("to moderators"), 22)
-	rep.custom_minimum_size = Vector2(0, 110)
-	m._paint(rep, m.BTN_RED)
-	rep.pressed.connect(func(): report_sheet(msg))
-	row.add_child(rep)
-	var cancel := _card_button(tr("Cancel"))
-	cancel.pressed.connect(_close_sheet)
-	v.add_child(cancel)
+	_action(row, "report", "red", tr("Report"), tr("to moderators"), func(): report_sheet(msg))
 
+
+## A big button: picture on light rays, name, and what it does.
+func _action(row: HBoxContainer, icon: String, look: String, name: String, what: String, cb: Callable) -> void:
+	var b := _card_button("")
+	b.custom_minimum_size = Vector2(0, 176)
+	b.pressed.connect(cb)
+	row.add_child(b)
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 0)
+	b.draw.connect(func():
+		var r := Rect2(Vector2.ZERO, b.size).grow(-3)
+		ShopLook.draw_rays(b, ShopLook.round_shape(r, 9), Vector2(r.get_center().x, r.size.y * 0.34), r.size.length() * 0.6, look)
+		if b.is_pressed():
+			b.draw_colored_polygon(ShopLook.round_shape(r, 9), Color(0, 0, 0, 0.25)))
+	b.add_child(v)
+	var i: TextureRect = m._icon(icon, 74)
+	i.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(i)
+	for t in [[name, 27], [what, 20]]:
+		var l: Label = m.look.under(t[0], t[1])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+
+
+## One choice of a list where only one can be on.
+func _option(text: String, on: bool) -> Button:
+	var b: Button = m._button(text, 25)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(320, 76)
+	b.draw.connect(func():
+		var at := Vector2(34, b.size.y / 2.0)
+		b.draw_circle(at, 15, m.INK, true, -1, true)
+		b.draw_circle(at, 11, Color("ffd65a") if b.get_meta("on", false) else ShopLook.DARK, true, -1, true))
+	_set_option(b, on)
+	return b
+
+
+func _set_option(b: Button, on: bool) -> void:
+	b.set_meta("on", on)
+	for k in ["normal", "hover", "pressed"]:
+		var s: StyleBoxFlat = m._box(Color("6a4a12"), 12, Color("ffd65a")) if on else m._box(m.CARD, 12)
+		s.content_margin_left = 62
+		b.add_theme_stylebox_override(k, s)
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(k, m.TEXT)
+	b.queue_redraw()
+
+
+func _options_grid(v: VBoxContainer) -> GridContainer:
+	return m.look.grid(v, 2)
 
 
 func report_sheet(msg: Dictionary) -> void:
-	var v := _sheet(tr("Why are you reporting this message?"))
-	v.add_child(_dim("%s: %s" % [str(msg.n), Chat.mask(str(msg.t))], 22))
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	v.add_child(grid)
+	var v := _look_sheet(tr("Report message"), "%s: %s" % [str(msg.n), Chat.mask(str(msg.t))], "red", "report")
+	var grid := _options_grid(v)
 	var picked := [""]
 	var send: Button = m._button(tr("Send report"), 26)
-	send.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	m._paint(send, m.BTN_RED)
 	send.disabled = true
 	var btns: Array = []
 	for r in Chat.REASONS:
-		var b := _card_button(_reason_label(r), 22)
-		b.custom_minimum_size = Vector2(320, 70)
+		var b := _option(_reason_label(r), false)
 		b.pressed.connect(func():
 			picked[0] = r
 			for o in btns:
-				m._paint(o, m.BTN_OFF)
-			m._paint(b, m.BTN_ON)
+				_set_option(o, o == b)
 			send.disabled = false)
 		btns.append(b)
 		grid.add_child(b)
-	v.add_child(_dim(tr("Reporting also blocks this player for you. Reports are anonymous."), 18))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	v.add_child(row)
-	var cancel := _card_button(tr("Cancel"))
+	m.look.note(v, tr("Reporting also blocks this player for you. Reports are anonymous."))
+	var cancel := _card_button(tr("Cancel"), 26)
 	cancel.pressed.connect(_close_sheet)
-	row.add_child(cancel)
 	send.pressed.connect(func():
 		Chat.report(msg, picked[0])
 		_close_sheet()
 		m._toast(tr("Thanks. The report was sent.")))
-	row.add_child(send)
+	m._pair(v, cancel, send)
 
 
 func _reason_label(r: String) -> String:
@@ -468,23 +509,15 @@ func _reason_label(r: String) -> String:
 
 
 func _room_sheet() -> void:
-	var v := _sheet(tr("Chat room"))
-	v.add_child(_dim(tr("One room per language.")))
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	v.add_child(grid)
+	var v := _look_sheet(tr("Chat room"), tr("One room per language."), "green", "room")
+	var grid := _options_grid(v)
 	for l in Chat.ROOM_LANGS:
-		var b := _card_button(Chat.room_name(l), 24)
-		b.custom_minimum_size = Vector2(320, 76)
-		if l == Chat.room_lang():
-			m._paint(b, m.BTN_ON)
+		var b := _option(Chat.room_name(l), l == Chat.room_lang())
 		b.pressed.connect(func():
 			Chat.set_room(l)
 			_close_sheet())
 		grid.add_child(b)
-	var auto := _card_button(tr("Follow the game language"), 22)
+	var auto := _card_button(tr("Follow the game language"))
 	auto.pressed.connect(func():
 		Chat.set_room("")
 		_close_sheet())
@@ -539,16 +572,21 @@ func _unrow(n: String, sub: String, btn_text: String, cb: Callable) -> Control:
 ## Your chat name: shown the first time the chat opens, and from Settings.
 func name_card() -> void:
 	Chat.mark_intro_seen()
-	var v := _sheet(tr("Your chat name"))
-	if not Chat.free_change_used:
-		v.add_child(_dim(tr("We picked a random name for you. You can change it once for free."), 22))
-	else:
-		v.add_child(_dim(tr("You used your free change. Each new change needs a Name change ticket. You have %d.") % Game.name_tickets, 22))
-	v.add_child(_dim(tr("Current name"), 18))
-	var cur: Label = m._label(Chat.my_name if Chat.my_name != "" else "...", 32)
-	cur.add_theme_color_override("font_color", Color(0.62, 0.82, 0.6))
-	v.add_child(cur)
-	v.add_child(_dim(tr("New name"), 18))
+	var paid := Chat.free_change_used
+	var v := _look_sheet(tr("Your chat name"), tr("You can change it once for free.") if not paid else tr("Each change uses 1 ticket. You have %d.") % Game.name_tickets, "gold", "rename")
+	var now := PanelContainer.new()
+	now.add_theme_stylebox_override("panel", m._box(m.CARD, 12))
+	now.custom_minimum_size.y = 76
+	v.add_child(now)
+	var nh := HBoxContainer.new()
+	nh.add_theme_constant_override("separation", 14)
+	now.add_child(nh)
+	var nl: Label = m._label(tr("Current name"), 22)
+	nl.modulate = m.DIM
+	nh.add_child(nl)
+	var cur: Label = m._label(Chat.my_name if Chat.my_name != "" else "...", 34)
+	cur.add_theme_color_override("font_color", Color("8fd07c"))
+	nh.add_child(cur)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	v.add_child(row)
@@ -556,6 +594,7 @@ func name_card() -> void:
 	ed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ed.custom_minimum_size = Vector2(0, 76)
 	ed.max_length = 16
+	ed.placeholder_text = tr("New name")
 	ed.add_theme_font_size_override("font_size", 28)
 	ed.add_theme_stylebox_override("normal", m._box(m.BG, 10, Color("4a515a")))
 	row.add_child(ed)
@@ -566,24 +605,19 @@ func name_card() -> void:
 		ed.text = Chat.random_name()
 		ed.text_changed.emit(ed.text))
 	row.add_child(dice)
-	var status := _dim("", 20)
-	v.add_child(status)
-	v.add_child(_dim(tr("3 to 16 letters, numbers or _ · no bad words · every name is unique"), 18))
-	var brow := HBoxContainer.new()
-	brow.add_theme_constant_override("separation", 12)
-	v.add_child(brow)
-	var keep := _card_button(tr("Keep this name") if not Chat.free_change_used else tr("Close"))
+	# one line under the box: the rules, or what is wrong with the new name
+	var rules := tr("3 to 16 letters, numbers or _ · no bad words · every name is unique")
+	var status: Label = m.look.note(v, rules)
+	var keep := _card_button(tr("Keep this name") if not paid else tr("Close"))
 	keep.pressed.connect(_close_sheet)
-	brow.add_child(keep)
-	var paid := Chat.free_change_used
 	var go: Button = m._button(tr("Change (free)") if not paid else tr("Change (1 ticket)"), 24)
-	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m._paint(go, m.BTN_MONEY)
 	go.disabled = true
-	brow.add_child(go)
+	m._pair(v, keep, go)
 	ed.text_changed.connect(func(t):
 		var err := Chat.name_error(t)
-		status.text = "" if t == "" else (tr(err) if err != "" else tr("Looks good"))
-		status.modulate = Color(0.95, 0.63, 0.56) if err != "" else Color(0.62, 0.82, 0.6)
+		status.text = rules if t == "" else (tr(err) if err != "" else tr("Looks good"))
+		status.modulate = m.DIM if t == "" else (Color(0.95, 0.63, 0.56) if err != "" else Color(0.62, 0.82, 0.6))
 		go.disabled = err != "" or t == "")
 	go.pressed.connect(func():
 		if paid and Game.name_tickets <= 0:
@@ -612,20 +646,17 @@ func _ticket_item() -> Dictionary:
 ## Buy a Name change ticket (real money; free in test builds, like the other Shop items).
 func ticket_sheet() -> void:
 	var it := _ticket_item()
-	var v := _sheet(tr("Change your name again?"))
-	v.add_child(_dim(tr("You already used your free change. A Name change ticket lets you pick a new name."), 22))
-	v.add_child(_dim(tr("Test build: purchases are free."), 18))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	v.add_child(row)
-	var no := _card_button(tr("Not now"))
+	var v := _look_sheet(tr("Change your name again?"), tr("You already used your free change."), "supreme", "ticket")
+	var what: Label = m._label(tr("A ticket lets you pick a new name."), 26)
+	what.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(what)
+	m.look.note(v, tr("Test build: purchases are free."))
+	var no := _card_button(tr("Not now"), 26)
 	no.pressed.connect(_close_sheet)
-	row.add_child(no)
-	var buy: Button = m._button(tr("Buy") + " " + Game.local_price(float(it.get("usd", 4.99))), 24)
-	buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	m._paint(buy, m.BTN_MONEY)
+	var buy: Button = m.look.money_button(float(it.get("usd", 4.99)), 30)
 	buy.pressed.connect(func():
 		if Game.shop_buy(it):
 			m._toast(tr("Name change ticket added"))
 			name_card())
-	row.add_child(buy)
+	m._pair(v, no, buy)

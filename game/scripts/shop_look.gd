@@ -20,6 +20,7 @@ const COLORS := {
 	"teal": [Color("6fd0c8"), Color("25706e"), Color("134442")],
 	"red": [Color("f08a6d"), Color("a33b32"), Color("651f1f")],
 	"glory": [Color("ffbe62"), Color("a35c18"), Color("5c300a")],
+	"green": [Color("8fd07c"), Color("3f7f47"), Color("1e4527")],
 	"silver": [Color("dfe6ee"), Color("8b97a5"), Color("4b5561")],
 	"bronze": [Color("e7a06a"), Color("a05a2c"), Color("5b2f14")],
 }
@@ -129,6 +130,7 @@ class Head extends MarginContainer:
 	var look := "gold"
 	var art: Array = []
 	var unit := ""
+	var zoom := 1.0            # smaller for the low heads of the chat's sheets
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -141,7 +143,7 @@ class Head extends MarginContainer:
 		for k in 7:
 			shape.append(Vector2(size.x - R, R) + Vector2.from_angle(-PI / 2.0 + k * PI / 12.0) * R)
 		shape.append(size)
-		ShopLook.draw_rays(self, shape, LIGHT, LIGHT.distance_to(size), look)
+		ShopLook.draw_rays(self, shape, LIGHT * zoom, (LIGHT * zoom).distance_to(size), look)
 		var rim := StyleBoxFlat.new()
 		rim.draw_center = false
 		rim.set_border_width_all(4)
@@ -157,8 +159,8 @@ class Head extends MarginContainer:
 		draw_set_transform(Vector2.ZERO)
 
 	func _pic(a: Array, shadow: bool) -> void:
-		var s: float = float(a[3]) * SCALE
-		var mid := AT + Vector2(a[1], a[2]) * SCALE + Vector2(s, s) / 2.0
+		var s: float = float(a[3]) * SCALE * zoom
+		var mid := (AT + Vector2(a[1], a[2]) * SCALE) * zoom + Vector2(s, s) / 2.0
 		var tint := Color(0, 0, 0, 0.4) if shadow else Color.WHITE
 		draw_set_transform(mid + (Vector2(0, 6) if shadow else Vector2.ZERO), deg_to_rad(a[4]))
 		var r := Rect2(-Vector2(s, s) / 2.0, Vector2(s, s))
@@ -188,19 +190,35 @@ func popup(title: String, look: String, art: String, o := {}) -> VBoxContainer:
 	frame.set_content_margin_all(3)
 	box.add_theme_stylebox_override("panel", frame)
 
-	var head := Head.new()
-	head.look = look
-	head.art = ART[art]
-	head.unit = str(o.get("unit", ""))
-	head.custom_minimum_size.y = float(o.get("h", 214.0))
-	for k in [["left", HEAD_LEFT], ["right", HEAD_RIGHT], ["top", 24], ["bottom", 16]]:
-		head.add_theme_constant_override("margin_" + k[0], int(k[1]))
-	v.add_child(head)
+	var shut: Callable = o.get("outside", Callable())
+	if not shut.is_valid():
+		shut = func():
+			m._close_popup()
+			m._update_dynamic()
+	v.add_child(head(title, look, art, o, shut))
+	return body(v)
+
+
+## The coloured head alone (pop-ups here, sheets of the chat). o: as in popup, plus zoom (size of the
+## picture and the title) and no_x (a question that needs an answer has no X).
+func head(title: String, look: String, art: String, o: Dictionary, shut: Callable) -> Head:
+	var zoom := float(o.get("zoom", 1.0))
+	var top := Head.new()
+	top.look = look
+	top.art = ART.get(art, [[art, 36, 4, 140, 0]])
+	top.unit = str(o.get("unit", ""))
+	top.zoom = zoom
+	top.custom_minimum_size.y = float(o.get("h", 214.0 * zoom))
+	var right := 24.0 if o.get("no_x", false) else HEAD_RIGHT
+	for k in [["left", HEAD_LEFT * zoom], ["right", right], ["top", 24], ["bottom", 16]]:
+		top.add_theme_constant_override("margin_" + k[0], int(k[1]))
 	var tv := VBoxContainer.new()
 	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tv.add_theme_constant_override("separation", 10)
-	head.add_child(tv)
-	var t: Label = m._label(title, 42)
+	tv.add_theme_constant_override("separation", 10 if zoom == 1.0 else 2)
+	if zoom < 1.0:
+		tv.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_child(tv)
+	var t: Label = m._label(title, 42 if zoom == 1.0 else 36)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.add_theme_constant_override("line_spacing", -6)
 	t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
@@ -213,7 +231,7 @@ func popup(title: String, look: String, art: String, o := {}) -> VBoxContainer:
 	# what sits in the head's corners, outside the column of the title
 	var over := Control.new()
 	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(over)
+	top.add_child(over)
 	if o.has("x"):
 		var x: Label = m._label(str(o.x), 100)
 		x.add_theme_color_override("font_color", Color("ffd65a"))
@@ -227,24 +245,50 @@ func popup(title: String, look: String, art: String, o := {}) -> VBoxContainer:
 		x.offset_right = HEAD_RIGHT - 24
 		x.offset_top = -110
 		x.offset_bottom = 14
-	var shut: Callable = o.get("outside", Callable())
-	if not shut.is_valid():
-		shut = func():
-			m._close_popup()
-			m._update_dynamic()
-	_corner(over, m._icon_button("close", shut), Vector2(HEAD_RIGHT - 78, -12))
+	if not o.get("no_x", false):
+		_corner(over, m._icon_button("close", shut), Vector2(HEAD_RIGHT - 78, -12))
 	var back: Callable = o.get("back", Callable())
 	if back.is_valid():
 		_corner(over, m._icon_button("back", back), Vector2(HEAD_RIGHT - 78, 60))
+	return top
 
+
+## A line under a title in the head.
+func under(text: String, fs := 23) -> Label:
+	var l: Label = m._label(text, fs)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_constant_override("line_spacing", -3)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	return l
+
+
+## A small picture on light rays, for the left end of a row or the top of a card.
+func ray_pic(icon: String, look: String, px: float, box: Vector2) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = box
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		var r := Rect2(Vector2.ZERO, c.size)
+		draw_rays(c, round_shape(r, 9), r.get_center(), r.size.length() / 2.0, look, 0.13)
+		var at := Rect2(r.get_center() - Vector2(px, px) / 2.0, Vector2(px, px))
+		c.draw_texture_rect(Art.icon(icon), Rect2(at.position + Vector2(0, 4), at.size), false, Color(0, 0, 0, 0.4))
+		c.draw_texture_rect(Art.icon(icon), at, false))
+	c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return c
+
+
+## The box under a head, to fill.
+func body(v: VBoxContainer) -> VBoxContainer:
 	var pad := MarginContainer.new()
 	for k in ["left", "right", "top", "bottom"]:
 		pad.add_theme_constant_override("margin_" + k, 18)
 	v.add_child(pad)
-	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 14)
-	pad.add_child(body)
-	return body
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 14)
+	pad.add_child(list)
+	return list
 
 
 func _corner(over: Control, b: Button, at: Vector2) -> void:

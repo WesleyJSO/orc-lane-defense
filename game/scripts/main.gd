@@ -1691,12 +1691,24 @@ func _item_popup(item: Dictionary) -> void:
 
 ## First launch: ask before any analytics or crash report leaves the phone.
 func _consent_popup() -> void:
-	var v := _popup_box(tr("Help improve the game?"), func(): pass)  # needs a yes or a no
-	var b := _label(tr("May we send anonymous gameplay statistics and crash reports (Google Firebase)? They help us fix bugs and balance the game. No name, email or location. You can change this any time in Settings."), 24)
+	var v := look.popup(tr("Help improve the game?"), "green", "privacy", {"outside": func(): pass, "no_x": true, "h": 190})  # needs a yes or a no
+	var b := _label(tr("May we send anonymous gameplay statistics and crash reports (Google Firebase)? They help us fix bugs and balance the game."), 25)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(b)
-	var link := _button(tr("Privacy policy"), 22)
-	_paint(link, BTN_OFF)
+	for e in [["check", tr("Anonymous statistics and crash reports")], ["block", tr("No name, email or location")], ["settings", tr("You can change this any time in Settings")]]:
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", _box(CARD, 12))
+		v.add_child(p)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 14)
+		p.add_child(h)
+		h.add_child(_icon(e[0], 40))
+		var l := _label(e[1], 24)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		h.add_child(l)
+	var link := _button(tr("Privacy policy"), 24)
+	_paint(link, CARD)
 	link.pressed.connect(func(): OS.shell_open(Analytics.PRIVACY_URL))
 	v.add_child(link)
 	var answers: Array = []
@@ -2109,25 +2121,35 @@ func _icon_button(id: String, cb: Callable) -> Button:
 
 ## Every icon of the game with its name and meaning (from Settings).
 func _glossary_popup() -> void:
-	var v := _popup_head(tr("Icon glossary"), _menu_popup)
+	var v := look.popup(tr("Icon glossary"), "gold", "info", {"back": _menu_popup, "h": 180,
+		"under": [look.under(tr("Tap any icon in the game to see what it does."))]})
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.scroll_deadzone = SCROLL_DEADZONE
-	sc.custom_minimum_size = Vector2(0, maxf(400.0, size.y - _safe_top() - 340.0))
+	sc.custom_minimum_size = Vector2(0, maxf(400.0, size.y - _safe_top() - 440.0))
 	v.add_child(sc)
 	var rows := VBoxContainer.new()
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rows.add_theme_constant_override("separation", 12)
+	rows.add_theme_constant_override("separation", 8)
 	sc.add_child(rows)
+	var n := 0
 	for g in Glossary.new().groups():
+		var face: String = ["glory", "gold", "red", "lux", "teal", "green"][n % 6]
+		n += 1
 		var head := _label(g[0], 34)
 		head.add_theme_color_override("font_color", GOLD)
 		rows.add_child(head)
 		for it in g[1]:
+			var p := PanelContainer.new()
+			var sb := _box(CARD, 12)
+			sb.set_content_margin_all(2)
+			sb.content_margin_right = 12
+			p.add_theme_stylebox_override("panel", sb)
+			rows.add_child(p)
 			var h := HBoxContainer.new()
-			h.add_theme_constant_override("separation", 18)
-			rows.add_child(h)
-			h.add_child(_icon(it[0], 60))
+			h.add_theme_constant_override("separation", 16)
+			p.add_child(h)
+			h.add_child(look.ray_pic(it[0], face, 56, Vector2(88, 84)))
 			var tv := VBoxContainer.new()
 			tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
