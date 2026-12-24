@@ -57,6 +57,8 @@ var hp_bar: ProgressBar
 var hp_lbl: Label
 var scroll: ScrollContainer
 var list: VBoxContainer
+var head_box: HBoxContainer       # counts and buttons above the list, always in view
+var _troop_order: Array = []       # troop ids as listed; sorted when the tab opens, not while buying
 var tab := "army"
 var tab_btns: Dictionary = {}
 var popup: Control
@@ -131,6 +133,8 @@ func _ready() -> void:
 	hp_wrap.add_child(hp_bar)
 	hp_lbl = _bar_text(hp_wrap, "base")
 
+	head_box = _head_bar()
+	pv.add_child(head_box)
 	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -515,6 +519,7 @@ static func _clock(sec: float) -> String:
 # ---------- tabs ----------
 
 func _on_tab(t: String) -> void:
+	_troop_order = []
 	tab = t
 	Game.ui_tab = t
 	Analytics.event("tab_open", {"tab": t, "map": Game.map})
@@ -527,33 +532,30 @@ func _on_tab(t: String) -> void:
 func _refresh() -> void:
 	for k in tab_btns:
 		_paint_tab(tab_btns[k], k == tab)
-	for c in list.get_children():
+	for c in list.get_children() + head_box.get_children():
 		c.queue_free()
+	head_box.visible = tab != "shop"
 	_dyn.clear()
 	match tab:
 		"army":
-			# header: army rate on the left, troops alive on the right
-			var hh := HBoxContainer.new()
-			hh.add_child(_gap(6))
-			var rate := _stat_box("rate", 30, 46)
-			hh.add_child(rate)
-			var mid := _gap(0)
-			mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			hh.add_child(mid)
-			var alive := _stat_box("troops", 30, 46)
-			hh.add_child(alive)
-			hh.add_child(_gap(10))
+			# above the list: army rate, troops alive, then Prestige and the next army slot
+			var rate := _stat_box("rate", 28, 42)
+			head_box.add_child(rate)
+			var alive := _stat_box("troops", 28, 42)
+			head_box.add_child(alive)
 			_dyn.append(func():
 				rate.get_child(1).text = "%.1f" % _army_rate()
 				alive.get_child(1).text = str(battle.sim.troops_alive()))
-			list.add_child(hh)
-			list.add_child(_reset_row())
-			for id in Game.owned_troops:
-				list.add_child(_troop_row(Game.troop_def(id)))
+			head_box.add_child(_spacer())
+			# the Glory you would get now; its card explains the rest
+			head_box.add_child(_top_button(["prestige"], BTN_GLORY, func(): return "+%s" % Game.fmt(Game.reset_gain()),
+				func(): return Game.reset_gain() <= 0, _reset_popup, _dyn))
+			if Game.troop_slot_cost() >= 0 and Game.empty_slots() == 0:
+				head_box.add_child(_slot_button())
 			if Game.empty_slots() > 0:
 				list.add_child(_empty_slot_row())  # one card at a time; the next appears after a pick
-			if Game.troop_slot_cost() >= 0 and Game.empty_slots() == 0:
-				list.add_child(_troop_slot_row())
+			for id in _sorted_troops():
+				list.add_child(_troop_row(Game.troop_def(id)))
 		"heroes":
 			_build_squad(Game.all_heroes(), "heroes")
 		"towers":
@@ -562,6 +564,59 @@ func _refresh() -> void:
 			_build_shop()
 	_let_touches_scroll(list)
 	_update_dynamic()
+
+
+## The strongest attack first. The order only changes when the tab opens or the army does, so a row
+## never moves under the finger that is buying.
+func _sorted_troops() -> Array:
+	var same := _troop_order.size() == Game.owned_troops.size()
+	for id in Game.owned_troops:
+		same = same and _troop_order.has(id)
+	if not same:
+		_troop_order = Game.owned_troops.duplicate()
+		_troop_order.sort_custom(func(a, b): return _troop_dmg(Game.troop_def(a)) > _troop_dmg(Game.troop_def(b)))
+	return _troop_order
+
+
+## Strip above a list, outside the scroll.
+func _head_bar() -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.custom_minimum_size = Vector2(0, 54)
+	h.add_theme_constant_override("separation", 14)
+	return h
+
+
+func _spacer() -> Control:
+	var c := _gap(0)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return c
+
+
+## Small button of that strip: icons, then a price or amount.
+func _top_button(icons: Array, face: Color, text: Callable, off: Callable, cb: Callable, into: Array) -> Button:
+	var b := _button("", 24)
+	b.custom_minimum_size = Vector2(0, 54)
+	_paint(b, face)
+	b.pressed.connect(cb)
+	var h := _button_row(b)
+	h.add_theme_constant_override("separation", 7)
+	var pics: Array = []
+	for id in icons:
+		var i := _icon(id, 32)
+		h.add_child(i)
+		pics.append(i)
+	var l := _label("", 24)
+	l.remove_theme_font_override("font")
+	h.add_child(l)
+	into.append(func():
+		var dead: bool = off.call()
+		b.disabled = dead
+		l.text = text.call()
+		l.add_theme_color_override("font_color", Color("9aa2ab") if dead else Color("14110a"))
+		for i in pics:
+			i.modulate.a = 0.55 if dead else 1.0
+		b.custom_minimum_size.x = h.get_combined_minimum_size().x + 28.0)
+	return b
 
 
 func _army_rate() -> float:
@@ -662,58 +717,72 @@ func _fill_stats(box: VBoxContainer, items: Array, fs: int, cols := 2, centered 
 		ls[i].visible = ls[i].text != ""
 
 
-## Army row: tap it to open the troop card (details and upgrades).
+## Army row: the picture opens the troop card, the button only buys (hold to buy fast).
 func _troop_row(t: Dictionary) -> Control:
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(0, 0)  # as tall as the picture: the level sits inside it
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _box(CARD, 10))
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 14)
-	card.add_child(h)
-	# only the troop icon opens the troop card (ranks and stats)
-	var ib := Button.new()
-	ib.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	ib.custom_minimum_size = Vector2(108, 108)
-	ib.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ib.add_theme_stylebox_override("normal", _box(CARD.lightened(0.06), 10))
-	ib.add_theme_stylebox_override("hover", _box(CARD.lightened(0.12), 10))
-	ib.add_theme_stylebox_override("pressed", _box(CARD.darkened(0.1), 10))
-	h.add_child(ib)
-	# "Lv N" inside the picture frame, so the row is only as tall as the picture (Wesley, 2026-12-23)
-	var ic := VBoxContainer.new()
-	ic.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ic.alignment = BoxContainer.ALIGNMENT_CENTER
-	ic.add_theme_constant_override("separation", -4)
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ib.add_child(ic)
-	var icon := UnitIcon.make(t, 96)
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	ic.add_child(icon)
-	var lv_l := _corner_level(icon, 19)   # attack type bottom-left, level bottom-right
-	ib.pressed.connect(_troop_popup.bind(t))
-	var v := VBoxContainer.new()
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(v)
-	v.add_child(_label(tr(t.name), 28))
-	var sub := VBoxContainer.new()
-	v.add_child(sub)
-	# gold level up: only buys (hold to buy fast)
 	var level_up := func():
 		if Game.buy_troop_level(t):
 			Game.setup_sim(battle.sim)
 			_advance_tip(1)
 			return true
 		return false
-	var up := _gold_button(func(): return Game.troop_cost(t), level_up)
-	up.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(up)
+	var row := UnitRow.make(self, t, "troop", _troop_popup.bind(t), _gold_button(func(): return Game.troop_cost(t), level_up))
 	_dyn.append(func():
-		lv_l.text = tr("Lv %d") % (Game.troop_level(t.id) + 1)  # level shown from 1
+		var lv := Game.troop_level(t.id)
+		var dmg := _troop_dmg(t)
+		row.show_level(tr("Lv %d") % (lv + 1))  # level shown from 1
 		# attack, life, then troops per second (Wesley, 2026-12-23)
-		_fill_stats(sub, [["damage", Game.fmt(_troop_dmg(t))], ["life", Game.fmt(_troop_hp(t))], ["rate", "%.2f/s" % battle.sim.troop_rate(t.id)]], 22, 3))
-	return card
+		row.show_stats([["damage", Game.fmt(dmg)], ["life", Game.fmt(_troop_hp(t))], ["rate", "%.2f/s" % battle.sim.troop_rate(t.id)]])
+		var k := BattleSim.troop_mult_for(Game.B, lv + 1) / BattleSim.troop_mult_for(Game.B, lv)
+		row.show_gain(["damage", _plus(dmg * (k - 1.0))]))
+	return row
+
+
+## A gain with its sign; small ones keep their decimal.
+func _plus(x: float) -> String:
+	return "" if x <= 1e-6 else "+" + (Game.fmt(x) if x >= 10.0 else Game.num(x, 1 if x >= 0.1 else 2))
+
+
+const BUFFS := {"heal": "heal", "haste": "haste", "slow": "slow", "shield": "guard"}   # level_gains stat -> icon
+
+
+## The stats of a hero's or tower's row, the most important first (a row shows three): what it is for
+## (attack, or its help to the others), then what its levels raise, then the rest (Wesley, 2026-12-24).
+## ld: its numbers at its level (BattleSim.leveled). life and army can be empty.
+func _row_items(ld: Dictionary, dmg: String, life: String, shots: String, army: String) -> Array:
+	var grow := _gain_stats(ld)
+	for x in grow:
+		if x[0] == "attackspeed":
+			x[1] = shots
+	var all: Array = grow.filter(func(x): return BUFFS.values().has(x[0]))
+	var hits := float(ld.atk) > 0.0
+	if all.is_empty() and hits:
+		all.append(["damage", dmg])
+	all.append_array(grow)
+	if life != "":
+		all.append(["life", life])
+	if army != "":
+		all.append(["armybonus", army])
+	if hits:
+		all.append(["damage", dmg])
+		all.append(["attackspeed", shots])
+	all.append_array(_power(ld))
+	all.append(["range", Game.num(float(ld.range))])
+	var out: Array = []
+	var seen := {}
+	for x in all:
+		if not seen.has(x[0]):
+			seen[x[0]] = true
+			out.append(x)
+	return out.slice(0, UnitRow.STATS)
+
+
+## What the next level adds to the first stat of the row: a = this level, b = the next.
+func _row_gain(a: Dictionary, b: Dictionary, dmg_a: float, dmg_b: float) -> Array:
+	for stat in Game.B.get("level_gains", {}).get(str(a.id), {}):
+		if BUFFS.has(stat):
+			var d := _plus((float(b[stat]) - float(a[stat])) * 100.0)
+			return [BUFFS[stat], d + "%" if d != "" else ""]
+	return ["damage", _plus(dmg_b - dmg_a)]
 
 
 ## "Lv N" in the bottom-right corner of a unit's picture (the attack type sits bottom-left).
@@ -737,14 +806,6 @@ func _role_hint(icon: UnitIcon) -> void:
 	t.size = r.size
 	icon.add_child(t)
 	_hint_on(t, icon.role_id())
-
-
-## "Lv N" shown under a unit's picture in lists (instead of the level icon).
-func _level_label(fs: int) -> Label:
-	var l := _label("", fs)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
 
 
 func _troop_dmg(t: Dictionary) -> float:
@@ -849,22 +910,6 @@ func _button_row(b: Button) -> HBoxContainer:
 	return h
 
 
-## Reset (prestige): start again from map 1 with troop levels at 0, for points that level heroes and towers.
-func _reset_row() -> Control:
-	# no text: the button shows the Glory you would get now; its card explains the rest
-	var row := _row(tr("Prestige"), func(): return "", _icon("prestige", 72))
-	var b := _button("", 28)
-	_paint(b, BTN_GLORY)
-	b.pressed.connect(_reset_popup)
-	_side_icon(b, "glory")
-	_dyn.append(func():
-		var g := Game.reset_gain()
-		b.disabled = g <= 0   # on only when there is Glory to take
-		b.text = "+%s" % Game.fmt(g))
-	_add_btn(row, b)
-	return row
-
-
 ## Prestige card: what you get, what goes back to the start, what you keep, then Cancel / Confirm.
 func _reset_popup() -> void:
 	var g := Game.reset_gain()
@@ -918,94 +963,102 @@ func _empty_slot_row() -> Control:
 	return r
 
 
-## Buy a new army slot with diamonds.
-func _troop_slot_row() -> Control:
-	var row := _row(tr("New troop"), "")
+## The next army slot, for diamonds.
+func _slot_button() -> Button:
 	# a choice closed without picking (tap outside) stays open: the button shows it again,
-	# and the list turns this row into the slot's Add row (Wesley's stuck Add, 2026-12-23)
+	# and the list gets the slot's Add row (Wesley's stuck Add, 2026-12-23)
 	var add := func():
 		if not Game.troop_offer.is_empty():
 			_troop_choice_popup()
-		elif Game.buy_troop_slot():
+		elif not need_gems(Game.troop_slot_cost()) and Game.buy_troop_slot():
 			_advance_tip(3)
 			_refresh()
 			_troop_choice_popup()
-	_add_btn(row, _gem_button(func(): return Game.troop_slot_cost(), add, tr("Add")))
-	return row
+	var b := _top_button(["plus", "diamond"], BTN_GEM, func(): return str(Game.troop_slot_cost()), func(): return false, add, _dyn)
+	b.set_meta("add_slot", true)
+	_dyn.append(func(): _dim_poor(b, Game.troop_slot_cost()))
+	return b
 
 
-## Heroes / towers: 3x3 grid (rows = tiers). Tap a card for details, buying and levelling
-## (diamonds). Up to 3 join the battle; a new choice starts on the next map.
+## Heroes / towers, one row each: those in battle first, then the bench, then the ones to buy (the
+## cheapest first). Up to 3 join the battle; a new choice starts on the next map.
 func _build_squad(defs: Array, icon_id: String) -> void:
-	var hb := HBoxContainer.new()
-	hb.add_child(_gap(6))
-	var head := _stat_box(icon_id, 30, 46)
-	hb.add_child(head)
+	var head := _stat_box(icon_id, 28, 42)
+	head_box.add_child(head)
 	_dyn.append(func():
 		var n := 0
 		for d in defs:
 			if Game.is_selected(d) and not Game.is_warden(d):
 				n += 1
 		head.get_child(1).text = "%d / %d" % [n, Game.MAX_SQUAD])
-	list.add_child(hb)
-	var note := _label(tr("Tap a card for details. Changes start on the next map."), 20)
-	note.modulate = DIM
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	list.add_child(note)
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_child(grid)
-	for d in defs:
-		grid.add_child(_squad_card(d))
+	head_box.add_child(_spacer())
+	var pts := _stat_box("glory", 28, 42)
+	head_box.add_child(pts)
+	_dyn.append(func(): pts.get_child(1).text = Game.fmt(Game.points))
+	var fight: Array = defs.filter(func(d): return Game.is_selected(d))
+	var bench: Array = defs.filter(func(d): return Game.owns(d) and not Game.is_selected(d))
+	var buy: Array = defs.filter(func(d): return not Game.owns(d))
+	var strong := func(a, b): return int(a.tier) * 100000.0 + float(a.atk) > int(b.tier) * 100000.0 + float(b.atk)
+	fight.sort_custom(strong)
+	bench.sort_custom(strong)
+	buy.sort_custom(func(a, b): return int(a.get("diamonds", 1e9)) < int(b.get("diamonds", 1e9)))
+	for part in [["", fight], [tr("On the bench"), bench], [tr("To buy"), buy]]:
+		if part[1].is_empty():
+			continue
+		if part[0] != "":
+			list.add_child(_section(part[0]))
+		for d in part[1]:
+			list.add_child(_squad_row(d))
 
 
-func _squad_card(d: Dictionary) -> Control:
-	var tower := not Game.is_hero(d)
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(0, 200)   # shorter: the level sits in the top corner (Wesley, 2026-12-23)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	b.add_theme_stylebox_override("hover", _box(CARD.lightened(0.08), 10))
-	b.add_theme_stylebox_override("pressed", _box(CARD.darkened(0.1), 10))
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	var v := VBoxContainer.new()
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	b.add_child(v)
-	var icon := UnitIcon.make(d, 120, tower, not tower)
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(icon)
-	var lv_l := _level_label(20)
-	lv_l.position = Vector2(10, 6)
-	lv_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(lv_l)   # top-left corner of the card, beside the picture
-	var name_l := _label(tr(d.name), 20)
-	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(name_l)
-	var st := VBoxContainer.new()
-	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(st)
+## The picture opens the card. Owned: the button levels it up with Glory. Not owned: the button shows
+## the price and opens the card, where it is bought (diamonds are never spent from the list).
+func _squad_row(d: Dictionary) -> Control:
+	var hero := Game.is_hero(d)
+	var owned := Game.owns(d)
+	var b := _button("", 26)
+	var row := UnitRow.make(self, d, "hero" if hero else "tower", _squad_popup.bind(d), b)
+	row.icon.locked = not owned
+	if owned:
+		_paint(b, BTN_GLORY)
+		b.pressed.connect(func(): Game.level_squad(d))
+	else:
+		_paint(b, BTN_GEM)
+		b.pressed.connect(_squad_popup.bind(d))
 	_dyn.append(func():
-		icon.locked = not Game.owns(d)
-		icon.queue_redraw()
-		var items: Array = []
-		if not Game.owns(d):
-			items = [["sigil", str(int(Game.B.stars.warden_sigils))] if Game.is_warden(d) else ["diamond", str(int(d.diamonds))]]
-		lv_l.visible = Game.owns(d)
-		lv_l.text = tr("Lv %d") % (Game.squad_level(d) + 1)  # shown from 1, like troops
-		if Game.owns(d):
-			if not tower and Game.stars(d) > 0:
-				items.append(["star", str(Game.stars(d))])
-			if Game.is_selected(d):
-				items.append(["check", ""])
-		_fill_stats(st, items, 20, items.size(), true, false)  # the whole card is a button
-		b.add_theme_stylebox_override("normal", _box(CARD, 10, GREEN if Game.is_selected(d) else Color(0, 0, 0, 0))))
-	b.pressed.connect(_squad_popup.bind(d))
-	return b
+		var lv := Game.squad_level(d)
+		var now := _squad_at(d, lv)
+		row.show_level(tr("Lv %d") % (lv + 1) if owned else "")  # shown from 1, like troops
+		row.show_on(Game.is_selected(d))
+		row.show_stats(_row_items(now[0], Game.fmt(now[1]), Game.fmt(now[2]) if hero else "", "%.2f/s" % (1.0 / float(now[0].cd)),
+			"+%d%%" % int(round(BattleSim.army_bonus_for(Game.B, lv) * 100)) if owned and lv > 0 else ""))
+		if not owned:
+			var sig := Game.is_warden(d)
+			var price := int(Game.B.stars.warden_sigils) if sig else int(d.diamonds)
+			_side_icon(b, "sigil" if sig else "diamond", 38)
+			b.text = str(price)
+			b.modulate.a = 0.55 if (Game.sigils if sig else Game.diamonds) < price else 1.0
+			return
+		if lv >= Game.level_cap(d):
+			b.icon = null
+			b.text = tr("Max")
+			b.disabled = true
+			row.show_gain(["damage", ""])
+			return
+		_side_icon(b, "glory", 38)
+		b.text = Game.fmt(Game.level_cost(d))
+		b.disabled = Game.points < Game.level_cost(d)
+		var next := _squad_at(d, lv + 1)
+		row.show_gain(_row_gain(now[0], next[0], now[1], next[1])))
+	return row
+
+
+## A main-lane hero's or tower's own numbers at a level: [BattleSim.leveled, damage per hit, life].
+func _squad_at(d: Dictionary, lv: int) -> Array:
+	var ld := BattleSim.leveled(Game.B, d, lv)
+	var hero := Game.is_hero(d)
+	var mult := BattleSim.hero_mult(Game.B, lv) if hero else BattleSim.squad_mult(Game.B, lv) * float(ld.dmg_k)
+	return [ld, float(d.atk) * mult, float(d.get("hp", 0.0)) * mult]
 
 
 func _squad_stats(d: Dictionary) -> Array:
@@ -1067,6 +1120,7 @@ func _squad_popup(d: Dictionary) -> void:
 		join.pressed.connect(func():
 			Game.toggle_select(d)
 			_toast(tr("Changes start on the next map"))
+			_refresh()
 			_squad_popup(d))
 		v.add_child(join)
 		if join.disabled:
@@ -1203,6 +1257,7 @@ func _hero_popup(d: Dictionary) -> void:
 	join.pressed.connect(func():
 		Game.toggle_select(d)
 		_toast(tr("Changes start on the next map"))
+		_refresh()
 		_hero_popup(d))
 	_pair(v, _close_button(), join)
 

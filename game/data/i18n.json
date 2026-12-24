@@ -5018,5 +5018,19 @@
   "ja": "ステップ%d",
   "ko": "%d단계",
   "zh_TW": "第 %d 階段"
+ },
+ "On the bench": {
+  "pt": "No banco",
+  "es": "En el banquillo",
+  "ja": "待機中",
+  "ko": "대기",
+  "zh_TW": "待命"
+ },
+ "To buy": {
+  "pt": "Para comprar",
+  "es": "Para comprar",
+  "ja": "購入",
+  "ko": "구매",
+  "zh_TW": "購買"
  }
 }
