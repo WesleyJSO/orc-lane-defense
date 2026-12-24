@@ -102,7 +102,7 @@ const U={
  militia(p){W.club(p,.85,-.4,1.15,.3);should(p,'brown');hands(p);head(p,()=>{p.circ(0,-.05,.46,'hair')});},
  archer(p){p.bar(-.35,.95,.05,.45,.34,'leather');W.bow(p,0,-.5,1.02);should(p,'green',.9);hands(p,'skin',-.45,-.5,.3,-.35);head(p,()=>{hood(p,'green')});},
  spearman(p){W.spear(p,.88,-.3,1.7);should(p,'brown');hands(p);arm(p,-1,()=>{p.circ(-.78,-.55,.5,'yellow');p.circ(-.78,-.55,.16,'steel',{flat:1})});head(p,()=>{p.circ(0,-.05,.58,'steel');p.circ(0,-.05,.27,'steel',{flat:1})});},
- slinger(p){arm(p,1,()=>{p.g.save();p.arc(1.05,-.95,.55,2.2,5.6,.08,'leather');p.circ(1.45,-1.3,.25,'stone',{flat:1});p.g.restore()});p.circ(-.7,.5,.36,'leather');should(p,'yellow',.9);hands(p);head(p,()=>{p.circ(0,-.05,.46,'hair');p.arc(0,-.05,.4,0,7,.13,'red')});},
+ slinger(p){EV.slinger(p,0)}, // drawn in evo.js, which must be loaded too
  swordsman(p){W.sword(p,.88,-.45,1.5,.2);should(p,'blue');hands(p);arm(p,-1,()=>{p.sh(g=>{g.moveTo(-1.3,-.85);g.lineTo(-.4,-.85);g.quadraticCurveTo(-.4,-.2,-.85,.12);g.quadraticCurveTo(-1.3,-.2,-1.3,-.85)},'blue',{cx:-.85,cy:-.5,b:.5});p.ln(-.85,-.75,-.85,-.05,.1)});head(p,()=>{helm(p)});},
  shield(p){should(p,'steel',1.0,.65);hands(p,'steel',-.75,-.45,.75,-.45);head(p,()=>{helm(p,'steel',.52)});arm(p,0,()=>{p.sh(g=>{g.moveTo(-1.2,-.62);g.quadraticCurveTo(0,-1.35,1.2,-.62);g.lineTo(1.12,-.32);g.quadraticCurveTo(0,-.98,-1.12,-.32);g.closePath()},'blue',{cy:-.8,b:.6});p.circ(0,-.9,.2,'gold',{flat:1})});},
  crossbow(p){W.xbow(p,.35,-.35,1.15,.85);should(p,'purple',.95);hands(p,'skin',-.1,-.75,.45,-.1);head(p,()=>{p.circ(-.05,.02,.5,'purple');p.sh(g=>{g.moveTo(-.4,.1);g.quadraticCurveTo(-.9,.5,-.75,1);g.quadraticCurveTo(-.4,.7,-.2,.25);g.closePath()},'white',{flat:1})});},

@@ -47,6 +47,27 @@ func _ready() -> void:
 		await _bottom(t)
 	main._on_tab("army")
 	await _bottom("army")
+	# evolved looks: troops by diamond rank, heroes by stars
+	var nth := 0
+	for id in Game.owned_troops:
+		Game.troop_ranks[id] = [10, 20, 30, 40, 50][nth % 5]
+		nth += 1
+	Game.hero_stars = {"captain": 3, "ranger": 5, "champion": 5, "stormcaller": 2}
+	Game.changed.emit()
+	await _shot("army_stages")
+	for i in 70:
+		await get_tree().process_frame
+	await _shot("battle_stages")
+	main._on_tab("heroes")
+	await _shot("heroes_stages")
+	main._troop_popup(Game.troop_def("mage"))
+	await _shot("troop_card_stage")
+	main._squad_popup(Game.hero_def("champion"))
+	await _shot("hero_card_stage")
+	main._close_popup()
+	Game.troop_ranks = {}
+	Game.hero_stars = {}
+	main._on_tab("army")
 	main._troop_popup(Game.troop_def("knight"))
 	await _shot("troop_card")
 	main._show_hint(main.popup.find_children("*", "HBoxContainer", true, false).filter(func(h): return h.get_meta("hint", "") == "attackspeed")[0], "attackspeed")

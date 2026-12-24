@@ -26,6 +26,7 @@ func _init() -> void:
 	test_layouts(B)
 	test_road_torches(B)
 	test_looks(B)
+	test_stages(B)
 	test_unlocks(B)
 	test_events(B)
 	test_warlord_hunt(B)
@@ -768,6 +769,20 @@ func test_looks(B: Dictionary) -> void:
 			ok(k != "towers" or Art.meta().towers.ids[d.id].at.size() == Art.HIT + 2, "moves of " + d.id)
 			ok(k == "towers" or Art.body(d.id) > 0.3, "size of " + d.id)
 			ok(k == "towers" or (Art.meta().poses.ids.has(d.id) and Art.meta().poses.ids[d.id].at.size() == 7), "poses of " + d.id)
+
+
+## Stages 1-5 of every troop and hero: a sheet with seven poses and a card picture each.
+func test_stages(B: Dictionary) -> void:
+	for d in B.troops + B.heroes + [B.stars.warden]:
+		var m: Dictionary = Art.meta().stages.get(d.id, {})
+		ok(not m.is_empty() and m.at.size() == 5 and m.pics.size() == 5 and m.at.all(func(a): return a.size() == 7), "stages of " + d.id)
+		ok(ResourceLoader.exists("res://art/stages/%s.png" % d.id), "stage sheet of " + d.id)
+	var old := Art.stage_fn
+	Art.stage_fn = Callable()
+	ok(Art.stage_of("archer") == 0, "without the game every unit has its first look")
+	Art.stage_fn = func(_id): return 9
+	ok(Art.stage_of("archer") == 5 and Art.stage_of("grunt") == 0, "at most the fifth stage, orcs have none")
+	Art.stage_fn = old
 
 
 func test_layouts(B: Dictionary) -> void:

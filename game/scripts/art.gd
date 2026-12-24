@@ -27,6 +27,25 @@ static func meta() -> Dictionary:
 	return _meta
 
 
+## How evolved the player's unit is drawn: troops 0..5 = diamond rank / 10, heroes 0..5 = stars
+## (Wesley, 2026-12-24). Game sets it (`Game.stage_of`); without it every unit has its first look.
+static var stage_fn := Callable()
+static var _sheets: Dictionary = {}
+
+
+static func stage_of(id: String) -> int:
+	if not stage_fn.is_valid() or not meta().stages.has(id):
+		return 0
+	return clampi(int(stage_fn.call(id)), 0, 5)
+
+
+## The sheet with a unit's stages 1-5, loaded the first time one of them is shown.
+static func _sheet(id: String) -> Texture2D:
+	if not _sheets.has(id):
+		_sheets[id] = load("res://art/stages/%s.png" % id)
+	return _sheets[id]
+
+
 ## Drawn body radius of a unit in S, from the size map (data/unit_sizes.json). Collisions use def.r.
 static func body(id: String) -> float:
 	if _sizes.is_empty():
@@ -65,10 +84,19 @@ static func _sprite(ci: CanvasItem, id: String, c: Vector2, r: float, ang := 0.0
 static func draw_unit(ci: CanvasItem, def: Dictionary, team: int, c: Vector2, sc: float, turn := 0.0, tint := Color.WHITE, pose := STAND) -> void:
 	var m: Dictionary = meta().poses
 	var e: Dictionary = m.ids.get(def.id, m.ids.militia)
+	var tex: Texture2D = POSES
+	var k: float = float(e.k[pose])
+	var at: Array = e.at[pose]
+	var stage := stage_of(def.id) if team > 0 else 0
+	if stage > 0:
+		m = meta().stages[def.id]
+		tex = _sheet(def.id)
+		k = float(m.k[stage - 1][pose])
+		at = m.at[stage - 1][pose]
 	var cell := float(m.size)
-	var s := cell * body(def.id) * sc / float(e.k[pose])
+	var s := cell * body(def.id) * sc / k
 	ci.draw_set_transform(c, turn + (PI if team < 0 else 0.0))
-	ci.draw_texture_rect_region(POSES, Rect2(-Vector2(s, s) / 2.0, Vector2(s, s)), Rect2(float(e.at[pose][0]), float(e.at[pose][1]), cell, cell), tint)
+	ci.draw_texture_rect_region(tex, Rect2(-Vector2(s, s) / 2.0, Vector2(s, s)), Rect2(float(at[0]), float(at[1]), cell, cell), tint)
 	ci.draw_set_transform(Vector2.ZERO)
 
 
@@ -91,10 +119,15 @@ static func draw_tower(ci: CanvasItem, def: Dictionary, p: Vector2, sc: float, p
 static func draw_fitted(ci: CanvasItem, id: String, rect: Rect2, tint := Color.WHITE) -> void:
 	var u: Dictionary = meta().units
 	var e: Dictionary = u.ids.get(id, u.ids.militia)
+	var tex: Texture2D = UNITS
+	var stage := stage_of(id)
+	if stage > 0:
+		e = meta().stages[id].pics[stage - 1]
+		tex = _sheet(id)
 	var b: Array = e.box
 	var k := minf(rect.size.x / float(b[2]), rect.size.y / float(b[3]))
 	var sz := Vector2(b[2], b[3]) * k
-	ci.draw_texture_rect_region(UNITS, Rect2(rect.position + (rect.size - sz) / 2.0, sz),
+	ci.draw_texture_rect_region(tex, Rect2(rect.position + (rect.size - sz) / 2.0, sz),
 		Rect2(float(e.at[0]) + float(b[0]), float(e.at[1]) + float(b[1]), float(b[2]), float(b[3])), tint)
 
 

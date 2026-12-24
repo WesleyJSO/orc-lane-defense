@@ -1,5 +1,6 @@
-<body><script src="units.js"></script><script>
-const glow0=Pen.prototype.glow;Pen.prototype.glow=function(x,y,r,c,a){r=Math.min(r,1.36-Math.hypot(x,y));if(r>.1)glow0.call(this,x,y,r,c,a)}; // stay inside the cell; the game adds wider light (ground.gd)
+<body><script src="units.js"></script><script src="evo.js"></script><script>
+const glow0=Pen.prototype.glow;let CELL=0; // cell size while the stages are drawn: their long weapons glow up to the cell's edge
+Pen.prototype.glow=function(x,y,r,c,a){if(CELL){const m=this.g.getTransform(),q=Math.hypot(m.a,m.b);r=Math.min(r,(CELL/2-1-Math.max(Math.abs(m.a*x+m.c*y+m.e-CELL),Math.abs(m.b*x+m.d*y+m.f-CELL)))/q)}else r=Math.min(r,1.36-Math.hypot(x,y));if(r>.1)glow0.call(this,x,y,r,c,a)}; // stay inside the cell; the game adds wider light (ground.gd)
 // Draws the sprite atlases of the game (see bake.js). LOOK colours must match game/scripts/looks.gd.
 const LOOKS=['day','night','lava','snow','swamp','desert'];
 const C={
@@ -23,6 +24,15 @@ window.poses=()=>{const S=112,COL=14,GR=[['','a','b','wind','hit'],['fall','dead
  for(const id of ids){const e=m.ids[id]={k:[],at:[]};for(const PO of GR){let k=33,all;for(;;k-=.5){all=PO.map(p=>{const[c2,g2]=cv(S*2,S*2);unit(g2,'ember',id,S,S,k,0,{k:1.1,pose:p});return[c2,bbox(g2,0,0,S*2)]});
   if(all.every(([,b])=>b[0]>=S/2+1&&b[1]>=S/2+1&&b[0]+b[2]<=S*1.5-1&&b[1]+b[3]<=S*1.5-1))break}
   for(const[c2]of all){const x=n%COL*S,y=(n/COL|0)*S;n++;g.drawImage(c2,S/2,S/2,S,S,x,y,S,S);e.k.push(k);e.at.push([x,y])}}}
+ return[c.toDataURL(),m]};
+// stages 1-5 of one unit in one sheet (the game loads only the ones it shows): rows = stages, columns =
+// the seven poses of `poses`; below them the five standing pictures for the cards.
+window.stageIds=()=>Object.keys(EV);
+window.stage=(id,S)=>{const P=224,W=Math.max(S*7,P*5),[c,g]=cv(W,S*5+P),m={size:S,pic:P,k:[],at:[],pics:[]};
+ const fit=(S,PO,t,k)=>{CELL=S;for(;;k-=.5){const all=PO.map(p=>{const[c2,g2]=cv(S*2,S*2);unitAt(g2,'ember',id,t,S,S,k,0,{k:1.1,pose:p});return[c2,bbox(g2,0,0,S*2)]});
+  if(all.every(([,b])=>b[0]>=S/2+1&&b[1]>=S/2+1&&b[0]+b[2]<=S*1.5-1&&b[1]+b[3]<=S*1.5-1)){CELL=0;return[all,k]}}};
+ for(let t=1;t<6;t++){const ks=[],at=[];for(const PO of[['','a','b','wind','hit'],['fall','dead']]){const[all,k]=fit(S,PO,t,S*.295);for(const[c2]of all){const x=ks.length*S,y=(t-1)*S;g.drawImage(c2,S/2,S/2,S,S,x,y,S,S);ks.push(k);at.push([x,y])}}m.k.push(ks);m.at.push(at);
+  const[[[c2,b]]]=fit(P,[''],t,64),x=(t-1)*P;g.drawImage(c2,P/2,P/2,P,P,x,S*5,P,P);m.pics.push({at:[x,S*5],box:[b[0]-P/2,b[1]-P/2,b[2],b[3]]})}
  return[c.toDataURL(),m]};
 // towers in layers: the base, then the top at rest, two idle moves, loading and firing. One scale per tower.
 window.towers=()=>{const S=200,ids=Object.keys(TT),L=['base','','a','b','wind','hit'],[c,g]=cv(S*L.length,S*ids.length),m={size:S,ids:{}};

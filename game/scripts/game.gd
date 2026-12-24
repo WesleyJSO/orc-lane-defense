@@ -68,6 +68,7 @@ var _save_timer := 0.0
 func _ready() -> void:
 	B = load_balance()
 	load_game()
+	Art.stage_fn = stage_of
 
 
 static func load_balance() -> Dictionary:
@@ -369,6 +370,11 @@ func level_squad(d: Dictionary) -> bool:
 	save_game()
 	changed.emit()
 	return true
+
+
+## How evolved a unit looks, 0..5: a troop's diamond rank / 10, a hero's stars (Wesley, 2026-12-24).
+func stage_of(id: String) -> int:
+	return int(hero_stars[id]) if hero_stars.has(id) else troop_rank(id) / 10
 
 
 # ---------- hero stars ----------
