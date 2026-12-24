@@ -1443,6 +1443,15 @@ func _walk_to(u: Dictionary, x: float, y: float, dt: float) -> void:
 	u.y += v.y
 
 
+## Gives back a share of its full life, never above it; "healed" adds up what it got, for the
+## drawing (BattleView empties it).
+static func heal(o: Dictionary, share: float) -> void:
+	var got := minf(float(o.maxhp) - float(o.hp), float(o.maxhp) * share)
+	if got > 0.0:
+		o.hp += got
+		o.healed = float(o.get("healed", 0.0)) + got
+
+
 func _support(u: Dictionary, dt: float) -> void:
 	# attackers among them (the Sage) throw a bolt at the orc in reach; healers only face
 	# an orc when they have something to cast at it, so no empty attack moves
@@ -1464,7 +1473,7 @@ func _support(u: Dictionary, dt: float) -> void:
 		gate_hp = minf(gate_max, gate_hp + gate_max * float(u.def.get("heal", 0.0)) * float(cc.gate_heal_share))
 	for o in _near(u.x, u.y, u.range):
 		if o.team == u.team and Vector2(o.x - u.x, o.y - u.y).length() <= u.range:
-			o.hp = maxf(o.hp, minf(o.maxhp, o.hp + o.maxhp * float(u.def.get("heal", 0.0)) * float(u.get("healm", 1.0))))
+			heal(o, float(u.def.get("heal", 0.0)) * float(u.get("healm", 1.0)))
 
 
 func _log(e: Dictionary) -> void:

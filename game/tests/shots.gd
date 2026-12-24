@@ -58,6 +58,7 @@ func _ready() -> void:
 	for i in 70:
 		await get_tree().process_frame
 	await _shot("battle_stages")
+	await _ring_shots()
 	main._on_tab("heroes")
 	await _shot("heroes_stages")
 	main._troop_popup(Game.troop_def("mage"))
@@ -282,6 +283,7 @@ func _ready() -> void:
 			await _frames(3)
 			await _shot("event_drummers_off")
 			main.event_ui.view.blink = -1
+			await _event_ring_shots()
 			for t in ["towers", "heroes", "rebuild", "shop", "ranking"]:
 				main.event_ui.tab = t
 				main.event_ui.refresh()
@@ -499,6 +501,54 @@ func _fight() -> void:
 	main.battle.fx.clear()
 	main.battle.paused = false  # a moment of real time, for shots in the air and falling bodies
 	await _frames(15)
+
+
+## Heal and buff circles from the real rules: a hurt army with a Chaplain and a Sage, then in the
+## event the same two with a Warlord and an Oracle.
+func _ring_shots() -> void:
+	var was: Array = Game.hero_selected.duplicate()
+	Game.hero_owned.append_array(["chaplain", "sage"])
+	Game.hero_selected = ["chaplain", "sage", "captain"]
+	main.battle.start()
+	var sim: BattleSim = main.battle.sim
+	for k in 200:
+		sim.step(0.05)
+	await _hurt_and_heal(main.battle, "battle_rings")
+	Game.hero_owned = Game.hero_owned.filter(func(id): return not id in ["chaplain", "sage"])
+	Game.hero_selected = was
+	main.battle.start()
+
+
+func _event_ring_shots() -> void:
+	var view: BattleView = main.event_ui.view
+	var keep: Array = view.sim.units.duplicate()
+	view.sim.units = keep.filter(func(u): return u.team < 0 and u.y < 19.0)
+	for h in [["warlord", 7.6, 21.0], ["chaplain", 6.6, 23.6], ["sage", 11.4, 23.2], ["champion", 11.0, 20.6], ["oracle", 9.0, 26.5], ["captain", 6.6, 27.0]]:
+		var u: Dictionary = view.sim._make_unit(Game.hero_def(h[0]), 1, h[1], h[2], 1.0)
+		u.hero = true
+		view.sim.units.append(u)
+	await _hurt_and_heal(view, "event_rings")
+	view.sim.units = keep
+
+
+## Every unit of the player at 40% life, then one step with a heal from each healer.
+func _hurt_and_heal(view: BattleView, shot_name: String) -> void:
+	Events.set_process(false)
+	view.paused = true
+	for u in view.sim.units:
+		if u.team > 0:
+			u.hp = u.maxhp * 0.4
+	view.sim._build_grid()
+	view.sim._auras()
+	for u in view.sim.units:
+		if u.team > 0 and float(u.def.get("heal", 0.0)) > 0.0:
+			u.t = 0.0
+			view.sim._support(u, 0.05)
+	view.sim.fx.clear()
+	await get_tree().create_timer(0.3).timeout
+	await _shot(shot_name)
+	view.paused = false
+	Events.set_process(true)
 
 
 func _frames(k: int) -> void:
