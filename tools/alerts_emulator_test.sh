@@ -10,8 +10,9 @@ alarms() { adb shell dumpsys alarm > "$OUT/alarm_$1.txt"; grep -c "tag=\*walarm\
 notes() { adb shell dumpsys notification --noredact > "$OUT/notification_$1.txt"; grep -c "NotificationRecord.*pkg=$P" "$OUT/notification_$1.txt"; }
 
 boot
+echo booted
 adb shell "setprop persist.sys.locale pt-BR; setprop persist.sys.timezone America/Sao_Paulo; settings put global auto_time 0; settings put global window_animation_scale 0"
-adb shell "stop; start"; sleep 5; boot
+adb reboot; sleep 8; boot
 adb install -r "$APK"; ok $? "install"
 adb logcat -c
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 > /dev/null

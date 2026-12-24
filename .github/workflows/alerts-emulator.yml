@@ -1,6 +1,6 @@
 # Event notifications on a real Android system (emulator): builds the APK with the same steps as
 # android.yml, moves the phone's clock to the next event and checks that the notification shows.
-# Pictures and logs: artifact `alerts`. Runs only by hand or when the alert files change.
+# Results and pictures (base64) are in the job log. Runs only by hand or when the alert files change.
 name: alerts-emulator
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ concurrency:
 jobs:
   emulator:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     env:
       GH_TOKEN: ${{ github.token }}
       GODOT: 4.8
@@ -24,11 +24,23 @@ jobs:
         with:
           path: ~/godot
           key: godot-${{ env.GODOT }}-stable
+      - name: Start the phone (it boots while the game builds)
+        run: |
+          set -ux
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          df -h / | tail -1
+          SM=$ANDROID_HOME/cmdline-tools/latest/bin
+          yes 2>/dev/null | $SM/sdkmanager --install "system-images;android-35;google_apis;x86_64" emulator platform-tools | tail -3
+          echo no | $SM/avdmanager create avd -n t -k "system-images;android-35;google_apis;x86_64" -d pixel_6
+          CFG=$(find ~ -path '*t.avd/config.ini' 2>/dev/null | head -1); echo "avd: $CFG"
+          sed -i '/disk.dataPartition.size/d' $CFG && echo 'disk.dataPartition.size=3G' >> $CFG
+          export ANDROID_AVD_HOME=$(dirname $(dirname $CFG))
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > /tmp/emulator.log 2>&1 &
+          sleep 15; tail -20 /tmp/emulator.log; pgrep -f qemu-system > /dev/null
       - name: Build an emulator APK
         run: |
           set -euxo pipefail
-          # the phone's system downloads while the game builds
-          (yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "system-images;android-35;google_apis;x86_64" emulator platform-tools || true) > /tmp/sdk.log 2>&1 &
           if [ ! -f ~/godot/godot ]; then
             mkdir -p ~/godot && cd ~/godot
             gh release download $GODOT-stable --repo godotengine/godot-builds \
@@ -54,18 +66,16 @@ jobs:
           $BT/zipalign -f 4 /tmp/unsigned.apk /tmp/game.apk
           $BT/apksigner sign --ks /tmp/k.jks --ks-pass pass:android /tmp/game.apk
           $BT/aapt2 dump xmltree /tmp/game.apk --file AndroidManifest.xml | grep -A12 -i "EventAlerts\|POST_NOTIF\|BOOT_COMPLETED" | head -40
-      - name: Emulator
+      - name: Notification test
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          SM=$ANDROID_HOME/cmdline-tools/latest/bin
-          while pgrep -f sdkmanager > /dev/null; do sleep 1; done   # started before the build
-          echo no | $SM/avdmanager create avd -n t -k "system-images;android-35;google_apis;x86_64" -d pixel_6
           mkdir -p alerts
-          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > alerts/emulator.log 2>&1 &
-          PATH=$PATH:$ANDROID_HOME/platform-tools timeout 1200 bash tools/alerts_emulator_test.sh /tmp/game.apk alerts
-      - uses: actions/upload-artifact@v4
+          PATH=$PATH:$ANDROID_HOME/platform-tools timeout 600 bash tools/alerts_emulator_test.sh /tmp/game.apk alerts
+      - name: Logs and pictures
         if: always()
-        with:
-          name: alerts
-          path: alerts
+        run: |
+          tail -30 /tmp/emulator.log
+          which convert || sudo apt-get install -y -qq imagemagick > /dev/null 2>&1 || true
+          # small pictures as text, so that a session can read them from the job log
+          for f in alerts/*.png; do
+            echo "PICTURE $(basename $f .png)"; convert $f -resize 50% -quality 80 jpg:- | base64 -w 4000 | sed 's/^/B64 /'
+          done
