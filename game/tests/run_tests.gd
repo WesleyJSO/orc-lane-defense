@@ -946,13 +946,13 @@ func test_events(B: Dictionary) -> void:
 	var first := EventSchedule.info_at(c, float(c.legacy.until) + 100.0)
 	ok(first.phase == "rest" and first.n == old.n + 1 and first.start == float(c.legacy.until) + 10 * h, "first 60 h event: Friday 10:00 UTC, next id")
 	# phone alerts: at the start, or in the morning where the start falls in the night
-	var al: Array = load("res://scripts/alerts.gd").upcoming(c, mon, -3 * h)   # Brasilia: 7h, on time
+	var al: Array = EventSchedule.alerts(c, mon, -3 * h)   # Brasilia: 7h, on time
 	ok(al.size() == int(c.alerts.ahead) and al[0].at == a.start and al[0].until == a.play_end and al[0].type == a.type and al[1].at == f.start, "Brasilia is alerted at the start of each event")
-	ok(load("res://scripts/alerts.gd").upcoming(c, mon, 9 * h)[0].at == a.start, "Tokyo (19h) is alerted at the start")
-	ok(load("res://scripts/alerts.gd").upcoming(c, mon, -5 * h)[0].at == a.start + 2 * h, "New York (5h) is alerted at 7h")
-	ok(load("res://scripts/alerts.gd").upcoming(c, mon, 13 * h)[0].at == a.start + 8 * h, "23h: the alert waits for 7h")
-	ok(load("res://scripts/alerts.gd").upcoming(c, a.start + 60.0, -3 * h)[0].at == f.start, "no alert for an event that already started")
-	ok(load("res://scripts/alerts.gd").upcoming(c, a.start + 60.0, -5 * h)[0].at == a.start + 2 * h, "an alert waiting for the morning is kept")
+	ok(EventSchedule.alerts(c, mon, 9 * h)[0].at == a.start, "Tokyo (19h) is alerted at the start")
+	ok(EventSchedule.alerts(c, mon, -5 * h)[0].at == a.start + 2 * h, "New York (5h) is alerted at 7h")
+	ok(EventSchedule.alerts(c, mon, 13 * h)[0].at == a.start + 8 * h, "23h: the alert waits for 7h")
+	ok(EventSchedule.alerts(c, a.start + 60.0, -3 * h)[0].at == f.start, "no alert for an event that already started")
+	ok(EventSchedule.alerts(c, a.start + 60.0, -5 * h)[0].at == a.start + 2 * h, "an alert waiting for the morning is kept")
 	var b := EventSchedule.sort_board({"a": {"n": "A", "s": 5, "t": 20}, "b": {"n": "B", "s": 9, "t": 30}, "c": {"n": "C", "s": 5, "t": 10}}, "a")
 	ok(b[0].u == "b" and b[1].u == "c" and b[2].u == "a" and b[2].me, "ranking: score, then who got there first")
 	# the castle: a fresh castle holds the first levels; strong towers and heroes go far

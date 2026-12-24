@@ -37,38 +37,13 @@ func _ready() -> void:
 	replan()
 
 
-## The next alerts: [{type, at, until}], unix times. One that falls in the quiet hours of the
-## player's night (utc_offset in seconds) waits for the morning; the event is still on by then.
-static func upcoming(c: Dictionary, t: float, utc_offset: float) -> Array:
-	var a: Dictionary = c.alerts
-	var out: Array = []
-	var from := t
-	while out.size() < int(a.ahead):
-		var i := EventSchedule.info_at(c, from)
-		if i.is_empty():
-			break
-		from = float(i.end) + 1.0
-		var at := _after_quiet(float(i.start), utc_offset, float(a.quiet_from), float(a.quiet_to))
-		if at > t and at < float(i.play_end):
-			out.append({"type": i.type, "at": at, "until": i.play_end})
-	return out
-
-
-## t, or the end of the quiet hours (local time, past midnight) if t is inside them.
-static func _after_quiet(t: float, utc_offset: float, quiet_from: float, quiet_to: float) -> float:
-	var hour := fposmod(t + utc_offset, 86400.0) / 3600.0
-	if hour >= quiet_from or hour < quiet_to:
-		return t + fposmod(quiet_to - hour, 24.0) * 3600.0
-	return t
-
-
 ## Hands the phone the alerts of the next events (none if the switch is off).
 func replan() -> void:
 	if _java == null:
 		return
 	var list: Array = []
 	if wanted:
-		list = upcoming(Events.cfg(), Events.now(), float(Time.get_time_zone_from_system().bias) * 60.0)
+		list = EventSchedule.alerts(Events.cfg(), Events.now(), float(Time.get_time_zone_from_system().bias) * 60.0)
 		if test_at > Events.now():
 			list.push_front({"type": Events.info().type, "at": test_at, "until": test_at + 3600.0})
 	var to_phone := Time.get_unix_time_from_system() - Events.now()   # the alarms follow the phone's clock
