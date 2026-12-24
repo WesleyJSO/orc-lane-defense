@@ -11,6 +11,7 @@ extends Node
 
 signal changed
 signal toast(text: String)
+signal level_ended(won: bool, text: String)  # while the event is on screen: the win or lose band (ResultBand)
 
 const STATE_PATH := "user://events.json"
 const DB_URL := "https://orc-lane-defense-default-rtdb.firebaseio.com"
@@ -635,9 +636,11 @@ func castle_step(delta: float) -> void:
 	if s.state == "failed":
 		st.falls = int(st.falls) + 1
 		if viewing:
-			toast.emit((tr("The bonfire went out! Night %d starts again.") if not s.camp.is_empty() else tr("The gate fell! Level %d starts again.")) % s.map_index)
+			level_ended.emit(false, _lost_text(s))
 		Analytics.event("event_gate_fell", {"event": str(st.type), "level": s.map_index})
 		s.start_castle(s.cc, s.map_index)
+	elif s.map_index > l0 and viewing:
+		level_ended.emit(true, _won_text(s, s.map_index - 1))
 	st.level = s.map_index
 	st.kills = s.kills
 	st.top = maxi(int(st.top), s.map_index)
@@ -647,6 +650,19 @@ func castle_step(delta: float) -> void:
 	if s.map_index != l0:
 		save()
 		changed.emit()
+
+
+## Words under VICTORY! and DEFEAT; an event with its own mechanic adds its own here.
+func _won_text(s: BattleSim, done: int) -> String:
+	if not s.camp.is_empty():
+		return tr("Night %d cleared") % done
+	return tr("Level %d cleared") % done
+
+
+func _lost_text(s: BattleSim) -> String:
+	if not s.camp.is_empty():
+		return tr("The bonfire went out! Night %d starts again.") % s.map_index
+	return tr("The gate fell! Level %d starts again.") % s.map_index
 
 
 # ---------- milestones ----------

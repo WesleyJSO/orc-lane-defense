@@ -136,8 +136,17 @@ func _ready() -> void:
 	main._on_map_ended(false)
 	await _shot("defeat")
 	main._close_popup()
-	main._toast(tr("Map cleared!") + "  ◆ +5")
-	await _shot("map_cleared")
+	# win bands; the map's end starts the next battle 1.2 s later, so wait before going on
+	for k in [["map_cleared", 27], ["level_up", 30]]:
+		Game.map = k[1]
+		Game.best_map = k[1]
+		main._on_map_ended(true)
+		await get_tree().create_timer(0.5).timeout
+		await _shot(k[0])
+		await get_tree().create_timer(2.0).timeout
+	Game.map = 27
+	Game.best_map = 27
+	main.battle.start()
 	Game.troop_offer = ["mage", "knight", "shield"]
 	main._troop_choice_popup()
 	await _shot("choose")
@@ -203,6 +212,11 @@ func _ready() -> void:
 		Events.sim.fx.clear()  # too many at once: show only what flies now
 		await _frames(25)
 		await _shot("event_" + ty)
+		for won in [true, false]:
+			Events.level_ended.emit(won, Events._won_text(Events.sim, 12) if won else Events._lost_text(Events.sim))
+			await get_tree().create_timer(0.4).timeout
+			await _shot("event_%s_%s" % [ty, "won" if won else "lost"])
+		await get_tree().create_timer(2.0).timeout
 		if ty == "horde":
 			var s: BattleSim = Events.sim
 			s.gate_hp = s.gate_max * 0.25   # hurt: the light is small
