@@ -760,7 +760,7 @@ func _ready() -> void:
 	main._update_dynamic()
 	var dmg0: float = main._troop_dmg(Game.B.troops[0])
 	var rate0: float = main.battle.sim.troop_rate(Game.B.troops[0].id)
-	var cap0 := Game.compute_offline(1e9)
+	var away0 := Game.compute_offline(1e9)
 	for b in ups:
 		ok(not b.disabled, "upgrade %s can be bought" % b.get_meta("up"))
 		b.pressed.emit()
@@ -768,7 +768,7 @@ func _ready() -> void:
 	ok(Game.points == 10000 - 36, "first levels cost 5x2 + 4 + 10 + 6 + 6 Glory (%d left)" % Game.points)
 	ok(is_equal_approx(main._troop_dmg(Game.B.troops[0]), dmg0 * 1.1), "Sharp weapons: +10%% damage on the card")
 	ok(is_equal_approx(main.battle.sim.troop_rate(Game.B.troops[0].id), rate0 * 1.05), "Reinforcements: +5%% troops per second at once")
-	ok(is_equal_approx(Game.battle_speed(), 1.02) and is_equal_approx(Game.away_cap_h(), float(Game.B.offline.cap_hours) + 1.0) and Game.compute_offline(1e9) >= cap0, "game speed and offline time")
+	ok(is_equal_approx(Game.battle_speed(), 1.02) and is_equal_approx(Game.away_cap_h(), float(Game.B.offline.cap_hours) + 1.0) and Game.compute_offline(1e9) >= away0, "game speed and offline time")
 	Game.glory_ups.speed = 10
 	ok(Game.glory_up_cost("speed") == -1 and not Game.buy_glory_up("speed"), "game speed stops at level 10")
 	Game.save_game()
