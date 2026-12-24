@@ -84,7 +84,7 @@ func groups() -> Array:
 			["chest", tr("Chest of diamonds"), tr("The biggest pack of diamonds.")],
 			["goldchest", tr("Gold chest"), tr("A lot of gold at once.")],
 			["timeskip", tr("Time skip"), tr("The event gold of some hours, at once.")],
-			["crown", tr("Crown"), tr("This player bought the Supreme offer in this event.")],
+			["crown", tr("Crown"), tr("This player bought the x5 offer in this event.")],
 		]],
 		[tr("Warlord Hunt"), [
 			["hunt_boss", tr("Boss"), tr("The boss of this hunt and his life.")],

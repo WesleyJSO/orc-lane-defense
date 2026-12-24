@@ -725,7 +725,7 @@ func _damage(d: Dictionary, kind: String, lv := -1) -> float:
 
 ## The unit's numbers at an event level (BattleSim.leveled); -1: the current one.
 func _ld(d: Dictionary, lv := -1) -> Dictionary:
-	return BattleSim.leveled(Game.B, d, lv if lv >= 0 else Events.level(str(d.id)))
+	return BattleSim.leveled(Game.B, d, lv if lv >= 0 else Events.level(str(d.id)), Events.is_hunt())
 
 
 ## Attacks per second in the event, the same on the row and in the pop-up: arrows and bullets fire
@@ -755,7 +755,7 @@ func _unit_popup(d: Dictionary, kind: String) -> void:
 		lv_l.text = tr("Lv %d") % (lv + 1)
 		var now := _values(d, kind)
 		var items: Array = m._unit_items(_ld(d), now)
-		if Events.st.get("type", "") == "hunt":   # every tower reaches the boss: range means nothing here
+		if Events.is_hunt():   # every tower reaches the boss: range means nothing here
 			items = items.filter(func(it): return it[0] != "range")
 		if kind != "tower":
 			items.append(["movespeed", Game.num(float(d.get("speed", 0.0)), 1)])
@@ -773,8 +773,8 @@ func _unit_popup(d: Dictionary, kind: String) -> void:
 func _stats(d: Dictionary, kind: String) -> Array:
 	var c := Events.castle_cfg()
 	var lv := Events.level(str(d.id))
-	var mult := BattleSim.castle_mult(c, lv) * float(BattleSim.leveled(Game.B, d, lv).dmg_k)
-	d = BattleSim.leveled(Game.B, d, lv)
+	d = BattleSim.leveled(Game.B, d, lv, Events.is_hunt())
+	var mult := BattleSim.castle_mult(c, lv) * float(d.dmg_k)
 	var parts: Array = []
 	if kind == "tower":
 		mult *= float(c.tower_atk) * (1.0 + Events.up_value("walls") + Events.veteran_bonus())
@@ -954,25 +954,39 @@ func _up_text(id: String) -> String:
 	return id
 
 
-const OFFER_LOOK := {   # card, picture box, big pictures, head of the pop-up (approved by Wesley, 2026-12-23)
-	"ev_x2g": [Color("2d5f8f"), Color("3f83c0"), ["gold"], "gold"],
-	"ev_x2": [Color("8a3f35"), Color("b85a4b"), ["coin"], "crest"],
-	"ev_x3": [Color("5f479c"), Color("33235f"), ["sigil", "coin"], "lux"],
-	"ev_x5": [Color("7a5313"), Color("b98120"), ["sigil", "coin"], "supreme"],
+## Card, picture box and head of the pop-up of each offer; names and pictures are the event's own
+## (approved by Wesley, 2026-12-24).
+const OFFER_LOOK := {
+	"ev_x2g": [Color("2d5f8f"), Color("3f83c0"), "gold"],
+	"ev_x2": [Color("8a3f35"), Color("b85a4b"), "crest"],
+	"ev_x3": [Color("5f479c"), Color("33235f"), "lux"],
+	"ev_x5": [Color("7a5313"), Color("b98120"), "supreme"],
 }
+
+
+func _offer_name(it: Dictionary) -> String:
+	return tr(str(it.names[Events.st.get("type", "siege")]))
+
+
+func _offer_icon(it: Dictionary) -> String:
+	return "offer_%s%d" % [Events.st.get("type", "siege"), OFFER_LOOK.keys().find(it.id) + 1]
 
 
 func _offer_text(id: String) -> String:
 	match id:
 		"ev_x2g":
-			return tr("All event gold doubled.")
+			return _by_event(tr("All gold of the siege doubled."), tr("All gold of the hunt doubled."), tr("All gold of the night doubled."))
 		"ev_x2":
-			return I18n.coin_tr("Event Sigils, Crests and gold doubled.")
+			return I18n.coin_tr("Crests, Sigils and gold doubled.")
 		"ev_x3":
-			return I18n.coin_tr("Event Sigils, Crests and gold tripled.")
+			return I18n.coin_tr("Crests, Sigils and gold tripled.")
 		"ev_x5":
-			return I18n.coin_tr("Event Sigils, Crests and gold x5, and a crown beside your name in the ranking.")
+			return I18n.coin_tr("Crests, Sigils and gold x5, and a crown in the ranking.")
 	return ""
+
+
+func _by_event(siege: String, hunt: String, horde: String) -> String:
+	return {"hunt": hunt, "horde": horde}.get(Events.st.get("type", ""), siege)
 
 
 ## What an offer gives, most important first (Wesley, 2026-12-23): Sigils, Crests, gold, diamonds.
@@ -988,14 +1002,8 @@ func _offer_items(it: Dictionary, with_gems := true) -> Array:
 
 ## The offer's picture with its multiplier in the corner.
 func _offer_pic(it: Dictionary) -> Control:
-	var look: Array = OFFER_LOOK[it.id]
-	var p: Panel = m.look.pic_box(look[1])
-	var pics: Array = look[2]
-	if pics.size() == 1:
-		m._place_icon(p, pics[0], Rect2(12, 28, 66, 66))
-	else:
-		m._place_icon(p, pics[0], Rect2(7, 36, 50, 50))
-		m._place_icon(p, pics[1], Rect2(44, 39, 54, 54))
+	var p: Panel = m.look.pic_box(OFFER_LOOK[it.id][1])
+	m._place_icon(p, _offer_icon(it), Rect2(8, 22, 78, 78))
 	var x: Label = m._outlined(m._label("x%d" % int(it.gold_x), 30))
 	x.remove_theme_font_override("font")
 	x.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -1016,8 +1024,8 @@ func _bought_offer(it: Dictionary) -> void:
 ## An offer on its own card, before paying. With a smaller offer already bought it shows what
 ## changes and that they do not add up (Wesley, 2026-12-23).
 func _offer_card(it: Dictionary) -> void:
-	var face: String = OFFER_LOOK[it.id][3]
-	var v: VBoxContainer = m.look.popup(I18n.coin_tr(str(it.name)), face, face, {"x": "x%d" % int(it.gold_x), "h": 252.0 if face == "supreme" else 226.0,
+	var face: String = OFFER_LOOK[it.id][2]
+	var v: VBoxContainer = m.look.popup(_offer_name(it), face, _offer_icon(it), {"x": "x%d" % int(it.gold_x), "h": 252.0 if face == "supreme" else 226.0,
 			"under": [m.look.once_tag()] if Events.promo(it) else []})
 	var own := Events.top_offer()
 	if own.is_empty():
@@ -1062,7 +1070,7 @@ func _shop_offer_row(it: Dictionary) -> void:
 	var o := {"badge": "crown", "rim": m.GOLD} if it.get("crown", false) else {}
 	if Events.promo(it):
 		o = {"tag": m.look.sale_tag(Events.price(it), float(it.usd)), "under": m.look.once_tag(), "was": float(it.usd), "rim": Color("ff6a55")}
-	list.add_child(m.look.card(OFFER_LOOK[it.id][0], _offer_pic(it), I18n.coin_tr(str(it.name)), _offer_text(str(it.id)), _offer_items(it), b, o))
+	list.add_child(m.look.card(OFFER_LOOK[it.id][0], _offer_pic(it), _offer_name(it), _offer_text(str(it.id)), _offer_items(it), b, o))
 
 
 ## A small shop card: big line (icon and text), a dim line under it, the button. Returns the dim line's label.
@@ -1119,7 +1127,7 @@ func _build_shop() -> void:
 
 	var open := Events.skips_open()
 	if open:
-		m.look.title(list, tr("Time skips"))
+		m.look.title(list, _by_event(tr("Fast-forward the siege"), tr("Fast-forward the hunt"), tr("Fast-forward the night")))
 		var g: GridContainer = m.look.grid(list, 3)
 		for it in items.filter(func(x): return x.has("skip_h")):
 			var h := int(it.skip_h)
@@ -1131,7 +1139,7 @@ func _build_shop() -> void:
 		if Events.skips_open() != open:
 			refresh.call_deferred())
 
-	m.look.title(list, tr("Boosts"))
+	m.look.title(list, _by_event(tr("Drums of the siege"), tr("Fury of the hunt"), tr("Fire of the night")))
 	var bg_: GridContainer = m.look.grid(list, 2)
 	for it in items.filter(func(x): return x.has("boost_x") or x.has("drums_s")):
 		var ad: bool = it.get("ad", false)
@@ -1197,7 +1205,7 @@ func _build_ranking() -> void:
 	tv.add_child(live)
 	if Events.playing():
 		if st.get("test", false):
-			_note(tr("Test event: no room or ranking."))
+			_note(tr("Test event: made-up players on this phone only, no prizes."))
 		var edge := MarginContainer.new()   # room for the glow around the player's own row
 		for k in ["left", "right", "top"]:
 			edge.add_theme_constant_override("margin_" + k, 6)

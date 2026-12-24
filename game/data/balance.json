@@ -1139,6 +1139,7 @@
    {"day": 1, "hour": 10, "hours": 60},
    {"day": 4, "hour": 10, "hours": 60}
   ],
+  "alerts": {"_doc": "Phone notification when an event starts (alerts.gd). ahead = how many coming events the phone knows about: 2 = the next 7 days, so players who stopped opening the game are left alone. A start between quiet_from and quiet_to (the phone's local hours) is announced at quiet_to. 7 keeps the 7h start in Brasilia on time.", "ahead": 2, "quiet_from": 23, "quiet_to": 7},
   "legacy": {"until": 1798156800, "start_utc_hour": 0, "slots": [{"day": 1, "days": 3}, {"day": 4, "days": 3}]},
   "types": [
    "siege",
@@ -1456,13 +1457,13 @@
     "ups": [{"id": "fire_reach", "cost": 15, "growth": 1.25}, {"id": "fire_torches", "cost": 500, "growth": 5.0}, {"id": "fire_speed", "cost": 150, "growth": 1.3}, {"id": "fire_flame", "cost": 150, "growth": 1.15}]
    }
   },
-  "shop_doc": "first_usd = one-time promotion price of an offer, once per player (Wesley, 2026-12-24). Event shop (Wesley, 2026-12-23). Offers (gold_x) multiply gold, Crests per Prestige and Hero Sigils of this event: only the highest one bought counts, and it takes itself and the smaller ones off the shelf. skip_h = hours of gold at the best rate of the event, from skip_level on. boost_x = short gold boosts for diamonds.",
+  "shop_doc": "names = the offer's name in each event (Wesley, 2026-12-24); pictures offer_<event><n> in icons.js. first_usd = one-time promotion price of an offer, once per player (Wesley, 2026-12-24). Event shop (Wesley, 2026-12-23). Offers (gold_x) multiply gold, Crests per Prestige and Hero Sigils of this event: only the highest one bought counts, and it takes itself and the smaller ones off the shelf. skip_h = hours of gold at the best rate of the event, from skip_level on. boost_x = short gold boosts for diamonds.",
   "skip_level": 10,
   "shop": [
-   {"id": "ev_x2g", "name": "Gold offer", "usd": 4.99, "gold_x": 2, "diamonds": 100},
-   {"id": "ev_x2", "name": "Crest offer", "usd": 9.99, "first_usd": 2.99, "gold_x": 2, "crest_x": 2, "sigil_x": 2, "diamonds": 200},
-   {"id": "ev_x3", "name": "Deluxe offer", "usd": 29.99, "gold_x": 3, "crest_x": 3, "sigil_x": 3, "diamonds": 700},
-   {"id": "ev_x5", "name": "Supreme offer", "usd": 69.99, "gold_x": 5, "crest_x": 5, "sigil_x": 5, "diamonds": 2000, "crown": true},
+   {"id": "ev_x2g", "names": {"siege": "Castle Chest", "hunt": "Hunter's Pouch", "horde": "Night's Loot"}, "usd": 4.99, "gold_x": 2, "diamonds": 100},
+   {"id": "ev_x2", "names": {"siege": "Royal Banners", "hunt": "Flask of Souls", "horde": "Ear Trophy"}, "usd": 9.99, "first_usd": 2.99, "gold_x": 2, "crest_x": 2, "sigil_x": 2, "diamonds": 200},
+   {"id": "ev_x3", "names": {"siege": "King's Treasure", "hunt": "Warlord's Spoils", "horde": "Horde Cart"}, "usd": 29.99, "gold_x": 3, "crest_x": 3, "sigil_x": 3, "diamonds": 700},
+   {"id": "ev_x5", "names": {"siege": "Castle Crown", "hunt": "Warlord's Throne", "horde": "Crown of Fire"}, "usd": 69.99, "gold_x": 5, "crest_x": 5, "sigil_x": 5, "diamonds": 2000, "crown": true},
    {"id": "ev_skip2", "usd": 1.99, "skip_h": 2},
    {"id": "ev_skip12", "usd": 9.99, "skip_h": 12},
    {"id": "ev_skip72", "usd": 49.99, "skip_h": 72},

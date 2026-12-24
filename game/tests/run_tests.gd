@@ -682,6 +682,17 @@ func test_level_gains(B: Dictionary) -> void:
 	ok(drops.is_empty(), "a level never lowers tower damage per hit (%s)" % str(drops.slice(0, 5)))
 	var arrow := _def(B.towers, "arrow")
 	ok(float(BattleSim.leveled(B, arrow, 10).cd) < float(arrow.cd), "arrow levels attack faster")
+	# Warlord Hunt: no range from levels, and nothing paid for it
+	var balli: Dictionary = {}
+	var drum_t: Dictionary = {}
+	for d in B.towers:
+		if d.id == "ballista":
+			balli = d
+		if d.id == "drum":
+			drum_t = d
+	var bh := BattleSim.leveled(B, balli, 20, true)
+	ok(float(bh.range) == float(balli.range) and is_equal_approx(float(bh.dmg_k), 1.0), "hunt: ballista keeps its range and full damage per level")
+	ok(float(BattleSim.leveled(B, drum_t, 20, true).range) == float(drum_t.range) and BattleSim.leveled(B, drum_t, 50, true).maxed and not BattleSim.leveled(B, drum_t, 49, true).maxed, "hunt: drum grows only haste, Max at its cap")
 	ok(is_equal_approx(float(BattleSim.leveled(B, arrow, 500).cd), float(arrow.cd) / 2.0), "arrow attack speed stops at its cap")
 	ok(int(BattleSim.leveled(B, _def(B.towers, "spike"), 8).spikes) == int(_def(B.towers, "spike").spikes) + 2, "spike post gets more spikes")
 	ok(float(BattleSim.leveled(B, _def(B.towers, "ballista"), 10).range) > float(_def(B.towers, "ballista").range), "ballista levels reach farther")
@@ -945,6 +956,14 @@ func test_events(B: Dictionary) -> void:
 	ok(old.phase == "results" and old.end == float(c.legacy.until) and old.start == float(c.legacy.until) - 3 * 86400.0, "old event keeps its 3 days")
 	var first := EventSchedule.info_at(c, float(c.legacy.until) + 100.0)
 	ok(first.phase == "rest" and first.n == old.n + 1 and first.start == float(c.legacy.until) + 10 * h, "first 60 h event: Friday 10:00 UTC, next id")
+	# phone alerts: at the start, or in the morning where the start falls in the night
+	var al: Array = EventSchedule.alerts(c, mon, -3 * h)   # Brasilia: 7h, on time
+	ok(al.size() == int(c.alerts.ahead) and al[0].at == a.start and al[0].until == a.play_end and al[0].type == a.type and al[1].at == f.start, "Brasilia is alerted at the start of each event")
+	ok(EventSchedule.alerts(c, mon, 9 * h)[0].at == a.start, "Tokyo (19h) is alerted at the start")
+	ok(EventSchedule.alerts(c, mon, -5 * h)[0].at == a.start + 2 * h, "New York (5h) is alerted at 7h")
+	ok(EventSchedule.alerts(c, mon, 13 * h)[0].at == a.start + 8 * h, "23h: the alert waits for 7h")
+	ok(EventSchedule.alerts(c, a.start + 60.0, -3 * h)[0].at == f.start, "no alert for an event that already started")
+	ok(EventSchedule.alerts(c, a.start + 60.0, -5 * h)[0].at == a.start + 2 * h, "an alert waiting for the morning is kept")
 	var b := EventSchedule.sort_board({"a": {"n": "A", "s": 5, "t": 20}, "b": {"n": "B", "s": 9, "t": 30}, "c": {"n": "C", "s": 5, "t": 10}}, "a")
 	ok(b[0].u == "b" and b[1].u == "c" and b[2].u == "a" and b[2].me, "ranking: score, then who got there first")
 	# the castle: a fresh castle holds the first levels; strong towers and heroes go far

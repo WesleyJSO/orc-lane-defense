@@ -61,6 +61,7 @@ jobs:
           touch android/build/.gdignore
           printf '%s' "$GODOT.stable" > android/.build_version
           python3 ../tools/patch_android_gradle.py android/build/build.gradle
+          python3 ../tools/install_event_alerts.py android/build
           head -40 android/build/build.gradle
           $G --headless --script res://tests/run_tests.gd
           VERSION=$(grep -oP 'version/name="\K[^"]+' export_presets.cfg)

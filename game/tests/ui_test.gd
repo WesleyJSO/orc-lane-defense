@@ -636,6 +636,7 @@ func _ready() -> void:
 	Events.test_event("horde")
 	Events.tick()
 	ok(Events.st.id == "test", "test event is not replaced by the schedule")
+	ok(Events.board.size() == 30 and Events.my_rank > 0, "test event: made-up ranking with the player in it (%d rows)" % Events.board.size())
 	# Warlord Hunt: its three upgrades sit above the rows, cost event gold and go back with a Prestige
 	Events.test_event("hunt")
 	main.open_events()
@@ -748,6 +749,12 @@ func _ready() -> void:
 	tap.call()
 	ok(main.popup != null, "the privacy question waits for an answer")
 	main._close_popup()
+	var went := [false]
+	main._alerts_popup(func(): went[0] = true)
+	tap.call()
+	ok(main.popup == null and went[0] and Alerts.offered, "the event notification card closes and goes on to the event")
+	Alerts.offered = false
+	Alerts._save()
 	# local prices
 	ok(Game.local_price(0.99, "USD") == "$0.99", "USD price")
 	ok(Game.local_price(0.99, "BRL") == "R$ 5,99", "BRL price " + Game.local_price(0.99, "BRL"))
@@ -1048,7 +1055,7 @@ func _event_shop_test(main: Control) -> void:
 		for l in main.popup.find_children("*", "Label", true, false):
 			seen[l.text] = true
 		main._close_popup()
-	ok(seen.has(tr("Gold offer")) and seen.has(I18n.coin_tr("Crest offer")) and seen.has(tr("Deluxe offer")) and seen.has(tr("Supreme offer")), "offer card takes turns between the four offers")
+	ok(["ev_x2g", "ev_x2", "ev_x3", "ev_x5"].all(func(id): return seen.has(main.event_ui._offer_name(_shop_item(id)))), "offer card takes turns between the four offers")
 	var g := Events.gold_mult()
 	ok(Events.buy(_shop_item("ev_x2g")) and is_equal_approx(Events.gold_mult(), g * 2.0) and Game.diamonds == gem0 + 100, "Gold offer: gold x2 and diamonds")
 	Events.st.top = 30

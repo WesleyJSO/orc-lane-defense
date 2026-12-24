@@ -2247,13 +2247,6 @@
   "ko": "테스트 이벤트 종료",
   "zh_TW": "測試活動已停止"
  },
- "Test event: no room or ranking.": {
-  "pt": "Evento de teste: sem sala nem ranking.",
-  "es": "Evento de prueba: sin sala ni ranking.",
-  "ja": "テストイベント: ルームとランキングなし。",
-  "ko": "테스트 이벤트: 방과 순위 없음.",
-  "zh_TW": "測試活動: 無房間與排名。"
- },
  "Stop": {
   "pt": "Parar",
   "es": "Detener",
@@ -4319,34 +4312,6 @@
   "ko": "획득",
   "zh_TW": "獲得"
  },
- "All event gold doubled.": {
-  "pt": "Todo o ouro do evento em dobro.",
-  "es": "Todo el oro del evento al doble.",
-  "ja": "イベントのゴールドがすべて2倍。",
-  "ko": "이벤트 골드가 모두 2배.",
-  "zh_TW": "活動金幣全部加倍。"
- },
- "Event Sigils, Crests and gold doubled.": {
-  "pt": "Sigilos, brasões e ouro do evento em dobro.",
-  "es": "Sellos, blasones y oro del evento al doble.",
-  "ja": "イベントの紋章、盾章、ゴールドが2倍。",
-  "ko": "이벤트 인장, 문장, 골드가 2배.",
-  "zh_TW": "活動的英雄紋章、徽章和金幣加倍。"
- },
- "Event Sigils, Crests and gold tripled.": {
-  "pt": "Sigilos, brasões e ouro do evento em triplo.",
-  "es": "Sellos, blasones y oro del evento al triple.",
-  "ja": "イベントの紋章、盾章、ゴールドが3倍。",
-  "ko": "이벤트 인장, 문장, 골드가 3배.",
-  "zh_TW": "活動的英雄紋章、徽章和金幣變三倍。"
- },
- "Event Sigils, Crests and gold x5, and a crown beside your name in the ranking.": {
-  "pt": "Sigilos, brasões e ouro x5, e uma coroa ao lado do seu nome no ranking.",
-  "es": "Sellos, blasones y oro x5, y una corona junto a tu nombre en la clasificación.",
-  "ja": "イベントの紋章、盾章、ゴールドが5倍。ランキングで名前の横に王冠が付きます。",
-  "ko": "이벤트 인장, 문장, 골드가 5배. 순위표의 이름 옆에 왕관이 붙습니다.",
-  "zh_TW": "活動的英雄紋章、徽章和金幣變五倍，排行榜上你的名字旁會有王冠。"
- },
  "Event offers": {
   "pt": "Ofertas do evento",
   "es": "Ofertas del evento",
@@ -4382,13 +4347,6 @@
   "ko": "x%d 적용 중",
   "zh_TW": "x%d 生效中"
  },
- "Time skips": {
-  "pt": "Avanço de tempo",
-  "es": "Avance de tiempo",
-  "ja": "時間スキップ",
-  "ko": "시간 건너뛰기",
-  "zh_TW": "時間快轉"
- },
  "Time skip": {
   "pt": "Avanço de tempo",
   "es": "Avance de tiempo",
@@ -4403,54 +4361,12 @@
   "ko": "몇 시간 분량의 이벤트 골드를 바로 받습니다.",
   "zh_TW": "立即獲得數小時的活動金幣。"
  },
- "Boosts": {
-  "pt": "Turbos",
-  "es": "Turbos",
-  "ja": "ブースト",
-  "ko": "부스트",
-  "zh_TW": "加速"
- },
  "Crown": {
   "pt": "Coroa",
   "es": "Corona",
   "ja": "王冠",
   "ko": "왕관",
   "zh_TW": "王冠"
- },
- "This player bought the Supreme offer in this event.": {
-  "pt": "Este jogador comprou a Oferta Suprema neste evento.",
-  "es": "Este jugador compró la Oferta Suprema en este evento.",
-  "ja": "このイベントで最上級オファーを購入したプレイヤー。",
-  "ko": "이 이벤트에서 최고급 상품을 구매한 플레이어.",
-  "zh_TW": "這位玩家在本次活動購買了至尊優惠。"
- },
- "Gold offer": {
-  "pt": "Oferta de Ouro",
-  "es": "Oferta de Oro",
-  "ja": "ゴールドオファー",
-  "ko": "골드 상품",
-  "zh_TW": "金幣優惠"
- },
- "Crest offer": {
-  "pt": "Oferta de Brasões",
-  "es": "Oferta de Blasones",
-  "ja": "盾章オファー",
-  "ko": "문장 상품",
-  "zh_TW": "徽章優惠"
- },
- "Deluxe offer": {
-  "pt": "Oferta de Luxo",
-  "es": "Oferta de Lujo",
-  "ja": "豪華オファー",
-  "ko": "디럭스 상품",
-  "zh_TW": "豪華優惠"
- },
- "Supreme offer": {
-  "pt": "Oferta Suprema",
-  "es": "Oferta Suprema",
-  "ja": "最上級オファー",
-  "ko": "최고급 상품",
-  "zh_TW": "至尊優惠"
  },
  "You still have %s unspent. It is lost.": {
   "pt": "Você ainda tem %s sem gastar. Esse ouro se perde.",
@@ -5383,13 +5299,6 @@
   "ko": "최고 밤이 점수입니다.",
   "zh_TW": "以最佳夜晚計分。"
  },
- "Ear offer": {
-  "pt": "Oferta de Orelhas",
-  "es": "Oferta de Orejas",
-  "ja": "耳オファー",
-  "ko": "귀 상품",
-  "zh_TW": "耳朵優惠"
- },
  "Ear upgrades": {
   "pt": "Melhorias",
   "es": "Mejoras",
@@ -5417,55 +5326,6 @@
   "ja": "イベントの強化に使う耳",
   "ko": "이벤트 강화에 쓰는 귀",
   "zh_TW": "用來強化活動的耳朵"
- },
- "Event Sigils, Ears and gold doubled.": {
-  "pt": "Sigilos, orelhas e ouro do evento em dobro.",
-  "es": "Sellos, orejas y oro del evento al doble.",
-  "ja": "イベントの紋章、耳、ゴールドが2倍。",
-  "ko": "이벤트 인장, 귀, 골드가 2배.",
-  "zh_TW": "活動的英雄紋章、耳朵和金幣加倍。"
- },
- "Event Sigils, Ears and gold tripled.": {
-  "pt": "Sigilos, orelhas e ouro do evento em triplo.",
-  "es": "Sellos, orejas y oro del evento al triple.",
-  "ja": "イベントの紋章、耳、ゴールドが3倍。",
-  "ko": "이벤트 인장, 귀, 골드가 3배.",
-  "zh_TW": "活動的英雄紋章、耳朵和金幣變三倍。"
- },
- "Event Sigils, Ears and gold x5, and a crown beside your name in the ranking.": {
-  "pt": "Sigilos, orelhas e ouro x5, e uma coroa ao lado do seu nome no ranking.",
-  "es": "Sellos, orejas y oro x5, y una corona junto a tu nombre en la clasificación.",
-  "ja": "イベントの紋章、耳、ゴールドが5倍。ランキングで名前の横に王冠が付きます。",
-  "ko": "이벤트 인장, 귀, 골드가 5배. 순위표의 이름 옆에 왕관이 붙습니다.",
-  "zh_TW": "活動的英雄紋章、耳朵和金幣變五倍，排行榜上你的名字旁會有王冠。"
- },
- "Event Sigils, Souls and gold doubled.": {
-  "pt": "Sigilos, almas e ouro do evento em dobro.",
-  "es": "Sellos, almas y oro del evento al doble.",
-  "ja": "イベントの紋章、魂、ゴールドが2倍。",
-  "ko": "이벤트 인장, 영혼, 골드가 2배.",
-  "zh_TW": "活動的英雄紋章、靈魂和金幣加倍。"
- },
- "Event Sigils, Souls and gold tripled.": {
-  "pt": "Sigilos, almas e ouro do evento em triplo.",
-  "es": "Sellos, almas y oro del evento al triple.",
-  "ja": "イベントの紋章、魂、ゴールドが3倍。",
-  "ko": "이벤트 인장, 영혼, 골드가 3배.",
-  "zh_TW": "活動的英雄紋章、靈魂和金幣變三倍。"
- },
- "Event Sigils, Souls and gold x5, and a crown beside your name in the ranking.": {
-  "pt": "Sigilos, almas e ouro x5, e uma coroa ao lado do seu nome no ranking.",
-  "es": "Sellos, almas y oro x5, y una corona junto a tu nombre en la clasificación.",
-  "ja": "イベントの紋章、魂、ゴールドが5倍。ランキングで名前の横に王冠が付きます。",
-  "ko": "이벤트 인장, 영혼, 골드가 5배. 순위표의 이름 옆에 왕관이 붙습니다.",
-  "zh_TW": "活動的英雄紋章、靈魂和金幣變五倍，排行榜上你的名字旁會有王冠。"
- },
- "Soul offer": {
-  "pt": "Oferta de Almas",
-  "es": "Oferta de Almas",
-  "ja": "魂オファー",
-  "ko": "영혼 상품",
-  "zh_TW": "靈魂優惠"
  },
  "Soul upgrades": {
   "pt": "Melhorias",
@@ -5550,5 +5410,271 @@
   "ja": "各ボスを倒す時間が延びます。",
   "ko": "각 보스를 쓰러뜨릴 시간이 늘어납니다.",
   "zh_TW": "擊敗每個首領的時間更長。"
+ },
+ "Test event: made-up players on this phone only, no prizes.": {
+  "pt": "Evento de teste: jogadores inventados, só neste celular, sem prêmios.",
+  "es": "Evento de prueba: jugadores inventados, solo en este teléfono, sin premios.",
+  "ja": "テストイベント：この端末だけの架空のプレイヤー、報酬なし。",
+  "ko": "테스트 이벤트: 이 휴대폰에만 있는 가상 플레이어, 보상 없음.",
+  "zh_TW": "測試活動：僅此手機上的虛構玩家，沒有獎勵。"
+ },
+ "Notify me when an event starts": {
+  "pt": "Avisar quando um evento começar",
+  "es": "Avisarme cuando empiece un evento",
+  "ja": "イベント開始を通知する",
+  "ko": "이벤트 시작 알림 받기",
+  "zh_TW": "活動開始時通知我"
+ },
+ "%s has started!": {
+  "pt": "%s começou!",
+  "es": "¡%s ha empezado!",
+  "ja": "%sが始まりました！",
+  "ko": "%s 시작!",
+  "zh_TW": "%s開始了！"
+ },
+ "Come in and climb the ranking before time runs out.": {
+  "pt": "Entre e suba no ranking antes que o tempo acabe.",
+  "es": "Entra y sube en la clasificación antes de que se acabe el tiempo.",
+  "ja": "時間切れになる前に参加して順位を上げよう。",
+  "ko": "시간이 끝나기 전에 들어와 순위를 올리세요.",
+  "zh_TW": "趁時間結束前進來衝排名吧。"
+ },
+ "Know when an event starts?": {
+  "pt": "Quer saber quando um evento começar?",
+  "es": "¿Quieres saber cuándo empieza un evento?",
+  "ja": "イベント開始をお知らせ？",
+  "ko": "이벤트 시작을 알려드릴까요?",
+  "zh_TW": "想知道活動何時開始嗎？"
+ },
+ "Your phone can notify you as soon as each event starts, two times a week. Nothing late at night, and you can turn it off in Settings.": {
+  "pt": "O celular pode avisar assim que cada evento começar, duas vezes por semana. Nada de madrugada, e dá para desligar nas Configurações.",
+  "es": "El teléfono puede avisarte en cuanto empiece cada evento, dos veces por semana. Nada de madrugada, y puedes desactivarlo en Ajustes.",
+  "ja": "週2回、イベントが始まるとスマホに通知します。深夜には届きません。設定でいつでもオフにできます。",
+  "ko": "일주일에 두 번, 이벤트가 시작되면 휴대폰으로 알려드립니다. 밤에는 보내지 않으며 설정에서 끌 수 있습니다.",
+  "zh_TW": "每週兩次，活動一開始手機就會通知你。深夜不會通知，也可以在設定中關閉。"
+ },
+ "Notify me": {
+  "pt": "Me avise",
+  "es": "Avísame",
+  "ja": "通知する",
+  "ko": "알림 받기",
+  "zh_TW": "通知我"
+ },
+ "Hunter's Pouch": {
+  "pt": "Bolsa do Caçador",
+  "es": "Bolsa del Cazador",
+  "ja": "狩人の袋",
+  "ko": "사냥꾼의 주머니",
+  "zh_TW": "獵人的袋子"
+ },
+ "Flask of Souls": {
+  "pt": "Frasco de Almas",
+  "es": "Frasco de Almas",
+  "ja": "魂のフラスコ",
+  "ko": "영혼의 플라스크",
+  "zh_TW": "靈魂之瓶"
+ },
+ "Warlord's Spoils": {
+  "pt": "Espólio do Chefe",
+  "es": "Botín del Jefe",
+  "ja": "ボスの戦利品",
+  "ko": "보스의 전리품",
+  "zh_TW": "首領的戰利品"
+ },
+ "Warlord's Throne": {
+  "pt": "Trono do Chefe",
+  "es": "Trono del Jefe",
+  "ja": "ボスの玉座",
+  "ko": "보스의 왕좌",
+  "zh_TW": "首領的王座"
+ },
+ "Night's Loot": {
+  "pt": "Saque da Noite",
+  "es": "Botín de la Noche",
+  "ja": "夜の略奪品",
+  "ko": "밤의 약탈품",
+  "zh_TW": "夜之掠奪"
+ },
+ "Ear Trophy": {
+  "pt": "Troféu de Orelha",
+  "es": "Trofeo de Oreja",
+  "ja": "耳のトロフィー",
+  "ko": "귀 트로피",
+  "zh_TW": "耳朵獎牌"
+ },
+ "Horde Cart": {
+  "pt": "Carroça da Horda",
+  "es": "Carro de la Horda",
+  "ja": "大群の荷車",
+  "ko": "무리의 수레",
+  "zh_TW": "獸群的貨車"
+ },
+ "Crown of Fire": {
+  "pt": "Coroa de Fogo",
+  "es": "Corona de Fuego",
+  "ja": "炎の王冠",
+  "ko": "불의 왕관",
+  "zh_TW": "火焰王冠"
+ },
+ "Castle Chest": {
+  "pt": "Cofre do Castelo",
+  "es": "Cofre del Castillo",
+  "ja": "城の宝箱",
+  "ko": "성의 상자",
+  "zh_TW": "城堡寶箱"
+ },
+ "Royal Banners": {
+  "pt": "Estandartes Reais",
+  "es": "Estandartes Reales",
+  "ja": "王家の旗",
+  "ko": "왕실 깃발",
+  "zh_TW": "皇家旗幟"
+ },
+ "King's Treasure": {
+  "pt": "Tesouro do Rei",
+  "es": "Tesoro del Rey",
+  "ja": "王の財宝",
+  "ko": "왕의 보물",
+  "zh_TW": "國王的寶藏"
+ },
+ "Castle Crown": {
+  "pt": "Coroa do Castelo",
+  "es": "Corona del Castillo",
+  "ja": "城の王冠",
+  "ko": "성의 왕관",
+  "zh_TW": "城堡王冠"
+ },
+ "Fast-forward the hunt": {
+  "pt": "Adiantar a caçada",
+  "es": "Adelantar la caza",
+  "ja": "狩りを早送り",
+  "ko": "사냥 앞당기기",
+  "zh_TW": "快轉狩獵"
+ },
+ "Fast-forward the night": {
+  "pt": "Adiantar a noite",
+  "es": "Adelantar la noche",
+  "ja": "夜を早送り",
+  "ko": "밤 앞당기기",
+  "zh_TW": "快轉夜晚"
+ },
+ "Fast-forward the siege": {
+  "pt": "Adiantar o cerco",
+  "es": "Adelantar el asedio",
+  "ja": "攻防戦を早送り",
+  "ko": "공성전 앞당기기",
+  "zh_TW": "快轉圍攻"
+ },
+ "Fury of the hunt": {
+  "pt": "Fúria da caçada",
+  "es": "Furia de la caza",
+  "ja": "狩りの猛攻",
+  "ko": "사냥의 분노",
+  "zh_TW": "狩獵之怒"
+ },
+ "Fire of the night": {
+  "pt": "Fogo da noite",
+  "es": "Fuego de la noche",
+  "ja": "夜の炎",
+  "ko": "밤의 불꽃",
+  "zh_TW": "夜之火"
+ },
+ "Drums of the siege": {
+  "pt": "Tambores do cerco",
+  "es": "Tambores del asedio",
+  "ja": "攻防戦の太鼓",
+  "ko": "공성전의 북",
+  "zh_TW": "圍攻戰鼓"
+ },
+ "All gold of the hunt doubled.": {
+  "pt": "Todo o ouro da caçada em dobro.",
+  "es": "Todo el oro de la caza al doble.",
+  "ja": "狩りのゴールドがすべて2倍。",
+  "ko": "사냥 골드가 모두 2배.",
+  "zh_TW": "狩獵的金幣全部加倍。"
+ },
+ "All gold of the night doubled.": {
+  "pt": "Todo o ouro da noite em dobro.",
+  "es": "Todo el oro de la noche al doble.",
+  "ja": "夜のゴールドがすべて2倍。",
+  "ko": "밤 골드가 모두 2배.",
+  "zh_TW": "夜晚的金幣全部加倍。"
+ },
+ "All gold of the siege doubled.": {
+  "pt": "Todo o ouro do cerco em dobro.",
+  "es": "Todo el oro del asedio al doble.",
+  "ja": "攻防戦のゴールドがすべて2倍。",
+  "ko": "공성전 골드가 모두 2배.",
+  "zh_TW": "圍攻的金幣全部加倍。"
+ },
+ "This player bought the x5 offer in this event.": {
+  "pt": "Este jogador comprou a oferta x5 neste evento.",
+  "es": "Este jugador compró la oferta x5 en este evento.",
+  "ja": "このイベントでx5オファーを購入したプレイヤー。",
+  "ko": "이 이벤트에서 x5 상품을 구매한 플레이어.",
+  "zh_TW": "這位玩家在本次活動購買了x5優惠。"
+ },
+ "Crests, Sigils and gold doubled.": {
+  "pt": "Brasões, Sigilos e ouro em dobro.",
+  "es": "Blasones, Sellos y oro al doble.",
+  "ja": "盾章、紋章、ゴールドが2倍。",
+  "ko": "문장, 인장, 골드가 2배.",
+  "zh_TW": "徽章、英雄紋章和金幣加倍。"
+ },
+ "Crests, Sigils and gold tripled.": {
+  "pt": "Brasões, Sigilos e ouro em triplo.",
+  "es": "Blasones, Sellos y oro al triple.",
+  "ja": "盾章、紋章、ゴールドが3倍。",
+  "ko": "문장, 인장, 골드가 3배.",
+  "zh_TW": "徽章、英雄紋章和金幣變三倍。"
+ },
+ "Crests, Sigils and gold x5, and a crown in the ranking.": {
+  "pt": "Brasões, Sigilos e ouro x5, e uma coroa no ranking.",
+  "es": "Blasones, Sellos y oro x5, y una corona en la clasificación.",
+  "ja": "盾章、紋章、ゴールドが5倍。ランキングに王冠も付きます。",
+  "ko": "문장, 인장, 골드가 5배. 순위표에 왕관도 붙습니다.",
+  "zh_TW": "徽章、英雄紋章和金幣變五倍，排行榜上還有王冠。"
+ },
+ "Souls, Sigils and gold doubled.": {
+  "pt": "Almas, Sigilos e ouro em dobro.",
+  "es": "Almas, Sellos y oro al doble.",
+  "ja": "魂、紋章、ゴールドが2倍。",
+  "ko": "영혼, 인장, 골드가 2배.",
+  "zh_TW": "靈魂、英雄紋章和金幣加倍。"
+ },
+ "Souls, Sigils and gold tripled.": {
+  "pt": "Almas, Sigilos e ouro em triplo.",
+  "es": "Almas, Sellos y oro al triple.",
+  "ja": "魂、紋章、ゴールドが3倍。",
+  "ko": "영혼, 인장, 골드가 3배.",
+  "zh_TW": "靈魂、英雄紋章和金幣變三倍。"
+ },
+ "Souls, Sigils and gold x5, and a crown in the ranking.": {
+  "pt": "Almas, Sigilos e ouro x5, e uma coroa no ranking.",
+  "es": "Almas, Sellos y oro x5, y una corona en la clasificación.",
+  "ja": "魂、紋章、ゴールドが5倍。ランキングに王冠も付きます。",
+  "ko": "영혼, 인장, 골드가 5배. 순위표에 왕관도 붙습니다.",
+  "zh_TW": "靈魂、英雄紋章和金幣變五倍，排行榜上還有王冠。"
+ },
+ "Ears, Sigils and gold doubled.": {
+  "pt": "Orelhas, Sigilos e ouro em dobro.",
+  "es": "Orejas, Sellos y oro al doble.",
+  "ja": "耳、紋章、ゴールドが2倍。",
+  "ko": "귀, 인장, 골드가 2배.",
+  "zh_TW": "耳朵、英雄紋章和金幣加倍。"
+ },
+ "Ears, Sigils and gold tripled.": {
+  "pt": "Orelhas, Sigilos e ouro em triplo.",
+  "es": "Orejas, Sellos y oro al triple.",
+  "ja": "耳、紋章、ゴールドが3倍。",
+  "ko": "귀, 인장, 골드가 3배.",
+  "zh_TW": "耳朵、英雄紋章和金幣變三倍。"
+ },
+ "Ears, Sigils and gold x5, and a crown in the ranking.": {
+  "pt": "Orelhas, Sigilos e ouro x5, e uma coroa no ranking.",
+  "es": "Orejas, Sellos y oro x5, y una corona en la clasificación.",
+  "ja": "耳、紋章、ゴールドが5倍。ランキングに王冠も付きます。",
+  "ko": "귀, 인장, 골드가 5배. 순위표에 왕관도 붙습니다.",
+  "zh_TW": "耳朵、英雄紋章和金幣變五倍，排行榜上還有王冠。"
  }
 }

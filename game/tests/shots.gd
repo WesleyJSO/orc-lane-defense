@@ -53,13 +53,14 @@ func _ready() -> void:
 		main.battle.force_look = "snow"   # the lightest look: the time must stay readable, with no box behind it
 		await _fight()
 		var at := (float(ei.play_end) if ei.phase == "play" else float(ei.start)) - 600.0
-		var base := floorf(at)
-		base += 1.0 if posmod(int(base), 2) == 1 else 2.0   # an even second: red time, at the start of a beat
-		Events.time_shift = base - Game.now()
+		Events.time_shift = at - Game.now()
+		main.alarm_at = 2.05   # an even second, just after the beat: red time, button swelled
 		await _frames(2)
 		await _shot("event_alarm_beat")
-		await get_tree().create_timer(1.6).timeout   # odd second, late in the beat: white time, button at rest
+		main.alarm_at = 3.7    # odd second, late in the beat: white time, button at rest
+		await _frames(2)
 		await _shot("event_alarm_calm")
+		main.alarm_at = -1.0
 		Events.time_shift = 0.0
 		main.battle.force_look = ""
 		await _frames(2)
@@ -190,6 +191,8 @@ func _ready() -> void:
 	Game.boost_until = boost_was
 	main._consent_popup()
 	await _shot("consent")
+	main._alerts_popup(func(): pass)
+	await _shot("event_alerts")
 	main._close_popup()
 	var ups_was := Game.glory_ups
 	main._on_tab("prestige")
@@ -731,7 +734,7 @@ func _held_shots(view: BattleView, shot_name: String) -> void:
 ## The line only a test event has above the ranking, so the picture is what players see.
 func _hide_test_note(ui) -> void:
 	for l in ui.list.find_children("*", "Label", true, false):
-		if l.text == tr("Test event: no room or ranking.") and not l.is_queued_for_deletion():
+		if l.text == tr("Test event: made-up players on this phone only, no prizes.") and not l.is_queued_for_deletion():
 			l.hide()
 
 
