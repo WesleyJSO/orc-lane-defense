@@ -1161,19 +1161,19 @@
     "diamonds": 10
    },
    {
-    "gold_minutes": 60
+    "sigils": 1
+   },
+   {
+    "sigils": 2
    },
    {
     "diamonds": 20
    },
    {
-    "sigils": 1
+    "gold_minutes": 60
    },
    {
     "diamonds": 30
-   },
-   {
-    "sigils": 2
    }
   ],
   "ranks": [
@@ -1181,36 +1181,37 @@
     "to": 1,
     "diamonds": 120,
     "glory": 100,
-    "sigils": 10
+    "sigils": 15
    },
    {
     "to": 2,
     "diamonds": 90,
     "glory": 75,
-    "sigils": 7
+    "sigils": 10
    },
    {
     "to": 3,
     "diamonds": 70,
     "glory": 60,
-    "sigils": 5
+    "sigils": 7
    },
    {
     "to": 10,
     "diamonds": 40,
     "glory": 35,
-    "sigils": 3
+    "sigils": 4
    },
    {
     "to": 20,
     "diamonds": 20,
     "glory": 20,
-    "sigils": 1
+    "sigils": 2
    },
    {
     "to": 50,
     "diamonds": 5,
-    "glory": 5
+    "glory": 5,
+    "sigils": 1
    }
   ],
   "reward_days": 7,
@@ -1448,7 +1449,7 @@
    {"id": "ev_x2g", "name": "Gold offer", "usd": 4.99, "gold_x": 2, "diamonds": 100},
    {"id": "ev_x2", "name": "Crest offer", "usd": 9.99, "gold_x": 2, "crest_x": 2, "sigil_x": 2, "diamonds": 200},
    {"id": "ev_x3", "name": "Deluxe offer", "usd": 29.99, "gold_x": 3, "crest_x": 3, "sigil_x": 3, "diamonds": 700},
-   {"id": "ev_x5", "name": "Supreme offer", "usd": 99.99, "gold_x": 5, "crest_x": 5, "sigil_x": 5, "diamonds": 2000, "crown": true},
+   {"id": "ev_x5", "name": "Supreme offer", "usd": 69.99, "gold_x": 5, "crest_x": 5, "sigil_x": 5, "diamonds": 2000, "crown": true},
    {"id": "ev_skip2", "usd": 1.99, "skip_h": 2},
    {"id": "ev_skip12", "usd": 9.99, "skip_h": 12},
    {"id": "ev_skip72", "usd": 49.99, "skip_h": 72},
