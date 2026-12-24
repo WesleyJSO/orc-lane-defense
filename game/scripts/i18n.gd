@@ -51,6 +51,15 @@ static func device_lang() -> String:
 	return l if l in LANGS else "en"
 
 
+## tr() for a text about "Crests": in the Hunt and the Horde the same text names their own currency.
+## The three versions of each text are in i18n.json (tools/i18n_check.py asks for them).
+const COINS := {"hunt": ["Souls", "Soul"], "horde": ["Ears", "Ear"]}  # i18n-ignore
+
+func coin_tr(text: String) -> String:
+	var w: Array = COINS.get(Art.coin_type, [])
+	return tr(text) if w.is_empty() else tr(text.replace("Crests", w[0]).replace("Crest", w[1]))
+
+
 func set_choice(c: String) -> void:
 	if c != "auto" and not c in LANGS:
 		return

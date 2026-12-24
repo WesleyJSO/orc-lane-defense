@@ -5382,5 +5382,173 @@
   "ja": "最高の夜がスコア。",
   "ko": "최고 밤이 점수입니다.",
   "zh_TW": "以最佳夜晚計分。"
+ },
+ "Ear offer": {
+  "pt": "Oferta de Orelhas",
+  "es": "Oferta de Orejas",
+  "ja": "耳オファー",
+  "ko": "귀 상품",
+  "zh_TW": "耳朵優惠"
+ },
+ "Ear upgrades": {
+  "pt": "Melhorias",
+  "es": "Mejoras",
+  "ja": "耳の強化",
+  "ko": "귀 강화",
+  "zh_TW": "耳朵強化"
+ },
+ "Ear upgrades (kept until the event ends)": {
+  "pt": "Melhorias de Orelhas (valem até o fim do evento)",
+  "es": "Mejoras de Orejas (duran hasta el fin del evento)",
+  "ja": "耳の強化 (イベント終了まで有効)",
+  "ko": "귀 강화 (이벤트가 끝날 때까지 유지)",
+  "zh_TW": "耳朵強化 (保留到活動結束)"
+ },
+ "Ears": {
+  "pt": "Orelhas",
+  "es": "Orejas",
+  "ja": "耳",
+  "ko": "귀",
+  "zh_TW": "耳朵"
+ },
+ "Ears for the event's upgrades": {
+  "pt": "Orelhas para as melhorias do evento",
+  "es": "Orejas para las mejoras del evento",
+  "ja": "イベントの強化に使う耳",
+  "ko": "이벤트 강화에 쓰는 귀",
+  "zh_TW": "用來強化活動的耳朵"
+ },
+ "Event Sigils, Ears and gold doubled.": {
+  "pt": "Sigilos, orelhas e ouro do evento em dobro.",
+  "es": "Sellos, orejas y oro del evento al doble.",
+  "ja": "イベントの紋章、耳、ゴールドが2倍。",
+  "ko": "이벤트 인장, 귀, 골드가 2배.",
+  "zh_TW": "活動的英雄紋章、耳朵和金幣加倍。"
+ },
+ "Event Sigils, Ears and gold tripled.": {
+  "pt": "Sigilos, orelhas e ouro do evento em triplo.",
+  "es": "Sellos, orejas y oro del evento al triple.",
+  "ja": "イベントの紋章、耳、ゴールドが3倍。",
+  "ko": "이벤트 인장, 귀, 골드가 3배.",
+  "zh_TW": "活動的英雄紋章、耳朵和金幣變三倍。"
+ },
+ "Event Sigils, Ears and gold x5, and a crown beside your name in the ranking.": {
+  "pt": "Sigilos, orelhas e ouro x5, e uma coroa ao lado do seu nome no ranking.",
+  "es": "Sellos, orejas y oro x5, y una corona junto a tu nombre en la clasificación.",
+  "ja": "イベントの紋章、耳、ゴールドが5倍。ランキングで名前の横に王冠が付きます。",
+  "ko": "이벤트 인장, 귀, 골드가 5배. 순위표의 이름 옆에 왕관이 붙습니다.",
+  "zh_TW": "活動的英雄紋章、耳朵和金幣變五倍，排行榜上你的名字旁會有王冠。"
+ },
+ "Event Sigils, Souls and gold doubled.": {
+  "pt": "Sigilos, almas e ouro do evento em dobro.",
+  "es": "Sellos, almas y oro del evento al doble.",
+  "ja": "イベントの紋章、魂、ゴールドが2倍。",
+  "ko": "이벤트 인장, 영혼, 골드가 2배.",
+  "zh_TW": "活動的英雄紋章、靈魂和金幣加倍。"
+ },
+ "Event Sigils, Souls and gold tripled.": {
+  "pt": "Sigilos, almas e ouro do evento em triplo.",
+  "es": "Sellos, almas y oro del evento al triple.",
+  "ja": "イベントの紋章、魂、ゴールドが3倍。",
+  "ko": "이벤트 인장, 영혼, 골드가 3배.",
+  "zh_TW": "活動的英雄紋章、靈魂和金幣變三倍。"
+ },
+ "Event Sigils, Souls and gold x5, and a crown beside your name in the ranking.": {
+  "pt": "Sigilos, almas e ouro x5, e uma coroa ao lado do seu nome no ranking.",
+  "es": "Sellos, almas y oro x5, y una corona junto a tu nombre en la clasificación.",
+  "ja": "イベントの紋章、魂、ゴールドが5倍。ランキングで名前の横に王冠が付きます。",
+  "ko": "이벤트 인장, 영혼, 골드가 5배. 순위표의 이름 옆에 왕관이 붙습니다.",
+  "zh_TW": "活動的英雄紋章、靈魂和金幣變五倍，排行榜上你的名字旁會有王冠。"
+ },
+ "Soul offer": {
+  "pt": "Oferta de Almas",
+  "es": "Oferta de Almas",
+  "ja": "魂オファー",
+  "ko": "영혼 상품",
+  "zh_TW": "靈魂優惠"
+ },
+ "Soul upgrades": {
+  "pt": "Melhorias",
+  "es": "Mejoras",
+  "ja": "魂の強化",
+  "ko": "영혼 강화",
+  "zh_TW": "靈魂強化"
+ },
+ "Soul upgrades (kept until the event ends)": {
+  "pt": "Melhorias de Almas (valem até o fim do evento)",
+  "es": "Mejoras de Almas (duran hasta el fin del evento)",
+  "ja": "魂の強化 (イベント終了まで有効)",
+  "ko": "영혼 강화 (이벤트가 끝날 때까지 유지)",
+  "zh_TW": "靈魂強化 (保留到活動結束)"
+ },
+ "Souls": {
+  "pt": "Almas",
+  "es": "Almas",
+  "ja": "魂",
+  "ko": "영혼",
+  "zh_TW": "靈魂"
+ },
+ "Souls for the event's upgrades": {
+  "pt": "Almas para as melhorias do evento",
+  "es": "Almas para las mejoras del evento",
+  "ja": "イベントの強化に使う魂",
+  "ko": "이벤트 강화에 쓰는 영혼",
+  "zh_TW": "用來強化活動的靈魂"
+ },
+ "Start the event over and get Ears.": {
+  "pt": "Recomece o evento e ganhe Orelhas.",
+  "es": "Empieza de nuevo el evento y gana Orejas.",
+  "ja": "イベントをやり直して耳を獲得します。",
+  "ko": "이벤트를 다시 시작하고 귀를 얻습니다.",
+  "zh_TW": "重新開始活動並獲得耳朵。"
+ },
+ "Start the event over and get Souls.": {
+  "pt": "Recomece o evento e ganhe Almas.",
+  "es": "Empieza de nuevo el evento y gana Almas.",
+  "ja": "イベントをやり直して魂を獲得します。",
+  "ko": "이벤트를 다시 시작하고 영혼을 얻습니다.",
+  "zh_TW": "重新開始活動並獲得靈魂。"
+ },
+ "Warlord Souls": {
+  "pt": "Almas do Chefe",
+  "es": "Almas del Jefe",
+  "ja": "ボスの魂",
+  "ko": "보스의 영혼",
+  "zh_TW": "首領的靈魂"
+ },
+ "Orc Ears": {
+  "pt": "Orelhas de Orc",
+  "es": "Orejas de Orco",
+  "ja": "オークの耳",
+  "ko": "오크의 귀",
+  "zh_TW": "獸人耳朵"
+ },
+ "Money of the Warlord Hunt. Buys event upgrades.": {
+  "pt": "Moeda da Caçada ao Senhor da Guerra. Compra melhorias do evento.",
+  "es": "Moneda de la Caza del Señor de la Guerra. Compra mejoras del evento.",
+  "ja": "将軍討伐の通貨。イベントの強化を買えます。",
+  "ko": "군벌 사냥의 재화. 이벤트 강화를 삽니다.",
+  "zh_TW": "督軍狩獵的貨幣，用來購買活動強化。"
+ },
+ "Money of Horde Night. Buys event upgrades.": {
+  "pt": "Moeda da Noite da Horda. Compra melhorias do evento.",
+  "es": "Moneda de la Noche de la Horda. Compra mejoras del evento.",
+  "ja": "大群の夜の通貨。イベントの強化を買えます。",
+  "ko": "무리의 밤의 재화. 이벤트 강화를 삽니다.",
+  "zh_TW": "獸群之夜的貨幣，用來購買活動強化。"
+ },
+ "The bonfire has more life.": {
+  "pt": "A fogueira tem mais vida.",
+  "es": "La hoguera tiene más vida.",
+  "ja": "たき火の体力が増えます。",
+  "ko": "모닥불의 체력이 늘어납니다.",
+  "zh_TW": "營火的生命更多。"
+ },
+ "More time to beat each boss.": {
+  "pt": "Mais tempo para derrotar cada chefe.",
+  "es": "Más tiempo para vencer a cada jefe.",
+  "ja": "各ボスを倒す時間が延びます。",
+  "ko": "각 보스를 쓰러뜨릴 시간이 늘어납니다.",
+  "zh_TW": "擊敗每個首領的時間更長。"
  }
 }

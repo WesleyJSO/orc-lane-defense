@@ -354,6 +354,18 @@ IC['Warlord Hunt']={
 // Wesley's picks: 1 or 2 = that design of ALT; icons not listed use the one in IC.
 const PICK={castle:2,check:1,crest:1,glory:2,levelup:1,map:1,movespeed:1,prestige:1,prestige_ev:1,range:2,ranking:1,shop:1,sigil:2,star:1,timer:2,towers:1,up_walls:2};
 const FLAT={};for(const g in IC)for(const k in IC[g])FLAT[k]=PICK[k]?[IC[g][k][0],ALT[k][PICK[k]-1][1],IC[g][k][2]]:IC[g][k];
+// ---- Event Prestige currency: its own picture in each event (picked by Wesley, 2026-12-24); the siege keeps the crest
+const fit=(g,k,x=0,y=0)=>`<g transform="translate(${24+x} ${24+y}) scale(${k}) translate(-24 -24)">${g}</g>`;
+const soul=fit(B('M24 1c2 7 16 11 16 26 0 11-7 18-14 20 1-3 0-5-2-6-3 2-4 4-9 5 1-3 0-4-1-5C10 38 8 33 8 27c0-6 3-9 4-15 3 1 5 3 5 6 4-4 7-9 7-17z','#4fd6c0')+F('M24 17c4 3 9 5 9 12 0 6-4 9-9 9s-9-3-9-9c0-7 5-9 9-12z','#c9fff3')+F('M16 25l7 3.500c0 3-1.500 4-3.500 4S16 30 16 25zM32 25l-7 3.500c0 3 1.500 4 3.500 4S32 30 32 25z','ink'),.96);
+// the ring goes through the lower edge of the ear: one side in front of it, the other behind
+const ringG=O(32.500,34,6.500), ringF='M27.200 30.300A6.500 6.500 0 0 0 33.600 40.400';
+const ear=L(ringG,'ink',7)+L(ringG,'gold',3)+B('M7 43C1 30 4 16 15 12c10-3 21-3 31-9-1 8-3 13-6 17l-6-1 2 6c-3 3-6 5-8 8-4 9-12 15-21 10z','orc')+F('M12 34c-2-9 2-15 8-16 5-1 9-2 14-4-2 5-7 8-11 11-3 3-3 5-4 8-2 4-5 4-7 1z','#3d6b2c')+L('M13 27c4-2 6 0 6 4','ink',2.400)+F(O(27.200,30.300,3),'ink')+L(ringF,'ink',7).replace('stroke-width','stroke-linecap="butt" stroke-width')+L(ringF,'gold',3);
+const flipX=g=>`<g transform="translate(48 0) scale(-1 1)">${g}</g>`;
+for(const[k,n,g,a]of[['hunt','Warlord Souls',soul,soul],['horde','Orc Ears',fit(ear,.93,1),fit(flipX(ear),.93,1)]]){   // the ear turns so the arrow does not cover the ring
+ FLAT['crest_'+k]=[n,g,'Event money.'];FLAT['prestige_'+k]=['Event Prestige',minis(a,loopS,.9,.62),'Start the event over.']}
+// the event upgrade "gate" protects the bonfire at the camp and gives time in the hunt
+FLAT.up_fire=['Dry wood',at(fireI,-3,-2,.9)+at(heart,23,25,.5,2.600)+at(up,27,-1,.42,2.600),'The bonfire has more life.'];
+FLAT.up_hunt=['Longer hunt',at(FLAT.hunt_boss[1],-2,-2,.86)+sub(clock,.56),'More time to beat each boss.'];
 // Glory upgrades of the main game: the picture of the stat with the green arrow of the castle upgrades
 for(const[k,of,n,t]of[['up_atk','damage','Sharp weapons','Troops hit harder.'],['up_hp','guard','Strong armor','Troops have more life.'],['up_rate','troops','Reinforcements','More troops per second.'],['up_speed','haste','Game speed','The whole battle runs faster.']])FLAT[k]=[n,upg(FLAT[of][1]),t];
 const icon=(k,s=24)=>{if(!FLAT[k])throw Error('icon '+k);return raw(FLAT[k][1],s)};

@@ -668,6 +668,8 @@ func _ready() -> void:
 	ok(Events.rebuild() and Events.hunt_up_level("dodge") == 0 and Events.sim.is_hunt(), "hunt: a Prestige resets the hunt upgrades")
 	main.event_ui.close()
 	await get_tree().process_frame
+	for ty in ["siege", "hunt", "horde"]:
+		await _coin_test(main, ty)
 	Events.test_event("")
 	ok(Events.st.get("id", "") != "test", "test event stopped")
 	Events.time_shift = 0.0
@@ -987,6 +989,36 @@ func _shop_item(id: String) -> Dictionary:
 	return {}
 
 
+## Each event has its own Prestige currency (name and picture), and each upgrade bought with it works there.
+func _coin_test(main: Control, ty: String) -> void:
+	var coin: Array = {"siege": ["crest", "prestige_ev", "Crests"], "hunt": ["crest_hunt", "prestige_hunt", "Souls"], "horde": ["crest_horde", "prestige_horde", "Ears"]}[ty]
+	Events.test_event(ty)
+	main.open_events()
+	await get_tree().process_frame
+	var ui: EventUI = main.event_ui
+	ok(Art.icon("coin") == Art.icon(coin[0]) and ui.ks_lbl.get_parent().get_child(0).texture == Art.icon(coin[0]), ty + ": own currency picture in the battle")
+	ok(Art.icon("coin_again") == Art.icon(coin[1]) and I18n.coin_tr("Crests") == tr(coin[2]), ty + ": own Prestige picture and currency name")
+	Events.st.gold = 1e6
+	for kd in ["tower", "hero"]:
+		if Events.build(kd):
+			Events.pick_offer(Events.st.offer.ids[0])
+	Events.st.keystones = 100000
+	ui.tab = "rebuild"
+	ui.refresh()
+	await get_tree().process_frame
+	var pics := {}
+	for u in Events.cfg().castle.upgrades:
+		pics[ui._up_name(str(u.id))] = true
+	ok(pics.size() == 6, ty + ": six upgrades, six names")
+	var now := func(): return {"walls": Events.sim.tower_bonus, "heroes": Events.sim.units.filter(func(x): return x.team == 1 and x.hero)[0].maxhp, "chest": Events.gold_mult(),
+		"gate": float(Events.make_sim().cc.hunt.clock) if ty == "hunt" else Events.make_sim().gate_max, "start": Events.head_start(), "away": Events.away_cap_h()}
+	for u in Events.cfg().castle.upgrades:
+		var was: Dictionary = now.call()
+		ok(Events.buy_up(str(u.id)) and now.call()[u.id] > was[u.id], "%s: upgrade %s does something" % [ty, u.id])
+	ui.close()
+	await get_tree().process_frame
+
+
 ## The event shop (Wesley, 2026-12-23): offers x2/x3/x5, time skips, diamond boosts.
 func _event_shop_test(main: Control) -> void:
 	var keep: Dictionary = Events.st.duplicate(true)
@@ -1016,7 +1048,7 @@ func _event_shop_test(main: Control) -> void:
 		for l in main.popup.find_children("*", "Label", true, false):
 			seen[l.text] = true
 		main._close_popup()
-	ok(seen.has(tr("Gold offer")) and seen.has(tr("Crest offer")) and seen.has(tr("Deluxe offer")) and seen.has(tr("Supreme offer")), "offer card takes turns between the four offers")
+	ok(seen.has(tr("Gold offer")) and seen.has(I18n.coin_tr("Crest offer")) and seen.has(tr("Deluxe offer")) and seen.has(tr("Supreme offer")), "offer card takes turns between the four offers")
 	var g := Events.gold_mult()
 	ok(Events.buy(_shop_item("ev_x2g")) and is_equal_approx(Events.gold_mult(), g * 2.0) and Game.diamonds == gem0 + 100, "Gold offer: gold x2 and diamonds")
 	Events.st.top = 30

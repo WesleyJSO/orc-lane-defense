@@ -30,6 +30,8 @@ static func meta() -> Dictionary:
 ## How evolved the player's unit is drawn: troops 0..5 = diamond rank / 10, heroes 0..5 = stars
 ## (Wesley, 2026-12-24). Game sets it (`Game.stage_of`); without it every unit has its first look.
 static var stage_fn := Callable()
+## Type of the event being played: its Prestige currency has its own picture (Events.st sets this).
+static var coin_type := "siege"
 static var _sheets: Dictionary = {}
 
 
@@ -154,8 +156,20 @@ static func draw_wall(ci: CanvasItem, look: String, rect: Rect2) -> void:
 	ci.draw_texture_rect_region(WALLS, rect, Rect2(0, h * i + 0.5, WALLS.get_width(), h - 1.0))
 
 
+## "coin" = the Prestige currency of the event being played: Crests, Warlord Souls or Orc Ears;
+## "coin_again" = its Prestige. Every other icon id stays as it is.
+static func coin_id(id: String) -> String:
+	if id != "coin" and id != "coin_again":
+		return id
+	var base := "crest" if id == "coin" else "prestige"
+	if coin_type in ["hunt", "horde"]:
+		return base + "_" + coin_type
+	return "crest" if id == "coin" else "prestige_ev"
+
+
 ## UI icon by name (gold, diamond, glory, settings ... see tools/art/icons.js).
 static func icon(id: String) -> AtlasTexture:
+	id = coin_id(id)
 	if not _icons.has(id):
 		var m: Dictionary = meta().icons
 		var a := AtlasTexture.new()
