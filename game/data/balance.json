@@ -1353,7 +1353,7 @@
    "burst": 300,
    "_doc_drummers": "Two orc drummers on the earth between the roads (spots in S): every orc walks orc_speed x faster with orc_hp x life (Wesley, 2026-12-23).",
    "drummers": [[5.35, 8.0], [12.65, 8.0]],
-   "orc_speed": 1.3,
+   "orc_speed": 1.5,
    "orc_hp": 0.75
   },
   "hunt": {
@@ -1422,7 +1422,7 @@
    "spawn_mult": 0.35,
    "strength_growth": 1.18, "hp_mult": 0.5,
    "gold_mult": 0.55,
-   "orc_speed": 1.5,
+   "orc_speed": 1.3,
    "max_alive": 60,
    "rate": 10,
    "burst": 300,
