@@ -731,6 +731,8 @@ func _row_stats(d: Dictionary, kind: String) -> Array:
 	else:
 		# what else its levels raise (arrow attack speed, ballista range...), drum and frost: reach
 		for x in m._gain_stats(ld):
+			if x[0] == "attackspeed":
+				x[1] = _shots(d, ld)
 			if not row.has(x):
 				row.append(x)
 	return row
@@ -739,6 +741,13 @@ func _row_stats(d: Dictionary, kind: String) -> Array:
 ## The unit's numbers at its event level (BattleSim.leveled).
 func _ld(d: Dictionary) -> Dictionary:
 	return BattleSim.leveled(Game.B, d, Events.level(str(d.id)))
+
+
+## Attacks per second in the event, the same on the row and in the pop-up: arrows and bullets fire
+## faster in the castle (events.castle.shot_haste).
+func _shots(d: Dictionary, ld: Dictionary) -> String:
+	var haste := float(Events.castle_cfg().get("shot_haste", 1.0)) if BattleSim.single_shot(d) else 1.0
+	return "%.2f/s" % (haste / float(ld.cd))
 
 
 func _mult(d: Dictionary, kind: String) -> float:
@@ -758,10 +767,8 @@ func _unit_popup(d: Dictionary, kind: String) -> void:
 	m._role_hint(icon)
 	var mult := _mult(d, kind)
 	var ld := _ld(d)
-	# arrows and bullets fire faster in the castle (events.castle.shot_haste)
-	var haste := float(Events.castle_cfg().get("shot_haste", 1.0)) if BattleSim.single_shot(d) else 1.0
 	var items: Array = [["levelup", tr("Lv %d") % (Events.level(str(d.id)) + 1)],
-		["damage", Game.fmt(float(d.atk) * mult * float(ld.dmg_k))], ["attackspeed", "%.2f/s" % (haste / float(ld.cd))]]
+		["damage", Game.fmt(float(d.atk) * mult * float(ld.dmg_k))], ["attackspeed", _shots(d, ld)]]
 	if kind != "tower":
 		items.append(["life", Game.fmt(float(d.hp) * mult)])
 		items.append(["movespeed", "%.1f" % float(d.get("speed", 0.0))])
