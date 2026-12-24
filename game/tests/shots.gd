@@ -35,6 +35,12 @@ func _ready() -> void:
 	Game.tower_selected = ["ballista", "fire", "lightning"]
 	Game.map = 27
 	Game.best_map = 27
+	var opening: Control = load("res://scenes/loading.tscn").instantiate()
+	opening.hold = true
+	add_child(opening)
+	opening.bar.value = 0.6
+	await _shot("loading")
+	opening.queue_free()
 	main = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(main)
 	await _frames(4)
@@ -58,6 +64,7 @@ func _ready() -> void:
 	for i in 70:
 		await get_tree().process_frame
 	await _shot("battle_stages")
+	await _held_shots(main.battle, "battle_held")
 	await _ring_shots()
 	main._on_tab("heroes")
 	await _shot("heroes_stages")
@@ -71,7 +78,7 @@ func _ready() -> void:
 	main._on_tab("army")
 	main._troop_popup(Game.troop_def("knight"))
 	await _shot("troop_card")
-	main._show_hint(main.popup.find_children("*", "HBoxContainer", true, false).filter(func(h): return h.get_meta("hint", "") == "attackspeed")[0], "attackspeed")
+	main._show_hint(main.popup.find_children("*", "PanelContainer", true, false).filter(func(h): return h.get_meta("hint", "") == "attackspeed")[0], "attackspeed")
 	await _shot("icon_hint")
 	main._squad_popup(Game.hero_def("champion"))
 	await _shot("hero_card")
@@ -168,6 +175,8 @@ func _ready() -> void:
 	await _shot("consent")
 	main._reset_popup()
 	await _shot("new_campaign")
+	main._prestige_intro()
+	await _shot("prestige_open")
 	main._on_map_ended(false)
 	await _shot("defeat")
 	main._close_popup()
@@ -275,19 +284,17 @@ func _ready() -> void:
 				main.event_ui.refresh()
 				await _shot("event_horde_" + t)
 		if ty == "siege":
-			# Castle Siege: orc drummers on the earth between the roads, orcs blinking red (on / off)
-			main.event_ui.view.blink = 1
+			# Castle Siege: orc drummers on the earth between the roads, berserk orcs (claw circles)
 			await _frames(3)
 			await _shot("event_drummers_on")
-			main.event_ui.view.blink = 0
-			await _frames(3)
-			await _shot("event_drummers_off")
-			main.event_ui.view.blink = -1
 			await _event_ring_shots()
 			for t in ["towers", "heroes", "rebuild", "shop", "ranking"]:
 				main.event_ui.tab = t
 				main.event_ui.refresh()
 				await _shot("event_" + t)
+			main.event_ui._unit_popup(Events.def_of(Events.st.pads[-1]), "tower")
+			await _shot("event_tower_card")
+			main._close_popup()
 			Events.st.best = 1200
 			Events.st.best_rate = 11.0
 			main.event_ui.tab = "shop"
@@ -434,6 +441,9 @@ func _hunt_shots() -> void:
 		ui.tab = t
 		ui.refresh()
 		await _shot("hunt_" + t)
+	main.prestige_ui.open_event(func(): pass)
+	await _shot("prestige_event")
+	main._close_popup()
 
 
 ## Plays the hunt in small steps, with the pictures following, until cond or max_s of battle time.
@@ -549,6 +559,28 @@ func _hurt_and_heal(view: BattleView, shot_name: String) -> void:
 	await _shot(shot_name)
 	view.paused = false
 	Events.set_process(true)
+
+
+## Circles of what holds a unit back: stunned, frozen, slowed, and slowed with a buff.
+func _held_shots(view: BattleView, shot_name: String) -> void:
+	var was := view.paused
+	view.paused = true
+	var n := 0
+	for u in view.sim.units:
+		u.haste = 0.3 if n % 4 == 3 else 0.0
+		u.dmgb = 0.0
+		u.shield = 0.0
+		u.erase("heal_at")
+		u.slow = 0.4 if n % 4 >= 2 else 0.0
+		u.stun = 2.0 if n % 4 < 2 else 0.0
+		u.ice = 2.0 if n % 4 == 1 else 0.0
+		n += 1
+	await _frames(3)
+	await _shot(shot_name)
+	for u in view.sim.units:
+		u.stun = 0.0
+		u.ice = 0.0
+	view.paused = was
 
 
 func _frames(k: int) -> void:

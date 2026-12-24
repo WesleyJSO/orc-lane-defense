@@ -5,9 +5,10 @@ config_version=5
 [application]
 
 config/name="Orc Lane Defense"
-config/version="0.19.23"
-run/main_scene="res://scenes/main.tscn"
+config/version="0.19.24"
+run/main_scene="res://scenes/loading.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
+config/icon="res://icon/icon.png"
 boot_splash/bg_color=Color(0.086, 0.098, 0.11, 1)
 boot_splash/show_image=false
 

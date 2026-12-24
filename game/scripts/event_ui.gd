@@ -35,6 +35,7 @@ var stage: Control             # castle and what lies over it
 var picker: SpotPicker          # open while a tower waits for its spot
 var root: VBoxContainer
 var bg: ColorRect
+var head_box: HBoxContainer   # count and Build above the list, always in view
 var list: VBoxContainer
 var scroll: ScrollContainer
 var tab := "heroes"
@@ -241,6 +242,8 @@ func _build_panel() -> void:
 	hunt_lbl = m._bar_text(gate_bar, "hunt_boss")
 	hunt_bar = hunt_lbl.get_parent()
 
+	head_box = m._head_bar()
+	pv.add_child(head_box)
 	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -373,8 +376,9 @@ func refresh() -> void:
 	if tab == "fire" and not camp:
 		tab = "towers"
 	_bar_icon("campfire" if camp else "base")
-	for c in list.get_children():
+	for c in list.get_children() + head_box.get_children():
 		c.queue_free()
+	head_box.visible = false
 	for k in tab_btns:
 		m._paint_tab(tab_btns[k], k == tab)
 	if Events.st.is_empty() or not Events.playing():
@@ -458,101 +462,92 @@ func _goal_text(t: String) -> String:
 	return ""
 
 
-## Towers or heroes tab: owned ones with hold-to-buy levels, then the next pad / spot to build.
+## Towers or heroes tab: the next pad / spot to build in the strip on top, then the owned ones,
+## with hold-to-buy levels.
 func _build_units(kind: String) -> void:
 	var st: Dictionary = Events.st
 	var ids: Array = st.pads if kind == "tower" else st.heroes
 	var total: int = Events.cfg().castle.pad_costs.size() if kind == "tower" else Events.cfg().castle.hero_costs.size()
 	var n: HBoxContainer = m._stat_box("towers" if kind == "tower" else "heroes", 28, 42)
 	n.get_child(1).text = "%d / %d" % [ids.size(), total]
-	list.add_child(n)
-	if _is_hunt():
-		_build_hunt_ups()
-	for id in ids:
-		var d := Events.def_of(id)
-		var c := _card("", 22)
-		var l: Label = c.get_child(0).get_child(0)
-		var tv := VBoxContainer.new()
-		tv.alignment = BoxContainer.ALIGNMENT_CENTER
-		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		c.get_child(0).remove_child(l)
-		c.get_child(0).add_child(tv)
-		l.text = tr(d.name)
-		tv.add_child(l)
-		var stats := VBoxContainer.new()
-		tv.add_child(stats)
-		# the picture is a real button, like the main game's army rows, with "Lv N" inside it
-		var ib := VBoxContainer.new()
-		ib.alignment = BoxContainer.ALIGNMENT_CENTER
-		ib.add_theme_constant_override("separation", 2)
-		ib.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var pic := Button.new()
-		pic.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		pic.custom_minimum_size = Vector2(108, 108)
-		pic.add_theme_stylebox_override("normal", m._box(m.CARD.lightened(0.06), 10))
-		pic.add_theme_stylebox_override("hover", m._box(m.CARD.lightened(0.12), 10))
-		pic.add_theme_stylebox_override("pressed", m._box(m.CARD.darkened(0.1), 10))
-		var ic := VBoxContainer.new()
-		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
-		ic.alignment = BoxContainer.ALIGNMENT_CENTER
-		ic.add_theme_constant_override("separation", -4)
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pic.add_child(ic)
-		var icon := UnitIcon.make(d, 96, kind == "tower", kind == "hero")
-		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		ic.add_child(icon)
-		pic.pressed.connect(func(): _unit_popup(d, kind))
-		ib.add_child(pic)
-		var lv_l: Label = m._corner_level(icon, 19)   # attack type bottom-left, level bottom-right, like the army rows
-		c.get_child(0).add_child(ib)
-		c.get_child(0).move_child(ib, 0)
-		var b: Button = m._button("", 24)
-		m._paint(b, m.BTN_GOLD)
-		m._side_icon(b, "gold")
-		var uid: String = id
-		var buy := func() -> bool:
-			var before := _row_stats(d, kind)
-			if not Events.buy_level(uid):
-				return false
-			_pop_gain(uid, before, _row_stats(d, kind))
-			return true
-		b.pressed.connect(buy)
-		b.button_down.connect(Callable(m, "_on_hold_start").bind(b, buy))
-		b.button_up.connect(Callable(m, "_on_hold_end"))
-		_btn_on(c, b)
-		_dyn.append(func():
-			lv_l.text = tr("Lv %d") % (Events.level(uid) + 1)
-			m._fill_stats(stats, _row_stats(d, kind).slice(1), 22, 3)
-			var cost := Events.level_cost(uid)
-			# drum / frost with effect and reach at their cap: Max, so no gold goes to nothing
-			var maxed := Events.level_maxed(uid)
-			b.text = tr("Max") if maxed else Game.fmt(cost)
-			b.disabled = maxed or float(Events.st.gold) < cost)
+	head_box.visible = true
+	head_box.add_child(n)
+	head_box.add_child(m._spacer())
 	var offer: Dictionary = st.offer
+	# a choice of the other kind left open (tap outside) comes back first, so the build button
+	# never looks stuck (Wesley 2026-12-24)
+	var build := func():
+		if not Events.st.offer.is_empty():
+			m._toast(tr("Finish choosing your tower first") if Events.st.offer.kind == "tower" else tr("Finish choosing your hero first"))
+			_show_offer()
+		elif Events.build(kind):
+			_show_offer()
 	if not offer.is_empty() and offer.kind == kind:
 		var c := _card(_offer_title(kind), 22)
 		var ob: Button = m._button(tr("Choose"), 24)
 		m._paint(ob, m.BTN_ON)
 		ob.pressed.connect(_show_offer)
 		_btn_on(c, ob)
-	elif Events.build_cost(kind) >= 0:
+	elif Events.build_cost(kind) >= 0 and (ids.is_empty() or Events.build_cost(kind) == 0.0):
+		# the first one, or a free one: a whole row, so the way to start is plain to see
 		var c := _card((tr("Build on pad %d (choose 1 of 3)") if kind == "tower" else tr("Hire hero %d (choose 1 of 3)")) % (ids.size() + 1), 22)
 		var b: Button = m._button("", 26)
 		m._paint(b, m.BTN_GOLD)
 		m._side_icon(b, "gold")
-		# a choice of the other kind left open (tap outside) comes back first, so this button never
-		# looks stuck (Wesley 2026-12-24)
-		b.pressed.connect(func():
-			if not Events.st.offer.is_empty():
-				m._toast(tr("Finish choosing your tower first") if Events.st.offer.kind == "tower" else tr("Finish choosing your hero first"))
-				_show_offer()
-			elif Events.build(kind):
-				_show_offer())
+		b.pressed.connect(build)
+		b.set_meta("build", true)
 		_btn_on(c, b)
 		_dyn.append(func():
 			var cost := Events.build_cost(kind)
 			b.text = Game.fmt(cost)
 			b.disabled = Events.st.offer.is_empty() and (cost < 0 or float(Events.st.gold) < cost))
+	elif Events.build_cost(kind) >= 0:
+		var b: Button = m._top_button(["plus", "gold"], m.BTN_GOLD, func(): return Game.fmt(Events.build_cost(kind)),
+			func(): return Events.st.offer.is_empty() and (Events.build_cost(kind) < 0 or float(Events.st.gold) < Events.build_cost(kind)), build, _dyn)
+		b.set_meta("build", true)
+		head_box.add_child(b)
+	if _is_hunt():
+		_build_hunt_ups()
+	for id in ids:
+		list.add_child(_unit_row(id, kind))
+
+
+func _unit_row(uid: String, kind: String) -> Control:
+	var d := Events.def_of(uid)
+	var b := _level_button(uid, kind, 26, _dyn)
+	var row := UnitRow.make(m, d, kind, func(): _unit_popup(d, kind), b)
+	_dyn.append(func():
+		var lv := Events.level(uid)
+		row.show_level(tr("Lv %d") % (lv + 1))
+		var items: Array = _row_stats(d, kind).slice(1)
+		row.show_stats(items)
+		row.show_gain(["damage", ""] if Events.level_maxed(uid) else m._row_gain(items, _values(d, kind), _values(d, kind, lv + 1))))
+	return row
+
+
+## Levels a unit up with event gold (hold to buy more), on its row and in its card.
+func _level_button(uid: String, kind: String, fs: int, into: Array) -> Button:
+	var d := Events.def_of(uid)
+	var b: Button = m._button("", fs)
+	m._paint(b, m.BTN_GOLD)
+	m._side_icon(b, "gold")
+	var buy := func() -> bool:
+		var before := _row_stats(d, kind)
+		if not Events.buy_level(uid):
+			return false
+		_pop_gain(uid, before, _row_stats(d, kind))
+		m._update_dynamic()
+		return true
+	b.pressed.connect(buy)
+	b.button_down.connect(Callable(m, "_on_hold_start").bind(b, buy))
+	b.button_up.connect(Callable(m, "_on_hold_end"))
+	into.append(func():
+		var cost := Events.level_cost(uid)
+		# drum / frost with effect and reach at their cap: Max, so no gold goes to nothing
+		var maxed := Events.level_maxed(uid)
+		b.text = tr("Max") if maxed else Game.fmt(cost)
+		b.disabled = maxed or float(Events.st.gold) < cost)
+	return b
 
 
 # ---------- Warlord Hunt ----------
@@ -722,67 +717,64 @@ func _pad_popup(id: String) -> void:
 		func(): _show_offer())
 
 
-## The same three numbers on every row: level, damage per hit and (heroes) life.
+## Level, then the three stats of the unit's row (main._unit_items), at its event level.
 func _row_stats(d: Dictionary, kind: String) -> Array:
-	var mult := _mult(d, kind)
-	var ld := _ld(d)
-	var row: Array = [["levelup", str(Events.level(str(d.id)) + 1)], ["damage", Game.fmt(float(d.atk) * mult * float(ld.dmg_k))]]
-	if float(d.atk) <= 0.0:
-		var pw: Array = m._power(ld)
-		if not pw.is_empty():
-			row[1] = pw[0]  # no attack: show what it does instead (drum +25%, frost -40%, heal 8%)
-	if kind != "tower":
-		row.append(["life", Game.fmt(float(d.hp) * mult)])
-	else:
-		# what else its levels raise (arrow attack speed, ballista range...), drum and frost: reach
-		for x in m._gain_stats(ld):
-			if not row.has(x):
-				row.append(x)
-	return row
+	return [["levelup", str(Events.level(str(d.id)) + 1)]] + m._unit_items(_ld(d), _values(d, kind)).slice(0, UnitRow.STATS)
 
 
-## The unit's numbers at its event level (BattleSim.leveled).
-func _ld(d: Dictionary) -> Dictionary:
-	return BattleSim.leveled(Game.B, d, Events.level(str(d.id)))
+## Its numbers by icon (main._values) at an event level (-1: the current one).
+func _values(d: Dictionary, kind: String, lv := -1) -> Dictionary:
+	var ld := _ld(d, lv)
+	return m._values(ld, _damage(d, kind, lv), 0.0 if kind == "tower" else float(d.hp) * _mult(d, kind, lv), _shots(d, ld), -1.0)
 
 
-func _mult(d: Dictionary, kind: String) -> float:
+## Damage per hit at an event level (-1: the current one).
+func _damage(d: Dictionary, kind: String, lv := -1) -> float:
+	return float(d.atk) * _mult(d, kind, lv) * float(_ld(d, lv).dmg_k)
+
+
+## The unit's numbers at an event level (BattleSim.leveled); -1: the current one.
+func _ld(d: Dictionary, lv := -1) -> Dictionary:
+	return BattleSim.leveled(Game.B, d, lv if lv >= 0 else Events.level(str(d.id)))
+
+
+## Attacks per second in the event, the same on the row and in the pop-up: arrows and bullets fire
+## faster in the castle (events.castle.shot_haste).
+func _shots(d: Dictionary, ld: Dictionary) -> float:
+	var haste := float(Events.castle_cfg().get("shot_haste", 1.0)) if BattleSim.single_shot(d) else 1.0
+	return haste / float(ld.cd)
+
+
+func _mult(d: Dictionary, kind: String, lv := -1) -> float:
 	var c := Events.castle_cfg()
-	var mult := BattleSim.castle_mult(c, Events.level(str(d.id)))
+	var mult := BattleSim.castle_mult(c, lv if lv >= 0 else Events.level(str(d.id)))
 	if kind == "tower":
 		return mult * float(c.tower_atk) * (1.0 + Events.up_value("walls") + Events.veteran_bonus())
 	return mult * (1.0 + Events.up_value("heroes") + Events.veteran_bonus())
 
 
-## Tap a tower or hero: its picture and every current stat.
+## Tap a tower or hero: its numbers with the next level's gains, and the level button.
 func _unit_popup(d: Dictionary, kind: String) -> void:
-	var v: VBoxContainer = m._popup_head(tr(d.name))
-	var icon := UnitIcon.make(d, 170, kind == "tower", kind == "hero")
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(icon)
-	m._role_hint(icon)
-	var mult := _mult(d, kind)
-	var ld := _ld(d)
-	# arrows and bullets fire faster in the castle (events.castle.shot_haste)
-	var haste := float(Events.castle_cfg().get("shot_haste", 1.0)) if BattleSim.single_shot(d) else 1.0
-	var items: Array = [["levelup", tr("Lv %d") % (Events.level(str(d.id)) + 1)],
-		["damage", Game.fmt(float(d.atk) * mult * float(ld.dmg_k))], ["attackspeed", "%.2f/s" % (haste / float(ld.cd))]]
-	if kind != "tower":
-		items.append(["life", Game.fmt(float(d.hp) * mult)])
-		items.append(["movespeed", "%.1f" % float(d.get("speed", 0.0))])
-	items.append(["range", Game.num(float(ld.range))])
-	if ld.has("spikes"):
-		items.append(["chain", str(int(ld.spikes))])
-	if ld.has("splash") or ld.has("spikes"):
-		items.append(["area", Game.num(float(ld.get("splash", ld.range)))])
-	if int(ld.get("chain", 0)) > 0:
-		items.append(["chain", "+%d" % int(ld.chain)])
-	for x in _stats(d, kind):
-		if not ["damage", "life"].has(x[0]):
-			items.append(x)
-	var info := VBoxContainer.new()
-	v.add_child(info)
-	m._fill_stats(info, items, 26)
+	var uid := str(d.id)
+	var lv_l: Label = m._label("", 30)
+	var v: VBoxContainer = m._unit_card(d, kind, m._tier_look(d), [lv_l])
+	var tiles := StatTiles.make(m)
+	v.add_child(tiles)
+	m._pop_dyn.append(func():
+		var lv := Events.level(uid)
+		lv_l.text = tr("Lv %d") % (lv + 1)
+		var now := _values(d, kind)
+		var items: Array = m._unit_items(_ld(d), now)
+		if kind != "tower":
+			items.append(["movespeed", Game.num(float(d.get("speed", 0.0)), 1)])
+		if now.area <= 0.0 and now.chain <= 0.0 and now.damage > 0.0 and items.size() % 3 > 0:
+			items.append(["single", "1"])   # one target per hit, in the place left over
+		tiles.show_items(m._tiles_of(items, now, {} if Events.level_maxed(uid) else _values(d, kind, lv + 1))))
+	if Events.st.pads.has(uid) or Events.st.heroes.has(uid):
+		var b := _level_button(uid, kind, 32, m._pop_dyn)
+		b.custom_minimum_size = Vector2(0, 84)
+		v.add_child(b)
+	m._update_dynamic()
 
 
 ## Stats of an event tower or hero, for main.gd's _fill_stats.
@@ -810,47 +802,116 @@ func _stats(d: Dictionary, kind: String) -> Array:
 	return parts
 
 
+## The Prestige banner, then the Crest upgrades as cards, three in a row (picked by Wesley, 2026-12-24).
 func _build_rebuild() -> void:
-	var rc := _card("", 22)
-	rc.add_theme_stylebox_override("panel", m._box(m.PANEL, 10, GREEN))
-	var rl: Label = rc.get_child(0).get_child(0)
+	var rc := ShopLook.RayPanel.new()
+	rc.look = "glory"
+	rc.light_x = 66.0
+	rc.add_theme_stylebox_override("panel", m._box(m.CARD, 12))
+	rc.custom_minimum_size.y = 118
+	list.add_child(rc)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	rc.add_child(h)
+	h.add_child(m._icon("prestige_ev", 92))
+	var tv := VBoxContainer.new()
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_child(tv)
+	for t in [[tr("Prestige"), 36], [tr("Start the event over and get Crests."), 21]]:
+		var l: Label = m._label(t[0], t[1])
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+		l.add_theme_constant_override("shadow_offset_x", 0)
+		l.add_theme_constant_override("shadow_offset_y", 2)
+		tv.add_child(l)
 	var rb: Button = m._button("", 28)
 	m._paint(rb, m.BTN_GLORY)
 	m._side_icon(rb, "crest")
-	rb.pressed.connect(func():
-		var body: String = tr("Prestige: the castle goes back to Level 1, towers and heroes to Lv %d, event gold to 0. Your best level stays for the ranking.") % (Events.head_start() + 1)
-		if _is_hunt():
-			body = tr("Prestige: the hunt goes back to boss 1, towers and heroes to Lv %d, event gold and hunt upgrades to 0. Your best level stays for the ranking.") % (Events.head_start() + 1)
-		body += "\n\n" + tr("More Crests the higher you got this run (from Level %d).") % int(Events.cfg().castle.rebuild_min)
-		var left := float(Events.st.gold)
-		if left >= maxf(1000.0, Events.away_card_min() * Events.gold_mult()):   # 5 minutes of income: worth spending first
-			body += "\n\n" + tr("You still have %s unspent. It is lost.") % ("● " + Game.fmt(left))
-		m._popup(tr("Prestige"), body, [[tr("Cancel"), func(): pass], ["+%d" % Events.rebuild_gain(), func():
-			if Events.rebuild():
-				_toast(tr("Prestige! Back to Level 1"))
-				refresh(), m.BTN_GLORY, "crest"]]))
+	rb.pressed.connect(func(): m.prestige_ui.open_event(func():
+		_toast(tr("Prestige! Back to Level 1"))
+		refresh()))
 	_btn_on(rc, rb)
+	rb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_dyn.append(func():
 		var g := Events.rebuild_gain()
-		rl.text = tr("Prestige")
 		rb.text = "+%d" % g   # the Crests you would get now; off at 0 (Wesley, 2026-12-23)
 		m._side_icon(rb, "crest")
 		rb.disabled = g <= 0)
 	_head(tr("Crest upgrades (kept until the event ends)"))
+	var g3: GridContainer = m.look.grid(list, 3)
 	for u in Events.cfg().castle.upgrades:
-		var pid: String = u.id
-		var row := _up_row("timer" if pid == "away" or (pid == "gate" and _is_hunt()) else "campfire" if _is_camp_gate(pid) else "up_" + pid, "crest", Color("a9b3bd"))
-		var pl: Label = row[0]
-		var ps: VBoxContainer = row[1]
-		var pb: Button = row[2]
-		pb.pressed.connect(func(): Events.buy_up(pid))
-		_dyn.append(func():
-			var ud: Dictionary = Events.up_def(pid)
-			pl.text = _up_name(pid) + "   " + ("%d/%d" % [Events.up_level(pid), int(ud.max)] if ud.has("max") else str(Events.up_level(pid)))
-			m._fill_stats(ps, _up_stats(pid), 22)
-			var cost := Events.up_cost(pid)
-			pb.text = tr("Max") if cost < 0 else str(cost)
-			pb.disabled = cost < 0 or int(Events.st.keystones) < cost)
+		_up_card(g3, str(u.id))
+
+
+const UP_LOOK := {"walls": "gold", "heroes": "lux", "chest": "supreme", "gate": "red", "start": "steel", "away": "teal"}
+
+## One Crest upgrade: picture on light rays with its level, name, what it gives now and (green) the next step.
+func _up_card(g: GridContainer, id: String) -> void:
+	var p := PanelContainer.new()
+	var face: StyleBoxFlat = m._box(m.CARD, 12)
+	face.set_content_margin_all(2)
+	p.add_theme_stylebox_override("panel", face)
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.custom_minimum_size.x = 1
+	g.add_child(p)
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 0)
+	p.add_child(all)
+	var pic := ChoiceUI.Picture.new()
+	pic.icon = "timer" if id == "away" or (id == "gate" and _is_hunt()) else "campfire" if _is_camp_gate(id) else "up_" + id
+	pic.look = UP_LOOK.get(id, "steel")
+	pic.custom_minimum_size.y = 112
+	all.add_child(pic)
+	var lv: Label = m._outlined(m._label("", 22))
+	pic.add_child(lv)
+	lv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	lv.offset_right = -9
+	lv.offset_bottom = -4
+	lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	lv.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	var pad := MarginContainer.new()
+	pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for k in ["left", "right", "top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + k, 8)
+	all.add_child(pad)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	pad.add_child(v)
+	var name_l: Label = m._label(_up_name(id), 23)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_l.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(name_l)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 7)
+	v.add_child(row)
+	for st in _up_stats(id):
+		row.add_child(m._icon(st[0], 26))
+	m._hint_on(row, str(_up_stats(id)[0][0]))
+	var now: Label = m.look.number("", 23)
+	row.add_child(now)
+	var more: Label = m.look.number("", 23)
+	more.add_theme_color_override("font_color", GREEN)
+	row.add_child(more)
+	var b: Button = m._button("", 27)
+	m._paint(b, m.BTN_GLORY)
+	b.custom_minimum_size = Vector2(0, 66)
+	m._side_icon(b, "crest")
+	b.pressed.connect(func(): Events.buy_up(id))
+	v.add_child(b)
+	_dyn.append(func():
+		var ud: Dictionary = Events.up_def(id)
+		var n := Events.up_level(id)
+		lv.text = "%d/%d" % [n, int(ud.max)] if ud.has("max") else tr("Lv %d") % n
+		var parts: PackedStringArray = str(_up_stats(id)[0][1]).split("  (")   # "+30%  (+10%)"
+		var cost := Events.up_cost(id)
+		now.text = parts[0]
+		more.text = parts[1].trim_suffix(")") if parts.size() > 1 and cost >= 0 else ""
+		b.text = tr("Max") if cost < 0 else str(cost)
+		b.disabled = cost < 0 or int(Events.st.keystones) < cost)
 
 
 ## A row of an upgrade list: picture, name over its numbers, buy button. [name label, stats box, button]
@@ -1340,67 +1401,7 @@ func _rank_row(k: int, e: Dictionary) -> Control:
 
 ## What each place wins, the top 3 on the same banners as the ranking.
 func _prizes_popup() -> void:
-	var v: VBoxContainer = m._popup_box("")
-	v.get_child(0).queue_free()
-	var head := HBoxContainer.new()
-	v.add_child(head)
-	var back: Button = m._button("", 20)
-	back.custom_minimum_size = Vector2(72, 72)
-	m._paint(back, m.BTN_OFF)
-	m._place_icon(back, "back", Rect2(14, 14, 44, 44))
-	back.pressed.connect(m._close_popup)
-	head.add_child(back)
-	var t: Label = m._label(tr("Prizes"), 40)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	head.add_child(t)
-	var sp := Control.new()
-	sp.custom_minimum_size = Vector2(72, 0)
-	head.add_child(sp)
-	var note: Label = m._label(tr("Paid when the event ends, by your final place in the room"), 20)
-	note.modulate = m.DIM
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(note)
-	var from := 1
-	for r in Events.cfg().ranks:
-		var to := int(r.to)
-		var top := from <= 3 and from == to
-		var p := PanelContainer.new()
-		var sb: StyleBoxFlat = m._box(MEDALS[from - 1][0] if top else m.CARD, 10)
-		if top:
-			sb.border_width_bottom = 8
-			sb.border_color = MEDALS[from - 1][1]
-		p.add_theme_stylebox_override("panel", sb)
-		p.custom_minimum_size.y = 96 if top else 72
-		var h := HBoxContainer.new()
-		p.add_child(h)
-		var n: Label = m._label(str(from) if from == to else "%d-%d" % [from, to], 28)
-		n.custom_minimum_size.x = 90
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		if top:
-			var disc := PanelContainer.new()
-			disc.add_theme_stylebox_override("panel", m._box(m.PANEL, 30))
-			disc.custom_minimum_size = Vector2(60, 60)
-			disc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			n.custom_minimum_size.x = 0
-			n.add_theme_color_override("font_color", MEDALS[from - 1][0])
-			disc.add_child(n)
-			h.add_child(disc)
-		else:
-			n.modulate = m.DIM
-			h.add_child(n)
-		var sp2 := Control.new()
-		sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(sp2)
-		var rw: Label = m._label(_reward_text(Events.with_sigils(r, Events.offer_x("sigil_x"))), 28)
-		rw.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		if top:
-			rw.add_theme_color_override("font_color", Color("15181c"))
-		h.add_child(rw)
-		v.add_child(p)
-		from = to + 1
+	PrizesUI.new(m).open()
 
 
 ## Event activities (castle levels to reach, with rewards): the main game's daily rewards spot. Looks

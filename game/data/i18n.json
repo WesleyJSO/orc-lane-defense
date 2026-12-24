@@ -1204,13 +1204,6 @@
   "ko": "게임 개선에 도움을 주시겠어요?",
   "zh_TW": "協助改善遊戲？"
  },
- "May we send anonymous gameplay statistics and crash reports (Google Firebase)? They help us fix bugs and balance the game. No name, email or location. You can change this any time in Settings.": {
-  "pt": "Podemos enviar estatísticas de jogo anônimas e relatórios de erro (Google Firebase)? Eles nos ajudam a corrigir erros e equilibrar o jogo. Sem nome, e-mail ou localização. Você pode mudar isso a qualquer momento em Configurações.",
-  "es": "¿Podemos enviar estadísticas de juego anónimas e informes de errores (Google Firebase)? Nos ayudan a corregir fallos y equilibrar el juego. Sin nombre, correo ni ubicación. Puedes cambiarlo cuando quieras en Ajustes.",
-  "ja": "匿名のプレイ統計とクラッシュレポート（Google Firebase）を送信してもよいですか？バグ修正とゲームバランスの調整に役立ちます。名前、メール、位置情報は送りません。設定でいつでも変更できます。",
-  "ko": "익명 플레이 통계와 오류 보고서(Google Firebase)를 보내도 될까요? 버그 수정과 게임 밸런스 조정에 도움이 됩니다. 이름, 이메일, 위치는 보내지 않습니다. 설정에서 언제든지 바꿀 수 있습니다.",
-  "zh_TW": "可以傳送匿名遊戲統計和當機報告（Google Firebase）嗎？這能幫助我們修正錯誤並平衡遊戲。不含姓名、電子郵件或位置。你可以隨時在設定中更改。"
- },
  "No, thanks": {
   "pt": "Não, obrigado",
   "es": "No, gracias",
@@ -1729,20 +1722,6 @@
   "ko": "음소거 해제",
   "zh_TW": "取消靜音"
  },
- "We picked a random name for you. You can change it once for free.": {
-  "pt": "Escolhemos um nome aleatório para você. Você pode trocá-lo uma vez de graça.",
-  "es": "Elegimos un nombre aleatorio para ti. Puedes cambiarlo una vez gratis.",
-  "ja": "ランダムな名前を付けました。1回だけ無料で変更できます。",
-  "ko": "랜덤 이름을 정해 드렸어요. 한 번은 무료로 바꿀 수 있습니다.",
-  "zh_TW": "我們為你選了一個隨機名稱，可免費變更一次。"
- },
- "Why are you reporting this message?": {
-  "pt": "Por que você está denunciando esta mensagem?",
-  "es": "¿Por qué reportas este mensaje?",
-  "ja": "このメッセージを通報する理由は？",
-  "ko": "이 메시지를 신고하는 이유는 무엇인가요?",
-  "zh_TW": "你為什麼要檢舉這則訊息？"
- },
  "Write a message": {
   "pt": "Escreva uma mensagem",
   "es": "Escribe un mensaje",
@@ -1756,20 +1735,6 @@
   "ja": "あなた",
   "ko": "나",
   "zh_TW": "你"
- },
- "You already used your free change. A Name change ticket lets you pick a new name.": {
-  "pt": "Você já usou sua troca grátis. Um Ticket de troca de nome permite escolher um novo nome.",
-  "es": "Ya usaste tu cambio gratis. Un Ticket de cambio de nombre te permite elegir otro nombre.",
-  "ja": "無料の変更は使用済みです。名前変更チケットで新しい名前にできます。",
-  "ko": "무료 변경을 이미 사용했습니다. 이름 변경 티켓으로 새 이름을 고를 수 있습니다.",
-  "zh_TW": "你已用過免費變更。使用改名券即可選擇新名稱。"
- },
- "You used your free change. Each new change needs a Name change ticket. You have %d.": {
-  "pt": "Você usou sua troca grátis. Cada nova troca precisa de um Ticket de troca de nome. Você tem %d.",
-  "es": "Usaste tu cambio gratis. Cada nuevo cambio necesita un Ticket de cambio de nombre. Tienes %d.",
-  "ja": "無料の変更は使用済みです。変更には名前変更チケットが必要です。所持数 %d",
-  "ko": "무료 변경을 사용했습니다. 변경할 때마다 이름 변경 티켓이 필요합니다. 보유: %d",
-  "zh_TW": "已用過免費變更。每次變更需要一張改名券。擁有 %d 張"
  },
  "Your chat name": {
   "pt": "Seu nome no chat",
@@ -5032,5 +4997,152 @@
   "ja": "先にヒーローを選んでください",
   "ko": "먼저 영웅을 고르세요",
   "zh_TW": "請先選好英雄"
+ },
+ "Event gold": {
+  "pt": "Ouro do evento",
+  "es": "Oro del evento",
+  "ja": "イベントのゴールド",
+  "ko": "이벤트 골드",
+  "zh_TW": "活動金幣"
+ },
+ "Towers and heroes": {
+  "pt": "Torres e heróis",
+  "es": "Torres y héroes",
+  "ja": "塔と英雄",
+  "ko": "타워와 영웅",
+  "zh_TW": "塔和英雄"
+ },
+ "Best level": {
+  "pt": "Melhor nível",
+  "es": "Mejor nivel",
+  "ja": "最高レベル",
+  "ko": "최고 레벨",
+  "zh_TW": "最高關卡"
+ },
+ "Slots and ranks": {
+  "pt": "Vagas e patentes",
+  "es": "Casillas y rangos",
+  "ja": "枠とランク",
+  "ko": "칸과 계급",
+  "zh_TW": "格位與階級"
+ },
+ "Crest upgrades": {
+  "pt": "Melhorias",
+  "es": "Mejoras",
+  "ja": "盾章の強化",
+  "ko": "문장 강화",
+  "zh_TW": "徽章強化"
+ },
+ "Hunt upgrades": {
+  "pt": "Melhorias da caçada",
+  "es": "Mejoras de la cacería",
+  "ja": "狩りの強化",
+  "ko": "사냥 강화",
+  "zh_TW": "狩獵強化"
+ },
+ "You choose your troops again, 1 of 3 for each slot.": {
+  "pt": "Você escolhe as tropas de novo, 1 de 3 em cada vaga.",
+  "es": "Eliges las tropas de nuevo, 1 de 3 por casilla.",
+  "ja": "各枠で3体から1体を選び直します。",
+  "ko": "칸마다 3개 중 1개를 다시 고릅니다.",
+  "zh_TW": "每格重新三選一。"
+ },
+ "Your best level stays for the ranking.": {
+  "pt": "Seu melhor nível continua valendo no ranking.",
+  "es": "Tu mejor nivel sigue contando en el ranking.",
+  "ja": "最高レベルはランキングに残ります。",
+  "ko": "최고 레벨은 랭킹에 유지됩니다.",
+  "zh_TW": "最高關卡保留在排行榜。"
+ },
+ "Crests for the event's upgrades": {
+  "pt": "Brasões para as melhorias do evento",
+  "es": "Blasones para las mejoras del evento",
+  "ja": "イベントの強化に使う盾章",
+  "ko": "이벤트 강화에 쓰는 문장",
+  "zh_TW": "用來強化活動的徽章"
+ },
+ "#%s": {
+  "pt": "%sº",
+  "es": "%sº",
+  "ja": "%s位",
+  "ko": "%s위",
+  "zh_TW": "第%s名"
+ },
+ "May we send anonymous gameplay statistics and crash reports (Google Firebase)? They help us fix bugs and balance the game.": {
+  "pt": "Podemos enviar estatísticas de jogo anônimas e relatórios de erro (Google Firebase)? Eles nos ajudam a corrigir erros e equilibrar o jogo.",
+  "es": "¿Podemos enviar estadísticas de juego anónimas e informes de errores (Google Firebase)? Nos ayudan a corregir fallos y equilibrar el juego.",
+  "ja": "匿名のプレイ統計とクラッシュレポート（Google Firebase）を送信してもよいですか？バグ修正とゲームバランスの調整に役立ちます。",
+  "ko": "익명 플레이 통계와 오류 보고서(Google Firebase)를 보내도 될까요? 버그 수정과 게임 밸런스 조정에 도움이 됩니다.",
+  "zh_TW": "可以傳送匿名遊戲統計和當機報告（Google Firebase）嗎？這能幫助我們修正錯誤並平衡遊戲。"
+ },
+ "Anonymous statistics and crash reports": {
+  "pt": "Estatísticas anônimas e relatórios de erro",
+  "es": "Estadísticas anónimas e informes de errores",
+  "ja": "匿名の統計とクラッシュレポート",
+  "ko": "익명 통계와 오류 보고서",
+  "zh_TW": "匿名統計和當機報告"
+ },
+ "No name, email or location": {
+  "pt": "Sem nome, e-mail ou localização",
+  "es": "Sin nombre, correo ni ubicación",
+  "ja": "名前、メール、位置情報は送りません",
+  "ko": "이름, 이메일, 위치는 보내지 않음",
+  "zh_TW": "不含姓名、電子郵件或位置"
+ },
+ "You can change this any time in Settings": {
+  "pt": "Você pode mudar isso a qualquer momento em Configurações",
+  "es": "Puedes cambiarlo cuando quieras en Ajustes",
+  "ja": "設定でいつでも変更できます",
+  "ko": "설정에서 언제든지 바꿀 수 있음",
+  "zh_TW": "可隨時在設定中更改"
+ },
+ "Tap any icon in the game to see what it does.": {
+  "pt": "Toque em qualquer ícone do jogo para ver o que ele faz.",
+  "es": "Toca cualquier icono del juego para ver qué hace.",
+  "ja": "ゲーム内のアイコンをタップすると説明が出ます。",
+  "ko": "게임 속 아이콘을 누르면 설명이 나옵니다.",
+  "zh_TW": "點選遊戲中的圖示即可查看說明。"
+ },
+ "Report message": {
+  "pt": "Denunciar mensagem",
+  "es": "Reportar mensaje",
+  "ja": "メッセージを通報",
+  "ko": "메시지 신고",
+  "zh_TW": "檢舉訊息"
+ },
+ "You can change it once for free.": {
+  "pt": "Você pode trocar uma vez de graça.",
+  "es": "Puedes cambiarlo una vez gratis.",
+  "ja": "1回だけ無料で変更できます。",
+  "ko": "한 번 무료로 바꿀 수 있습니다.",
+  "zh_TW": "可免費變更一次。"
+ },
+ "Each change uses 1 ticket. You have %d.": {
+  "pt": "Cada troca usa 1 ticket. Você tem %d.",
+  "es": "Cada cambio usa 1 ticket. Tienes %d.",
+  "ja": "変更には1枚必要です。所持数 %d",
+  "ko": "변경할 때마다 티켓 1장 사용. 보유: %d",
+  "zh_TW": "每次變更需要一張改名券。擁有 %d 張"
+ },
+ "You already used your free change.": {
+  "pt": "Você já usou sua troca grátis.",
+  "es": "Ya usaste tu cambio gratis.",
+  "ja": "無料の変更は使用済みです。",
+  "ko": "무료 변경을 이미 사용했습니다.",
+  "zh_TW": "你已用過免費變更。"
+ },
+ "A ticket lets you pick a new name.": {
+  "pt": "Um ticket permite escolher um novo nome.",
+  "es": "Un ticket te permite elegir otro nombre.",
+  "ja": "チケットで新しい名前にできます。",
+  "ko": "티켓으로 새 이름을 고를 수 있습니다.",
+  "zh_TW": "使用改名券即可選擇新名稱。"
+ },
+ "Loading...": {
+  "pt": "Carregando...",
+  "es": "Cargando...",
+  "ja": "読み込み中...",
+  "ko": "불러오는 중...",
+  "zh_TW": "載入中..."
  }
 }

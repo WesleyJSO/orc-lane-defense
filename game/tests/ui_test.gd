@@ -109,14 +109,14 @@ func _ready() -> void:
 	Game.diamonds = 100000
 	main._refresh()
 	await get_tree().process_frame
-	var slot_btn: Array = main.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and b.text.begins_with(tr("Add") + "  "))
+	var slot_btn: Array = main.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and b.has_meta("add_slot"))
 	if not slot_btn.is_empty():
 		slot_btn[0].pressed.emit()
 		await get_tree().process_frame
 		var first_open: bool = main.popup != null and not Game.troop_offer.is_empty()
 		main._close_popup()
 		await get_tree().process_frame
-		var again: Array = main.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and (b.text == tr("Add") or b.text.begins_with(tr("Add") + "  ")))
+		var again: Array = main.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and (b.text == tr("Add") or b.has_meta("add_slot")))
 		if not again.is_empty():
 			again[0].pressed.emit()
 		await get_tree().process_frame
@@ -179,6 +179,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	main._squad_popup(cap_h)
 	await get_tree().process_frame
+	ok(main.popup.find_children("*", "StatTiles", true, false).size() == 1, "hero card shows its numbers in tiles")
 	ok(main.popup != null, "hero card with stars opens")
 	main._squad_popup(warden)
 	await get_tree().process_frame
@@ -193,6 +194,12 @@ func _ready() -> void:
 		main._on_tab(t)
 		await get_tree().process_frame
 		ok(main.list.get_child_count() > 1, "tab %s has rows" % t)
+	for t in ["heroes", "towers"]:
+		main._on_tab(t)
+		await get_tree().process_frame
+		var rows: Array = main.list.get_children().filter(func(c): return c is UnitRow and not c.is_queued_for_deletion())
+		ok(rows.size() == (10 if t == "heroes" else 9), "%s: a row each" % t)
+		ok(rows.all(func(u): return u._chips.get_child_count() == 3), "%s: three stats on every row" % t)
 	ok(main.tab_btns.keys()[-1] == "shop", "shop is the rightmost tab")
 	# shop: mock purchase
 	var gems := Game.diamonds
@@ -402,8 +409,7 @@ func _ready() -> void:
 	eui.refresh()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var cost_txt: String = Game.fmt(Events.build_cost("tower"))
-	var gold_b: Array = _buttons(eui).filter(func(b): return b.is_visible_in_tree() and b.text == cost_txt)
+	var gold_b: Array = main.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and b.has_meta("build"))
 	var open_ok := false
 	for b in gold_b:
 		if not b.disabled:
@@ -446,7 +452,7 @@ func _ready() -> void:
 	for t in ["heroes", "towers"]:
 		main.event_ui.tab = t
 		main.event_ui.refresh()
-		var pics: Array = main.event_ui.list.find_children("*", "Button", true, false).filter(func(b): return b.custom_minimum_size == Vector2(108, 108))
+		var pics: Array = main.event_ui.list.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("unit_pic"))
 		ok(not pics.is_empty(), "event %s list has picture buttons" % t)
 		if not pics.is_empty():
 			pics[0].pressed.emit()
@@ -549,7 +555,8 @@ func _ready() -> void:
 	for kind in ["tower", "hero"]:
 		var uid: String = Events.st.pads[0] if kind == "tower" else Events.st.heroes[0]
 		var row: Array = main.event_ui._row_stats(Events.def_of(uid), kind)
-		ok((row.size() >= 2 if kind == "tower" else row.size() == 3) and row[0][0] == "levelup" and (row[1][0] == "damage" or float(Events.def_of(uid).atk) <= 0.0), "event %s row shows level, damage%s" % [kind, "" if kind == "tower" else ", life"])
+		var lead: String = "damage" if m_buff(uid) == "" else m_buff(uid)
+		ok((row.size() >= 3 if kind == "tower" else row.size() == 4) and row[0][0] == "levelup" and row[1][0] == lead, "event %s row shows level and three stats, attack or help first %s" % [kind, row])
 		main.event_ui._unit_popup(Events.def_of(uid), kind)
 		ok(main.popup != null, "tapping an event %s opens its stat card" % kind)
 	main._close_popup()
@@ -750,7 +757,7 @@ func _ready() -> void:
 	main._on_tab("army")
 	await get_tree().process_frame
 	main._reset_popup()
-	ok(main.popup != null and _buttons(main.popup).size() == 2, "Prestige card: Cancel and Confirm")
+	ok(main.popup != null and _buttons(main.popup).size() == 3, "Prestige card: X, Cancel and Confirm")
 	main._close_popup()
 	var map0: int = Game.map
 	Game.prestige_told = false
@@ -1211,3 +1218,11 @@ func _live_ranking_test(main) -> void:
 	Chat.token_exp = chat0[1]
 	Chat.uid = chat0[2]
 	Chat.my_name = chat0[3]
+
+
+## Icon of what a support unit does (balance level_gains), "" for the ones that attack.
+func m_buff(id: String) -> String:
+	for stat in Game.B.level_gains.get(id, {}):
+		if ["heal", "haste", "slow", "shield"].has(stat):
+			return "guard" if stat == "shield" else stat
+	return ""

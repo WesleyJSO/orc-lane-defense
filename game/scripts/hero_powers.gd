@@ -86,6 +86,7 @@ static func step(sim: BattleSim, dt: float, army: float) -> void:
 		u.dmgb = 0.0
 		if u.get("stun", 0.0) > 0.0:
 			u.stun = maxf(0.0, u.stun - dt)
+			u.ice = maxf(0.0, float(u.get("ice", 0.0)) - dt)
 		if u.get("bh_t", 0.0) > 0.0:
 			u.bh_t -= dt
 			u.haste = maxf(u.haste, float(u.bh))
@@ -225,6 +226,7 @@ static func _cast(sim: BattleSim, u: Dictionary, p: Dictionary, st: int, army: f
 				for o in sim.units:
 					if o.team < 0:
 						o.stun = maxf(float(o.get("stun", 0.0)), float(p.freeze5))
+						o.ice = float(p.freeze5)  # stunned by ice: only the drawing differs
 			_fx(sim, "power", u, float(u.range) * 1.5)
 			return true
 		"warden":
