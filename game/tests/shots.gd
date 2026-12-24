@@ -225,6 +225,24 @@ func _ready() -> void:
 	await _chat_shots()
 	main.chat_ui._close_sheet()
 	main.chat_ui.close()
+	# between two events: the pop-up about the next one, for each type, then with results of past events
+	var lang := TranslationServer.get_locale()
+	var from := Events.now()
+	for ty in ["siege", "hunt", "horde"]:
+		Events.time_shift = _rest_before(ty, from) - Game.now()
+		main.open_events()
+		await _shot("event_next_" + ty)
+	Events.results = [{"id": 1, "type": "horde", "score": 3248, "room": "r1", "rank": 3, "claimed": false, "until": 4e9, "relaxed": false},
+		{"id": 2, "type": "siege", "score": 3248, "room": "r1", "rank": -1, "claimed": false, "until": 4e9, "relaxed": false}]
+	main._shown_results["1"] = true
+	for l in ["pt", "ja"]:
+		TranslationServer.set_locale(l)
+		main.open_events()
+		await _shot("event_next_results_" + l)
+	TranslationServer.set_locale(lang)
+	Events.results = []
+	Events.time_shift = 0.0
+	main._close_popup()
 	# castle events
 	for ty in ["siege", "hunt", "horde"]:
 		Events.test_event(ty)
@@ -487,6 +505,17 @@ func _hunt_shots() -> void:
 
 
 ## Plays the hunt in small steps, with the pictures following, until cond or max_s of battle time.
+## A time in the pause before the next event of this type, 11:24:08 before its start.
+func _rest_before(type: String, from: float) -> float:
+	var t := from
+	for i in 12:
+		var ev := EventSchedule.info_at(Events.cfg(), t)
+		if ev.type == type and float(ev.start) - 41048.0 > from and EventSchedule.info_at(Events.cfg(), float(ev.start) - 41048.0).phase == "rest":
+			return float(ev.start) - 41048.0
+		t = float(ev.end) + 1.0
+	return from
+
+
 func _hunt_until(cond: Callable, max_s: float) -> void:
 	var t := 0.0
 	while t < max_s and not cond.call():
