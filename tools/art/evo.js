@@ -2,7 +2,6 @@
 // t = 0 is the drawing in units.js. Loaded after units.js; same space (radius 1, facing up), same poses.
 // Ladder of materials, the same for every troop: cloth > leather > iron > steel > steel + gold > gold + light.
 const MAT=[null,'leather','iron','steel','steel','gold'],GOLD='gold';
-KIND.slinger=[0,0,'draw'];
 const EV={};
 const side=x=>x>.4?1:x<-.4?-1:0;
 const pads=(p,t,o={})=>{if(!t)return;const r=(o.r||.3)+t*.022,x=o.x||.84,y=o.y??.02;for(const d of[-1,1]){
@@ -44,14 +43,13 @@ const xbowE=(p,x,y,l,s,t,c)=>arm(p,0,()=>{const f=['steel','steel','steel','iron
   if(t>=3)p.arc(x,y-l+s*1.35,s*.85,Math.PI*1.24,Math.PI*1.76,.12,t>=4?'steel':'steel');p.arc(x,y-l+s*.95,s,Math.PI*1.2,Math.PI*1.8,.14+t*.022,f);
   for(const d of[-1,1])if(t>=1){const ex=x+d*s*.81,ey=y-l+s*.36;p.ln(ex,ey,x,y-l+s*.62,.06,'white');if(t>=2)p.circ(ex,ey,.13,t>=4?'white':'steel',{flat:1,lw:.09})}
   if(NOW.pose!='hit')for(const q of t>=4?[-.17,.17]:[0])p.poly([[x+q-.13,y-l+.02],[x+q,y-l-.42-t*.03],[x+q+.13,y-l+.02]],t==5?c:'steel',{lw:.11})});
-// slingshot: a Y held in front, two bands, a pouch with the stone. Pull back = pouch behind; strike = empty.
-const shotE=(p,t,c)=>arm(p,0,()=>{const f=['wood','wood','iron','steel',GOLD,GOLD][t],w=[.2,.23,.22,.23,.24,.26][t],s=[.68,.71,.74,.77,.8,.86][t],y0=-1.12,top=-1.95-t*.04,ps=NOW.pose,d=ps=='wind'?1.2:ps=='hit'?-.75:.12,py=-1.62+d;
-  if(t==5)p.glow(0,-1.55,1.3,c,.9);
-  const g=p.g,Y=()=>{g.beginPath();g.moveTo(0,-.5);g.lineTo(0,y0);g.moveTo(-s,top);g.quadraticCurveTo(-s,y0-.12,0,y0);g.quadraticCurveTo(s,y0-.12,s,top)};g.save();g.lineCap='round';g.lineJoin='round';Y();g.strokeStyle=p.s.ink;g.lineWidth=w+.29*p.k;g.stroke();Y();g.strokeStyle=p.col(f);g.lineWidth=w;g.stroke();g.restore();
-  if(t==1||t>=3)p.ln(0,-.8,0,-.98,w+.02,t==1?'red':t==3?'leather':'white');
-  for(const q of[-1,1]){if(t>=2)p.circ(q*s,top,.15+t*.008,t>=4?(t==5?c:'white'):'dark',{flat:1,lw:.09});p.ln(q*s,top,q*.16,py,.17);p.ln(q*s,top,q*.16,py,.075,'#c9574a')}
-  p.ell(0,py+.04,.25,.17,'leather',{flat:1,lw:.1});
-  if(ps!='hit'){const r=[.25,.26,.26,.28,.3,.32][t];if(t>=4)p.glow(0,py-.05,.9,c,1);if(t==2||t==3)starSh(p,0,py-.05,8,r*.95,r*1.5,'iron',{lw:.08});p.circ(0,py-.05,r,['stone','stone','iron','iron','fire','bolt'][t],{flat:t<4?0:1,lw:.11})}});
+// leather sling (Wesley's choice): two cords from the hand, a wide pouch, the stone in it; empty after the throw
+const slingE=(p,t,c)=>arm(p,1,()=>{const x=.88,y=-.4,cx=x+.1,cy=-1.6-t*.05,w=.46+t*.022,hit=NOW.pose=='hit',cord=['leather','red','leather','steel',GOLD,'white'][t],bag=['leather','leather','iron','iron',GOLD,GOLD][t];
+  if(t>=4)p.glow(cx,cy-.1,t==5?1.3:1,c,1);
+  for(const d of[-1,1]){p.bar(x+d*.03,y,cx+d*w*.86,cy+.06,.075+t*.006,cord);if(t==3||t==4)for(const k of[.35,.65])p.circ(x+(cx+d*w*.86-x)*k,y+(cy+.06-y)*k,.075,cord,{flat:1,lw:.05})}
+  p.sh(g=>{g.moveTo(cx-w,cy-.16);g.quadraticCurveTo(cx-w*.8,cy+.36,cx,cy+.36);g.quadraticCurveTo(cx+w*.8,cy+.36,cx+w,cy-.16);g.quadraticCurveTo(cx,cy+.14,cx-w,cy-.16);g.closePath()},bag,{flat:1,lw:.13});
+  if(!hit){const r=.29+t*.012,sy=cy-.13;if(t==2||t==3)starSh(p,cx,sy,8,r*.95,r*1.42,'iron',{lw:.08});p.circ(cx,sy,r,['stone','stone','iron','iron','fire','bolt'][t],{flat:t<4?0:1,lw:.12});if(t==5)p.circ(cx,sy,r*.45,'white',{flat:1,lw:.01})}
+  if(t>=2)for(const d of[-1,1])p.circ(cx+d*w*.92,cy-.06,.1,t>=4?'white':'steel',{flat:1,lw:.07})});
 const shieldE=(p,x,y,s,f,t,c)=>arm(p,-1,()=>{p.g.save();p.g.translate(x,y);p.g.scale(s,s);p.sh(g=>{g.moveTo(-.45,-.4);if(t>=3)g.quadraticCurveTo(-.2,-.36,0,-.56),g.quadraticCurveTo(.2,-.36,.45,-.4);else g.lineTo(.45,-.4);g.quadraticCurveTo(.45,.25,0,.57);g.quadraticCurveTo(-.45,.25,-.45,-.4)},f,{b:.5});
   if(t>=2){p.g.save();p.g.scale(.66,.66);p.g.lineWidth=.13;p.g.strokeStyle=p.col(t>=4?GOLD:'steel');p.g.beginPath();p.g.moveTo(-.45,-.4);p.g.lineTo(.45,-.4);p.g.quadraticCurveTo(.45,.25,0,.57);p.g.quadraticCurveTo(-.45,.25,-.45,-.4);p.g.closePath();p.g.stroke();p.g.restore()}
   if(t<3)p.ln(0,-.3,0,.4,.1);else if(t==5)starSh(p,0,-.02,4,.12,.34,'white',{lw:.08});else p.circ(0,-.02,.15,GOLD,{flat:1,lw:.08});p.g.restore()});
@@ -67,7 +65,7 @@ Object.assign(EV,{
   head(p,()=>{hood(p,g,.54);if(t>=1)p.sh(q=>{q.moveTo(.28,-.1);q.quadraticCurveTo(.85,.15,.78,.72+t*.05);q.quadraticCurveTo(.42,.5,.28,-.1)},t>=4?'white':'red',{flat:1,lw:.1});if(t>=4)p.arc(0,-.1,.36,3.3,6.1,.13,GOLD);if(t==5)p.circ(0,-.44,.13,c,{flat:1,lw:.07})})},
  spearman(p,t){const c='yellow';if(t>=4)cape(p,'#e0a030',.86,t==5?1.3:1.1);spearE(p,.88,-.3,1.7+t*.04,t,'bolt');should(p,t>=3?'steel':t==2?'iron':'brown');belt(p,t);pads(p,t,{gem:'red'});hands(p,t>=4?'steel':'skin');round(p,-.8,-.52,.5+t*.035,t==5?GOLD:t>=3?'red':c,t,c);
   head(p,()=>{if(t<3){p.circ(0,-.05,.58,'steel');p.circ(0,-.05,.27,'steel',{flat:1});if(t==1)p.arc(0,-.05,.43,0,7,.1,'red');if(t==2)crest(p,'red')}else{helmE(p,t,'red',.52)}})},
- slinger(p,t){const y=t>=3?'#e9b63f':'yellow';if(t>=4)cape(p,'red',.8,t==5?1.3:1.05);p.circ(-.72,.52,.34+t*.012,t>=4?'white':'leather');if(t>=1)p.circ(-.72,.52,.13,t>=4?GOLD:'stone',{flat:1,lw:.08});should(p,y,.9);if(t>=2)p.bar(-.6,.42,.55,-.2,.13,t>=4?GOLD:'leather');pads(p,t,{r:.24,x:.78,gem:'red'});shotE(p,t,'fire');hands(p,t>=3?'leather':'skin',0,-.62,NOW.pose=='wind'?.3:.78,NOW.pose=='wind'?-.4:-.42);
+ slinger(p,t){const y=t>=3?'#e9b63f':'yellow';if(t>=4)cape(p,'red',.8,t==5?1.3:1.05);p.circ(-.72,.52,.34+t*.012,t>=4?'white':'leather');if(t>=1)p.circ(-.72,.52,.13,t>=4?GOLD:'stone',{flat:1,lw:.08});should(p,y,.9);if(t>=2)p.bar(-.6,.42,.55,-.2,.13,t>=4?GOLD:'leather');pads(p,t,{r:.24,x:.78,gem:'red'});slingE(p,t,'fire');hands(p,t>=3?'leather':'skin');
   head(p,()=>{if(t<3){p.circ(0,-.05,.46,'hair');p.arc(0,-.05,.4,0,7,.14+t*.02,'red');if(t>=1)for(const d of[-.12,.16])p.poly([[d-.09,.35],[d+.1,.35],[d*2+.05,.95]],'red',{lw:.09})}else{p.circ(0,-.05,.5,t==5?GOLD:'leather');p.arc(0,-.05,.42,0,7,.12,t>=4?'white':'red');for(const d of[-1,1])p.circ(d*.19,-.28,.13,t==5?'fire':'ice',{flat:1,lw:.08});if(t>=4)crest(p,'red',.12)}})},
  swordsman(p,t){const b=t>=3?'#4f86cf':'blue';if(t>=4)cape(p,b,.9,t==5?1.4:1.15);blade(p,.88,-.45,[0,1.6,1.7,1.8,1.9,2.05][t],[0,.22,.25,.28,.3,.34][t],{glow:t==5&&'#6fc0ff',rune:t==5?'#6fc0ff':t==4?GOLD:undefined,q:.3+t*.025,guard:t==5?'white':GOLD,gem:t>=3&&b,wide:t>=3});should(p,t>=3?'steel':b);belt(p,t);pads(p,t,{gem:b});hands(p,t>=2?'steel':'skin');shieldE(p,-.86,-.42,1+t*.06,t==5?GOLD:b,t);
   head(p,()=>helmE(p,t,t>=4?'white':b))},
