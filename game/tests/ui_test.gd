@@ -686,7 +686,17 @@ func _ready() -> void:
 	for i in 5:
 		await get_tree().process_frame
 	ok(Game.map == 2, "map cleared by kill target")
-	await get_tree().create_timer(1.5).timeout
+	var bands := func(c: Control) -> Array: return c.get_children().filter(func(n): return n is ResultBand and not n.is_queued_for_deletion())
+	ok(bands.call(main.battle).size() == 1 and bands.call(main.battle)[0].won, "green band when a map is cleared")
+	await get_tree().create_timer(2.5).timeout
+	ok(bands.call(main.battle).is_empty() and main.battle.sim.state == "running", "the band goes away by itself and the next map runs")
+	# defeat: the red band with Retry and Revive
+	main.battle.sim.state = "failed"
+	main._on_map_ended(false)
+	await get_tree().process_frame
+	ok(main.popup != null and _buttons(main.popup).size() == 2, "defeat: Retry and Revive under the band")
+	_buttons(main.popup)[0].emit_signal("pressed")
+	ok(main.popup == null and main.battle.sim.state == "running", "Retry starts the map again")
 	# every layout runs and draws in the real scene
 	for i in Game.B.layouts.size():
 		main.battle.sim.force_layout = i
@@ -1035,6 +1045,10 @@ func _hero_pass_test(main: Control) -> void:
 ## The live ranking against a local stand-in for the database: other players' scores arrive without
 ## asking, the own score goes up over one kept connection, and it recovers from lost and refused lines.
 func _live_ranking_test(main) -> void:
+	for won in [true, false]:
+		Events.level_ended.emit(won, "x")
+	var shown: Array = main.event_ui.stage.get_children().filter(func(n): return n is ResultBand and not n.is_queued_for_deletion())
+	ok(shown.size() == 1 and not shown[0].won, "event: one band at a time, the newest")
 	var db = load("res://tests/fake_db.gd").new()
 	if not db.start():
 		ok(false, "local database for the live ranking test")

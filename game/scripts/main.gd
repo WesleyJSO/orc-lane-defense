@@ -1625,24 +1625,62 @@ func _update_dynamic() -> void:
 func _on_map_ended(cleared: bool) -> void:
 	if cleared:
 		var gems := Game.diamonds
-		var top := battle.sim.end_reason == "top"
+		var done := Game.map
+		var level := Game.level()
 		Game.map_cleared()
-		var msg := tr("A troop reached the top! Map cleared!") if top else tr("Map cleared!")
+		var up := Game.level() > level
+		var band := ResultBand.new(self, true, tr("LEVEL %d!") % Game.level() if up else tr("VICTORY!"),
+			tr("Map %d cleared") % done, "level" if up else "army")
 		if Game.diamonds > gems:
-			msg += "  ◆ +%d" % (Game.diamonds - gems)
-		_toast(msg)
+			band.add_prize(self, "diamond", "+%d" % (Game.diamonds - gems))
+		ResultBand.show_on(battle, band, 1.5)
 		await get_tree().create_timer(1.2).timeout
 		battle.start()
 		_refresh()
 	else:
-		_popup(tr("The orcs broke through"), tr("Watch an ad to revive with a full base, or retry the map."), [
-			[tr("Revive (ad)"), func():
-				Ads.show_rewarded("revive", func(ok):
-					if ok:
-						battle.sim.base_hp = float(Game.B.base_hp)
-						battle.sim.state = "running"), BTN_AD],
-			[tr("Retry"), func(): battle.start()],
-		], func(): pass)  # the battle has stopped: it needs one of the two answers
+		_defeat_popup()
+
+
+## The base fell: the red band with the two answers under it. The battle has stopped, so a tap
+## outside does nothing.
+func _defeat_popup() -> void:
+	_close_popup()
+	popup = Control.new()
+	popup.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(popup)
+	var dim := ColorRect.new()
+	dim.color = Color(0.03, 0.035, 0.045, 0.6)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	popup.add_child(dim)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	v.offset_top = ResultBand.Y + _safe_top()
+	v.add_theme_constant_override("separation", 26)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	popup.add_child(v)
+	var band := ResultBand.new(self, false, tr("DEFEAT"), tr("The orcs broke through"), "orcs")
+	v.add_child(band)
+	var side := MarginContainer.new()
+	side.add_theme_constant_override("margin_left", 50)
+	side.add_theme_constant_override("margin_right", 50)
+	v.add_child(side)
+	var row := VBoxContainer.new()
+	side.add_child(row)
+	var retry := _button(tr("Retry"), 28)
+	retry.pressed.connect(func():
+		_close_popup()
+		battle.start())
+	var revive := _button(tr("Revive"), 28)
+	_paint(revive, BTN_AD)
+	_side_icon(revive, "watchad")
+	revive.pressed.connect(func():
+		_close_popup()
+		Ads.show_rewarded("revive", func(ok):
+			if ok:
+				battle.sim.base_hp = float(Game.B.base_hp)
+				battle.sim.state = "running"))
+	_pair(row, retry, revive)
+	band.open()
 
 
 ## Offline gold is worked out after the clock check (a moment after start or return on phones).
