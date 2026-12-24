@@ -50,13 +50,18 @@ func _ready() -> void:
 	# event button alarm: 10 minutes before the next start or end, time blinks and the button beats
 	var ei := Events.info()
 	if not ei.is_empty():
+		main.battle.force_look = "snow"   # the lightest look: the time must stay readable, with no box behind it
+		await _fight()
 		var at := (float(ei.play_end) if ei.phase == "play" else float(ei.start)) - 600.0
-		Events.time_shift = floor(at) - Game.now() + 1.0 - fposmod(Game.now(), 1.0)
+		var base := floor(at)
+		base += 1.0 if posmod(int(base), 2) == 1 else 2.0   # an even second: red time, at the start of a beat
+		Events.time_shift = base - Game.now()
 		await _frames(2)
 		await _shot("event_alarm_beat")
-		await get_tree().create_timer(0.55).timeout
+		await get_tree().create_timer(1.6).timeout   # odd second, late in the beat: white time, button at rest
 		await _shot("event_alarm_calm")
 		Events.time_shift = 0.0
+		main.battle.force_look = ""
 		await _frames(2)
 	for t in ["heroes", "towers", "shop"]:
 		main._on_tab(t)
