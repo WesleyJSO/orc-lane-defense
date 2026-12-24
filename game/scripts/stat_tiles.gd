@@ -27,7 +27,7 @@ func show_items(items: Array) -> void:
 		for c in get_children():
 			remove_child(c)
 			c.queue_free()
-		columns = 2 if items.size() <= 4 else 3
+		columns = 2 if items.size() in [2, 4] else 3
 		for it in items:
 			add_child(_tile(it))
 	for i in items.size():

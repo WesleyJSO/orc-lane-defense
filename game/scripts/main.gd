@@ -717,7 +717,7 @@ func _troop_row(t: Dictionary) -> Control:
 		var dmg := _troop_dmg(t)
 		row.show_level(tr("Lv %d") % (lv + 1))  # level shown from 1
 		# attack, life, then troops per second (Wesley, 2026-12-23)
-		row.show_stats([["damage", Game.fmt(dmg)], ["life", Game.fmt(_troop_hp(t))], ["rate", "%.2f/s" % battle.sim.troop_rate(t.id)]])
+		row.show_stats([["damage", _amount(dmg)], ["life", _amount(_troop_hp(t))], ["rate", "%.2f/s" % battle.sim.troop_rate(t.id)]])
 		var k := BattleSim.troop_mult_for(Game.B, lv + 1) / BattleSim.troop_mult_for(Game.B, lv)
 		row.show_gain(["damage", _plus(dmg * (k - 1.0))]))
 	return row
@@ -726,6 +726,11 @@ func _troop_row(t: Dictionary) -> Control:
 ## A gain with its sign; small ones keep their decimal.
 func _plus(x: float) -> String:
 	return "" if x <= 1e-6 else "+" + (Game.fmt(x) if x >= 10.0 else Game.num(x, 1 if x >= 0.1 else 2))
+
+
+## Damage or life: under 10 it keeps a decimal, so the first levels show their small gains.
+func _amount(x: float) -> String:
+	return Game.num(x, 1) if x < 10.0 else Game.fmt(x)
 
 
 const BUFFS := {"heal": "heal", "haste": "haste", "slow": "slow", "shield": "guard"}   # level_gains stat -> icon
@@ -755,19 +760,17 @@ func _unit_items(ld: Dictionary, v: Dictionary) -> Array:
 	var all: Array = grow.filter(func(x): return BUFFS.values().has(x[0]))
 	var hits: bool = v.damage > 0.0
 	if all.is_empty() and hits:
-		all.append(["damage", Game.fmt(v.damage)])
+		all.append(["damage", _amount(v.damage)])
 	all.append_array(grow)
 	if v.life > 0.0:
-		all.append(["life", Game.fmt(v.life)])
-	if v.armybonus > 0.0:
+		all.append(["life", _amount(v.life)])
+	if v.armybonus >= 0.0:
 		all.append(["armybonus", "+%d%%" % int(round(v.armybonus))])
 	if hits:
-		all.append(["damage", Game.fmt(v.damage)])
+		all.append(["damage", _amount(v.damage)])
 		all.append(["attackspeed", shots])
 	all.append_array(_power(ld))
 	all.append(["range", Game.num(v.range)])
-	if v.armybonus >= 0.0:   # still +0% at level 1: last, but there
-		all.append(["armybonus", "+0%"])
 	var out: Array = []
 	var seen := {}
 	for x in all:
@@ -862,7 +865,7 @@ func _troop_popup(t: Dictionary) -> void:
 		lv_l.text = tr("Lv %d") % (Game.troop_level(t.id) + 1)
 		_set_bar(bar, r, most, "%d / %d" % [r, most])
 		var now: Dictionary = at.call(r)
-		var items := [["damage", Game.fmt(now.damage)], ["life", Game.fmt(now.life)], ["rate", "%.2f/s" % now.rate],
+		var items := [["damage", _amount(now.damage)], ["life", _amount(now.life)], ["rate", "%.2f/s" % now.rate],
 			["attackspeed", "%.2f/s" % now.attackspeed], ["movespeed", Game.num(now.movespeed, 1)], ["range", Game.num(now.range)]]
 		var next: Dictionary = at.call(r + 1) if c >= 0 else {}
 		if now.area > 0.0 or float(next.get("area", 0.0)) > 0.0:
