@@ -735,7 +735,7 @@ const PERCENT := ["heal", "haste", "slow", "guard", "armybonus"]
 
 
 ## Every number of a hero or tower by its icon, percents as 25.0. ld: its numbers at its level
-## (BattleSim.leveled); life and army bonus 0 = it has none.
+## (BattleSim.leveled); life 0 and army bonus -1 = it has none.
 func _values(ld: Dictionary, dmg: float, life: float, shots: float, army: float) -> Dictionary:
 	var v := {"damage": dmg, "life": life, "attackspeed": shots, "armybonus": army * 100.0, "range": float(ld.range),
 		"area": float(ld.get("splash", 0.0)), "chain": float(ld.get("spikes", ld.get("chain", 0)))}
@@ -766,6 +766,8 @@ func _unit_items(ld: Dictionary, v: Dictionary) -> Array:
 		all.append(["attackspeed", shots])
 	all.append_array(_power(ld))
 	all.append(["range", Game.num(v.range)])
+	if v.armybonus >= 0.0:   # still +0% at level 1: last, but there
+		all.append(["armybonus", "+0%"])
 	var out: Array = []
 	var seen := {}
 	for x in all:

@@ -720,7 +720,7 @@ func _row_stats(d: Dictionary, kind: String) -> Array:
 ## Its numbers by icon (main._values) at an event level (-1: the current one).
 func _values(d: Dictionary, kind: String, lv := -1) -> Dictionary:
 	var ld := _ld(d, lv)
-	return m._values(ld, _damage(d, kind, lv), 0.0 if kind == "tower" else float(d.hp) * _mult(d, kind, lv), _shots(d, ld), 0.0)
+	return m._values(ld, _damage(d, kind, lv), 0.0 if kind == "tower" else float(d.hp) * _mult(d, kind, lv), _shots(d, ld), -1.0)
 
 
 ## Damage per hit at an event level (-1: the current one).
