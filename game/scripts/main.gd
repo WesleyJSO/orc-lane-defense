@@ -1738,6 +1738,24 @@ func _consent_popup() -> void:
 	_pair(v, answers[0], answers[1])
 
 
+## First visit to the events: what the game wants to notify, before Android's own question.
+func _alerts_popup(then: Callable) -> void:
+	var done := func(yes: bool):
+		Alerts.answer_offer(yes)
+		_close_popup()
+		then.call()
+	var v := look.popup(tr("Know when an event starts?"), "green", "timer", {"outside": done.bind(false), "h": 190})
+	var b := _label(tr("Your phone can notify you as soon as each event starts, two times a week. Nothing late at night, and you can turn it off in Settings."), 25)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(b)
+	var no := _button(tr("Not now"), 26)
+	no.pressed.connect(done.bind(false))
+	var yes := _button(tr("Notify me"), 26)
+	_paint(yes, BTN_MONEY)
+	yes.pressed.connect(done.bind(true))
+	_pair(v, no, yes)
+
+
 func _offline_popup() -> void:
 	var gained: float = Game.pending_offline
 	if gained < Game.away_card_min():
@@ -1829,6 +1847,9 @@ func _check_event_result() -> void:
 ## Between two events it opens the pop-up about the next one instead.
 func open_events() -> void:
 	if event_ui != null and is_instance_valid(event_ui):
+		return
+	if Alerts.should_offer():
+		_alerts_popup(open_events)
 		return
 	if not Events.playing():
 		Events.tick()   # it may have started this very second
@@ -1931,6 +1952,14 @@ func _menu_popup() -> void:
 	slider.value_changed.connect(func(x): I18n.set_volume(x))
 	v.add_child(slider)
 
+	var alert := CheckButton.new()
+	alert.text = tr("Notify me when an event starts")
+	alert.add_theme_font_size_override("font_size", 22)
+	alert.button_pressed = Alerts.active()
+	alert.toggled.connect(Alerts.set_wanted)
+	Alerts.changed.connect(alert.set_pressed_no_signal)
+	v.add_child(alert)
+
 	var dbg := CheckButton.new()
 	dbg.text = tr("Show target and movement lines")
 	dbg.add_theme_font_size_override("font_size", 22)
@@ -1956,6 +1985,14 @@ func _menu_popup() -> void:
 				_close_popup()
 				_toast(tr("Test event started") if t_ != "" else tr("Test event stopped")))
 			tv.add_child(tb)
+		# development only: a real event notification in 20 seconds (leave the game to see it)
+		var ta := _button("Test event notification (development)", 22)
+		ta.custom_minimum_size = Vector2(0, 64)
+		ta.pressed.connect(func():
+			Alerts.test_at = Events.now() + 20.0
+			_close_popup()
+			_toast("Leave the game now: the notification comes in about 20 seconds"))
+		v.add_child(ta)
 		# development only: wipe the save, events, chat name and settings, like a fresh install
 		var wipe := _button(tr("Reset all data (development)"), 22)
 		_paint(wipe, BTN_RED)

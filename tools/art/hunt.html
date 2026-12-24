@@ -51,9 +51,9 @@ const TOP=[2,3];
 // hammer: left hand, right hand, size. The handle goes through both hands, the head sits past the right one.
 const HAM=[[-.1,-.98,.95,-.88,1],[.1,-.8,1.0,-.35,1.05],[.05,-.85,.35,-.15,1.3],[-.15,-.75,.1,-1.05,1.25],[-.2,-.9,0,-1.3,1],[.3,-.85,1.2,-.4,1],[.15,-1.0,1.0,-1.12,1],[-.05,-.95,.42,-1.38,1]];
 const hammer=(p,w)=>{p.bar(-1.15,0,w?.75:.5,0,.17,'wood');if(w){p.sh(q=>q.rect(.42,-.71,.78,1.42),'iron',{cx:.8,cy:0,b:.8});for(const y of[-.74,.48])p.sh(q=>q.rect(.33,y,.96,.26),'gold',{flat:1});p.poly([[1.2,-.2],[1.6,0],[1.2,.2]],'bone')}else p.poly([[.4,-.3],[.7,-.15],[.85,-.4],[1.0,-.05],[.85,.35],[.4,.3]],'iron',{lw:.15})};
-// axes: hand, angle, size of the right one; the left one is its mirror unless the pose gives its own
-const AX=[[1.35,-.7,.55,1],[1.4,-.45,1.5,1.05],[.85,-.3,2.55,1.2],[1.3,-.7,1.75,1.15],[1.3,-.95,.95,1],[1.6,-.2,1.35,1],[1.4,-.95,.45,1.05],[.6,-1.4,-.5,1.05]];
-const axe=(p,w)=>{p.bar(0,.5,0,-1.35,.15,'wood');if(w)p.sh(q=>{q.moveTo(0,-1.2);q.quadraticCurveTo(.5,-1.3,.85,-1.7);q.quadraticCurveTo(1.25,-.95,.8,-.25);q.quadraticCurveTo(.5,-.65,0,-.7);q.closePath()},'steel',{cx:.5,cy:-1,b:.6});else p.poly([[0,-1.2],[.4,-1.28],[.3,-1.02],[.52,-.9],[.28,-.68],[0,-.7]],'steel',{lw:.14})};
+// axes, edge toward the enemy: hand, angle, size of the right one; the left one is its mirror unless the pose gives its own
+const AX=[[1.35,-.7,1.1,1],[1.4,-.45,1.7,1.05],[.85,-.3,2.55,1.2],[1.3,-.7,1.75,1.15],[1.3,-.95,.95,1],[1.6,-.2,1.8,1],[1.4,-.95,.6,1.05],[.6,-1.4,-.5,1.05]];
+const axe=(p,w)=>{p.bar(0,.5,0,-1.45,.15,'wood');axeBack(p,0,-1.02,1);if(w)axeHead(p,0,-1.02,-1,.98);else p.poly([[0,-1.2],[-.4,-1.28],[-.3,-1.02],[-.52,-.9],[-.28,-.68],[0,-.7]],'steel',{lw:.14})};
 // staff: right hand, angle, size, left hand, glow
 const STF=[[1.2,-.75,0,1,-1.05,-.8,.6],[1.25,-.55,.12,1.05,-1.15,-.55,.7],[1.0,-.5,.05,1.25,-1.0,-.5,1.1],[1.1,-.85,0,1.12,-.95,-.9,1.1],[1.05,-1.2,-.05,1,-.8,-1.25,1.2],[1.4,-.35,.4,1,-1.05,-.75,.6],[1.2,-.95,.05,1,-1.05,-.8,.7],[.85,-1.25,-.38,1,-1.05,-.8,.9]];
 const staff=(p,w,gl)=>{p.bar(0,1.7,0,w?-.95:-.65,.15,'wood');if(w){p.glow(0,-1.2,.7+gl*.3,'#7dff6a',.9);p.circ(0,-1.2,.36,'bone');for(const d of[-1,1])p.circ(d*.13,-1.25,.08,'dark',{flat:1,lw:.02})}else p.poly([[-.15,-.6],[-.08,-.95],[.02,-.75],[.16,-.9],[.15,-.58]],'bone',{lw:.1})};

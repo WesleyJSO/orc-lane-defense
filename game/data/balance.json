@@ -1139,6 +1139,7 @@
    {"day": 1, "hour": 10, "hours": 60},
    {"day": 4, "hour": 10, "hours": 60}
   ],
+  "alerts": {"_doc": "Phone notification when an event starts (alerts.gd). ahead = how many coming events the phone knows about: 2 = the next 7 days, so players who stopped opening the game are left alone. A start between quiet_from and quiet_to (the phone's local hours) is announced at quiet_to. 7 keeps the 7h start in Brasilia on time.", "ahead": 2, "quiet_from": 23, "quiet_to": 7},
   "legacy": {"until": 1798156800, "start_utc_hour": 0, "slots": [{"day": 1, "days": 3}, {"day": 4, "days": 3}]},
   "types": [
    "siege",

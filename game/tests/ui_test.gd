@@ -747,6 +747,12 @@ func _ready() -> void:
 	tap.call()
 	ok(main.popup != null, "the privacy question waits for an answer")
 	main._close_popup()
+	var went := [false]
+	main._alerts_popup(func(): went[0] = true)
+	tap.call()
+	ok(main.popup == null and went[0] and Alerts.offered, "the event notification card closes and goes on to the event")
+	Alerts.offered = false
+	Alerts._save()
 	# local prices
 	ok(Game.local_price(0.99, "USD") == "$0.99", "USD price")
 	ok(Game.local_price(0.99, "BRL") == "R$ 5,99", "BRL price " + Game.local_price(0.99, "BRL"))

@@ -33,6 +33,31 @@ static func info_at(c: Dictionary, t: float) -> Dictionary:
 	return {}
 
 
+## The next alerts: [{type, at, until}], unix times. One that falls in the quiet hours of the
+## player's night (utc_offset in seconds) waits for the morning; the event is still on by then.
+static func alerts(c: Dictionary, t: float, utc_offset: float) -> Array:
+	var a: Dictionary = c.alerts
+	var out: Array = []
+	var from := t
+	while out.size() < int(a.ahead):
+		var i := info_at(c, from)
+		if i.is_empty():
+			break
+		from = float(i.end) + 1.0
+		var at := _after_quiet(float(i.start), utc_offset, float(a.quiet_from), float(a.quiet_to))
+		if at > t and at < float(i.play_end):
+			out.append({"type": i.type, "at": at, "until": i.play_end})
+	return out
+
+
+## t, or the end of the quiet hours (local time, past midnight) if t is inside them.
+static func _after_quiet(t: float, utc_offset: float, quiet_from: float, quiet_to: float) -> float:
+	var hour := fposmod(t + utc_offset, 86400.0) / 3600.0
+	if hour >= quiet_from or hour < quiet_to:
+		return t + fposmod(quiet_to - hour, 24.0) * 3600.0
+	return t
+
+
 ## {uid: {n, s, t}} -> [{u, n, s, me}], best score first, earlier update first on ties.
 static func sort_board(d: Dictionary, me: String) -> Array:
 	var out: Array = []

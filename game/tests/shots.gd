@@ -84,6 +84,7 @@ func _ready() -> void:
 	await _held_shots(main.battle, "battle_held")
 	await _ring_shots()
 	await _power_shots()
+	await _axe_shots()
 	main._on_tab("heroes")
 	await _shot("heroes_stages")
 	main._troop_popup(Game.troop_def("mage"))
@@ -191,6 +192,8 @@ func _ready() -> void:
 	Game.boost_until = boost_was
 	main._consent_popup()
 	await _shot("consent")
+	main._alerts_popup(func(): pass)
+	await _shot("event_alerts")
 	main._close_popup()
 	var ups_was := Game.glory_ups
 	main._on_tab("prestige")
@@ -659,6 +662,47 @@ func _power_shots() -> void:
 				if h[i] > 0.0:
 					await _power_shot(view, "%s_%d_%d" % [id, st, i])
 	view.force_look = ""
+	Game.hero_stars = stars
+	view.set_process(true)
+	view.start()
+
+
+## Axes up close (blade toward the enemy, 2026-12-24): Berserkers and the Warlord against the warboss,
+## with the first and the last look. A few moments of the fight, so every arm move shows.
+func _axe_shots() -> void:
+	var view: BattleView = main.battle
+	var sim: BattleSim = view.sim
+	var ranks: Dictionary = Game.troop_ranks
+	var stars: Dictionary = Game.hero_stars
+	view.set_process(false)
+	view.force_look = "day"
+	for st in [0, 5]:
+		Game.troop_ranks = {"berserker": st * 10}
+		Game.hero_stars = {"warlord": st}
+		view.fx.clear()
+		Game.setup_map(sim)
+		sim.heroes = []
+		sim.start_map(1)
+		sim.units.clear()
+		var mid := sim.W / 2.0
+		var row := sim.H * 0.5
+		var axe_def: Dictionary = Game.B.troops.filter(func(d): return d.id == "berserker")[0]
+		for i in 5:
+			sim.units.append(sim._make_unit(axe_def, 1, mid + (i - 2) * 1.8, row + 2.0, 4000.0))
+		var hero := sim._make_unit(Game.hero_def("warlord"), 1, mid + 5.5, row + 2.2, 4000.0)
+		hero.hero = true
+		hero.share = 0.0
+		hero.own_hp = hero.maxhp
+		sim.units.append(hero)
+		sim.units.append(sim._make_unit(sim._orc_def("warboss"), -1, mid, row - 2.0, 4000.0))
+		for i in 4:
+			sim.units.append(sim._make_unit(sim._orc_def("grunt"), -1, mid + [-4.5, -2.6, 2.8, 5.0][i], row - 1.0, 4000.0))
+		for i in 4:
+			for k in [6, 28, 7, 9][i]:
+				_step(view, 0.033)
+			await _power_shot(view, "axes_%d_%d" % [st * 10, i])
+	view.force_look = ""
+	Game.troop_ranks = ranks
 	Game.hero_stars = stars
 	view.set_process(true)
 	view.start()

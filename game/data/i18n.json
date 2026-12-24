@@ -5396,5 +5396,47 @@
   "ja": "シャーマンマスター",
   "ko": "대주술사",
   "zh_TW": "薩滿大師"
+ },
+ "Notify me when an event starts": {
+  "pt": "Avisar quando um evento começar",
+  "es": "Avisarme cuando empiece un evento",
+  "ja": "イベント開始を通知する",
+  "ko": "이벤트 시작 알림 받기",
+  "zh_TW": "活動開始時通知我"
+ },
+ "%s has started!": {
+  "pt": "%s começou!",
+  "es": "¡%s ha empezado!",
+  "ja": "%sが始まりました！",
+  "ko": "%s 시작!",
+  "zh_TW": "%s開始了！"
+ },
+ "Come in and climb the ranking before time runs out.": {
+  "pt": "Entre e suba no ranking antes que o tempo acabe.",
+  "es": "Entra y sube en la clasificación antes de que se acabe el tiempo.",
+  "ja": "時間切れになる前に参加して順位を上げよう。",
+  "ko": "시간이 끝나기 전에 들어와 순위를 올리세요.",
+  "zh_TW": "趁時間結束前進來衝排名吧。"
+ },
+ "Know when an event starts?": {
+  "pt": "Quer saber quando um evento começar?",
+  "es": "¿Quieres saber cuándo empieza un evento?",
+  "ja": "イベント開始をお知らせ？",
+  "ko": "이벤트 시작을 알려드릴까요?",
+  "zh_TW": "想知道活動何時開始嗎？"
+ },
+ "Your phone can notify you as soon as each event starts, two times a week. Nothing late at night, and you can turn it off in Settings.": {
+  "pt": "O celular pode avisar assim que cada evento começar, duas vezes por semana. Nada de madrugada, e dá para desligar nas Configurações.",
+  "es": "El teléfono puede avisarte en cuanto empiece cada evento, dos veces por semana. Nada de madrugada, y puedes desactivarlo en Ajustes.",
+  "ja": "週2回、イベントが始まるとスマホに通知します。深夜には届きません。設定でいつでもオフにできます。",
+  "ko": "일주일에 두 번, 이벤트가 시작되면 휴대폰으로 알려드립니다. 밤에는 보내지 않으며 설정에서 끌 수 있습니다.",
+  "zh_TW": "每週兩次，活動一開始手機就會通知你。深夜不會通知，也可以在設定中關閉。"
+ },
+ "Notify me": {
+  "pt": "Me avise",
+  "es": "Avísame",
+  "ja": "通知する",
+  "ko": "알림 받기",
+  "zh_TW": "通知我"
  }
 }
