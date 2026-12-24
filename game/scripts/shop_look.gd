@@ -61,6 +61,8 @@ func _init(main: Control) -> void:
 
 ## Light rays from a point over a coloured shape; look = a key of COLORS.
 static func draw_rays(on: CanvasItem, shape: PackedVector2Array, light: Vector2, far: float, look: String, strength := 0.16) -> void:
+	if on is Control and minf(on.size.x, on.size.y) < 24.0:
+		return   # not laid out yet: too small for its corners
 	var uvs := PackedVector2Array()
 	for p in shape:
 		uvs.append((p - light) / far * 0.5 + Vector2(0.5, 0.5))
