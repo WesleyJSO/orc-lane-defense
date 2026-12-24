@@ -27,6 +27,8 @@ jobs:
       - name: Build an emulator APK
         run: |
           set -euxo pipefail
+          # the phone's system downloads while the game builds
+          (yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "system-images;android-35;google_apis;x86_64" emulator platform-tools || true) > /tmp/sdk.log 2>&1 &
           if [ ! -f ~/godot/godot ]; then
             mkdir -p ~/godot && cd ~/godot
             gh release download $GODOT-stable --repo godotengine/godot-builds \
@@ -57,7 +59,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           SM=$ANDROID_HOME/cmdline-tools/latest/bin
-          yes | $SM/sdkmanager --install "system-images;android-35;google_apis;x86_64" emulator platform-tools > /dev/null
+          while pgrep -f sdkmanager > /dev/null; do sleep 1; done   # started before the build
           echo no | $SM/avdmanager create avd -n t -k "system-images;android-35;google_apis;x86_64" -d pixel_6
           mkdir -p alerts
           nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > alerts/emulator.log 2>&1 &
