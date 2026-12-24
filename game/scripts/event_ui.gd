@@ -812,18 +812,9 @@ func _build_rebuild() -> void:
 	var rb: Button = m._button("", 28)
 	m._paint(rb, m.BTN_GLORY)
 	m._side_icon(rb, "crest")
-	rb.pressed.connect(func():
-		var body: String = tr("Prestige: the castle goes back to Level 1, towers and heroes to Lv %d, event gold to 0. Your best level stays for the ranking.") % (Events.head_start() + 1)
-		if _is_hunt():
-			body = tr("Prestige: the hunt goes back to boss 1, towers and heroes to Lv %d, event gold and hunt upgrades to 0. Your best level stays for the ranking.") % (Events.head_start() + 1)
-		body += "\n\n" + tr("More Crests the higher you got this run (from Level %d).") % int(Events.cfg().castle.rebuild_min)
-		var left := float(Events.st.gold)
-		if left >= maxf(1000.0, Events.away_card_min() * Events.gold_mult()):   # 5 minutes of income: worth spending first
-			body += "\n\n" + tr("You still have %s unspent. It is lost.") % ("● " + Game.fmt(left))
-		m._popup(tr("Prestige"), body, [[tr("Cancel"), func(): pass], ["+%d" % Events.rebuild_gain(), func():
-			if Events.rebuild():
-				_toast(tr("Prestige! Back to Level 1"))
-				refresh(), m.BTN_GLORY, "crest"]]))
+	rb.pressed.connect(func(): m.prestige_ui.open_event(func():
+		_toast(tr("Prestige! Back to Level 1"))
+		refresh()))
 	_btn_on(rc, rb)
 	_dyn.append(func():
 		var g := Events.rebuild_gain()

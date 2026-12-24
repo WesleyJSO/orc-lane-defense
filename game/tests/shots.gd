@@ -169,6 +169,8 @@ func _ready() -> void:
 	await _shot("consent")
 	main._reset_popup()
 	await _shot("new_campaign")
+	main._prestige_intro()
+	await _shot("prestige_open")
 	main._on_map_ended(false)
 	await _shot("defeat")
 	main._close_popup()
@@ -435,6 +437,9 @@ func _hunt_shots() -> void:
 		ui.tab = t
 		ui.refresh()
 		await _shot("hunt_" + t)
+	main.prestige_ui.open_event(func(): pass)
+	await _shot("prestige_event")
+	main._close_popup()
 
 
 ## Plays the hunt in small steps, with the pictures following, until cond or max_s of battle time.

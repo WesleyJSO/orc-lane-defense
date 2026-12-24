@@ -71,6 +71,7 @@ var offers_ui := OffersUI.new(self)
 var daily_ui := DailyUI.new(self)
 var missions_ui := MissionsUI.new(self)
 var boost_ui := BoostUI.new(self)
+var prestige_ui := PrestigeUI.new(self)
 var look := ShopLook.new(self)
 var pass_lbl: Label
 var pass_dot: Control
@@ -865,46 +866,13 @@ func _reset_row() -> Control:
 	return row
 
 
-## Prestige card: what you get, what goes back to the start, what you keep, then Cancel / Confirm.
 func _reset_popup() -> void:
-	var g := Game.reset_gain()
-	var v := _popup_box(tr("Prestige"))
-	var big: Label = _outlined(_label("+ ★ %s" % Game.grouped(g), 60))
-	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(big)
-	var gl := _label(tr("Glory to level up heroes and towers"), 22)
-	gl.modulate = DIM
-	gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(gl)
-	for part in [[tr("Goes back to the start"), [tr("Map 1"), tr("Gold to 0"), tr("Troops: you choose them again, 1 of 3 for each slot, at Lv 1")], Color("e07a5f")],
-			[tr("You keep"), [tr("Diamonds"), tr("Troop slots and ranks"), tr("Heroes and towers with their levels"), tr("Glory")], GREEN]]:
-		var t := _label(part[0], 26)
-		t.add_theme_color_override("font_color", part[2])
-		v.add_child(t)
-		for line in part[1]:
-			var l := _label("•  " + line, 22)
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(l)
-	var no := _button(tr("Cancel"), 26)
-	_paint(no, BTN_OFF)
-	no.pressed.connect(_close_popup)
-	var yes := _button("+%s" % Game.grouped(g), 26)  # icon then amount, like everywhere (Wesley, 2026-12-23)
-	_paint(yes, BTN_GLORY)
-	_side_icon(yes, "glory")
-	yes.pressed.connect(func():
-		_close_popup()
-		if Game.do_reset():
-			battle.start()
-			_refresh()
-			_toast("★ +%d" % g))
-	_pair(v, no, yes)
+	prestige_ui.open_main()
 
 
 ## Once, when Prestige first opens (map min_map reached): what it is and how it works.
 func _prestige_intro() -> void:
-	_popup(tr("Prestige is open"), tr("You can now start again from map 1 for Glory (★). The farther you got, the more Glory you get. Glory levels up heroes and towers, and their levels stay forever, so every run goes farther. Gold and troop levels start over; diamonds, slots, ranks, heroes and towers stay. Find it in the Army tab."), [
-		[tr("Got it"), func(): pass, BTN_GLORY],
-	])
+	prestige_ui.intro(tr("You can now start again from map 1 for Glory (★). The farther you got, the more Glory you get. Glory levels up heroes and towers, and their levels stay forever, so every run goes farther. Gold and troop levels start over; diamonds, slots, ranks, heroes and towers stay. Find it in the Army tab."))
 
 
 ## Empty army slot: "Add" offers 1 of 3 random troops.

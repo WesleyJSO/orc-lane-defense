@@ -5018,5 +5018,68 @@
   "ja": "ステップ%d",
   "ko": "%d단계",
   "zh_TW": "第 %d 階段"
+ },
+ "Event gold": {
+  "pt": "Ouro do evento",
+  "es": "Oro del evento",
+  "ja": "イベントのゴールド",
+  "ko": "이벤트 골드",
+  "zh_TW": "活動金幣"
+ },
+ "Towers and heroes": {
+  "pt": "Torres e heróis",
+  "es": "Torres y héroes",
+  "ja": "塔と英雄",
+  "ko": "타워와 영웅",
+  "zh_TW": "塔和英雄"
+ },
+ "Best level": {
+  "pt": "Melhor nível",
+  "es": "Mejor nivel",
+  "ja": "最高レベル",
+  "ko": "최고 레벨",
+  "zh_TW": "最高關卡"
+ },
+ "Slots and ranks": {
+  "pt": "Vagas e patentes",
+  "es": "Casillas y rangos",
+  "ja": "枠とランク",
+  "ko": "칸과 계급",
+  "zh_TW": "格位與階級"
+ },
+ "Crest upgrades": {
+  "pt": "Melhorias",
+  "es": "Mejoras",
+  "ja": "盾章の強化",
+  "ko": "문장 강화",
+  "zh_TW": "徽章強化"
+ },
+ "Hunt upgrades": {
+  "pt": "Melhorias da caçada",
+  "es": "Mejoras de la cacería",
+  "ja": "狩りの強化",
+  "ko": "사냥 강화",
+  "zh_TW": "狩獵強化"
+ },
+ "You choose your troops again, 1 of 3 for each slot.": {
+  "pt": "Você escolhe as tropas de novo, 1 de 3 em cada vaga.",
+  "es": "Eliges las tropas de nuevo, 1 de 3 por casilla.",
+  "ja": "各枠で3体から1体を選び直します。",
+  "ko": "칸마다 3개 중 1개를 다시 고릅니다.",
+  "zh_TW": "每格重新三選一。"
+ },
+ "Your best level stays for the ranking.": {
+  "pt": "Seu melhor nível continua valendo no ranking.",
+  "es": "Tu mejor nivel sigue contando en el ranking.",
+  "ja": "最高レベルはランキングに残ります。",
+  "ko": "최고 레벨은 랭킹에 유지됩니다.",
+  "zh_TW": "最高關卡保留在排行榜。"
+ },
+ "Crests for the event's upgrades": {
+  "pt": "Brasões para as melhorias do evento",
+  "es": "Blasones para las mejoras del evento",
+  "ja": "イベントの強化に使う盾章",
+  "ko": "이벤트 강화에 쓰는 문장",
+  "zh_TW": "用來強化活動的徽章"
  }
 }

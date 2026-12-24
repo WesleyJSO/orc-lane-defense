@@ -724,7 +724,7 @@ func _ready() -> void:
 	main._on_tab("army")
 	await get_tree().process_frame
 	main._reset_popup()
-	ok(main.popup != null and _buttons(main.popup).size() == 2, "Prestige card: Cancel and Confirm")
+	ok(main.popup != null and _buttons(main.popup).size() == 3, "Prestige card: X, Cancel and Confirm")
 	main._close_popup()
 	var map0: int = Game.map
 	Game.prestige_told = false
