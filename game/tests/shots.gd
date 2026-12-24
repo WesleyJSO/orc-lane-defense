@@ -64,8 +64,8 @@ func _ready() -> void:
 	for i in 70:
 		await get_tree().process_frame
 	await _shot("battle_stages")
-	await _ring_shots()
 	await _held_shots(main.battle, "battle_held")
+	await _ring_shots()
 	main._on_tab("heroes")
 	await _shot("heroes_stages")
 	main._troop_popup(Game.troop_def("mage"))
