@@ -1443,11 +1443,11 @@
     "ups": [{"id": "fire_reach", "cost": 15, "growth": 1.25}, {"id": "fire_torches", "cost": 500, "growth": 5.0}, {"id": "fire_speed", "cost": 150, "growth": 1.3}, {"id": "fire_flame", "cost": 150, "growth": 1.15}]
    }
   },
-  "shop_doc": "Event shop (Wesley, 2026-12-23). Offers (gold_x) multiply gold, Crests per Prestige and Hero Sigils of this event: only the highest one bought counts, and it takes itself and the smaller ones off the shelf. skip_h = hours of gold at the best rate of the event, from skip_level on. boost_x = short gold boosts for diamonds.",
+  "shop_doc": "first_usd = one-time promotion price of an offer, once per player (Wesley, 2026-12-24). Event shop (Wesley, 2026-12-23). Offers (gold_x) multiply gold, Crests per Prestige and Hero Sigils of this event: only the highest one bought counts, and it takes itself and the smaller ones off the shelf. skip_h = hours of gold at the best rate of the event, from skip_level on. boost_x = short gold boosts for diamonds.",
   "skip_level": 10,
   "shop": [
    {"id": "ev_x2g", "name": "Gold offer", "usd": 4.99, "gold_x": 2, "diamonds": 100},
-   {"id": "ev_x2", "name": "Crest offer", "usd": 9.99, "gold_x": 2, "crest_x": 2, "sigil_x": 2, "diamonds": 200},
+   {"id": "ev_x2", "name": "Crest offer", "usd": 9.99, "first_usd": 2.99, "gold_x": 2, "crest_x": 2, "sigil_x": 2, "diamonds": 200},
    {"id": "ev_x3", "name": "Deluxe offer", "usd": 29.99, "gold_x": 3, "crest_x": 3, "sigil_x": 3, "diamonds": 700},
    {"id": "ev_x5", "name": "Supreme offer", "usd": 69.99, "gold_x": 5, "crest_x": 5, "sigil_x": 5, "diamonds": 2000, "crown": true},
    {"id": "ev_skip2", "usd": 1.99, "skip_h": 2},

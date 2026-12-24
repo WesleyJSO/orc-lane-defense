@@ -943,6 +943,19 @@ func _event_shop_test(main: Control) -> void:
 	var gem0 := Game.diamonds
 	main._close_popup()
 	Events.st.bought = {}
+	# promotion: the first x2 for less, once per player; no dearer gold offer beside it
+	var x2 := _shop_item("ev_x2")
+	var log0: Array = Game.spend_log.duplicate()
+	Game.bought_once.erase("ev_x2_first")
+	ok(Events.promo(x2) and Events.price(x2) == 2.99 and not Events.can_buy(_shop_item("ev_x2g")), "first x2 on promotion, the gold offer waits")
+	main.event_ui._offer_card(x2)
+	main._close_popup()
+	ok(Events.buy(x2) and is_equal_approx(float(Game.spend_log[-1][1]), 2.99) and Events.offer_x("sigil_x") == 2.0, "the promotion gives the whole x2 offer")
+	Events.st.bought = {}
+	ok(not Events.promo(x2) and Events.price(x2) == 9.99 and Events.can_buy(_shop_item("ev_x2g")), "the next event has the full price again")
+	Game.spend_log = log0
+	Game.diamonds = gem0
+	Game.sigils = sig0
 	Events.st.boosts = {}
 	Events.st.claimed = []
 	var seen := {}
