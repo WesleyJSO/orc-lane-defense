@@ -1413,7 +1413,7 @@ static func results_popup(main: Control, i: int) -> Control:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	o.add_child(dim)
 	main._on_tap(dim, claim)  # a tap outside claims too, so no reward is lost
-	# the green band with the final rank, then the rewards and CLAIM
+	# the green band with the final rank and its trophy, then the rewards and CLAIM
 	var p := VBoxContainer.new()
 	p.set_anchors_preset(Control.PRESET_HCENTER_WIDE)
 	p.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -1423,7 +1423,7 @@ static func results_popup(main: Control, i: int) -> Control:
 	var rank := int(r.rank)
 	p.add_child(ResultBand.new(main, true, "#%d" % rank if rank > 0 else tr_.call("RESULTS"),
 		"%s · %s" % [Events.type_name(r.type), Events.score_text(int(r.score))],
-		["first", "second", "third"][rank - 1] if rank in [1, 2, 3] else "prizes"))
+		"prizes", rank))
 	var side := MarginContainer.new()
 	side.add_theme_constant_override("margin_left", 60)
 	side.add_theme_constant_override("margin_right", 60)

@@ -292,11 +292,12 @@ func _ready() -> void:
 		main.event_ui.close()
 		await _frames(2)
 	main._shown_results["1"] = true  # no second popup from main
-	Events.results = [{"id": 1, "type": "siege", "score": 3248, "room": "r1", "rank": 3, "claimed": false, "until": 4e9, "relaxed": false}]
-	var res := EventUI.results_popup(main, 0)
-	main.add_child(res)
-	await _shot("event_results")
-	res.queue_free()
+	for rank in [3, 1, 2, 7]:
+		Events.results = [{"id": 1, "type": "siege", "score": 3248, "room": "r1", "rank": rank, "claimed": false, "until": 4e9, "relaxed": false}]
+		var res := EventUI.results_popup(main, 0)
+		main.add_child(res)
+		await _shot("event_results" if rank == 3 else "event_results_%d" % rank)
+		res.queue_free()
 	Events.results = []
 	# every map, each in another look, then every look on the Fork
 	main.battle.paused = true
