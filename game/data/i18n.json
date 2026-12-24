@@ -980,6 +980,13 @@
   "ko": "%d일차",
   "zh_TW": "第%d天"
  },
+ "Today": {
+  "pt": "Hoje",
+  "es": "Hoy",
+  "ja": "今日",
+  "ko": "오늘",
+  "zh_TW": "今天"
+ },
  "Watch ad (%d/%d)": {
   "pt": "Ver anúncio (%d/%d)",
   "es": "Ver anuncio (%d/%d)",

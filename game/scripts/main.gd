@@ -68,6 +68,7 @@ var _last_kills := 0             # orcs counted toward the "defeat orcs" mission
 var missions_dot: Control
 var pass_ui := HeroPassUI.new(self)
 var offers_ui := OffersUI.new(self)
+var daily_ui := DailyUI.new(self)
 var look := ShopLook.new(self)
 var pass_lbl: Label
 var pass_dot: Control
@@ -1813,67 +1814,7 @@ func _offer_card() -> void:
 
 ## Daily rewards: 7-day streak. One day asks for 3 rewarded ads.
 func _daily_popup() -> void:
-	var v := _popup_box(tr("Daily rewards"))
-	var note := _label(tr("Come back every day. Missing a day starts over at day 1."), 20)
-	note.modulate = DIM
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(note)
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	v.add_child(grid)
-	var idx := Game.daily_index()
-	var can_claim := Game.daily_ready()
-	for i in Game.B.daily.size():
-		var r: Dictionary = Game.B.daily[i]
-		var claimed: bool = i < idx
-		var today: bool = i == idx and can_claim
-		var cell := PanelContainer.new()
-		cell.custom_minimum_size = Vector2(136, 130)
-		cell.add_theme_stylebox_override("panel", _box(CARD, 10, GOLD if today else Color(0, 0, 0, 0)))
-		var cv := VBoxContainer.new()
-		cv.alignment = BoxContainer.ALIGNMENT_CENTER
-		cell.add_child(cv)
-		var d := _label(tr("Day %d") % (i + 1), 20)
-		d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cv.add_child(d)
-		var t := _label("✓" if claimed else _daily_text(r), 20)
-		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		cv.add_child(t)
-		if claimed:
-			cell.modulate = Color(1, 1, 1, 0.45)
-		grid.add_child(cell)
-	if can_claim:
-		var need := Game.daily_ads_needed()
-		if Game.daily_ads < need:
-			var ad := _button(tr("Watch ad (%d/%d)") % [Game.daily_ads, need], 28)
-			_paint(ad, BTN_AD)
-			_side_icon(ad, "watchad")
-			var watch := func():
-				Ads.show_rewarded("daily", func(ok):
-					if ok:
-						Game.daily_ad_watched()
-					_daily_popup())
-			ad.pressed.connect(watch)
-			_pair(v, _close_button(), ad)
-		else:
-			var claim := _button(tr("Claim"), 26)
-			_paint(claim, BTN_MONEY)
-			var do_claim := func():
-				var day := Game.daily_index() + 1
-				var txt := _daily_text(Game.B.daily[day - 1])
-				if Game.claim_daily():
-					_toast(tr("Day %d reward: %s") % [day, txt.replace("\n", "  ")])
-					_daily_popup()
-			claim.pressed.connect(do_claim)
-			_pair(v, _close_button(), claim)
-	else:
-		var back := _label(tr("Come back tomorrow for day %d.") % (idx + 1), 22)
-		back.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(back)
-		v.add_child(_close_button())
+	daily_ui.open()
 
 
 const MISSION_TEXT := {

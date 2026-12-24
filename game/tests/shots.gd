@@ -64,6 +64,13 @@ func _ready() -> void:
 	Game.daily_last_day = -1
 	main._daily_popup()
 	await _shot("daily")
+	for e in [["daily_day2", 1, 1], ["daily_taken", 2, 0], ["daily_ads", 3, 1], ["daily_last", 6, 1], ["daily_all_taken", 0, 0]]:
+		Game.daily_next = e[1]
+		Game.daily_last_day = Game.today() - e[2]
+		main._daily_popup()
+		await _shot(e[0])
+	Game.daily_next = 0
+	Game.daily_last_day = -1
 	for k in 2:  # one taken, one ready to take
 		var mi: Dictionary = Game.daily_missions()[k]
 		Game.mission_add(mi.id, int(mi.goal))

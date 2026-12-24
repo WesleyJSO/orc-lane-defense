@@ -37,6 +37,7 @@ const ART := {
 	"noads": [["noads", 42, 10, 132, 0]],
 	"pouch": [["diamond", 14, 66, 56, -10], ["diamond", 144, 66, 56, 10], ["pouch", 48, 14, 120, 0]],
 	"bag": [["diamond", -2, 56, 70, -10], ["diamond", 140, 56, 70, 10], ["bag", 38, -4, 144, 0]],
+	"daily": [["gold", 3, 69, 72, -12], ["diamond", 138, 71, 72, 12], ["daily", 40, 4, 138, 0], ["spark", 12, 12, 21, 0], ["spark", 187, 7, 22, 0]],
 	"chest": [["diamond", -4, 62, 70, -10], ["diamond", 146, 62, 70, 10], ["chest", 34, -2, 148, 0]],
 }
 
@@ -47,6 +48,38 @@ func _init(main: Control) -> void:
 	m = main
 
 
+## Light rays from a point over a coloured shape; look = a key of COLORS.
+static func draw_rays(on: CanvasItem, shape: PackedVector2Array, light: Vector2, far: float, look: String, strength := 0.16) -> void:
+	var uvs := PackedVector2Array()
+	for p in shape:
+		uvs.append((p - light) / far * 0.5 + Vector2(0.5, 0.5))
+	on.draw_polygon(shape, PackedColorArray([Color.WHITE]), uvs, _face(look))
+	for k in 18:
+		var a := deg_to_rad(4.0 + k * 20.0)
+		var ray := PackedVector2Array([light, light + Vector2.from_angle(a) * far * 1.1, light + Vector2.from_angle(a + PI / 18.0) * far * 1.1])
+		for part in Geometry2D.intersect_polygons(shape, ray):
+			if part.size() >= 3:
+				on.draw_colored_polygon(part, Color(1, 1, 1, strength))
+
+
+static var _faces: Dictionary = {}
+
+static func _face(look: String) -> Texture2D:
+	if not _faces.has(look):
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.46, 1.0])
+		g.colors = PackedColorArray(COLORS[look])
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.width = 256
+		t.height = 256
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		_faces[look] = t
+	return _faces[look]
+
+
 # ---------- pop-ups ----------
 
 ## The head's background and picture. Children (title and what is under it) lie right of the picture.
@@ -55,7 +88,6 @@ class Head extends MarginContainer:
 	const SCALE := 1.16
 	const AT := Vector2(6, 16)
 	const LIGHT := Vector2(130, 108)
-	static var _faces: Dictionary = {}
 	var look := "gold"
 	var art: Array = []
 	var unit := ""
@@ -64,21 +96,6 @@ class Head extends MarginContainer:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
-	func _face() -> Texture2D:
-		if not _faces.has(look):
-			var g := Gradient.new()
-			g.offsets = PackedFloat32Array([0.0, 0.46, 1.0])
-			g.colors = PackedColorArray(ShopLook.COLORS[look])
-			var t := GradientTexture2D.new()
-			t.gradient = g
-			t.width = 256
-			t.height = 256
-			t.fill = GradientTexture2D.FILL_RADIAL
-			t.fill_from = Vector2(0.5, 0.5)
-			t.fill_to = Vector2(1.0, 0.5)
-			_faces[look] = t
-		return _faces[look]
-
 	func _draw() -> void:
 		var shape := PackedVector2Array([Vector2(0, size.y)])
 		for k in 7:
@@ -86,17 +103,7 @@ class Head extends MarginContainer:
 		for k in 7:
 			shape.append(Vector2(size.x - R, R) + Vector2.from_angle(-PI / 2.0 + k * PI / 12.0) * R)
 		shape.append(size)
-		var far := LIGHT.distance_to(size)
-		var uvs := PackedVector2Array()
-		for p in shape:
-			uvs.append((p - LIGHT) / far * 0.5 + Vector2(0.5, 0.5))
-		draw_polygon(shape, PackedColorArray([Color.WHITE]), uvs, _face())
-		for k in 18:
-			var a := deg_to_rad(4.0 + k * 20.0)
-			var ray := PackedVector2Array([LIGHT, LIGHT + Vector2.from_angle(a) * far * 1.1, LIGHT + Vector2.from_angle(a + PI / 18.0) * far * 1.1])
-			for part in Geometry2D.intersect_polygons(shape, ray):
-				if part.size() >= 3:
-					draw_colored_polygon(part, Color(1, 1, 1, 0.16))
+		ShopLook.draw_rays(self, shape, LIGHT, LIGHT.distance_to(size), look)
 		var rim := StyleBoxFlat.new()
 		rim.draw_center = false
 		rim.set_border_width_all(4)
