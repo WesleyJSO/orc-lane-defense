@@ -1383,7 +1383,7 @@
    "hero_top": 1.0,
    "pads": [[1.8, 8.8], [16.2, 8.8], [2.9, 16.6], [15.1, 16.6], [5.9, 19.5], [12.1, 19.5]],
    "hunt": {
-    "_doc": "hp/atk/gold = boss of level 1; blow = the big hit (blow_x times atk, warned warn_s before); part_hp = share of the boss's life; gold_damage/gold_part = share of the level's gold paid with damage / per broken piece, the rest when he falls; gate_time = more clock per Iron gate upgrade; boss_x evens out towers made for crowds.",
+    "_doc": "hp/atk/gold = boss of level 1; blow = the big hit (blow_x times atk, warned warn_s before; heroes leap out in the last dodge_s; he stays bent over it for land_s); part_hp = share of the boss's life; gold_damage/gold_part = share of the level's gold paid with damage / per broken piece, the rest when he falls; gate_time = more clock per Iron gate upgrade; boss_x evens out towers made for crowds.",
     "center": [9.0, 12.4],
     "floor_r": 6.4,
     "floor_fury": 5.3,
@@ -1391,7 +1391,7 @@
     "clock": 45,
     "enter_s": 0.9,
     "enter_from": 2.6,
-    "fall_s": 0.9,
+    "fall_s": 1.4,
     "respawn": 8,
     "hero_speed": 1.6,
     "r": 1.5,
@@ -1411,7 +1411,7 @@
     "fury_x": 1.6,
     "blow_every": 7.0,
     "blow_x": 6.0,
-    "warn_s": 1.6,
+    "warn_s": 1.6, "dodge_s": 0.5, "land_s": 0.5,
     "goblins": 2,
     "goblins_max": 6,
     "goblin_hp": 0.012,
@@ -1421,7 +1421,9 @@
     "bosses": [
      {"name": "Rock Breaker", "order": ["helm", "shoulder", "weapon"]},
      {"name": "Twin Blades", "order": ["shoulder", "helm", "weapon"]},
-     {"name": "Pack Caller", "order": ["weapon", "shoulder", "helm"]}
+     {"name": "Shaman Master", "order": ["weapon", "shoulder", "helm"]},
+     {"name": "Chain Dragger", "order": ["helm", "weapon", "shoulder"]},
+     {"name": "Lava Fist", "order": ["shoulder", "weapon", "helm"]}
     ],
     "upgrades": [
      {"id": "break", "base": 1.0, "step": 0.1, "cost": 40, "growth": 1.22},

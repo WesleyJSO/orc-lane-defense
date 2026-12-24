@@ -67,7 +67,7 @@ static func start(s: BattleSim) -> void:
 	var clock := clock_for(s)
 	s.hunt = {"boss": u, "kind": kind, "phase": ENTER, "t": float(h.enter_s), "clock": clock, "clock_max": clock,
 		"parts": parts, "order": b.order, "focus": str(b.order[0]), "blow": {}, "blow_t": float(h.blow_every) * 0.6,
-		"stun": 0.0, "fury": false, "floor_r": float(h.floor_r), "seen_hp": float(u.hp)}
+		"stun": 0.0, "land": 0.0, "fury": false, "floor_r": float(h.floor_r), "seen_hp": float(u.hp)}
 
 
 static func clock_for(s: BattleSim) -> float:
@@ -251,6 +251,9 @@ static func _boss(s: BattleSim, dt: float) -> void:
 		if st.blow.t <= 0.0:
 			_land(s)
 		return
+	if float(st.land) > 0.0:   # his weapon is still on the ground
+		st.land -= dt
+		return
 	var heroes := _heroes(s)
 	if heroes.is_empty():
 		return
@@ -297,6 +300,10 @@ static func _raise(s: BattleSim, tg: Dictionary) -> void:
 		1:   # two axes: a cut to each side, the middle stays free
 			for d in [-1.0, 1.0]:
 				areas.append({"k": "cone", "x": b.x, "y": b.y, "r": 5.8 * (0.5 + 0.5 * k), "a": way.angle() + d * 0.95, "half": 0.6 * k})
+		3:   # ball and chain: one long lane straight ahead, the sides stay free
+			areas.append({"k": "lane", "x": b.x, "y": b.y, "r": 7.6 * (0.5 + 0.5 * k), "a": way.angle(), "half": 1.35 * k})
+		4:   # stone fists: fire over the whole floor, only close to him it is safe
+			areas.append({"k": "ring", "x": b.x, "y": b.y, "r0": 3.1, "r": 7.9 * k})
 		_:   # staff: a blast under every hero, and goblins that get in the way
 			for u in _heroes(s):
 				areas.append({"k": "circle", "x": u.x, "y": u.y, "r": 1.7 * k})
@@ -324,6 +331,13 @@ static func inside(areas: Array, p: Vector2, r: float) -> bool:
 		if a.k == "circle":
 			if d.length() < float(a.r) + r * 0.5:
 				return true
+		elif a.k == "ring":
+			if d.length() + r * 0.5 > float(a.r0) and d.length() - r * 0.5 < float(a.r):
+				return true
+		elif a.k == "lane":
+			var q := d.rotated(-float(a.a))
+			if q.x > 0.0 and q.x < float(a.r) + r * 0.5 and absf(q.y) < float(a.half) + r * 0.5:
+				return true
 		elif d.length() < float(a.r) + r * 0.5 and absf(angle_difference(d.angle(), float(a.a))) < float(a.half) + r * 0.5 / maxf(0.5, d.length()):
 			return true
 	return false
@@ -350,18 +364,21 @@ static func _land(s: BattleSim) -> void:
 	for u in _heroes(s):
 		var out: bool = u.get("dodge") != null
 		if out:   # whoever made it out is safe, even when the way was a bit too long
-			_note(s, {"k": "dodge", "x": u.x, "y": u.y})
+			_note(s, {"k": "dodge", "u": u, "x": u.x, "y": u.y})
 		elif inside(st.blow.areas, Vector2(u.x, u.y), float(u.r)):
-			u.hp -= float(b.atk) * float(h.blow_x) * (1.0 - float(u.shield))
+			var dmg: float = float(b.atk) * float(h.blow_x) * (1.0 - float(u.shield))
+			u.hp -= dmg
+			_note(s, {"k": "struck", "u": u, "dmg": dmg})
 	if s.fx_on:
 		for a in st.blow.areas:
 			if a.k == "circle":
 				s._log({"k": "power", "x": a.x, "y": a.y, "r": a.r})
-			else:
+			elif a.k == "cone":
 				var m := Vector2(a.x, a.y) + Vector2.from_angle(float(a.a)) * float(a.r) * 0.6
 				s._log({"k": "power", "x": m.x, "y": m.y, "r": float(a.r) * 0.45})
 	_drop_blow(s)
 	st.blow_t = float(h.blow_every)
+	st.land = float(h.land_s)
 	_note(s, {"k": "part", "part": "blow", "x": b.x, "y": b.y, "r": b.r})
 
 
@@ -373,8 +390,12 @@ static func _hero(s: BattleSim, u: Dictionary, dt: float) -> void:
 	var b: Dictionary = st.boss
 	u.tg = null
 	var pace: float = dt * float(s.cc.hunt.hero_speed)
-	if u.get("dodge") != null:
-		s._walk_to(u, u.dodge.x, u.dodge.y, pace * 1.8)
+	if dashing(s, u):   # a leap at the last moment, so that it reads as a dodge; in time from any spot
+		var to: Vector2 = u.dodge
+		var at := Vector2(u.x, u.y)
+		at = at.move_toward(to, at.distance_to(to) * minf(1.0, dt / maxf(dt, float(st.blow.t) - 0.1)))
+		u.x = at.x
+		u.y = at.y
 		return
 	if u.def.role == "s":
 		s._support(u, dt)
@@ -402,6 +423,11 @@ static func _hero(s: BattleSim, u: Dictionary, dt: float) -> void:
 	if u.t <= 0.0:
 		u.t = u.cd
 		s._strike(u, tg, float(u.atk))
+
+
+## Is this hero leaping out of the red ground right now?
+static func dashing(s: BattleSim, u: Dictionary) -> bool:
+	return u.get("dodge") != null and not s.hunt.blow.is_empty() and float(s.hunt.blow.t) <= float(s.cc.hunt.dodge_s)
 
 
 static func _goblin(s: BattleSim, u: Dictionary, dt: float) -> void:

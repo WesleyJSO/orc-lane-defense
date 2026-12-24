@@ -4760,13 +4760,6 @@
   "ko": "쌍날",
   "zh_TW": "雙刃"
  },
- "Pack Caller": {
-  "pt": "Chama-Bando",
-  "es": "Llamamanadas",
-  "ja": "群れ呼び",
-  "ko": "무리 부름꾼",
-  "zh_TW": "喚群者"
- },
  "Prestige: the hunt goes back to boss 1, towers and heroes to Lv %d, event gold and hunt upgrades to 0. Your best level stays for the ranking.": {
   "pt": "Prestígio: a caçada volta ao chefe 1, torres e heróis ao Nv %d, ouro do evento e melhorias da caçada a 0. Seu melhor nível continua valendo no ranking.",
   "es": "Prestigio: la caza vuelve al jefe 1, torres y héroes al Nv %d, oro del evento y mejoras de la caza a 0. Tu mejor nivel sigue contando para el ranking.",
@@ -5417,6 +5410,27 @@
   "ja": "テストイベント：この端末だけの架空のプレイヤー、報酬なし。",
   "ko": "테스트 이벤트: 이 휴대폰에만 있는 가상 플레이어, 보상 없음.",
   "zh_TW": "測試活動：僅此手機上的虛構玩家，沒有獎勵。"
+ },
+ "Chain Dragger": {
+  "pt": "Arrasta-Corrente",
+  "es": "Arrastracadenas",
+  "ja": "鎖引き",
+  "ko": "사슬 끌이",
+  "zh_TW": "拖鏈者"
+ },
+ "Lava Fist": {
+  "pt": "Punho-de-Lava",
+  "es": "Puño de Lava",
+  "ja": "溶岩の拳",
+  "ko": "용암 주먹",
+  "zh_TW": "熔岩之拳"
+ },
+ "Shaman Master": {
+  "pt": "Mestre Xamã",
+  "es": "Maestro Chamán",
+  "ja": "シャーマンマスター",
+  "ko": "대주술사",
+  "zh_TW": "薩滿大師"
  },
  "Notify me when an event starts": {
   "pt": "Avisar quando um evento começar",

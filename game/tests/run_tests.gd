@@ -1052,7 +1052,7 @@ func test_warlord_hunt(B: Dictionary) -> void:
 	var seen := {}
 	var out := 0
 	var t := 0.0
-	while s.state == "running" and s.map_index < 5 and t < 400.0:
+	while s.state == "running" and s.map_index < 7 and t < 600.0:
 		s.step(0.05)
 		t += 0.05
 		seen[int(s.hunt.kind)] = true
@@ -1060,10 +1060,10 @@ func test_warlord_hunt(B: Dictionary) -> void:
 			if Vector2(u.x, u.y).distance_to(HuntBattle.center(s)) > float(h.floor_r) + 0.01:
 				out += 1
 	print("hunt: %s, level %d after %.0f s" % [s.state, s.map_index, t])
-	ok(s.map_index == 5 and seen.size() == 3, "hunt: strong hunters beat every kind of boss")
+	ok(s.map_index == 7 and seen.size() == 5, "hunt: strong hunters beat every kind of boss")
 	ok(out == 0, "hunt: nobody leaves the crater floor (%d)" % out)
 	var g := s.take_gold()
-	ok(g > float(h.gold) * 4.0 * 0.98, "hunt: a beaten boss pays all its gold (%.0f)" % g)
+	ok(g > float(h.gold) * 6.0 * 0.98, "hunt: a beaten boss pays all its gold (%.0f)" % g)
 	# the clock: weak hunters lose the hunt, but the damage paid
 	var weak: BattleSim = make.call({}, 0, 25, 5)
 	t = 0.0
@@ -1082,7 +1082,7 @@ func test_warlord_hunt(B: Dictionary) -> void:
 		d.fx_on = true
 		d.heroes = [_def(B.heroes, "captain")]
 		d.hero_levels = {"captain": 0}
-		d.start_castle(c2, 13)
+		d.start_castle(c2, 16)
 		d.hunt.boss.t = 999.0
 		var dodged := 0
 		t = 0.0
@@ -1100,6 +1100,11 @@ func test_warlord_hunt(B: Dictionary) -> void:
 			if not d._hero_dead.is_empty():
 				hurt = 1e9
 		ok((dodged > 0 and hurt <= 0.0) if sure else (dodged == 0 and hurt > 0.0), "hunt: dodge chance %s (dodged %d, hurt %.0f)" % ["1" if sure else "0", dodged, hurt])
+	# the lane of the ball leaves the sides free, the fire of the fists only the ground close to him
+	var lane := [{"k": "lane", "x": 9.0, "y": 10.0, "r": 7.0, "a": PI / 2.0, "half": 1.3}]
+	ok(HuntBattle.inside(lane, Vector2(9.5, 14), 0.5) and not HuntBattle.inside(lane, Vector2(11.5, 14), 0.5) and not HuntBattle.inside(lane, Vector2(9, 8), 0.5), "hunt: the lane is straight ahead")
+	var fire := [{"k": "ring", "x": 9.0, "y": 10.0, "r0": 3.1, "r": 7.9}]
+	ok(HuntBattle.inside(fire, Vector2(9, 14), 0.5) and not HuntBattle.inside(fire, Vector2(9, 12.2), 0.5), "hunt: next to him the fire does not reach")
 	# upgrades: faster breaking, a cap on the dodge, more time on the running clock
 	ok(HuntBattle.up_value(h, "break", 10) > HuntBattle.up_value(h, "break", 0), "hunt: break grows")
 	ok(is_equal_approx(HuntBattle.up_value(h, "dodge", 999), 0.7) and HuntBattle.up_cost(h, "dodge", 999) < 0.0 and HuntBattle.up_cost(h, "break", 500) > 0.0, "hunt: the dodge has a cap, breaking has none")
