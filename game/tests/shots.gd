@@ -35,6 +35,12 @@ func _ready() -> void:
 	Game.tower_selected = ["ballista", "fire", "lightning"]
 	Game.map = 27
 	Game.best_map = 27
+	var opening: Control = load("res://scenes/loading.tscn").instantiate()
+	opening.hold = true
+	add_child(opening)
+	opening.bar.value = 0.6
+	await _shot("loading")
+	opening.queue_free()
 	main = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(main)
 	await _frames(4)
