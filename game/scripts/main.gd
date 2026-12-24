@@ -83,6 +83,7 @@ var pass_dot: Control
 var event_btn: Button
 var event_pic: TextureRect   # the event's own icon: castle (siege), hunt, horde
 var _event_pic_id := ""
+var _event_alarm := false    # last 30 min before an event starts / last hour before it ends: time blinks, button pulses
 var event_lbl: Label
 var event_dot: Control
 var _hold_btn: Button = null
@@ -386,6 +387,7 @@ func _process(delta: float) -> void:
 	chat_bar.visible = Chat.show_chat
 	chat_badge.get_parent().visible = Chat.unread > 0
 	_process_hold(delta)
+	_pulse_event_btn()
 	_refresh_t += delta
 	if _refresh_t > 0.25:
 		_refresh_t = 0.0
@@ -418,6 +420,11 @@ func _process(delta: float) -> void:
 			if pic != _event_pic_id:
 				_event_pic_id = pic
 				event_pic.texture = Art.icon(pic)
+			_event_alarm = ev_left > 0.0 and ev_left <= float(Events.cfg().get("alert_end_s" if live else "alert_start_s", 0))
+			# blink red / white once a second (Wesley, 2026-12-24)
+			event_lbl.modulate = Color(1.0, 0.3, 0.25) if _event_alarm and posmod(int(floor(Events.now())), 2) == 0 else Color.WHITE
+		else:
+			_event_alarm = false
 		_check_event_result()
 		_update_dynamic()
 
@@ -2464,6 +2471,20 @@ func _gap(px: float) -> Control:
 
 
 ## Icon at a fixed place on a control.
+## Event button near a start or an end: it beats once a second, a little bigger and brighter.
+func _pulse_event_btn() -> void:
+	if event_btn == null:
+		return
+	var k := 0.0
+	if _event_alarm and event_btn.visible:
+		var ph := fposmod(Events.now(), 1.0)
+		k = pow(1.0 - ph, 3.0)   # quick swell at each second, slow fade
+	event_btn.pivot_offset = event_btn.size * 0.5
+	event_btn.scale = Vector2.ONE * (1.0 + 0.08 * k)
+	event_pic.modulate = Color(1.0 + 0.45 * k, 1.0 + 0.4 * k, 1.0 + 0.2 * k)
+	event_btn.self_modulate = Color(1.0 + 0.5 * k, 1.0 + 0.45 * k, 1.0 + 0.1 * k)
+
+
 ## Icon of an event type on the main screen's event button (on rest days: the next event's).
 static func event_icon(type: String) -> String:
 	return type if type in ["hunt", "horde"] else "castle"

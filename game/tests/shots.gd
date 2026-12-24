@@ -47,6 +47,17 @@ func _ready() -> void:
 	main._ads_offer_due = false
 	main._close_popup()
 	await _shot("army")
+	# event button alarm: 10 minutes before the next start or end, time blinks and the button beats
+	var ei := Events.info()
+	if not ei.is_empty():
+		var at := (float(ei.play_end) if ei.phase == "play" else float(ei.start)) - 600.0
+		Events.time_shift = floor(at) - Game.now() + 1.0 - fposmod(Game.now(), 1.0)
+		await _frames(2)
+		await _shot("event_alarm_beat")
+		await get_tree().create_timer(0.55).timeout
+		await _shot("event_alarm_calm")
+		Events.time_shift = 0.0
+		await _frames(2)
 	for t in ["heroes", "towers", "shop"]:
 		main._on_tab(t)
 		await _shot(t)
