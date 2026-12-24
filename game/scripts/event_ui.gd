@@ -75,6 +75,7 @@ func _ready() -> void:
 	Events.viewing = true
 	Events.changed.connect(_on_changed)
 	Events.toast.connect(_toast)
+	Events.level_ended.connect(_on_level_ended)
 	Events.tick()
 	# away_pending is already in st.gold (castle_step paid it while the main game showed), so on the
 	# first visit of a session it must come off the starting point, or the card says +0 (0.19.11 bug)
@@ -269,6 +270,12 @@ func close() -> void:
 	Events.viewing = false
 	Events.save()
 	queue_free()
+
+
+## Level passed or lost. Short, because the event's battle goes on meanwhile.
+func _on_level_ended(won: bool, text: String) -> void:
+	var icon: String = str(Events.st.get("type", "siege")) if won else "orcs"
+	ResultBand.show_on(stage, ResultBand.new(m, won, tr("VICTORY!") if won else tr("DEFEAT"), text, icon), 1.0 if won else 1.5)
 
 
 func _toast(text: String) -> void:
@@ -1461,29 +1468,26 @@ static func results_popup(main: Control, i: int) -> Control:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	o.add_child(dim)
 	main._on_tap(dim, claim)  # a tap outside claims too, so no reward is lost
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", main._box(main.PANEL, 16, main.GOLD))
-	p.set_anchors_preset(Control.PRESET_CENTER)
-	p.position = Vector2(-300, -380)
-	p.size = Vector2(600, 0)
-	p.custom_minimum_size = Vector2(600, 0)
+	# the green band with the final rank, then the rewards and CLAIM
+	var p := VBoxContainer.new()
+	p.set_anchors_preset(Control.PRESET_HCENTER_WIDE)
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	p.add_theme_constant_override("separation", 24)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	o.add_child(p)
+	var rank := int(r.rank)
+	p.add_child(ResultBand.new(main, true, "#%d" % rank if rank > 0 else tr_.call("RESULTS"),
+		"%s · %s" % [Events.type_name(r.type), Events.score_text(int(r.score))],
+		["first", "second", "third"][rank - 1] if rank in [1, 2, 3] else "prizes"))
+	var side := MarginContainer.new()
+	side.add_theme_constant_override("margin_left", 60)
+	side.add_theme_constant_override("margin_right", 60)
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(side)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
-	p.add_child(v)
-	var lines: Array = [
-		[tr_.call("RESULTS"), 36, main.GOLD],
-		[Events.type_name(r.type), 22, main.DIM],
-		[tr_.call("FINAL RANK"), 22, main.DIM],
-		["#%d" % int(r.rank) if int(r.rank) > 0 else "-", 72, Color.WHITE],
-		[Events.score_text(int(r.score)), 28, Color.WHITE],
-		[tr_.call("REWARDS"), 22, main.DIM],
-	]
-	for ln in lines:
-		var l: Label = main._label(ln[0], ln[1])
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_color_override("font_color", ln[2])
-		v.add_child(l)
+	v.add_theme_constant_override("separation", 20)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	side.add_child(v)
 	var rw: Dictionary = {} if r.get("relaxed", false) else Events.result_reward(r)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER

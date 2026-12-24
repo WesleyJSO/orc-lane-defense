@@ -11,6 +11,7 @@ extends Node
 
 signal changed
 signal toast(text: String)
+signal level_ended(won: bool, text: String)  # while the event is on screen: the win or lose band (ResultBand)
 
 const STATE_PATH := "user://events.json"
 const DB_URL := "https://orc-lane-defense-default-rtdb.firebaseio.com"
@@ -651,12 +652,19 @@ func castle_step(delta: float) -> void:
 		Game.mission_add("event_points", int(s.cc.hunt.points) * (s.map_index - l0))   # a boss counts like a level of orcs
 	if s.state == "failed":
 		st.falls = int(st.falls) + 1
+<<<<<<< HEAD
 		if viewing and s.is_hunt():
 			toast.emit((tr("Out of time! Boss %d again.") if s.end_reason == "time" else tr("The heroes fell! Boss %d again.")) % s.map_index)
 		elif viewing:
 			toast.emit(tr("The gate fell! Level %d starts again.") % s.map_index)
+=======
+		if viewing:
+			level_ended.emit(false, _lost_text(s))
+>>>>>>> origin/claude/project-thread-9f84gu
 		Analytics.event("event_gate_fell", {"event": str(st.type), "level": s.map_index})
 		s.start_castle(s.cc, s.map_index)
+	elif s.map_index > l0 and viewing:
+		level_ended.emit(true, _won_text(s, s.map_index - 1))
 	st.level = s.map_index
 	st.kills = s.kills
 	st.top = maxi(int(st.top), s.map_index)
@@ -666,6 +674,15 @@ func castle_step(delta: float) -> void:
 	if s.map_index != l0:
 		save()
 		changed.emit()
+
+
+## Words under VICTORY! and DEFEAT; an event with its own mechanic adds its own here.
+func _won_text(_s: BattleSim, done: int) -> String:
+	return tr("Level %d cleared") % done
+
+
+func _lost_text(s: BattleSim) -> String:
+	return tr("The gate fell! Level %d starts again.") % s.map_index
 
 
 # ---------- milestones ----------
