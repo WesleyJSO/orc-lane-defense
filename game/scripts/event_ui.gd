@@ -1438,6 +1438,8 @@ func _level_label(e: Dictionary, fs: int) -> Label:
 func _level_bar(e: Dictionary) -> ProgressBar:
 	var bar: ProgressBar = m._bar(GREEN, Color("15181c"))
 	bar.custom_minimum_size = Vector2(100, 14)
+	for k in ["fill", "background"]:   # thin: no room inside
+		bar.get_theme_stylebox(k).set_content_margin_all(0)
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.max_value = 100
 	bar.value = int(e.s) % 100
@@ -1456,7 +1458,7 @@ func _shade(l: Label) -> Label:
 ## Places 1 to 3: light rays, the place's trophy, name and level. The first is the large one.
 func _top_card(k: int, e: Dictionary) -> Control:
 	var big := k == 0
-	var cup := 152.0 if big else 108.0
+	var cup := 136.0 if big else 108.0
 	var p := ShopLook.RayPanel.new()
 	p.look = TOP_LOOKS[k]
 	p.light_x = 6.0 + cup / 2.0
@@ -1467,7 +1469,7 @@ func _top_card(k: int, e: Dictionary) -> Control:
 	sb.set_content_margin_all(6)
 	sb.content_margin_right = 12
 	p.add_theme_stylebox_override("panel", sb)
-	p.custom_minimum_size = Vector2(1, 164 if big else 128)
+	p.custom_minimum_size = Vector2(1, 146 if big else 128)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12 if big else 6)
@@ -1486,14 +1488,14 @@ func _top_card(k: int, e: Dictionary) -> Control:
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 2 if big else 0)
+	v.add_theme_constant_override("separation", 0)
 	h.add_child(v)
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 10)
 	v.add_child(line)
-	line.add_child(_shade(m._label(tr("#%s") % str(k + 1), 44 if big else 34)))
+	line.add_child(_shade(m._label(tr("#%s") % str(k + 1), 38 if big else 30)))
 	if e.get("crown", false):
-		line.add_child(_crown_plate(34.0 if big else 24.0))
+		line.add_child(_crown_plate(30.0 if big else 24.0))
 	if e.me:
 		line.add_child(_me_tag())
 	v.add_child(_shade(_name_label(e, 32 if big else 23)))
