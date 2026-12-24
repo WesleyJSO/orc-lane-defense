@@ -256,6 +256,30 @@ func buy_level(id: String) -> bool:
 	return true
 
 
+## Horde Night's bonfire upgrades (balance events.horde.camp.ups), bought with event gold. Their levels
+## are in st.levels like those of towers, so a Prestige starts them over.
+func fire_ups() -> Array:
+	return castle_cfg().get("camp", {}).get("ups", [])
+
+
+func fire_cost(id: String) -> float:
+	return Camp.cost(castle_cfg(), id, level(id))
+
+
+func fire_maxed(id: String) -> bool:
+	return Camp.maxed(castle_cfg(), id, level(id))
+
+
+func buy_fire(id: String) -> bool:
+	if not playing() or fire_ups().is_empty() or fire_maxed(id) or float(st.gold) < fire_cost(id):
+		return false
+	st.gold = float(st.gold) - fire_cost(id)
+	st.levels[id] = level(id) + 1
+	_refresh_sim()
+	changed.emit()
+	return true
+
+
 ## A unit that really fights: not a healer and not an aura tower (Chaplain, Oracle, War Drum,
 ## Ice Tower only help). The first picks are always fighters, so a castle can never get stuck
 ## with nothing that kills orcs (Wesley, 2026-12-23).
@@ -611,7 +635,7 @@ func castle_step(delta: float) -> void:
 	if s.state == "failed":
 		st.falls = int(st.falls) + 1
 		if viewing:
-			toast.emit(tr("The gate fell! Level %d starts again.") % s.map_index)
+			toast.emit((tr("The bonfire went out! Night %d starts again.") if not s.camp.is_empty() else tr("The gate fell! Level %d starts again.")) % s.map_index)
 		Analytics.event("event_gate_fell", {"event": str(st.type), "level": s.map_index})
 		s.start_castle(s.cc, s.map_index)
 	st.level = s.map_index

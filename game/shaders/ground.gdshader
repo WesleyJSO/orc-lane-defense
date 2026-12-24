@@ -11,6 +11,7 @@ uniform vec4 floor2 : source_color;
 uniform vec4 cliff : source_color;
 uniform vec4 pool : source_color; // a = 0: no pools
 uniform float rim = 0.0;
+uniform float soft = 0.0; // 1: worn earth with a faint edge, no outline
 uniform vec2 grid = vec2(18.0, 36.0);
 uniform vec2 origin;
 uniform float sc = 20.0;
@@ -41,12 +42,13 @@ void fragment() {
 		fl = mix(fl, pool.rgb, smoothstep(-0.006, 0.002, e));
 		fl = mix(fl, mix(pool.rgb, vec3(1.0, 0.97, 0.88), 0.45), smoothstep(0.05, 0.06, e) * 0.8);
 	}
-	fl = mix(INK, fl, smoothstep(0.5, 0.5 + w * 1.5, f) * 0.6 + 0.4);
+	fl = mix(INK, fl, smoothstep(0.5, 0.5 + w * 1.5, f) * 0.6 * (1.0 - soft) + 0.4 + 0.6 * soft);
 	vec3 low = mix(cliff.rgb, fl, smoothstep(0.5 - w, 0.5, f));
 	// outline outside the edge (snow: white rim, then the outline)
 	float edge = smoothstep(0.5 - w * 0.5, 0.5 + w * 0.5, d);
 	float ink_in = mix(0.33, 0.23, rim);
 	vec3 border = mix(INK, vec3(0.957, 0.973, 0.984), rim * smoothstep(0.28, 0.28 + w, d) * (1.0 - smoothstep(0.46, 0.46 + w, d)));
+	border = mix(border, mix(high2.rgb, floor2.rgb, 0.35), soft);
 	vec3 col = mix(up, border, smoothstep(ink_in - w * 0.5, ink_in + w * 0.5, d));
 	COLOR = vec4(mix(col, low, edge), 1.0);
 }

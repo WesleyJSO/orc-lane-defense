@@ -165,11 +165,46 @@ func _ready() -> void:
 					Events.pick_offer(Events.st.offer.ids[0])
 			if Events.build("hero"):
 				Events.pick_offer(Events.st.offer.ids[0])
-		for i in 250:
+		if ty == "horde":
+			for i in 4:
+				if Events.build("tower"):
+					Events.pick_offer(Events.st.offer.ids[0])
+			for i in 2:
+				if Events.build("hero"):
+					Events.pick_offer(Events.st.offer.ids[0])
+			Events.st.gold = 1e7
+			for id in Events.st.pads + Events.st.heroes:
+				for i in 12:
+					Events.buy_level(id)
+			for i in 8:
+				Events.buy_fire("fire_reach")
+			for i in 2:
+				Events.buy_fire("fire_torches")
+			Events._start_sim()
+			main.event_ui.tab = "fire"
+			main.event_ui.refresh()
+		for i in (110 if ty == "horde" else 250):
 			Events.castle_step(0.08)
 		Events.sim.fx.clear()  # too many at once: show only what flies now
 		await _frames(25)
 		await _shot("event_" + ty)
+		if ty == "horde":
+			var s: BattleSim = Events.sim
+			s.gate_hp = s.gate_max * 0.25   # hurt: the light is small
+			s.camp.quiet = 0.0
+			await _frames(3)
+			await _shot("event_horde_hurt")
+			s.gate_hp = s.gate_max
+			s.camp.charge = 1.0
+			for i in 90:
+				Events.castle_step(0.03)
+				if s.camp.ring > 7.0:
+					break
+			await _shot("event_horde_flame")
+			for t in ["towers", "rebuild"]:
+				main.event_ui.tab = t
+				main.event_ui.refresh()
+				await _shot("event_horde_" + t)
 		if ty == "siege":
 			# Castle Siege: orc drummers on the earth between the roads, orcs blinking red (on / off)
 			main.event_ui.view.blink = 1
