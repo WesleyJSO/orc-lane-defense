@@ -247,7 +247,12 @@ func level_cost(id: String) -> float:
 
 ## A no-attack tower whose effect and reach are both at their cap: more levels would add nothing.
 func level_maxed(id: String) -> bool:
-	return bool(BattleSim.leveled(Game.B, def_of(id), level(id)).maxed)
+	return bool(BattleSim.leveled(Game.B, def_of(id), level(id), is_hunt()).maxed)
+
+
+## Warlord Hunt: every tower reaches the boss, so range means nothing there.
+func is_hunt() -> bool:
+	return not st.is_empty() and str(st.type) == "hunt"
 
 
 func buy_level(id: String) -> bool:

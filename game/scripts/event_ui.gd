@@ -725,7 +725,7 @@ func _damage(d: Dictionary, kind: String, lv := -1) -> float:
 
 ## The unit's numbers at an event level (BattleSim.leveled); -1: the current one.
 func _ld(d: Dictionary, lv := -1) -> Dictionary:
-	return BattleSim.leveled(Game.B, d, lv if lv >= 0 else Events.level(str(d.id)))
+	return BattleSim.leveled(Game.B, d, lv if lv >= 0 else Events.level(str(d.id)), Events.is_hunt())
 
 
 ## Attacks per second in the event, the same on the row and in the pop-up: arrows and bullets fire
@@ -755,7 +755,7 @@ func _unit_popup(d: Dictionary, kind: String) -> void:
 		lv_l.text = tr("Lv %d") % (lv + 1)
 		var now := _values(d, kind)
 		var items: Array = m._unit_items(_ld(d), now)
-		if Events.st.get("type", "") == "hunt":   # every tower reaches the boss: range means nothing here
+		if Events.is_hunt():   # every tower reaches the boss: range means nothing here
 			items = items.filter(func(it): return it[0] != "range")
 		if kind != "tower":
 			items.append(["movespeed", Game.num(float(d.get("speed", 0.0)), 1)])
@@ -773,8 +773,8 @@ func _unit_popup(d: Dictionary, kind: String) -> void:
 func _stats(d: Dictionary, kind: String) -> Array:
 	var c := Events.castle_cfg()
 	var lv := Events.level(str(d.id))
-	var mult := BattleSim.castle_mult(c, lv) * float(BattleSim.leveled(Game.B, d, lv).dmg_k)
-	d = BattleSim.leveled(Game.B, d, lv)
+	d = BattleSim.leveled(Game.B, d, lv, Events.is_hunt())
+	var mult := BattleSim.castle_mult(c, lv) * float(d.dmg_k)
 	var parts: Array = []
 	if kind == "tower":
 		mult *= float(c.tower_atk) * (1.0 + Events.up_value("walls") + Events.veteran_bonus())
