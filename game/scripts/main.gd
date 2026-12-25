@@ -1512,6 +1512,7 @@ func _gold_button(cost: Callable, action: Callable, into: Variant = null) -> But
 	b.set_meta("gold_buy", true)
 	b.pressed.connect(func(): action.call())
 	b.button_down.connect(_on_hold_start.bind(b, action))
+	hold_wire(b, action)
 	b.button_up.connect(_on_hold_end)
 	(_dyn if into == null else into).append(func():
 		var c: float = cost.call()
@@ -1563,6 +1564,32 @@ func _gem_button(cost: Callable, action: Callable, prefix := "", into: Variant =
 	return b
 
 
+## Marks a hold-to-buy button, so a hold can move to the new copy of it when its list is rebuilt
+## under the finger (end of a map, a level bought, gold arriving).
+func hold_wire(b: Button, action: Callable) -> void:
+	b.set_meta("hold_buy", action)
+	b.add_to_group("hold_buy")
+
+
+## Where the first finger (or the mouse) is and whether it is down, from the events themselves:
+## a disabled button forgets its press, and Input's mouse state is not reliable on every phone.
+var ptr_down := false
+var ptr_pos := Vector2.ZERO
+
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and e.index == 0:
+		ptr_down = e.pressed
+		ptr_pos = e.position
+	elif e is InputEventScreenDrag and e.index == 0:
+		ptr_pos = e.position
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		ptr_down = e.pressed
+		ptr_pos = e.position
+	elif e is InputEventMouseMotion:
+		ptr_pos = e.position
+
+
 func _on_hold_start(b: Button, action: Callable) -> void:
 	_hold_btn = b
 	_hold_action = action
@@ -1577,7 +1604,12 @@ func _on_hold_end() -> void:
 func _process_hold(delta: float) -> void:
 	if _hold_btn == null:
 		return
-	if not is_instance_valid(_hold_btn) or not _finger_on(_hold_btn):
+	if not is_instance_valid(_hold_btn) or not _hold_btn.is_inside_tree() or _hold_btn.is_queued_for_deletion():
+		_hold_btn = _hold_twin()   # the list was rebuilt: keep holding its new button
+		if _hold_btn == null:
+			return
+		_hold_action = _hold_btn.get_meta("hold_buy")
+	if not _finger_on(_hold_btn):
 		_on_hold_end()
 		return
 	if _hold_btn.disabled:   # out of gold: wait under the finger, at the speed reached (Wesley, 2026-12-24)
@@ -1589,9 +1621,24 @@ func _process_hold(delta: float) -> void:
 ## The finger (or mouse) is still down on b. A button that goes disabled forgets its press, so the
 ## pointer itself is checked too.
 func _finger_on(b: Button) -> bool:
-	if b.is_pressed():
+	if b.is_pressed() and not b.disabled:
 		return true
-	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and b.is_visible_in_tree() and b.get_global_rect().has_point(b.get_global_mouse_position())
+	return ptr_down and b.is_visible_in_tree() and _under_ptr(b)
+
+
+func _under_ptr(b: Control) -> bool:
+	return b.get_global_rect().has_point(b.get_canvas_transform().affine_inverse() * ptr_pos)
+
+
+## The hold-to-buy button now under the finger, or null.
+func _hold_twin() -> Button:
+	if not ptr_down:
+		return null
+	for n in get_tree().get_nodes_in_group("hold_buy"):
+		var b := n as Button
+		if b != null and not b.is_queued_for_deletion() and b.is_visible_in_tree() and _under_ptr(b):
+			return b
+	return null
 
 
 ## Repeat the held buy, faster each time down to HOLD_GAP_MIN.
