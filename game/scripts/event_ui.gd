@@ -545,7 +545,7 @@ func _unit_row(uid: String, kind: String) -> Control:
 	_dyn.append(func():
 		var lv := Events.level(uid)
 		row.show_level(tr("Lv %d") % (lv + 1))
-		var buffs := BuffLook.of(Events.sim, uid)
+		var buffs := BuffLook.now(Events.sim, uid)
 		var items: Array = m._unit_items(_ld(d), BuffLook.applied(_values(d, kind), buffs)).slice(0, UnitRow.STATS)
 		row.show_stats(items, buffs)
 		row.show_gain(["damage", ""] if Events.level_maxed(uid) else m._row_gain(items, _values(d, kind), _values(d, kind, lv + 1))))
@@ -889,7 +889,7 @@ func _unit_popup(d: Dictionary, kind: String) -> void:
 		var lv := Events.level(uid)
 		lv_l.text = tr("Lv %d") % (lv + 1)
 		var now := _values(d, kind)
-		var buffs: Dictionary = m._tile_buffs(BuffLook.of(Events.sim, uid), now)
+		var buffs: Dictionary = m._tile_buffs(BuffLook.now(Events.sim, uid), now)
 		var items: Array = m._unit_items(_ld(d), BuffLook.applied(now, buffs))
 		if Events.is_hunt():   # every tower reaches the boss: range means nothing here
 			items = items.filter(func(it): return it[0] != "range")

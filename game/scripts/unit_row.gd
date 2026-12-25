@@ -102,7 +102,7 @@ func show_level(text: String) -> void:
 		queue_redraw()
 
 
-## items: [[icon id, text], ...], the most important first. buffs (BuffLook.of): these numbers take
+## items: [[icon id, text], ...], the most important first. buffs (BuffLook.now): these numbers take
 ## the buff's colour, in the same size (Wesley, 2026-12-25).
 func show_stats(items: Array, buffs := {}) -> void:
 	items = items.slice(0, STATS)
@@ -124,7 +124,7 @@ func show_stats(items: Array, buffs := {}) -> void:
 
 ## A buffed number and the thin edge of its chip take the buff's colour, null = no buff.
 func _show_buff(chip: PanelContainer, l: Label, col: Variant) -> void:
-	if chip.get_meta("buff", null) == col:
+	if BuffLook.has_col(chip, col):
 		return
 	m._tint_label(l, col)
 	var sb: StyleBoxFlat = chip.get_theme_stylebox("panel")

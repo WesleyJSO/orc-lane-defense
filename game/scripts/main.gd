@@ -747,7 +747,7 @@ func _troop_row(t: Dictionary) -> Control:
 		var dmg := _troop_dmg(t)
 		row.show_level(tr("Lv %d") % (lv + 1))  # level shown from 1
 		# attack, life, then troops per second (Wesley, 2026-12-23)
-		var buffs := BuffLook.of(battle.sim, str(t.id))
+		var buffs := BuffLook.now(battle.sim, str(t.id))
 		var v := BuffLook.applied({"damage": dmg, "life": _troop_hp(t)}, buffs)
 		row.show_stats([["damage", _amount(v.damage)], ["life", _amount(v.life)], ["rate", "%.2f/s" % battle.sim.troop_rate(t.id)]], buffs)
 		var k := BattleSim.troop_mult_for(Game.B, lv + 1) / BattleSim.troop_mult_for(Game.B, lv)
@@ -817,14 +817,14 @@ func _unit_items(ld: Dictionary, v: Dictionary) -> Array:
 
 ## Colours a label, null = back to its own colour; only touches it when that changes.
 func _tint_label(l: Label, col: Variant) -> void:
-	if l.get_meta("tint", null) == col:
+	if BuffLook.has_col(l, col):
 		return
 	if col == null:
 		l.remove_theme_color_override("font_color")
-		l.remove_meta("tint")
+		l.remove_meta("buff")
 	else:
 		l.add_theme_color_override("font_color", col)
-		l.set_meta("tint", col)
+		l.set_meta("buff", col)
 
 
 ## The base value over a buffed number in a card, "" for a stat no buff changes.
@@ -933,7 +933,7 @@ func _troop_popup(t: Dictionary) -> void:
 		lv_l.text = tr("Lv %d") % (Game.troop_level(t.id) + 1)
 		_set_bar(bar, r, most, "%d / %d" % [r, most])
 		var now: Dictionary = at.call(r)
-		var buffs := _tile_buffs(BuffLook.of(battle.sim, str(t.id)), now)
+		var buffs := _tile_buffs(BuffLook.now(battle.sim, str(t.id)), now)
 		var live := BuffLook.applied(now, buffs)
 		var items := [["damage", _amount(live.damage)], ["life", _amount(live.life)], ["rate", "%.2f/s" % now.rate],
 			["attackspeed", "%.2f/s" % live.attackspeed], ["movespeed", Game.num(now.movespeed, 1)], ["range", Game.num(now.range)]]
@@ -1070,7 +1070,7 @@ func _squad_row(d: Dictionary) -> Control:
 		var now := _squad_at(d, lv)
 		row.show_level(tr("Lv %d") % (lv + 1) if owned else "")  # shown from 1, like troops
 		row.show_on(Game.is_selected(d))
-		var buffs := BuffLook.of(battle.sim, str(d.id))
+		var buffs := BuffLook.now(battle.sim, str(d.id))
 		var items := _unit_items(now[0], BuffLook.applied(now[1], buffs))
 		row.show_stats(items, buffs)
 		if not owned:
@@ -1153,7 +1153,7 @@ func _squad_popup(d: Dictionary) -> void:
 		var cap := Game.level_cap(d)
 		_set_bar(bar, lv + 1, cap + 1, "%s / %d" % [tr("Lv %d") % (lv + 1), cap + 1])
 		var now := _squad_at(d, lv)
-		var buffs := _tile_buffs(BuffLook.of(battle.sim, str(d.id)), now[1])
+		var buffs := _tile_buffs(BuffLook.now(battle.sim, str(d.id)), now[1])
 		var items := _unit_items(now[0], BuffLook.applied(now[1], buffs))
 		# damage and life: its own, plus a share of the army's
 		var grow_k := 1.0 + float(Game.B.prestige.share_per_level) * lv

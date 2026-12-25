@@ -103,7 +103,7 @@ func _paint(p: PanelContainer, fill: Color, edge: Color, width := 3) -> void:
 func _show_buff(p: PanelContainer, b: Dictionary) -> void:
 	var calc: HBoxContainer = p.get_meta("calc")
 	var col: Variant = b.get("col", null)
-	if p.get_meta("buff", null) != col:
+	if not BuffLook.has_col(p, col):
 		calc.visible = col != null
 		if col == null:
 			p.remove_meta("buff")
