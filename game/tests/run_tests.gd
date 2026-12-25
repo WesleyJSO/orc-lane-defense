@@ -10,12 +10,36 @@ var checks := 0
 func _init() -> void:
 	var B: Dictionary = JSON.parse_string(FileAccess.open("res://data/balance.json", FileAccess.READ).get_as_text())
 	test_balance(B)
+	test_fx(B)
 	test_terrain(B)
 	test_battle(B)
 	test_powers(B)
+	test_stars(B)
+	test_hero_balance(B)
+	test_seek(B)
 	test_map_end(B)
+	test_orcs(B)
+	test_no_jumps(B)
+	test_castle_chase(B)
+	test_castle_around_divider(B)
+	test_hunt(B)
+	test_layouts(B)
+	test_road_torches(B)
+	test_looks(B)
+	test_stages(B)
 	test_unlocks(B)
+	test_events(B)
+	test_warlord_hunt(B)
 	test_i18n()
+	test_sage_and_weight(B)
+	test_tower_gap(B)
+	test_spawn_hidden(B)
+	test_level_gains(B)
+	test_single_shot(B)
+	test_live_ranking()
+	test_healer_alone(B)
+	test_camp(B)
+	test_castle_scaling(B)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -34,15 +58,36 @@ func test_balance(B: Dictionary) -> void:
 	ok(B.towers.size() >= 3, "tier 1 towers present")
 
 
+## The log for projectiles and deaths fills up, and never changes the battle.
+func test_fx(B: Dictionary) -> void:
+	var ends: Array = []
+	for on in [false, true]:
+		var s := BattleSim.new(B, 9)
+		s.unlocked_troops = ["militia", "archer", "mage"]
+		s.start_map(1)
+		s.fx_on = on
+		var seen := {}
+		for i in 900:
+			s.step(0.05)
+			for e in s.fx:
+				seen[e.k] = true
+			s.fx.clear()
+		ends.append([s.kills, s.units.size(), snappedf(s.gold_earned, 0.01)])
+		ok((seen.has("shot") and seen.has("death")) == on, "shots and deaths are logged only for a view")
+	ok(ends[0] == ends[1], "the log does not change the battle %s" % [ends])
+	for id in BattleFx.SHOTS:
+		ok((BattleFx.SHOTS[id][0] == "bullet" or Art.meta().props.ids.has(BattleFx.SHOTS[id][0])) and BattleFx.IMPACT_TIME.has(BattleFx.SHOTS[id][4]), "projectile of " + id)
+
+
 func test_terrain(B: Dictionary) -> void:
 	var s := BattleSim.new(B, 1)
 	for y in int(s.H):
 		var r: Array = s.row(y)
 		ok(r[1] - r[0] >= 8, "row %d walkable width >= 8" % y)
 	ok(s.is_high(0.5, 20), "left edge is high ground")
-	ok(not s.is_high(9, 20), "lane centre is low ground")
+	ok(not s.is_high(s.W / 2.0, 20), "lane centre is low ground")
 	ok(s.tower_fits(1.5, 22, 0.9), "small tower fits on high ground")
-	ok(not s.tower_fits(9, 20, 0.9), "tower does not fit on the path")
+	ok(not s.tower_fits(s.W / 2.0, 20, 0.9), "tower does not fit on the path")
 
 
 func test_battle(B: Dictionary) -> void:
@@ -90,6 +135,20 @@ func test_powers(B: Dictionary) -> void:
 	s._hit(a, 5.0, 0.0, 1, 2)
 	ok(a.hp == hp - 5.0, "direct hit")
 	ok(b.hp < hp and c.hp < hp, "chain jumps to two more orcs")
+	# spike post: its spikes reach far and hit up to ten orcs around it
+	var sp := BattleSim.new(B, 3)
+	sp.state = "running"
+	var ring: Array = []
+	for i in 14:
+		var at := Vector2.from_angle(i * TAU / 14.0) * (3.0 + 0.15 * i)
+		ring.append(_orc(sp, 12.0 + at.x, 20.0 + at.y))
+	var full: float = ring[0].hp
+	sp.towers = [{"def": _def(B.towers, "spike"), "x": 12.0, "y": 20.0, "r": 1.0, "t": 0.0, "tg": null}]
+	sp.fx_on = true
+	sp._build_grid()
+	sp._towers(0.1, 0.0)
+	ok(ring.filter(func(o): return o.hp < full).size() == 10 and ring[0].hp < full and ring[13].hp == full, "spikes hit the ten closest orcs")
+	ok(sp.fx.size() == 1 and sp.fx[0].hits.size() == 10, "spikes are logged for drawing")
 	# frost tower slows orcs in range, war drum hastes troops, oracle shields
 	var frost: Dictionary = {}
 	for t in B.towers:
@@ -111,6 +170,605 @@ func test_powers(B: Dictionary) -> void:
 	var before: float = me.hp
 	s._hit(me, 10.0, 0.0, -1)
 	ok(me.hp > before - 10.0, "shield reduces damage")
+	# attack-speed bonuses add up for troops (Wesley, 2026-12-25), up to haste_cap
+	var drum_d: Dictionary = {}
+	for t in B.towers:
+		if t.id == "drum":
+			drum_d = t
+	var sage_d: Dictionary = {}
+	for h in B.heroes:
+		if h.id == "sage":
+			sage_d = h
+	var sg: Dictionary = s._make_unit(sage_d, 1, 9.2, 14.2, 1.0)
+	s.units.append(sg)
+	s.towers = [{"def": drum_d, "x": 9.0, "y": 13.0, "r": 1.2, "t": 0.0, "tg": null},
+		{"def": drum_d, "x": 9.5, "y": 13.0, "r": 1.2, "t": 0.0, "tg": null}]
+	s._build_grid()
+	s._auras()
+	ok(absf(me.haste - (2.0 * float(drum_d.haste) + float(sage_d.haste))) < 1e-4, "two drums and the Sage add up their attack speed")
+	for i in 20:
+		s.towers.append({"def": drum_d, "x": 9.0, "y": 13.5, "r": 1.2, "t": 0.0, "tg": null})
+	s._auras()
+	ok(absf(me.haste - BattleSim.haste_cap(B)) < 1e-4, "attack speed bonuses stop at haste_cap")
+	me.shield = 0.3
+	me.hp = me.maxhp * 0.5
+	var marks := BuffLook.of(s, str(me.def.id))
+	var live := BuffLook.applied({"damage": 10.0, "life": 50.0, "attackspeed": 2.0}, marks)
+	ok(absf(live.attackspeed - 2.0 * (1.0 + me.haste)) < 1e-4 and live.damage == 10.0, "a card shows the attack speed the battle uses")
+	ok(live.life == 50.0 and is_equal_approx(marks.life.guard, 0.3) and not marks.has("damage"), "less damage taken colours the life and keeps its number")
+	me.hp = me.maxhp * 1.2
+	ok(is_equal_approx(BuffLook.applied({"life": 50.0}, BuffLook.of(s, str(me.def.id))).life, 60.0), "the Oracle's extra life is in the number")
+
+
+## Hero stars: caps, Sigil costs, owned bonus, and every star-5 ability fires in a battle.
+func test_stars(B: Dictionary) -> void:
+	ok(HeroPowers.level_cap(B, true, 0) == 10 and HeroPowers.level_cap(B, true, 1) == 18 and HeroPowers.level_cap(B, true, 5) == 50, "hero caps 10..50")
+	ok(HeroPowers.level_cap(B, false, 5) == 30, "towers cap at 30, no stars")
+	ok(HeroPowers.star_cost(B, 1, 0) == 5 and HeroPowers.star_cost(B, 2, 0) == 8 and HeroPowers.star_cost(B, 3, 4) == 160 and HeroPowers.star_cost(B, 1, 5) == -1, "star costs by tier")
+	var total := 0
+	for k in 5:
+		total += HeroPowers.star_cost(B, 1, k)
+	ok(total == 155, "a tier 1 hero to 5 stars costs 155 Sigils")
+	ok(is_equal_approx(HeroPowers.owned_bonus(B, 0), 0.05) and is_equal_approx(HeroPowers.owned_bonus(B, 5), 0.5), "owned bonus +5%..+50%")
+	var all: Array = B.heroes + [B.stars.warden]
+	for h in all:
+		var p: Dictionary = HeroPowers.spec(B, h.id)
+		ok(p.has("p2") and p.has("p4"), "%s has star passives" % h.id)
+		for stars in [0, 5]:
+			var s := BattleSim.new(B, 11)
+			s.unlocked_troops = ["militia", "archer", "swordsman"]
+			s.troop_levels = {"militia": 20, "archer": 20, "swordsman": 20}
+			s.heroes = [h]
+			s.hero_stars = {h.id: stars}
+			s.start_map(1)  # the single lane
+			s.fx_on = true
+			var drawn := {}  # abilities HeroFx gets to draw
+			var hero: Dictionary = {}
+			var banner := false
+			var t := 0.0
+			while s.state == "running" and t < 120.0:
+				s.step(0.05)
+				t += 0.05
+				banner = banner or not s.banners.is_empty()
+				for e in s.fx:
+					if e.k == "power":
+						drawn[e.hero] = true
+				s.fx.clear()
+				for u in s.units:
+					if u.hero:
+						hero = u
+			var casts := int(hero.get("casts", 0)) if not hero.is_empty() else 0
+			if stars == 0:
+				ok(casts == 0, "%s has no ability at 0 stars" % h.id)
+			else:
+				ok(casts > 0, "%s uses its star ability (%d times)" % [h.id, casts])
+				if h.id != "warden":
+					ok(drawn.has(h.id), "%s's ability is drawn" % h.id)
+				else:
+					ok(banner, "the Warden plants banners")
+
+
+## Heroes lean on the army: little life and attack of their own, a share of the troops' life and attack.
+func test_hero_balance(B: Dictionary) -> void:
+	var champ: Dictionary = _def(B.heroes, "champion")
+	ok(float(champ.hp) < 200.0 and float(champ.get("hp_share", 0.0)) > 0.0 and float(champ.castle.hp) > 1000.0, "champion: small own life, army share; castle keeps its own numbers")
+	var alone := BattleSim.new(B, 5)
+	alone.unlocked_troops = []
+	alone.heroes = [champ, _def(B.heroes, "warlord"), _def(B.heroes, "captain")]
+	alone.hero_levels = {"champion": 10, "warlord": 10, "captain": 10}
+	alone.start_map(10)
+	var t := 0.0
+	while alone.state == "running" and t < 240.0:
+		alone.step(0.1)
+		t += 0.1
+	ok(alone.state != "cleared", "three heroes at level 10 cannot clear map 10 alone (%s, %d kills)" % [alone.state, alone.kills])
+	var s := BattleSim.new(B, 5)
+	s.unlocked_troops = ["militia", "archer", "swordsman"]
+	s.troop_levels = {"militia": 10, "archer": 10, "swordsman": 10}
+	s.heroes = [champ]
+	s.start_map(2)
+	var first := 0.0
+	for i in 400:
+		s.step(0.05)
+		for u in s.units:
+			if u.hero and first == 0.0:
+				first = u.maxhp
+	var later := 0.0
+	for u in s.units:
+		if u.hero:
+			later = u.maxhp
+	ok(later > first * 1.5, "hero life grows with the army (%.0f -> %.0f)" % [first, later])
+
+
+## Troops go for orcs anywhere, even ones that got past them, before marching on.
+func test_seek(B: Dictionary) -> void:
+	var s := BattleSim.new(B, 6)
+	s.unlocked_troops = []
+	s.start_map(1)
+	s.units.clear()
+	var mid := s.W / 2.0
+	var me: Dictionary = s._make_unit(s._troop_def("militia"), 1, s._lane_x({"x": mid, "r": 0.5}, 20.0), 20.0, 1.0)
+	var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, s._lane_x({"x": mid, "r": 0.5}, 32.0), 32.0, 1.0)
+	o.gold = 0.0
+	o.spd = 0.0
+	s.units.append_array([me, o])
+	var d0: float = Vector2(o.x - me.x, o.y - me.y).length()
+	for i in 60:
+		s._build_grid()
+		s._act(me, 0.05, 0.0)
+		s._clamp(me)
+	var d1: float = Vector2(o.x - me.x, o.y - me.y).length()
+	ok(d1 < d0 - 1.0, "a troop walks back to an orc behind it (%.1f -> %.1f S)" % [d0, d1])
+
+
+## New troops and heroes come in below the screen edge on every layout, and can walk up.
+func test_spawn_hidden(B: Dictionary) -> void:
+	var edge := float(B.lane.h) - float(B.lane.hidden_rows)
+	var worst := -99.0
+	var climbed := true
+	for m in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]:
+		var s := BattleSim.new(B, 7)
+		s.unlocked_troops = ["militia"]
+		s.troop_levels = {"militia": 5}
+		s.start_map(m)
+		s._spawn_troop("militia")
+		var u: Dictionary = s.units[-1]
+		worst = maxf(worst, edge - float(u.y))
+		var y0: float = u.y
+		for i in 60:
+			s.step(0.05)
+		climbed = climbed and (u.hp <= 0.0 or float(u.y) < y0 - 1.0)
+	ok(worst < 0.0, "troops start out of sight below the screen edge (worst %.1f S inside)" % worst)
+	ok(climbed, "troops walk up into view on every map")
+
+
+## Towers land at random but never right next to each other, on every map layout.
+func test_tower_gap(B: Dictionary) -> void:
+	var worst := 99.0
+	for m in range(1, 21):
+		for seed_v in 4:
+			var s := BattleSim.new(B, 100 + seed_v)
+			s.tower_defs = [_def(B.towers, "arrow"), _def(B.towers, "cannon"), _def(B.towers, "fire")]
+			s.start_map(m)
+			for i in s.towers.size():
+				for j in range(i + 1, s.towers.size()):
+					worst = minf(worst, Vector2(s.towers[i].x, s.towers[i].y).distance_to(Vector2(s.towers[j].x, s.towers[j].y)))
+	ok(worst >= 4.0, "towers stand apart on every map (closest pair %.1f S)" % worst)
+
+
+## The Sage throws bolts that hurt orcs, and a crowd of orcs can't shove a hero back.
+func test_sage_and_weight(B: Dictionary) -> void:
+	var s := BattleSim.new(B, 6)
+	s.unlocked_troops = []
+	s.start_map(1)
+	s.units.clear()
+	var mid := s.W / 2.0
+	var sage: Dictionary = s._make_unit(B.heroes.filter(func(h): return h.id == "sage")[0], 1, mid, 20.0, 1.0)
+	sage.hero = true
+	var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, mid, 17.0, 1.0)
+	o.spd = 0.0
+	o.atk = 0.0
+	s.units.append_array([sage, o])
+	var hp0: float = o.hp
+	for i in 80:
+		s._build_grid()
+		s._act(sage, 0.05, 10.0)
+	ok(o.hp < hp0, "the Sage's bolts hurt orcs (%.1f -> %.1f)" % [hp0, o.hp])
+	s.units.clear()
+	var hero: Dictionary = s._make_unit(s._troop_def("militia"), 1, mid, 20.0, 1.0)
+	hero.hero = true
+	s.units.append(hero)
+	for i in 8:
+		var g: Dictionary = s._make_unit(s._orc_def("brute"), -1, mid + (i % 3 - 1) * 0.4, 19.4 - i * 0.1, 1.0)
+		s.units.append(g)
+	var y0: float = hero.y
+	for i in 20:
+		s._build_grid()
+		for u in s.units:
+			s._separate(u)
+	ok(absf(hero.y - y0) < 0.05, "a hero holds its ground against a crowd of orcs (moved %.2f S)" % absf(hero.y - y0))
+
+
+## Every special orc does its own thing.
+func test_orcs(B: Dictionary) -> void:
+	ok(B.orcs.size() == 10, "10 kinds of orcs")
+	var s := BattleSim.new(B, 6)
+	s.start_map(1)
+	s.units.clear()
+	var x := s.W / 2.0
+	var hurt := func(id: String, shot: bool, splash := 0.0) -> float:
+		var o: Dictionary = s._make_unit(s._orc_def(id), -1, x, 20.0, 1.0)
+		s.units = [o]
+		s._build_grid()
+		s._hit(o, 2.0, splash, 1, 0, shot)
+		return o.maxhp - o.hp
+	ok(hurt.call("shield_orc", true) < 1.0 and hurt.call("shield_orc", false) > 1.9 and hurt.call("shield_orc", true, 1.0) > 1.9, "the shield stops shots only")
+	var foe: Dictionary = s._make_unit(_def(B.heroes, "captain"), 1, x, 21.0, 100.0)
+	var bomb: Dictionary = s._make_unit(s._orc_def("bomber"), -1, x, 20.4, 1.0)
+	s.units = [foe, bomb]
+	s._build_grid()
+	s._strike(bomb, foe, bomb.atk)
+	ok(bomb.hp <= 0.0 and foe.hp < foe.maxhp, "a bomber dies with its bomb")
+	var wolf: Dictionary = s._make_unit(s._orc_def("wolf_rider"), -1, x, 20.4, 1.0)
+	var h0: float = foe.hp
+	s._strike(wolf, foe, 1.0)
+	var h1: float = foe.hp
+	s._strike(wolf, foe, 1.0)
+	ok(is_equal_approx(h0 - h1, 3.0) and is_equal_approx(h1 - foe.hp, 1.0), "a wolf rider's first hit is the strong one")
+	var sham: Dictionary = s._make_unit(s._orc_def("shaman"), -1, x, 18.0, 1.0)
+	var drum: Dictionary = s._make_unit(s._orc_def("drummer"), -1, x + 1.0, 18.0, 1.0)
+	var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, x, 19.0, 1.0)
+	o.hp *= 0.5
+	sham.t = 0.0
+	s.units = [foe, sham, drum, o]
+	s._build_grid()
+	s._auras()
+	ok(o.haste > 0.0 and foe.haste == 0.0, "a drummer speeds up orcs only")
+	s._support(sham, 0.1)
+	ok(o.hp > o.maxhp * 0.5, "a shaman heals orcs")
+	ok(float(o.get("healed", 0.0)) > 0.0, "healing is noted for the green circle")
+	o.hp = o.maxhp * 1.2  # extra life from the Oracle
+	o.healed = 0.0
+	BattleSim.heal(o, 0.5)
+	ok(is_equal_approx(o.hp, o.maxhp * 1.2) and o.healed == 0.0, "healing keeps extra life and shows nothing at full life")
+
+
+## In the lane and the castle nobody jumps sideways: orcs walk around the corners.
+func test_no_jumps(B: Dictionary) -> void:
+	for castle in [false, true]:
+		var s := BattleSim.new(B, 8)
+		if castle:
+			s.start_castle(B.events.castle, 1)
+		else:
+			s.start_map(1)
+		var far := 0.0
+		for def in B.orcs:
+			for x in [1.2, s.W / 2.0, s.W - 1.2]:
+				var o: Dictionary = s._make_unit(def, -1, x, 0.2, 1.0)
+				var t := 0
+				while o.y < 26.0 and t < 2000:
+					o.px = o.x
+					o.py = o.y
+					if castle:
+						s._castle_walk(o, 0.034)
+					else:
+						s._march(o, o.spd * 0.034)
+					s._clamp(o)
+					far = maxf(far, Vector2(o.x - o.px, o.y - o.py).length() - o.spd * 0.034)
+					t += 1
+				ok(t < 2000, "%s gets down the road from x %.1f (castle %s)" % [def.id, x, castle])
+		# tile roads (the castle's three gates) nudge units off the corners a bit more than the single lane
+		ok(far < (0.4 if not s.routes.is_empty() else 0.2), "nobody jumps (%.2f S, castle %s)" % [far, castle])
+
+
+## In the castle a hero leaves the gate for an archer that is far out of its reach.
+func test_castle_chase(B: Dictionary) -> void:
+	for id in ["captain", "champion", "ranger"]:
+		var s := BattleSim.new(B, 7)
+		s.start_castle(B.events.castle, 1)
+		s.units.clear()
+		var h: Dictionary = s._make_unit(_def(B.heroes, id), 1, s.W / 2.0, float(B.events.castle.hero_row), 1.0)
+		h.home_x = h.x
+		h.hp = 1e6
+		var o: Dictionary = s._make_unit(s._orc_def("orc_archer"), -1, s.W / 2.0, float(B.events.castle.hero_top) + 3.0, 1.0)
+		o.spd = 0.0
+		s.units.append_array([h, o])
+		var t := 0.0
+		while t < 60.0 and o.hp == o.maxhp:
+			s._build_grid()
+			s._castle_act(h, 0.05)
+			s._clamp(h)
+			t += 0.05
+		ok(o.hp < o.maxhp, "%s goes for a far archer (%.0f s)" % [id, t])
+		# but it doesn't climb to the orc gate: an orc above hero_top is left for later
+		o.y = float(B.events.castle.hero_top) - 4.0
+		o.hp = o.maxhp
+		h.prey = null
+		h.look = 0.0
+		var hy: float = h.y
+		for i in 100:
+			s._build_grid()
+			s._castle_act(h, 0.05)
+			s._clamp(h)
+		ok(h.y > float(B.events.castle.hero_top) - 1.0, "%s stays on the lower road (y %.1f, was %.1f)" % [id, h.y, hy])
+
+
+## Castle: an arrow or a bullet stops at the first small orc; a sword still cuts through (Wesley, 2026-12-23).
+func test_single_shot(B: Dictionary) -> void:
+	var dead := {}
+	for shot in [true, false]:
+		var s := BattleSim.new(B, 7)
+		s.start_castle(B.events.castle, 1)
+		s.units.clear()
+		var os: Array = []
+		for i in 3:
+			var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, s.W / 2.0 + i * 0.3, 20.0, 1.0)
+			o.shield = 0.0
+			os.append(o)
+		s.units.append_array(os)
+		s._build_grid()
+		s._hit(os[0], float(os[0].hp) * 10.0, 0.0, 1, 0, shot)
+		dead[shot] = os.filter(func(o): return o.hp <= 0).size()
+	ok(dead[true] == 1 and dead[false] > 1, "castle: a shot kills one orc, a melee hit carries on (%s)" % dead)
+	ok(float(B.events.castle.get("shot_haste", 1.0)) > 1.0, "castle single shots fire faster")
+	# main game: an Archer with many diamond ranks still hits one orc (the area rank gives attack speed)
+	var m := BattleSim.new(B, 7)
+	m.troop_ranks = {"archer": 20, "mage": 20}
+	m.start_map(1)
+	m.units.clear()
+	m._spawn_troop("archer")
+	m._spawn_troop("mage")
+	var ar: Dictionary = m.units[0]
+	var mg: Dictionary = m.units[1]
+	ok(float(ar.area) == 0.0 and float(mg.area) > 0.0 and float(ar.cd) < float(_def(B.troops, "archer").cd), "archer ranks: no area, faster shots; mage keeps its area (%.2f, %.2f)" % [ar.area, mg.area])
+	var grp: Array = []
+	for i in 3:
+		var o: Dictionary = m._make_unit(m._orc_def("grunt"), -1, 10.0 + i * 0.3, 20.0, 1.0)
+		o.shield = 0.0
+		o.hp = 1e5
+		o.maxhp = 1e5
+		grp.append(o)
+	m.units.append_array(grp)
+	m._build_grid()
+	m._hit(grp[0], 100.0, maxf(float(ar.def.get("splash", 0.0)), float(ar.area)), 1, 0, true)
+	ok(grp[1].hp == grp[1].maxhp and grp[2].hp == grp[2].maxhp and grp[0].hp < grp[0].maxhp, "main game: an arrow hurts only the orc it hits")
+
+
+## A castle with only a healer (Chaplain or Oracle) still kills orcs, slowly (Wesley, 2026-12-23).
+## Wesley 2026-12-24: the gate gets life only from the Crest upgrade; +10 orcs every 10 levels.
+func test_castle_scaling(B: Dictionary) -> void:
+	var cc: Dictionary = B.events.castle.duplicate()
+	cc.merge(B.events.siege, true)
+	var s := BattleSim.new(B, 3)
+	s.cc = cc
+	s.tower_defs = []
+	s.tower_pads = []
+	s.heroes = []
+	s.hero_levels = {}
+	s.start_castle(cc, 1)
+	var g1 := s.gate_max
+	s.start_castle(cc, 40)
+	ok(is_equal_approx(s.gate_max, g1), "castle: gate life does not grow with the level (%s / %s)" % [g1, s.gate_max])
+	ok(s.kill_target_for(1) == 90 and s.kill_target_for(10) == 90 and s.kill_target_for(11) == 100 and s.kill_target_for(31) == 120, "castle: +10 orcs every 10 levels (%d %d %d)" % [s.kill_target_for(1), s.kill_target_for(11), s.kill_target_for(31)])
+	cc["gate_bonus"] = 0.4
+	s.start_castle(cc, 40)
+	ok(s.gate_max > g1 * 1.3, "castle: the Crest gate upgrade still adds life")
+
+
+func test_healer_alone(B: Dictionary) -> void:
+	for id in ["chaplain", "oracle"]:
+		var cc: Dictionary = B.events.castle.duplicate()
+		cc.merge(B.events.siege, true)
+		var s := BattleSim.new(B, 3)
+		s.cc = cc
+		s.tower_defs = []
+		s.tower_pads = []
+		s.heroes = [_def(B.heroes, id)]
+		s.hero_levels = {id: 0}
+		s.start_castle(cc, 1)
+		var t := 0.0
+		while s.state == "running" and t < 300.0:
+			s.step(0.05)
+			t += 0.05
+		print("castle %s alone: %s, level %d, kills %d/%d after %.0f s" % [id, s.state, s.map_index, s.kills, s.kill_target, t])
+		ok(s.kills > 0, "castle: a %s alone kills orcs" % id)
+
+
+## Horde Night: light, torches, the bonfire that shrinks and grows back, the Great Flame, all sides.
+func test_camp(B: Dictionary) -> void:
+	var cc: Dictionary = B.events.castle.duplicate()
+	cc.merge(B.events.horde, true)
+	var c: Dictionary = cc.camp
+	var mid := Vector2(float(c.x), float(c.y))
+	var s := BattleSim.new(B, 5)
+	s.start_castle(cc, 1)
+	var orc := func(at: Vector2, id := "grunt") -> Dictionary:
+		var o: Dictionary = s._make_unit(s._orc_def(id), -1, at.x, at.y, 1.0)
+		s.units.append(o)
+		return o
+	# only lit orcs can be hit
+	var near: Dictionary = orc.call(mid + Vector2(5.0, 0))
+	var far: Dictionary = orc.call(mid + Vector2(-10.0, 0))
+	near.tg = null
+	s._build_grid()
+	Camp._mark(s)
+	ok(near.lit and not far.lit, "camp: the bonfire lights a small area at first")
+	ok(s._find_target(mid.x - 8.0, mid.y, 1, 0.0, 6.0) == null, "camp: an orc in the dark can't be hit")
+	s.camp.torches = [{"x": far.x, "y": far.y, "air": 0.0, "fly": 1.0, "left": 3.0}]
+	Camp._mark(s)
+	ok(s._find_target(mid.x - 8.0, mid.y, 1, 0.0, 6.0) != null, "camp: a torch makes it a target")
+	# torches go by themselves to the orcs in the dark, one at first and more with levels
+	s.camp.torches = []
+	for i in 6:
+		orc.call(Vector2(3.0, 5.0 + i * 4.5))
+	Camp._mark(s)
+	ok(Camp._throw(s) and s.camp.torches.size() == 1, "camp: one torch per throw at level 1")
+	s.camp.torches = []
+	s.tower_levels = {"fire_torches": 2}
+	Camp._throw(s)
+	ok(s.camp.torches.size() == 3, "camp: more torches with levels")
+	# the light: less when hurt, back to the full reach after a few quiet seconds, more with levels
+	s.units.clear()
+	s.tower_levels = {}
+	var full := Camp.light(s)
+	Camp.hurt(s, s.gate_max * 0.5)
+	ok(Camp.light(s) < full and Camp.light(s) >= float(c.light_min), "camp: a hit bonfire lights less")
+	for i in 10:
+		Camp.step(s, 0.1)
+	ok(is_equal_approx(s.gate_hp, s.gate_max * 0.5), "camp: it does not grow back right after a hit")
+	for i in 150:
+		Camp.step(s, 0.1)
+	ok(is_equal_approx(Camp.light(s), full), "camp: left alone it grows back to its full reach")
+	s.tower_levels = {"fire_reach": 10}
+	ok(Camp.light(s) > full + 1.0, "camp: reach levels light more")
+	ok(Camp.maxed(cc, "fire_reach", 100) and Camp.maxed(cc, "fire_torches", 100) and Camp.maxed(cc, "fire_speed", 100) and not Camp.maxed(cc, "fire_flame", 500), "camp: reach and torches end, the Great Flame never does")
+	# the Great Flame goes off by itself and burns what its ring passes, once
+	s.tower_levels = {}
+	for i in 8:
+		var o: Dictionary = orc.call(mid + Vector2.from_angle(i * 0.7) * 5.0)
+		o.hp = 1000.0
+	s.camp.charge = 1.0
+	for i in 40:
+		Camp._great_flame(s, 0.05)
+	ok(s.units.all(func(o): return is_equal_approx(o.hp, 1000.0 - float(c.flame_atk))) and s.camp.ring < 0.0 and s.camp.charge < 1.0, "camp: the Great Flame burns each orc once")
+	# a real night: orcs from every side, it ends only when all are dead, then the next one starts
+	var n := BattleSim.new(B, 9)
+	n.tower_defs = [_def(B.towers, "arrow"), _def(B.towers, "spike"), _def(B.towers, "ballista")]
+	n.tower_pads = [0, 3, 4]
+	n.heroes = [_def(B.heroes, "captain")]
+	n.tower_levels = {"arrow": 20, "spike": 20, "ballista": 20}
+	n.hero_levels = {"captain": 20}
+	n.start_castle(cc, 1)
+	var sides := {}
+	var t := 0.0
+	var clean := true
+	while n.map_index == 1 and n.state == "running" and t < 200.0:
+		var alive := n.orcs_alive()
+		n.step(0.05)
+		t += 0.05
+		for u in n.units:
+			if u.team < 0:
+				if u.y < 1.0: sides["top"] = true
+				if u.y > n.H - 1.0: sides["bottom"] = true
+				if u.x < 1.0: sides["left"] = true
+				if u.x > n.W - 1.0: sides["right"] = true
+				clean = clean and u.x >= -2.01 and u.x <= n.W + 2.01 and u.y >= -2.01 and u.y <= n.H + 2.01
+		if n.map_index == 2:
+			ok(n.orcs_alive() == 0 and alive > 0, "camp: a night ends when its last orc is dead")
+	print("camp night 1: %.0f s, bonfire %.0f/%.0f" % [t, n.gate_hp, n.gate_max])
+	ok(n.map_index == 2, "camp: good towers win night 1")
+	ok(sides.size() == 4, "camp: orcs come from all four sides (%s)" % str(sides.keys()))
+	ok(clean, "camp: nobody leaves the field")
+	# nobody defends: the bonfire goes out
+	var lost := BattleSim.new(B, 9)
+	lost.start_castle(cc, 1)
+	t = 0.0
+	while lost.state == "running" and t < 300.0:
+		lost.step(0.05)
+		t += 0.05
+	ok(lost.state == "failed", "camp: without defenders the bonfire goes out (%.0f s)" % t)
+
+
+## Three-gate castle: a hero on the middle road reaches an archer shooting at it from a side road,
+## around the divider (Wesley's 0.19.9 bug: the Captain stood under the divider's tip).
+func test_castle_around_divider(B: Dictionary) -> void:
+	var stuck := 0
+	var tried := 0
+	for side in [-1.0, 1.0]:
+		for oy in [6.0, 9.0, 12.0, 14.0, 16.0]:
+			for hp in [Vector2(9.0, 19.0), Vector2(9.0 + side * 1.6, 18.0), Vector2(9.0, 23.0)]:
+				var s := BattleSim.new(B, 7)
+				s.start_castle(B.events.castle, 1)
+				s.units.clear()
+				var r: Dictionary = s.routes[0 if side < 0 else 2]
+				# the side road's x at height oy, on its line from the gate to the join
+				var pts: Array = r.pts
+				var ox: float = float(pts[0][0])
+				for k in pts.size() - 1:
+					var a: Array = pts[k]
+					var b: Array = pts[k + 1]
+					if oy >= float(a[1]) and oy <= float(b[1]) and float(b[1]) > float(a[1]):
+						ox = lerpf(float(a[0]), float(b[0]), (oy - float(a[1])) / (float(b[1]) - float(a[1])))
+				if s.is_high(ox, oy) or s.is_high(hp.x, hp.y):
+					continue
+				var h: Dictionary = s._make_unit(_def(B.heroes, "captain"), 1, hp.x, hp.y, 1.0)
+				h.home_x = h.x
+				h.hp = 1e6
+				var o: Dictionary = s._make_unit(s._orc_def("orc_archer"), -1, ox, oy, 1.0)
+				o.spd = 0.0
+				o.tg = h   # it is shooting at the hero
+				s.units.append_array([h, o])
+				tried += 1
+				var t := 0.0
+				while t < 40.0 and o.hp == o.maxhp:
+					s._build_grid()
+					s._castle_act(h, 0.05)
+					s._clamp(h)
+					t += 0.05
+				if o.hp == o.maxhp:
+					stuck += 1
+					print("  stuck: hero from (%.1f, %.1f) to archer at (%.1f, %.1f), ended at (%.1f, %.1f)" % [hp.x, hp.y, ox, oy, h.x, h.y])
+	ok(tried >= 10 and stuck == 0, "castle hero reaches archers on the side roads, around the dividers (%d of %d stuck)" % [stuck, tried])
+
+
+## Every level raises a tower's own thing (balance level_gains) up to its cap, and damage per
+## hit, after its give-back, still never goes down from one level to the next, in both modes.
+func test_level_gains(B: Dictionary) -> void:
+	var c: Dictionary = B.events.castle
+	var drops := []
+	for d in B.towers:
+		var prev_main := 0.0
+		var prev_castle := 0.0
+		for lv in 121:
+			var ld := BattleSim.leveled(B, d, lv)
+			var main_dmg := float(d.atk) * BattleSim.squad_mult(B, lv) * float(ld.dmg_k)
+			var castle_dmg := float(d.atk) * BattleSim.castle_mult(c, lv) * float(ld.dmg_k)
+			if float(d.atk) > 0.0 and (main_dmg < prev_main - 1e-6 or castle_dmg < prev_castle - 1e-6):
+				drops.append("%s %d" % [d.id, lv])
+			prev_main = main_dmg
+			prev_castle = castle_dmg
+	ok(drops.is_empty(), "a level never lowers tower damage per hit (%s)" % str(drops.slice(0, 5)))
+	var arrow := _def(B.towers, "arrow")
+	ok(float(BattleSim.leveled(B, arrow, 10).cd) < float(arrow.cd), "arrow levels attack faster")
+	# Warlord Hunt: no range from levels, and nothing paid for it
+	var balli: Dictionary = {}
+	var drum_t: Dictionary = {}
+	for d in B.towers:
+		if d.id == "ballista":
+			balli = d
+		if d.id == "drum":
+			drum_t = d
+	var bh := BattleSim.leveled(B, balli, 20, true)
+	ok(float(bh.range) == float(balli.range) and is_equal_approx(float(bh.dmg_k), 1.0), "hunt: ballista keeps its range and full damage per level")
+	ok(float(BattleSim.leveled(B, drum_t, 20, true).range) == float(drum_t.range) and BattleSim.leveled(B, drum_t, 50, true).maxed and not BattleSim.leveled(B, drum_t, 49, true).maxed, "hunt: drum grows only haste, Max at its cap")
+	ok(is_equal_approx(float(BattleSim.leveled(B, arrow, 500).cd), float(arrow.cd) / 2.0), "arrow attack speed stops at its cap")
+	ok(int(BattleSim.leveled(B, _def(B.towers, "spike"), 8).spikes) == int(_def(B.towers, "spike").spikes) + 2, "spike post gets more spikes")
+	ok(float(BattleSim.leveled(B, _def(B.towers, "ballista"), 10).range) > float(_def(B.towers, "ballista").range), "ballista levels reach farther")
+	ok(float(BattleSim.leveled(B, _def(B.towers, "catapult"), 10).splash) > 2.0, "catapult levels hit wider")
+	ok(int(BattleSim.leveled(B, _def(B.towers, "lightning"), 20).chain) > 5, "lightning levels chain more orcs")
+	var drum := _def(B.towers, "drum")
+	var d1 := BattleSim.leveled(B, drum, 1)
+	ok(float(d1.haste) > float(drum.haste) and float(d1.range) > float(drum.range), "War Drum level 1 already adds effect and reach")
+	ok(not bool(BattleSim.leveled(B, drum, 49).maxed) and bool(BattleSim.leveled(B, drum, 50).maxed), "War Drum is Max at level 50")
+	ok(not bool(BattleSim.leveled(B, arrow, 500).maxed), "towers that attack never hit Max (damage keeps growing)")
+	ok(float(BattleSim.leveled(B, _def(B.towers, "frost"), 30).slow) > float(_def(B.towers, "frost").slow), "Ice Tower levels slow more")
+	ok(float(BattleSim.leveled(B, _def(B.heroes, "chaplain"), 10).heal) > float(_def(B.heroes, "chaplain").heal), "Chaplain levels heal more")
+	# in battle: a levelled drum hastes more, and a levelled arrow tower's shots come faster
+	var s := BattleSim.new(B, 3)
+	s.tower_defs = [arrow]
+	s.tower_levels = {"arrow": 20}
+	s.start_map(1)
+	s.place_towers()
+	ok(not s.towers.is_empty() and float(s.towers[0].def.cd) < float(arrow.cd), "battle towers use their level's numbers")
+	s.tower_levels["arrow"] = 0
+	s._level_towers()
+	ok(is_equal_approx(float(s.towers[0].def.cd), float(arrow.cd)), "battle towers follow a level change")
+
+
+## Orcs go for the closest troop or hero in sight, in the lane and in the castle.
+func test_hunt(B: Dictionary) -> void:
+	for castle in [false, true]:
+		var s := BattleSim.new(B, 4)
+		if castle:
+			s.start_castle(B.events.castle, 1)
+		else:
+			s.start_map(1)
+		s.units.clear()
+		var mid := s.W / 2.0
+		var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, mid - 2.0, 20.0, 1.0)
+		var near: Dictionary = s._make_unit(_def(B.heroes, "captain"), 1, mid + 1.0, 21.0, 1.0)
+		var far: Dictionary = s._make_unit(s._troop_def("militia"), 1, mid - 2.0, 24.8, 1.0)
+		near.hero = true
+		s.units.append_array([o, near, far])
+		for u in [near, far]:
+			u.spd = 0.0
+			u.atk = 0.0
+		var hp: float = near.hp
+		o.look = 0.0
+		for i in 60:
+			s._build_grid()
+			s._act(o, 0.05, 0.0)
+		ok(near.hp < hp and far.hp == far.maxhp, "orc attacks the closest hero (castle %s)" % castle)
 
 
 func test_map_end(B: Dictionary) -> void:
@@ -118,6 +776,8 @@ func test_map_end(B: Dictionary) -> void:
 	ok(s.kill_target_for(1) == int(B.map_orcs.base), "map 1 kill target = base")
 	ok(s.kill_target_for(10) > s.kill_target_for(1), "kill target grows within a level")
 	ok(s.kill_target_for(11) > s.kill_target_for(1), "kill target grows per level")
+	ok(s.kill_target_for(91) > 1000 and s.kill_target_for(191) > 3 * s.kill_target_for(91), "later levels have far more orcs")
+	ok(s.orc_strength(91) > s.orc_strength(81), "orcs still get stronger every level")
 	ok(s.spawn_interval_for(1) > s.spawn_interval_for(10), "orcs come denser on later maps")
 	# reaching the kill target clears the map
 	s.unlocked_troops = []
@@ -127,22 +787,148 @@ func test_map_end(B: Dictionary) -> void:
 	ok(s.state == "cleared" and s.end_reason == "kills", "kill target clears the map")
 	# a troop at the top of the lane clears the map
 	s.start_map(1)
-	var u: Dictionary = s._make_unit(s._troop_def("militia"), 1, 9, 0.2, 1.0)
+	var u: Dictionary = s._make_unit(s._troop_def("militia"), 1, s.W / 2.0, 0.2, 1.0)
 	s.units.append(u)
 	s.step(0.01)
 	ok(s.state == "cleared" and s.end_reason == "top", "a troop reaching the top clears the map")
 	# escaped orcs cost base hp and are replaced
 	s.start_map(1)
-	var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, 9, s.H - 0.5, 1.0)
+	var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, s.W / 2.0, s.H - 0.5, 1.0)
 	o.gold = 0.0
 	s.units.append(o)
 	s.step(0.01)
 	ok(s.base_hp == int(B.base_hp) - 1 and s.escaped == 1, "escaped orc hits the base")
+	# Glory upgrades of the main lane, and the orcs that grow faster from map 36 on to balance them
+	var gu := BattleSim.new(B, 5)
+	var lf := int(B.scaling.late_from)
+	var k0 := gu.orc_strength(lf) * gu.crowd(lf)
+	ok(is_equal_approx(k0, pow(float(B.scaling.map_strength), lf - 1) * float(B.scaling.strength)), "orcs up to map %d as before" % lf)
+	ok(is_equal_approx(gu.orc_strength(lf + 10) * gu.crowd(lf + 10) / k0, pow(float(B.scaling.map_strength) * float(B.scaling.late_strength), 10)), "orcs grow faster after map %d" % lf)
+	var gr := gu.troop_rate(B.troops[0].id)
+	gu.glory_up = {"rate": 0.5}
+	ok(is_equal_approx(gu.troop_rate(B.troops[0].id), gr * 1.5), "Reinforcements raise units per second")
 	# milestone: every 10 levels stats jump by a fixed percentage
 	var m9 := BattleSim.troop_mult_for(B, 9)
 	var m10 := BattleSim.troop_mult_for(B, 10)
 	ok(m10 / m9 > 1.3, "level 10 jump is big")
 	ok(is_equal_approx(BattleSim.troop_mult_for(B, 0), 1.0), "level 0 = x1")
+
+
+## Maps with several paths: every route can be walked both ways, orcs and troops use the gates,
+## and new troops go where the enemy is stronger.
+func test_looks(B: Dictionary) -> void:
+	var s := BattleSim.new(B, 1)
+	var seen := {}
+	for m in range(11, 611):
+		seen[str(s.layout_for(m).id) + Looks.for_level(s.level_of_map(m))] = true
+	ok(seen.size() == 60, "10 maps x 6 looks without a repeat (%d)" % seen.size())
+	for id in Looks.ORDER:
+		ok(Looks.ALL.has(id) and Art.meta().props.ids.has(id + "_tree"), "look " + id)
+	for k in ["troops", "heroes", "towers", "orcs"]:
+		for d in B[k]:
+			ok(Art.has_unit(d.id), "sprite for " + d.id)
+			ok(k != "towers" or Art.meta().towers.ids[d.id].at.size() == Art.HIT + 2, "moves of " + d.id)
+			ok(k == "towers" or Art.body(d.id) > 0.3, "size of " + d.id)
+			ok(k == "towers" or (Art.meta().poses.ids.has(d.id) and Art.meta().poses.ids[d.id].at.size() == 7), "poses of " + d.id)
+
+
+## Stages 1-5 of every troop and hero: a sheet with seven poses and a card picture each.
+func test_stages(B: Dictionary) -> void:
+	for d in B.troops + B.heroes + [B.stars.warden]:
+		var m: Dictionary = Art.meta().stages.get(d.id, {})
+		ok(not m.is_empty() and m.at.size() == 5 and m.pics.size() == 5 and m.at.all(func(a): return a.size() == 7), "stages of " + d.id)
+		ok(ResourceLoader.exists("res://art/stages/%s.png" % d.id), "stage sheet of " + d.id)
+	var old := Art.stage_fn
+	Art.stage_fn = Callable()
+	ok(Art.stage_of("archer") == 0, "without the game every unit has its first look")
+	Art.stage_fn = func(_id): return 9
+	ok(Art.stage_of("archer") == 5 and Art.stage_of("grunt") == 0, "at most the fifth stage, orcs have none")
+	Art.stage_fn = old
+
+
+func test_layouts(B: Dictionary) -> void:
+	ok(B.layouts.size() == 10, "10 layouts")
+	var s := BattleSim.new(B, 5)
+	ok(s.layout_for(1).is_empty(), "the first map is the single lane")
+	var ids := {}
+	for m in range(21, 31):
+		ids[s.layout_for(m).id] = true
+	ok(ids.size() == 10 and s.layout_for(2).id == B.layouts[1].id and s.layout_for(11).id == B.layouts[0].id, "the 10 maps of a level use the 10 layouts")
+	for li in B.layouts.size():
+		s.force_layout = li
+		s.unlocked_troops = []
+		s.heroes = []
+		s.tower_defs = [_def(B.towers, "cannon"), _def(B.towers, "spike"), _def(B.towers, "fire")]
+		var id: String = B.layouts[li].id
+		s.start_map(1)
+		ok(s.towers.size() == 3, "%s: 3 towers fit" % id)
+		for t in s.towers:
+			ok(s.is_high(t.x, t.y), "%s: tower on high ground" % id)
+		for r in s.routes.size():
+			# a warboss walks down and a champion walks up, alone, at 2 S/s
+			for team in [-1, 1]:
+				var g: Array = s.layout.gates[int(s.routes[r].gate)]
+				var u: Dictionary = s._make_unit(s._orc_def("warboss") if team < 0 else _def(B.heroes, "champion"), team, float(g[0]) if team < 0 else s.W / 2.0, -1.0 if team < 0 else s.H - 3.0, 1.0)
+				u.route = r
+				var steps := 0
+				var inside := true
+				while steps < 1200 and (u.y < s.H - 1.0 if team < 0 else u.y > 0.5):
+					u.px = u.x
+					u.py = u.y
+					var v: Vector2 = s._flow[r][0 if team > 0 else 1][s._tile(u.x, u.y)]
+					u.x += v.x * 0.1
+					u.y += v.y * 0.1
+					s._clamp(u)
+					inside = inside and (u.y < 0.0 or u.y >= s.H or not s.is_high(u.x, u.y))
+					steps += 1
+				ok(steps < 1200 and inside, "%s route %d team %d walks through (%d steps)" % [id, r, team, steps])
+				ok(team < 0 or absf(u.x - float(g[0])) < float(g[1]) / 2.0, "%s route %d ends at its own gate" % [id, r])
+		# troops follow the enemy power
+		s.units.clear()
+		var strong := s.routes.size() - 1
+		for k in 12:
+			var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, s.W / 2.0, 5, 1.0)
+			o.route = strong if k < 9 else 0
+			s.units.append(o)
+		s._measure_routes()
+		var got: Array = []
+		got.resize(s.routes.size())
+		got.fill(0)
+		for k in 40:
+			var t: Dictionary = s._make_unit(s._troop_def("militia"), 1, s.W / 2.0, s.H - 3.0, 1.0)
+			s._join_route(t)
+			got[t.route] += 1
+		ok(got[strong] > 20 and got[0] > 3, "%s: most troops go to the stronger side %s" % [id, got])
+		# taking every gate clears the map
+		s.start_map(1)
+		for g in s.layout.gates.size():
+			ok(s.state == "running", "%s: still running before the last gate" % id)
+			var u: Dictionary = s._make_unit(s._troop_def("militia"), 1, float(s.layout.gates[g][0]), 0.4, 1.0)
+			s.units.append(u)
+			s._cleanup()
+			ok(s.gates_taken[g], "%s: gate %d taken" % [id, g])
+		ok(s.state == "cleared" and s.end_reason == "top", "%s: all gates taken clears the map" % id)
+		# a full battle: nobody leaves the low ground, the map ends
+		s.tower_defs = [_def(B.towers, "arrow")]
+		s.heroes = [_def(B.heroes, "captain"), _def(B.heroes, "chaplain")]
+		s.unlocked_troops = ["militia", "archer", "spearman"]
+		s.troop_levels = {"militia": 6, "archer": 6, "spearman": 6}
+		s.start_map(8)
+		var tm := 0.0
+		var bad := 0
+		var t0 := Time.get_ticks_msec()
+		var peak := 0
+		while s.state == "running" and tm < 600.0:
+			s.step(0.05)
+			tm += 0.05
+			peak = maxi(peak, s.units.size())
+			for u in s.units:
+				if u.y > 0.0 and u.y < s.H and s.is_high(u.x, u.y):
+					bad += 1
+		print("layout %-8s %s (%s) after %.0fs, kills %d/%d, base %d, gates %s, peak %d units, %.2f ms/step" % [id, s.state, s.end_reason, tm, s.kills, s.kill_target, int(s.base_hp), s.gates_taken, peak, (Time.get_ticks_msec() - t0) / (tm / 0.05)])
+		ok(bad == 0, "%s: units stay on low ground (%d)" % [id, bad])
+		ok(s.state != "running", "%s: the map ends" % id)
+		s.troop_levels = {}
 
 
 func test_unlocks(B: Dictionary) -> void:
@@ -171,6 +957,231 @@ func test_unlocks(B: Dictionary) -> void:
 		ok(t.has("diamonds") and not t.has("unlock_map"), "tower %s unlocks with diamonds" % t.id)
 	ok(B.shop.size() >= 4, "shop has items")
 	ok(int(B.boost.seconds) == 3600, "boost lasts 1 hour")
+
+
+func test_events(B: Dictionary) -> void:
+	var c: Dictionary = B.events
+	var mon := float(c.legacy.until) + 3 * 86400.0   # Monday 2026-12-28, after the switch to 60 h events
+	var h := 3600.0
+	var r := EventSchedule.info_at(c, mon + 43200.0)
+	ok(r.phase == "rest" and r.start == mon + 86400.0 + 10 * h, "Monday: rest day, next event on Tuesday 10:00 UTC")
+	var a := EventSchedule.info_at(c, mon + 86400.0 + 10 * h + 100.0)
+	ok(a.phase == "play" and a.play_end == mon + 3 * 86400.0 + 22 * h and a.play_end - a.start == 60 * h, "Tuesday event plays 60 h, to Thursday 22:00 UTC")
+	var a2 := EventSchedule.info_at(c, mon + 3 * 86400.0 + 22.5 * h)
+	ok(a2.phase == "results" and a2.id == a.id, "Thursday 22:30 UTC: results hour")
+	var gap := EventSchedule.info_at(c, mon + 4 * 86400.0 + 5 * h)
+	ok(gap.phase == "rest" and gap.start == mon + 4 * 86400.0 + 10 * h, "Friday morning rests until 10:00 UTC")
+	var f := EventSchedule.info_at(c, mon + 4 * 86400.0 + 10 * h + 100.0)
+	ok(f.phase == "play" and f.id != a.id and f.type != a.type and f.play_end == mon + 6 * 86400.0 + 22 * h, "Friday: the next event, another type, to Sunday 22:00 UTC")
+	var nxt := EventSchedule.info_at(c, mon + 7 * 86400.0 + 100.0)
+	ok(nxt.phase == "rest" and nxt.n == f.n + 1, "next Monday rests again")
+	var seen := {}
+	for k in 3:
+		seen[EventSchedule.info_at(c, mon + 86400.0 + 10 * h + 100.0 + k * 3.5 * 86400.0).type] = true
+	ok(seen.size() == 3, "3 event types rotate")
+	# the event that started under the old 3-day schedule ends as it began, with the same ids
+	var old := EventSchedule.info_at(c, float(c.legacy.until) - 1800.0)
+	ok(old.phase == "results" and old.end == float(c.legacy.until) and old.start == float(c.legacy.until) - 3 * 86400.0, "old event keeps its 3 days")
+	var first := EventSchedule.info_at(c, float(c.legacy.until) + 100.0)
+	ok(first.phase == "rest" and first.n == old.n + 1 and first.start == float(c.legacy.until) + 10 * h, "first 60 h event: Friday 10:00 UTC, next id")
+	# phone alerts: at the start, or in the morning where the start falls in the night
+	var al: Array = EventSchedule.alerts(c, mon, -3 * h)   # Brasilia: 7h, on time
+	ok(al.size() == int(c.alerts.ahead) and al[0].at == a.start and al[0].until == a.play_end and al[0].type == a.type and al[1].at == f.start, "Brasilia is alerted at the start of each event")
+	ok(EventSchedule.alerts(c, mon, 9 * h)[0].at == a.start, "Tokyo (19h) is alerted at the start")
+	ok(EventSchedule.alerts(c, mon, -5 * h)[0].at == a.start + 2 * h, "New York (5h) is alerted at 7h")
+	ok(EventSchedule.alerts(c, mon, 13 * h)[0].at == a.start + 8 * h, "23h: the alert waits for 7h")
+	ok(EventSchedule.alerts(c, a.start + 60.0, -3 * h)[0].at == f.start, "no alert for an event that already started")
+	ok(EventSchedule.alerts(c, a.start + 60.0, -5 * h)[0].at == a.start + 2 * h, "an alert waiting for the morning is kept")
+	var b := EventSchedule.sort_board({"a": {"n": "A", "s": 5, "t": 20}, "b": {"n": "B", "s": 9, "t": 30}, "c": {"n": "C", "s": 5, "t": 10}}, "a")
+	ok(b[0].u == "b" and b[1].u == "c" and b[2].u == "a" and b[2].me, "ranking: score, then who got there first")
+	# the castle: a fresh castle holds the first levels; strong towers and heroes go far
+	var cas: Dictionary = c.castle
+	for kind in ["siege", "hunt", "horde"]:
+		var cc: Dictionary = cas.duplicate()
+		cc.merge(c[kind], true)
+		var s := BattleSim.new(B, 11)
+		s.cc = cc
+		s.tower_defs = [_def(B.towers, "arrow"), _def(B.towers, "spike"), _def(B.towers, "ballista")]
+		s.tower_pads = [0, 1, 2]
+		s.heroes = [_def(B.heroes, "captain"), _def(B.heroes, "chaplain")]
+		s.tower_levels = {"arrow": 30, "spike": 30, "ballista": 30}
+		s.hero_levels = {"captain": 30, "chaplain": 30}
+		s.start_castle(cc, 1)
+		var t := 0.0
+		var gold := 0.0
+		while s.state == "running" and t < 300.0:
+			s.step(0.05)
+			gold += s.take_gold()
+			t += 0.05
+		var high := 0
+		var top := 99.0
+		for u in s.units:
+			if u.team < 0:
+				top = minf(top, u.y)
+				if u.y < float(cc.hero_top):
+					high += 1
+				if u.y < 1.0:
+					var ti: int = s._tile(u.x, u.y)
+					print("  top orc %s x %.2f y %.2f route %d low %d flow %s tg %s slow %.2f spd %.2f" % [u.def.id, u.x, u.y, u.route, s._low[ti] if not s.routes.is_empty() else -1, str(s._flow[u.route][1][ti]) if not s.routes.is_empty() else "-", str(u.tg != null), u.slow, u.spd])
+		print("castle %s: %s, level %d after %.0fs, gate %.0f/%.0f, gold %.0f, kills %d/%d, spawned %d, orcs %d (%d above hero_top, top y %.1f)" % [kind, s.state, s.map_index, t, s.gate_hp, s.gate_max, gold, s.kills, s.kill_target, s.spawned, s.orcs_alive(), high, top])
+		ok(s.map_index >= 4 and s.state == "running", "castle %s: strong defenders climb levels" % kind)
+		ok(gold > 0.0, "castle %s gives event gold" % kind)
+		ok(s.towers.size() == 3 and is_equal_approx(s.towers[0].x, float(cc.pads[0][0])), "towers stand on their wall pads")
+	var weak := BattleSim.new(B, 3)
+	var wc: Dictionary = cas.duplicate()
+	weak.cc = wc
+	weak.tower_defs = [_def(B.towers, "arrow")]
+	weak.tower_pads = [0]
+	weak.heroes = [_def(B.heroes, "captain")]
+	weak.start_castle(wc, 30)
+	var tw := 0.0
+	while weak.state == "running" and tw < 600.0:
+		weak.step(0.05)
+		tw += 0.05
+	ok(weak.state == "failed" and weak.gate_hp <= 0.0, "castle: Lv 0 defenders lose the gate at level 30")
+	var fresh := BattleSim.new(B, 5)
+	fresh.cc = wc
+	# orcs x2 since 2026-12-24 (Wesley): a new castle needs its second tower (first kills pay for it)
+	fresh.tower_defs = [_def(B.towers, "arrow"), _def(B.towers, "arrow")]
+	fresh.tower_pads = [0, 1]
+	fresh.heroes = [_def(B.heroes, "captain")]
+	fresh.start_castle(wc, 1)
+	var tf := 0.0
+	while fresh.state == "running" and tf < 120.0:
+		fresh.step(0.05)
+		tf += 0.05
+	print("castle fresh: %s, level %d after %.0fs, gate %.0f/%.0f, kills %d/%d" % [fresh.state, fresh.map_index, tf, fresh.gate_hp, fresh.gate_max, fresh.kills, fresh.kill_target])
+	ok(fresh.map_index >= 2, "castle: a fresh castle with two towers clears level 1")
+	ok(BattleSim.castle_mult(cas, 10) > BattleSim.castle_mult(cas, 9) * 1.5, "castle stats jump every 10 levels")
+
+
+## Night maps: a few torches beside the road on every layout, all on the high ground.
+## Warlord Hunt: bosses by turns, armour, the big blow and dodging, the clock, upgrades, gold.
+func test_warlord_hunt(B: Dictionary) -> void:
+	var cc: Dictionary = B.events.castle.duplicate()
+	cc.merge(B.events.hunt, true)
+	var h: Dictionary = cc.hunt
+	var make := func(ups: Dictionary, lv: int, level: int, seed_: int) -> BattleSim:
+		var s := BattleSim.new(B, seed_)
+		var c := cc.duplicate()
+		c["hunt_ups"] = ups
+		s.cc = c
+		s.tower_defs = [_def(B.towers, "arrow"), _def(B.towers, "frost")]
+		s.tower_pads = [5, 0]
+		s.heroes = [_def(B.heroes, "captain"), _def(B.heroes, "ranger"), _def(B.heroes, "oracle")]
+		for d in s.heroes + s.tower_defs:
+			s.hero_levels[d.id] = lv
+			s.tower_levels[d.id] = lv
+		s.start_castle(c, level)
+		return s
+	var s: BattleSim = make.call({}, 45, 1, 4)
+	ok(s.is_hunt() and s.orcs_alive() == 1 and s.hunt.parts.size() == 3, "hunt: one boss with three pieces of armour")
+	ok(is_equal_approx(s.towers[0].x, float(cc.pads[5][0])) and is_equal_approx(s.towers[0].y, float(cc.pads[5][1])), "hunt: towers stand on the picked lava rocks")
+	var seen := {}
+	var out := 0
+	var t := 0.0
+	while s.state == "running" and s.map_index < 7 and t < 600.0:
+		s.step(0.05)
+		t += 0.05
+		seen[int(s.hunt.kind)] = true
+		for u in s.units:
+			if Vector2(u.x, u.y).distance_to(HuntBattle.center(s)) > float(h.floor_r) + 0.01:
+				out += 1
+	print("hunt: %s, level %d after %.0f s" % [s.state, s.map_index, t])
+	ok(s.map_index == 7 and seen.size() == 5, "hunt: strong hunters beat every kind of boss")
+	ok(out == 0, "hunt: nobody leaves the crater floor (%d)" % out)
+	var g := s.take_gold()
+	ok(g > float(h.gold) * 6.0 * 0.98, "hunt: a beaten boss pays all its gold (%.0f)" % g)
+	# the clock: weak hunters lose the hunt, but the damage paid
+	var weak: BattleSim = make.call({}, 0, 25, 5)
+	t = 0.0
+	while weak.state == "running" and t < 100.0:
+		weak.step(0.05)
+		t += 0.05
+	ok(weak.state == "failed" and weak.map_index == 25 and t <= float(h.clock) + 2.0, "hunt: too weak, lost after %.0f s (%s)" % [t, weak.end_reason])
+	ok(weak.take_gold() > 0.0 and weak.progress() > 0.0 and weak.progress() < 1.0, "hunt: a lost hunt pays for its damage")
+	# the big blow: chance 0 always hits, chance 1 never
+	for sure in [false, true]:
+		var c2 := cc.duplicate()
+		c2.hunt = h.duplicate()
+		c2.hunt.upgrades = [{"id": "break", "base": 0.0, "step": 0.0, "cost": 1, "growth": 1.1}, {"id": "dodge", "base": 1.0 if sure else 0.0, "step": 0.0, "cost": 1, "growth": 1.1}, {"id": "time", "base": 0, "step": 0, "cost": 1, "growth": 1.1}]
+		c2.hunt.cd = 999.0
+		var d := BattleSim.new(B, 6)
+		d.fx_on = true
+		d.heroes = [_def(B.heroes, "captain")]
+		d.hero_levels = {"captain": 0}
+		d.start_castle(c2, 16)
+		d.hunt.boss.t = 999.0
+		var dodged := 0
+		t = 0.0
+		var hurt := 0.0
+		while d.state == "running" and t < 20.0:
+			d.step(0.05)
+			t += 0.05
+			for e in d.fx:
+				if e.k == "dodge":
+					dodged += 1
+			d.fx.clear()
+			for u in d.units:
+				if u.team > 0:
+					hurt = maxf(hurt, float(u.maxhp) - float(u.hp))
+			if not d._hero_dead.is_empty():
+				hurt = 1e9
+		ok((dodged > 0 and hurt <= 0.0) if sure else (dodged == 0 and hurt > 0.0), "hunt: dodge chance %s (dodged %d, hurt %.0f)" % ["1" if sure else "0", dodged, hurt])
+	# the lane of the ball leaves the sides free, the fire of the fists only the ground close to him
+	var lane := [{"k": "lane", "x": 9.0, "y": 10.0, "r": 7.0, "a": PI / 2.0, "half": 1.3}]
+	ok(HuntBattle.inside(lane, Vector2(9.5, 14), 0.5) and not HuntBattle.inside(lane, Vector2(11.5, 14), 0.5) and not HuntBattle.inside(lane, Vector2(9, 8), 0.5), "hunt: the lane is straight ahead")
+	var fire := [{"k": "ring", "x": 9.0, "y": 10.0, "r0": 3.1, "r": 7.9}]
+	ok(HuntBattle.inside(fire, Vector2(9, 14), 0.5) and not HuntBattle.inside(fire, Vector2(9, 12.2), 0.5), "hunt: next to him the fire does not reach")
+	# upgrades: faster breaking, a cap on the dodge, more time on the running clock
+	ok(HuntBattle.up_value(h, "break", 10) > HuntBattle.up_value(h, "break", 0), "hunt: break grows")
+	ok(is_equal_approx(HuntBattle.up_value(h, "dodge", 999), 0.7) and HuntBattle.up_cost(h, "dodge", 999) < 0.0 and HuntBattle.up_cost(h, "break", 500) > 0.0, "hunt: the dodge has a cap, breaking has none")
+	var tm: BattleSim = make.call({}, 0, 10, 7)
+	tm.cc["hunt_ups"] = {"time": 3}
+	tm.castle_refresh()
+	ok(is_equal_approx(float(tm.hunt.clock_max), float(h.clock) + 3.0 * float(HuntBattle.up_def(h, "time").step)) and is_equal_approx(float(tm.hunt.clock), float(tm.hunt.clock_max)), "hunt: more time counts at once")
+
+
+## The pushed room changes: event texts cut anywhere, and what each change does to the rows.
+func test_live_ranking() -> void:
+	var got: Array = []
+	var sse := SseStream.new()
+	sse.event.connect(func(k, d): got.append([k, d]))
+	var text := "event: put\ndata: {\"path\":\"/\",\"data\":{\"a\":{\"n\":\"Zoë\",\"s\":5}}}\n\nevent: keep-alive\ndata: null\n\nevent: patch\r\ndata: {\"path\":\"/a\",\"data\":{\"s\":7}}\r\n\r\n"
+	var raw := text.to_utf8_buffer()
+	for i in raw.size():
+		sse.feed(raw.slice(i, i + 1))
+	ok(got.size() == 3 and got[0][0] == "put" and got[0][1].data.a.n == "Zoë" and got[1] == ["keep-alive", null] and got[2][0] == "patch", "live events are read byte by byte")
+	var u := SseStream.split_url("https://x.io/ev/1.json?auth=a:b")
+	ok(u.host == "x.io" and u.port == 443 and u.tls and u.path == "/ev/1.json?auth=a:b" and SseStream.split_url("http://h:81/p").port == 81, "live url parts")
+	var rows := EventSchedule.apply_change({"old": {"s": 1}}, "put", "/", {"a": {"n": "A", "s": 5}, "b": {"n": "B", "s": 9}})
+	ok(rows.keys() == ["a", "b"], "a put of the room replaces it")
+	rows = EventSchedule.apply_change(rows, "patch", "/a", {"s": 12})
+	ok(rows.a.n == "A" and int(rows.a.s) == 12, "a patch of a row merges")
+	rows = EventSchedule.apply_change(rows, "put", "/b/s", 20)
+	ok(rows.b.n == "B" and int(rows.b.s) == 20, "a put of one field")
+	rows = EventSchedule.apply_change(rows, "patch", "/", {"c": {"n": "C", "s": 1}})
+	ok(rows.size() == 3, "a patch of the room adds a row")
+	rows = EventSchedule.apply_change(rows, "put", "/a", null)
+	ok(not rows.has("a") and EventSchedule.apply_change(rows, "put", "/", null).is_empty(), "null deletes")
+
+
+func test_road_torches(B: Dictionary) -> void:
+	for li in range(-1, B.layouts.size()):
+		var s := BattleSim.new(B, 3)
+		s.force_layout = li
+		s.start_map(1 if li < 0 else 12)
+		var spots := Ground.road_torches(s, float(s.field.base_row) + 0.4)
+		var id: String = s.layout.get("id", "lane")
+		ok(spots.size() >= 3 and spots.size() <= 10, "%s: a few road torches (%d)" % [id, spots.size()])
+		ok(spots.all(func(p): return s.is_high(p.x, p.y)), "%s: road torches stay off the road" % id)
+
+
+func _def(arr: Array, id: String) -> Dictionary:
+	for d in arr:
+		if d.id == id:
+			return d
+	return {}
 
 
 func test_i18n() -> void:

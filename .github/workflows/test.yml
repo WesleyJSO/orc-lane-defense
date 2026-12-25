@@ -38,14 +38,23 @@ jobs:
           $G --headless --import || true
           $G --headless --script res://tests/run_tests.gd
           TEST=$?
-          # balance sim with resets (DT 0.08, up to 2.5 game hours); see docs/STATUS.md
-          timeout 2400 $G --headless --script res://tools/sim.gd -- 60 2>&1 | grep -E "^map|RESET|SUMMARY|ranks|SCRIPT ERROR|Parse Error"
           # smoke run: start the real main scene for ~900 frames, fail on any script error
           timeout 120 $G --headless --quit-after 900 2>&1 | tee /tmp/run.log
           if grep -q "SCRIPT ERROR\|Parse Error" /tmp/run.log; then echo "SMOKE RUN FAILED"; TEST=1; else echo "smoke run ok"; fi
           # UI flow test: tabs, popups, menu, hold-to-buy, diamond unlocks, languages
           timeout 120 $G --headless res://tests/ui_test.tscn 2>&1 | tee /tmp/ui.log
           if grep -q "SCRIPT ERROR\|Parse Error\|UI TEST FAILED" /tmp/ui.log || ! grep -q "UI TEST PASSED" /tmp/ui.log; then echo "UI TEST FAILED"; TEST=1; else echo "ui test ok"; fi
+          # the two sims take long and do not depend on each other: run them side by side
+          # balance sim with resets (DT 0.08, up to 2.5 game hours); see docs/STATUS.md
+          timeout 2400 $G --headless --script res://tools/sim.gd -- 60 2>&1 | grep -E "^map|RESET|SUMMARY|ranks|SCRIPT ERROR|Parse Error" > /tmp/sim.log & SIM=$!
+          (
+            # event balance sim: best level per event offer (1 = free, x2, x5)
+            timeout 900 $G --headless --script res://tools/event_sim.gd -- siege 180 1 2 5 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error"
+            timeout 600 $G --headless --script res://tools/event_sim.gd -- horde 120 1 5 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error"
+            timeout 600 $G --headless --script res://tools/event_sim.gd -- hunt 120 1 5 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error"
+          ) > /tmp/events.log & EVENTS=$!
+          wait $SIM $EVENTS
+          cat /tmp/sim.log /tmp/events.log
           exit $TEST
       - name: Publish log
         if: always()

@@ -1,0 +1,36 @@
+# Main game balance sim with what-ifs, one job per line in `args` (faster than waiting for test.yml).
+# Runs when this file or the sim changes. Results: notices of each job (GET check-runs/{id}/annotations).
+name: main-sim
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [game/tools/sim.gd, .github/workflows/main-sim.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: main-sim-${{ github.sha }}
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 7]
+        args:
+          - "up=all"
+          - "up=none scaling.late_strength=1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/godot-editor
+          key: godot-editor-4.8-stable
+      - name: Sim
+        run: |
+          G=~/godot-editor/godot
+          cd game && ($G --headless --import > /dev/null 2>&1 || true)
+          timeout 3300 $G --headless --script res://tools/sim.gd -- 200 hours=3 free_gems=25 seed=${{ matrix.seed }} ${{ matrix.args }} > /tmp/sim.log 2>&1 || true
+          grep -E "SCRIPT ERROR|Parse Error" /tmp/sim.log | head -3 | sed 's/^/::error::/' || true
+          echo "::notice::$(grep -E 'RESET|SUMMARY|ranks' /tmp/sim.log | sed 's/%/pct/g' | tr '\n' ';' | cut -c1-3500)"

@@ -1,16 +1,35 @@
 {
  "lane": {
-  "w": 18,
-  "h": 36,
-  "base_row": 31,
-  "hero_row": 28
+  "w": 24,
+  "h": 48,
+  "base_row": 43,
+  "hero_row": 40,
+  "hidden_rows": 3.5,
+  "walk": 1.33
  },
  "base_hp": 100,
+ "route_switch": 1.5,
+ "layouts": [
+  {"id": "twin", "w": 34, "base": [10, 24], "gates": [[17, 12]], "routes": [{"gate": 0, "w": 6, "pts": [[17, 1.4], [17, 5.5], [7.8, 13.9], [7.8, 31.9], [17, 43], [17, 47]]}, {"gate": 0, "w": 6, "pts": [[17, 1.4], [17, 5.5], [26.2, 13.9], [26.2, 31.9], [17, 43], [17, 47]]}], "extra": []},
+  {"id": "short", "w": 34, "base": [10, 24], "gates": [[17, 12]], "routes": [{"gate": 0, "w": 6, "pts": [[17, 1.4], [17, 4.2], [7.2, 8.3], [7.2, 16.6], [15.7, 21.5], [7.2, 27], [7.2, 36.1], [17, 43], [17, 47]]}, {"gate": 0, "w": 3.6, "pts": [[17, 1.4], [17, 4.2], [26.8, 11.1], [26.8, 34.7], [17, 43], [17, 47]]}], "extra": []},
+  {"id": "wish", "w": 34, "base": [10, 24], "gates": [[17, 9.6]], "routes": [{"gate": 0, "w": 5.5, "pts": [[17, 0], [17, 15.3], [7.2, 26.4], [7.2, 34.7], [15.7, 43.5], [15.7, 47]]}, {"gate": 0, "w": 5.5, "pts": [[17, 0], [17, 15.3], [26.8, 26.4], [26.8, 34.7], [18.3, 43.5], [18.3, 47]]}], "extra": [{"w": 8.4, "pts": [[17, 0], [17, 15.3]]}]},
+  {"id": "fork", "w": 34, "base": [10, 24], "gates": [[6.5, 7.2], [27.5, 7.2]], "routes": [{"gate": 0, "w": 6, "pts": [[6.5, 0], [6.5, 9.7], [17, 22.2], [17, 47]]}, {"gate": 1, "w": 6, "pts": [[27.5, 0], [27.5, 9.7], [17, 22.2], [17, 47]]}], "extra": [{"w": 8.4, "pts": [[17, 22.2], [17, 47]]}]},
+  {"id": "bridges", "w": 34, "base": [10, 24], "gates": [[7.8, 7.2], [26.2, 7.2]], "routes": [{"gate": 0, "w": 5.5, "pts": [[7.8, 0], [7.8, 34.7], [14.4, 43], [14.4, 47]]}, {"gate": 1, "w": 5.5, "pts": [[26.2, 0], [26.2, 34.7], [19.6, 43], [19.6, 47]]}], "extra": [{"w": 3.6, "pts": [[7.8, 16], [26.2, 16]]}, {"w": 3.6, "pts": [[7.8, 29.8], [26.2, 29.8]]}]},
+  {"id": "chain", "w": 34, "base": [10, 24], "gates": [[17, 9.6]], "routes": [{"gate": 0, "w": 5.3, "pts": [[17, 0], [17, 4.2], [7.8, 11.1], [7.8, 13.9], [17, 22.2], [7.8, 29.1], [7.8, 33.3], [17, 42.3], [17, 47]]}, {"gate": 0, "w": 5.3, "pts": [[17, 0], [17, 4.2], [26.2, 11.1], [26.2, 13.9], [17, 22.2], [26.2, 29.1], [26.2, 33.3], [17, 42.3], [17, 47]]}], "extra": []},
+  {"id": "cross", "w": 34, "base": [10, 24], "gates": [[6.5, 7.2], [27.5, 7.2]], "routes": [{"gate": 0, "w": 5.5, "pts": [[6.5, 0], [6.5, 8.3], [27.5, 31.9], [27.5, 34.7], [17, 43.5], [17, 47]]}, {"gate": 1, "w": 5.5, "pts": [[27.5, 0], [27.5, 8.3], [6.5, 31.9], [6.5, 34.7], [17, 43.5], [17, 47]]}], "extra": [{"circle": [17, 20.1, 6]}]},
+  {"id": "trident", "w": 34, "base": [10, 24], "gates": [[5.2, 6], [17, 6], [28.8, 6]], "routes": [{"gate": 0, "w": 5.3, "pts": [[5.2, 0], [5.2, 11.1], [17, 25], [17, 47]]}, {"gate": 1, "w": 5.3, "pts": [[17, 0], [17, 47]]}, {"gate": 2, "w": 5.3, "pts": [[28.8, 0], [28.8, 11.1], [17, 25], [17, 47]]}], "extra": [{"w": 8.4, "pts": [[17, 25], [17, 47]]}]},
+  {"id": "three", "w": 34, "base": [10, 24], "gates": [[5.2, 6], [17, 6], [28.8, 6]], "routes": [{"gate": 0, "w": 5, "pts": [[5.2, 0], [5.2, 33.3], [14.4, 42.3], [14.4, 47]]}, {"gate": 1, "w": 5, "pts": [[17, 0], [17, 47]]}, {"gate": 2, "w": 5, "pts": [[28.8, 0], [28.8, 33.3], [19.6, 42.3], [19.6, 47]]}], "extra": []},
+  {"id": "four", "w": 34, "base": [10, 24], "gates": [[4.6, 4.8], [13.1, 4.8], [20.9, 4.8], [29.4, 4.8]], "routes": [{"gate": 0, "w": 4.3, "pts": [[4.6, 0], [4.6, 11.1], [8.5, 20.8], [8.5, 34.7], [15, 43], [15, 47]]}, {"gate": 1, "w": 4.3, "pts": [[13.1, 0], [13.1, 11.1], [8.5, 20.8], [8.5, 34.7], [15, 43], [15, 47]]}, {"gate": 2, "w": 4.3, "pts": [[20.9, 0], [20.9, 11.1], [25.5, 20.8], [25.5, 34.7], [19, 43], [19, 47]]}, {"gate": 3, "w": 4.3, "pts": [[29.4, 0], [29.4, 11.1], [25.5, 20.8], [25.5, 34.7], [19, 43], [19, 47]]}], "extra": []}
+ ],
  "max_troops": 160,
  "scaling": {
-  "map_strength": 1.07,
+  "strength": 1.0,
+  "map_strength": 1.08,
   "map_gold": 1.07,
-  "progress_strength": 0.3
+  "progress_strength": 0.3,
+  "_doc_late": "Main lane: orcs grow late_strength more per map after map late_from, to balance the Glory upgrades; the first run stays as it was (approved by Wesley, 2026-12-24).",
+  "late_strength": 1.015,
+  "late_from": 35
  },
  "upgrade": {
   "stat_per_level": 0.08,
@@ -25,9 +44,12 @@
   "milestone_bonus": 0.5
  },
  "map_clear_gold": 40,
+ "tower_gap": 6.0,
  "offline": {
   "cap_hours": 4,
-  "efficiency": 0.5
+  "efficiency": 0.5,
+  "_doc_card": "Welcome back card (Collect / x2) only after more than a minute out of the app and only when the gold is at least card_min_minutes of the current income while playing (main game and event); less, or switching between event and main game, shows just the small message.",
+  "card_min_minutes": 5
  },
  "troops": [
   {
@@ -182,13 +204,15 @@
    "r": 0.6,
    "range": 0.6,
    "speed": 1.8,
-   "hp": 120,
-   "atk": 8,
+   "hp": 30,
+   "atk": 3,
    "cd": 0.8,
-   "share": 0.05,
+   "share": 0.06,
    "cost": 60,
    "respawn": 10,
-   "diamonds": 45
+   "diamonds": 45,
+   "hp_share": 0.04,
+   "castle": {"hp": 120, "atk": 8, "share": 0.05}
   },
   {
    "id": "ranger",
@@ -199,13 +223,15 @@
    "r": 0.55,
    "range": 7,
    "speed": 1.6,
-   "hp": 70,
-   "atk": 6,
+   "hp": 18,
+   "atk": 2.5,
    "cd": 0.7,
-   "share": 0.04,
+   "share": 0.05,
    "cost": 120,
    "respawn": 10,
-   "diamonds": 75
+   "diamonds": 75,
+   "hp_share": 0.03,
+   "castle": {"hp": 70, "atk": 6, "share": 0.04}
   },
   {
    "id": "chaplain",
@@ -216,14 +242,16 @@
    "r": 0.55,
    "range": 4,
    "speed": 1.6,
-   "hp": 80,
-   "atk": 0,
+   "hp": 20,
+   "atk": 0.8,
    "cd": 1.5,
    "share": 0.0,
    "cost": 250,
    "respawn": 10,
    "heal": 0.08,
-   "diamonds": 120
+   "diamonds": 120,
+   "hp_share": 0.04,
+   "castle": {"hp": 80, "atk": 2, "share": 0.0}
   },
   {
    "id": "warlord",
@@ -234,14 +262,16 @@
    "r": 0.75,
    "range": 0.8,
    "speed": 1.8,
-   "hp": 600,
-   "atk": 40,
+   "hp": 60,
+   "atk": 6,
    "cd": 0.8,
-   "share": 0.08,
+   "share": 0.1,
    "cost": 1500,
    "respawn": 15,
    "splash": 0.8,
-   "diamonds": 480
+   "diamonds": 480,
+   "hp_share": 0.06,
+   "castle": {"hp": 600, "atk": 40, "share": 0.08}
   },
   {
    "id": "sharpshooter",
@@ -252,13 +282,15 @@
    "r": 0.65,
    "range": 9,
    "speed": 1.6,
-   "hp": 300,
-   "atk": 35,
+   "hp": 35,
+   "atk": 7,
    "cd": 0.6,
-   "share": 0.07,
+   "share": 0.09,
    "cost": 3000,
    "respawn": 15,
-   "diamonds": 600
+   "diamonds": 600,
+   "hp_share": 0.05,
+   "castle": {"hp": 300, "atk": 35, "share": 0.07}
   },
   {
    "id": "sage",
@@ -269,14 +301,16 @@
    "r": 0.65,
    "range": 5,
    "speed": 1.6,
-   "hp": 350,
-   "atk": 0,
+   "hp": 40,
+   "atk": 3,
    "cd": 1.2,
-   "share": 0.0,
+   "share": 0.05,
    "cost": 6000,
    "respawn": 15,
-   "haste": 0.3,
-   "diamonds": 720
+   "haste": 0.18,
+   "diamonds": 720,
+   "hp_share": 0.06,
+   "castle": {"hp": 350, "atk": 25, "share": 0.0}
   },
   {
    "id": "champion",
@@ -287,14 +321,16 @@
    "r": 0.9,
    "range": 1,
    "speed": 1.9,
-   "hp": 4000,
-   "atk": 300,
+   "hp": 120,
+   "atk": 12,
    "cd": 0.7,
-   "share": 0.12,
+   "share": 0.15,
    "cost": 30000.0,
    "respawn": 20,
    "splash": 1.2,
-   "diamonds": 2000
+   "diamonds": 2000,
+   "hp_share": 0.08,
+   "castle": {"hp": 4000, "atk": 300, "share": 0.12}
   },
   {
    "id": "stormcaller",
@@ -305,14 +341,16 @@
    "r": 0.8,
    "range": 10,
    "speed": 1.6,
-   "hp": 2000,
-   "atk": 260,
+   "hp": 80,
+   "atk": 12,
    "cd": 0.9,
-   "share": 0.1,
+   "share": 0.13,
    "cost": 60000.0,
    "respawn": 20,
    "chain": 4,
-   "diamonds": 2500
+   "diamonds": 2500,
+   "hp_share": 0.07,
+   "castle": {"hp": 2000, "atk": 260, "share": 0.1}
   },
   {
    "id": "oracle",
@@ -323,17 +361,35 @@
    "r": 0.8,
    "range": 6,
    "speed": 1.6,
-   "hp": 2500,
-   "atk": 0,
+   "hp": 90,
+   "atk": 1.5,
    "cd": 1.0,
    "share": 0.0,
    "cost": 120000.0,
    "respawn": 20,
    "shield": 0.3,
    "heal": 0.05,
-   "diamonds": 3000
+   "diamonds": 3000,
+   "hp_share": 0.08,
+   "castle": {"hp": 2500, "atk": 30, "share": 0.0}
   }
  ],
+ "haste_cap": 1.5,
+ "level_gains": {
+  "_doc": "Besides damage, each level adds `per` to the stat (on top of the base; atk_speed = fraction faster), up to `max`. Damage per hit gives part back: it is divided by 1 + worth x gain / base. Main game and event alike. Supports (drum, frost, healers) only grow their effect. Once every stat of a no-attack tower is at max the level button shows Max.",
+  "arrow": {"atk_speed": {"per": 0.03, "max": 1.0, "worth": 1.0}},
+  "spike": {"spikes": {"per": 0.25, "max": 10, "worth": 0.5}},
+  "ballista": {"range": {"per": 0.12, "max": 4.0, "worth": 0.5}},
+  "catapult": {"splash": {"per": 0.03, "max": 1.0, "worth": 0.8}},
+  "cannon": {"splash": {"per": 0.025, "max": 0.8, "worth": 0.8}},
+  "fire": {"splash": {"per": 0.02, "max": 0.65, "worth": 0.8}},
+  "lightning": {"chain": {"per": 0.15, "max": 5, "worth": 0.6}},
+  "drum": {"haste": {"per": 0.003, "max": 0.15}, "range": {"per": 0.06, "max": 3.0}},
+  "frost": {"slow": {"per": 0.004, "max": 0.2}, "range": {"per": 0.06, "max": 3.0}},
+  "chaplain": {"heal": {"per": 0.001, "max": 0.04}},
+  "sage": {"haste": {"per": 0.0024, "max": 0.12}},
+  "oracle": {"shield": {"per": 0.003, "max": 0.15}, "heal": {"per": 0.0008, "max": 0.03}}
+ },
  "towers": [
   {
    "id": "arrow",
@@ -356,12 +412,12 @@
    "tier": 1,
    "h": 2.0,
    "r": 1.0,
-   "range": 3,
-   "atk": 6,
-   "cd": 1.4,
-   "share": 0.03,
+   "range": 5.5,
+   "atk": 8,
+   "cd": 2.0,
+   "share": 0.02,
    "cost": 200,
-   "splash": 1.5,
+   "spikes": 10,
    "diamonds": 75
   },
   {
@@ -376,7 +432,7 @@
    "cd": 1.0,
    "share": 0.0,
    "cost": 350,
-   "haste": 0.25,
+   "haste": 0.15,
    "diamonds": 120
   },
   {
@@ -440,22 +496,22 @@
   },
   {
    "id": "fire",
-   "name": "Fire brazier",
+   "name": "Fire catapult",
    "role": "r",
    "tier": 3,
    "h": 3.4,
    "r": 1.4,
    "range": 9,
-   "atk": 120,
-   "cd": 0.5,
-   "share": 0.08,
+   "atk": 290,
+   "cd": 1.2,
+   "share": 0.19,
    "cost": 80000.0,
-   "splash": 1.0,
+   "splash": 1.3,
    "diamonds": 2500
   },
   {
    "id": "lightning",
-   "name": "Lightning rod",
+   "name": "Tesla coil",
    "role": "s",
    "tier": 3,
    "h": 3.8,
@@ -497,7 +553,7 @@
    "atk": 1.6,
    "cd": 1.2,
    "gold": 1.2,
-   "weight": 3,
+   "weight": 3, "weight_growth": 0.05,
    "from_map": 2
   },
   {
@@ -512,8 +568,104 @@
    "atk": 5,
    "cd": 1.4,
    "gold": 5,
-   "weight": 1,
+   "weight": 1, "weight_growth": 0.35,
    "from_map": 4
+  },
+  {
+   "id": "goblin",
+   "name": "Goblin",
+   "role": "m",
+   "h": 0.9,
+   "r": 0.3,
+   "range": 0.4,
+   "speed": 2.9,
+   "hp": 5,
+   "atk": 1.2,
+   "cd": 0.7,
+   "gold": 0.6,
+   "weight": 3,
+   "from_map": 6
+  },
+  {
+   "id": "shield_orc",
+   "name": "Shield orc",
+   "role": "m",
+   "h": 1.2,
+   "r": 0.5,
+   "range": 0.4,
+   "speed": 1.5,
+   "hp": 28,
+   "atk": 2,
+   "cd": 1.2,
+   "gold": 2.5,
+   "weight": 1.5, "weight_growth": 0.25,
+   "from_map": 11,
+   "guard": 0.6
+  },
+  {
+   "id": "bomber",
+   "name": "Bomber",
+   "role": "m",
+   "h": 0.9,
+   "r": 0.35,
+   "range": 0.5,
+   "speed": 2.4,
+   "hp": 7,
+   "atk": 9,
+   "cd": 0.3,
+   "gold": 1.5,
+   "weight": 1, "weight_growth": 0.1,
+   "from_map": 16,
+   "splash": 1.6,
+   "explode": true
+  },
+  {
+   "id": "shaman",
+   "name": "Shaman",
+   "role": "s",
+   "h": 1.1,
+   "r": 0.4,
+   "range": 4,
+   "speed": 1.5,
+   "hp": 16,
+   "atk": 0,
+   "cd": 2,
+   "gold": 3,
+   "weight": 0.6, "weight_growth": 0.1,
+   "from_map": 21,
+   "heal": 0.06
+  },
+  {
+   "id": "wolf_rider",
+   "name": "Wolf rider",
+   "role": "m",
+   "h": 1.3,
+   "r": 0.55,
+   "range": 0.5,
+   "speed": 3.2,
+   "hp": 24,
+   "atk": 3,
+   "cd": 0.9,
+   "gold": 2.5,
+   "weight": 1, "weight_growth": 0.25,
+   "from_map": 26,
+   "charge": 3
+  },
+  {
+   "id": "drummer",
+   "name": "War drummer",
+   "role": "s",
+   "h": 1.1,
+   "r": 0.45,
+   "range": 4.5,
+   "speed": 1.5,
+   "hp": 22,
+   "atk": 0,
+   "cd": 1,
+   "gold": 3,
+   "weight": 0.5, "weight_growth": 0.1,
+   "from_map": 31,
+   "haste": 0.35
   },
   {
    "id": "warboss",
@@ -533,9 +685,9 @@
  ],
  "map_orcs": {
   "base": 120,
-  "per_map": 10,
-  "per_level": 20,
+  "crowd_maps": 40,
   "max_alive": 70,
+  "max_alive_top": 170,
   "min_alive": 0
  },
  "diamonds": {
@@ -564,7 +716,105 @@
   "mult": 2.0,
   "offer_seconds": 60
  },
+ "offers": {
+  "_doc": "Paid offer packs (offers.gd), one at a time for `days` days in the order of `cycle`. units = order in which heroes and towers come up (owned ones are skipped); packs by kind and tier. Prices approved by Wesley 2026-12-23.",
+  "min_map": 5,
+  "days": 2,
+  "cycle": ["hero", "tower", "glory"],
+  "units": {
+   "hero": ["champion", "warlord", "stormcaller", "sharpshooter", "oracle", "sage"],
+   "tower": ["cannon", "ballista", "fire", "catapult", "lightning", "frost"]
+  },
+  "packs": {
+   "hero": {
+    "2": {"usd": 4.99, "diamonds": 200, "sigils": 5, "glory": 25},
+    "3": {"usd": 19.99, "diamonds": 500, "sigils": 10, "glory": 50}
+   },
+   "tower": {
+    "2": {"usd": 4.99, "diamonds": 200, "glory": 40, "boost_hours": 2},
+    "3": {"usd": 19.99, "diamonds": 500, "glory": 100, "boost_hours": 4}
+   },
+   "glory": {"usd": 4.99, "glory": 120, "diamonds": 300, "sigils": 5}
+  }
+ },
+ "hero_pass": {
+  "_doc": "Season pass of the main game (hero_pass.gd). free[i] and paid[i] = rewards of step i+1; price: shop item hero_pass.",
+  "step_maps": 10,
+  "day_maps": 20,
+  "free": [
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 10},
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 10},
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 10},
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 10},
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 10},
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 5},
+   {"diamonds": 30}
+  ],
+  "paid": [
+   {"diamonds": 70},
+   {"gold_minutes": 120},
+   {"diamonds": 70},
+   {"boost_hours": 2},
+   {"glory": 50},
+   {"diamonds": 70},
+   {"gold_minutes": 120},
+   {"diamonds": 70},
+   {"boost_hours": 2},
+   {"sigils": 5},
+   {"diamonds": 70},
+   {"gold_minutes": 120},
+   {"diamonds": 70},
+   {"boost_hours": 2},
+   {"diamonds": 160},
+   {"diamonds": 70},
+   {"gold_minutes": 120},
+   {"diamonds": 70},
+   {"boost_hours": 2},
+   {"sigils": 5},
+   {"diamonds": 70},
+   {"gold_minutes": 120},
+   {"diamonds": 70},
+   {"boost_hours": 2},
+   {"diamonds": 200},
+   {"diamonds": 70},
+   {"gold_minutes": 120},
+   {"diamonds": 70},
+   {"boost_hours": 2},
+   {"sigils": 20}
+  ]
+ },
+ "offline_offer_card": true,
+ "offline_offers": ["starter", "hero_pass", "no_ads", "d_small", "d_medium", "d_large"],
  "shop": [
+  {
+   "id": "hero_pass",
+   "name": "Hero Pass",
+   "hero_pass": true,
+   "usd": 9.99
+  },
   {
    "id": "starter",
    "name": "Starter pack",
@@ -576,7 +826,7 @@
   {
    "id": "no_ads",
    "name": "Remove ads",
-   "diamonds": 500,
+   "diamonds": 250,
    "no_ads": true,
    "once": true,
    "usd": 4.99
@@ -614,11 +864,12 @@
  ],
  "orc_burst_interval": 0.06,
  "orc_spawn": {
-  "start": 0.3,
-  "per_map": 0.015,
-  "min": 0.2
+  "seconds": 36,
+  "per_map": 0.4,
+  "min": 0.03
  },
  "hero_min_speed": 2.4,
+ "sight": 5.0,
  "gem_upgrade": {
   "max": 50,
   "cost_base": 3.5,
@@ -644,17 +895,30 @@
     "area",
     0.05
    ]
-  ]
+  ],
+  "single_area": ["atk_speed", 0.04]
  },
  "prestige": {
   "min_map": 11,
-  "points_pow": 1.2,
+  "points_pow": 1.3,
   "points_div": 2,
-  "squad_per_level": 0.5,
+  "squad_per_level": 0.5, "hero_own_per_level": 0.1,
   "share_per_level": 0.3,
   "cost_per_tier": 2,
-  "army_per_level": 0.03,
-  "level_pow": 1.5
+  "army_per_level": 0.04,
+  "level_pow": 1.5,
+  "_doc_upgrades": "Glory upgrades of the Prestige tab, kept forever: each level adds step, price = cost x growth^level (9 upgrades and growth 1.5 approved by Wesley, 2026-12-24). start = troop levels after a Prestige, away = hours, speed = the whole battle.",
+  "upgrades": [
+   {"id": "atk", "step": 0.1, "cost": 2, "growth": 1.5},
+   {"id": "hp", "step": 0.1, "cost": 2, "growth": 1.5},
+   {"id": "gold", "step": 0.15, "cost": 2, "growth": 1.5},
+   {"id": "heroes", "step": 0.1, "cost": 2, "growth": 1.5},
+   {"id": "walls", "step": 0.1, "cost": 2, "growth": 1.5},
+   {"id": "rate", "step": 0.05, "cost": 4, "growth": 1.5, "max": 10},
+   {"id": "start", "step": 5, "cost": 10, "growth": 1.5, "max": 5},
+   {"id": "away", "step": 1, "cost": 6, "growth": 1.5, "max": 8},
+   {"id": "speed", "step": 0.02, "cost": 6, "growth": 1.5, "max": 10}
+  ]
  },
  "currency": {
   "_source": "currencyrate.live reference rates, 2026-12-18. Real store prices come from Google Play at launch.",
@@ -857,39 +1121,6 @@
    }
   ]
  },
- "event": {
-  "id": "orc_rush",
-  "start_weekday": 4,
-  "days": 3,
-  "gold_mult": 1.25,
-  "points_per_kill": 1,
-  "tiers": [
-   {
-    "points": 300,
-    "diamonds": 10
-   },
-   {
-    "points": 1000,
-    "gold_minutes": 60
-   },
-   {
-    "points": 2500,
-    "diamonds": 20
-   },
-   {
-    "points": 5000,
-    "boost_seconds": 7200
-   },
-   {
-    "points": 10000,
-    "diamonds": 40
-   },
-   {
-    "points": 20000,
-    "diamonds": 80
-   }
-  ]
- },
  "chat": {
   "min_level_post": 3,
   "cooldown_s": 5,
@@ -899,5 +1130,374 @@
   "poll_bar_s": 15,
   "hide_reports": 3,
   "mute_hours": 24
+ },
+ "events": {
+  "_doc": "Castle events, docs/plan/events.md. Times UTC. slots: day 0 = Monday, hour = UTC start, hours of play, then results_s of results. Score = castle level x 100 + % of the level. Schedule (Wesley, 2026-12-24): 60 h, Tue and Fri 10:00 UTC (7h Brasilia) to Thu and Sun 22:00 UTC (19h Brasilia); legacy = the old 3-day schedule, kept until the last event that started under it ends.",
+  "id_prefix": "ev",
+  "start_utc_hour": 0,
+  "results_s": 3600,
+  "slots": [
+   {"day": 1, "hour": 10, "hours": 60},
+   {"day": 4, "hour": 10, "hours": 60}
+  ],
+  "alerts": {"_doc": "Phone notification when an event starts (alerts.gd). ahead = how many coming events the phone knows about: 2 = the next 7 days, so players who stopped opening the game are left alone. A start between quiet_from and quiet_to (the phone's local hours) is announced at quiet_to. 7 keeps the 7h start in Brasilia on time.", "ahead": 2, "quiet_from": 23, "quiet_to": 7},
+  "legacy": {"until": 1798156800, "start_utc_hour": 0, "slots": [{"day": 1, "days": 3}, {"day": 4, "days": 3}]},
+  "types": [
+   "siege",
+   "hunt",
+   "horde"
+  ],
+  "rotation_offset": 0,
+  "close_join_s": 86400,
+  "alert_start_s": 1800,
+  "alert_end_s": 3600,
+  "alert_doc": "Event button alarm (Wesley, 2026-12-24): its time blinks red/white and the button beats in the last alert_start_s before an event starts and the last alert_end_s before it ends.",
+  "room_size": 50,
+  "test_room": "r9999",
+  "quotas": {"_doc": "seats per room of 50 by group; high = spent high_roller_usd or more in spend_days: at most 3 per room, so that they compete (Wesley, 2026-12-23)", "high": 3, "payer": 5, "comp": 14, "casual": 28},
+  "high_roller_usd": 50,
+  "spend_days": 30,
+  "comp_rank": 20,
+  "comp_hours": 3,
+  "veteran_per_level": 0.01,
+  "veteran_cap": 0.15,
+  "offline_eff": 0.5,
+  "away_x2_diamonds": 20,
+  "offer_popup": {"_doc": "Event offer card: shown on entering the event and after idle_s without a tap; takes turns between the multiplier offers the player can still buy.", "items": ["ev_x2g", "ev_x2", "ev_x3", "ev_x5"], "idle_s": 300},
+  "offline_cap_h": 4,
+  "live_doc": "Ranking (Wesley, 2026-12-23): with the event open the database pushes every change of the room (live) and the phone sends its own score at most every upload_s; live_show_s = redraw at most this often. poll_s = asking instead when the live connection is refused; poll_bg_s = send and ask outside the event screen.",
+  "upload_s": 15,
+  "live_show_s": 1,
+  "poll_s": 60,
+  "poll_bg_s": 300,
+  "rival_toast_s": 1800,
+  "milestone_rewards": [
+   {
+    "diamonds": 10
+   },
+   {
+    "sigils": 1
+   },
+   {
+    "sigils": 2
+   },
+   {
+    "diamonds": 20
+   },
+   {
+    "gold_minutes": 60
+   },
+   {
+    "diamonds": 30
+   }
+  ],
+  "ranks": [
+   {
+    "to": 1,
+    "diamonds": 120,
+    "glory": 100,
+    "sigils": 15
+   },
+   {
+    "to": 2,
+    "diamonds": 90,
+    "glory": 75,
+    "sigils": 10
+   },
+   {
+    "to": 3,
+    "diamonds": 70,
+    "glory": 60,
+    "sigils": 7
+   },
+   {
+    "to": 10,
+    "diamonds": 40,
+    "glory": 35,
+    "sigils": 4
+   },
+   {
+    "to": 20,
+    "diamonds": 20,
+    "glory": 20,
+    "sigils": 2
+   },
+   {
+    "to": 50,
+    "diamonds": 5,
+    "glory": 5,
+    "sigils": 1
+   }
+  ],
+  "reward_days": 7,
+  "drums_mult": 2.0,
+  "drums_max_s": 14400,
+  "milestones": [
+   5,
+   10,
+   20,
+   30,
+   40,
+   50
+  ],
+  "castle": {
+   "field": {"w": 18, "h": 36, "base_row": 31},
+   "_doc": "Castle map: pads = wall spots [x, y] in S; heroes wait at hero_row; orcs hit the gate at gate_y.",
+   "pads": [
+    [
+     1.8,
+     31.2
+    ],
+    [
+     4.6,
+     31.2
+    ],
+    [
+     7.0,
+     31.2
+    ],
+    [
+     11.0,
+     31.2
+    ],
+    [
+     13.4,
+     31.2
+    ],
+    [
+     16.2,
+     31.2
+    ]
+   ],
+   "pad_costs": [
+    0,
+    100,
+    1500,
+    20000,
+    300000,
+    5000000
+   ],
+   "pad_tiers": [
+    1,
+    1,
+    2,
+    2,
+    3,
+    3
+   ],
+   "hero_costs": [
+    0,
+    2500,
+    80000
+   ],
+   "hero_tiers": [
+    1,
+    2,
+    3
+   ],
+   "tier_cost": [15, 150, 3000],
+   "cost_growth": 1.15,
+   "stat_per_level": 0.25,
+   "milestone_every": 10,
+   "milestone_bonus": 1.0,
+   "tower_atk": 3.0,
+   "hero_row": 27.5,
+   "hero_top": 16.0,
+   "gate_y": 29.6, "spawn_above": 2.0,
+   "gate_hp": 300,
+   "_doc_gate_growth": "1.0: the gate gets life only from the Crest upgrade, not from levels (Wesley, 2026-12-24). gate_hp 300 (was 150) so level 1 holds against the x2 orcs.",
+   "gate_growth": 1.0,
+   "gate_heal": 0.25,
+   "gate_heal_share": 0.25,
+   "orcs_per_level": 30,
+   "_doc_orcs_step": "+orcs_step orcs to kill (as shown) every orcs_step_every levels: 90, 100 from L11, 110 from L21... (Wesley, 2026-12-24). orc_speed 1.1 and strength 2 (x2 life and attack) also from that ask.",
+   "orcs_step": 10, "orcs_step_every": 10, "orc_speed": 1.1,
+   "spawn_s": 0.8,
+   "crowd": 3.0, "shot_haste": 2.5, "strength": 2.0, "orc_gold": 2.0, "layout": {"id": "castle3", "w": 18, "base": [3, 15], "gates": [[2.4, 2.8], [9.0, 4.4], [15.6, 2.8]], "routes": [{"gate": 0, "w": 3.2, "pts": [[2.4, 0], [2.4, 12.0], [7.0, 17.5], [9.0, 20.0], [9.0, 36.0]]}, {"gate": 1, "w": 4.6, "pts": [[9.0, 0], [9.0, 36.0]]}, {"gate": 2, "w": 3.2, "pts": [[15.6, 0], [15.6, 12.0], [11.0, 17.5], [9.0, 20.0], [9.0, 36.0]]}], "extra": [{"w": 8.0, "pts": [[9.0, 17.0], [9.0, 36.0]]}]},
+   "max_alive": 40,
+   "_doc_strength_growth": "1.16 (was 1.12): a free player is forced to Prestige near level 30 (Wesley, 2026-12-24). Siege sim x1: first at L21 after 35 min, L52 after 3 h. Hunt and Horde set their own.",
+   "strength_growth": 1.16,
+   "gold_growth": 1.11,
+   "level_gold": 0.5,
+   "start_gold": 20,
+   "rebuild_min": 10,
+   "rebuild_base": 3,
+   "rebuild_pow": 0.75,
+   "upgrades": [
+    {
+     "id": "walls",
+     "step": 0.1,
+     "cost": 2,
+     "growth": 1.3
+    },
+    {
+     "id": "heroes",
+     "step": 0.1,
+     "cost": 2,
+     "growth": 1.3
+    },
+    {
+     "id": "chest",
+     "step": 0.15,
+     "cost": 2,
+     "growth": 1.3
+    },
+    {
+     "id": "gate",
+     "step": 0.2,
+     "cost": 2,
+     "growth": 1.3
+    },
+    {
+     "id": "start",
+     "step": 5,
+     "cost": 25,
+     "growth": 1.6,
+     "max": 5
+    },
+    {
+     "id": "away",
+     "step": 2,
+     "cost": 10,
+     "growth": 1.5,
+     "max": 10
+    }
+   ]
+  },
+  "siege": {
+   "rate": 10,
+   "burst": 300,
+   "_doc_drummers": "Two orc drummers on the earth between the roads (spots in S): every orc walks orc_speed x faster with orc_hp x life (Wesley, 2026-12-23).",
+   "drummers": [[5.35, 8.0], [12.65, 8.0]],
+   "orc_speed": 1.5,
+   "orc_hp": 0.75
+  },
+  "hunt": {
+   "_doc": "Warlord Hunt (Wesley, 2026-12-24): one boss at a time in a lava crater, against a clock; plays by itself. Battle rules in scripts/hunt_battle.gd. pads = spots on the lava rocks.",
+   "_doc_growth": "own growth, so castle changes do not move the hunt. Wesley 2026-12-24: a free player's first Prestige near level 15 (0.19.31: level 1 boss back to hp 4000 / atk 7, growth 1.16->1.22 so level 1-5 stay quick (Wesley could not pass level 1 with x2); sim: L5 in 2 min, free first Prestige L16 at ~25-33 min, x5 L28)", "strength_growth": 1.22, "gold_growth": 1.11, "rate": 10,
+   "burst": 300,
+   "crowd": 1.0,
+   "shot_haste": 1.6,
+   "field": {"w": 18, "h": 23, "base_row": 21},
+   "layout": {},
+   "hero_row": 17.0,
+   "hero_top": 1.0,
+   "pads": [[1.8, 8.8], [16.2, 8.8], [2.9, 16.6], [15.1, 16.6], [5.9, 19.5], [12.1, 19.5]],
+   "hunt": {
+    "_doc": "hp/atk/gold = boss of level 1; blow = the big hit (blow_x times atk, warned warn_s before; heroes leap out in the last dodge_s; he stays bent over it for land_s); part_hp = share of the boss's life; gold_damage/gold_part = share of the level's gold paid with damage / per broken piece, the rest when he falls; gate_time = more clock per Iron gate upgrade; boss_x evens out towers made for crowds.",
+    "center": [9.0, 12.4],
+    "floor_r": 6.4,
+    "floor_fury": 5.3,
+    "up": 1.6,
+    "clock": 45,
+    "enter_s": 0.9,
+    "enter_from": 2.6,
+    "fall_s": 1.4,
+    "respawn": 8,
+    "hero_speed": 1.6,
+    "r": 1.5,
+    "hp": 4000,
+    "atk": 7,
+    "cd": 1.3,
+    "reach": 2.4,
+    "gold": 60,
+    "gold_damage": 0.5,
+    "gold_part": 0.08,
+    "gate_time": 0.05,
+    "part_hp": 0.2,
+    "shoulder_x": 1.5,
+    "weapon_x": 0.6,
+    "stun_s": 4.0,
+    "fury_at": 0.3,
+    "fury_x": 1.6,
+    "blow_every": 7.0,
+    "blow_x": 6.0,
+    "warn_s": 1.6, "dodge_s": 0.5, "land_s": 0.5,
+    "goblins": 2,
+    "goblins_max": 6,
+    "goblin_hp": 0.012,
+    "goblin_atk": 0.25,
+    "points": 60,
+    "boss_x": {"spike": 0.3, "catapult": 3.0, "cannon": 1.5, "fire": 0.9, "lightning": 1.4},
+    "bosses": [
+     {"name": "Rock Breaker", "order": ["helm", "shoulder", "weapon"]},
+     {"name": "Twin Blades", "order": ["shoulder", "helm", "weapon"]},
+     {"name": "Shaman Master", "order": ["weapon", "shoulder", "helm"]},
+     {"name": "Chain Dragger", "order": ["helm", "weapon", "shoulder"]},
+     {"name": "Lava Fist", "order": ["shoulder", "weapon", "helm"]}
+    ],
+    "upgrades": [
+     {"id": "break", "base": 1.0, "step": 0.1, "cost": 40, "growth": 1.22},
+     {"id": "dodge", "base": 0.2, "step": 0.01, "cap": 0.7, "cost": 30, "growth": 1.25},
+     {"id": "time", "base": 0, "step": 1, "cap": 40, "cost": 50, "growth": 1.3}
+    ]
+   }
+  },
+  "horde": {
+   "_doc": "Horde Night (Wesley, 2026-12-24): a camp in the open, orcs from every side, see scripts/camp.gd. gate_hp = life of the bonfire. No taps in the battle.",
+   "count_mult": 2.0,
+   "shot_haste": 3.0,
+   "spawn_mult": 0.35,
+   "strength_growth": 1.18, "hp_mult": 0.5,
+   "gold_mult": 0.55,
+   "orc_speed": 1.3,
+   "max_alive": 60,
+   "rate": 10,
+   "burst": 300,
+   "field": {"w": 28, "h": 34, "base_row": 34, "open": true},
+   "layout": {},
+   "pads": [[10.3, 14.4], [17.7, 14.4], [8.5, 18.3], [19.5, 18.3], [10.5, 22.2], [17.5, 22.2]],
+   "hero_row": 21.4,
+   "gate_y": 18.0,
+   "camp": {
+    "_doc": "Sizes in S, times in s. reach = how far the bonfire lights at full life (light_low = share left at 0 life, never under light_min). regen_wait without a hit, then regen of its life per s. Torches: thrown every torch_every, light torch_r for torch_s. Great Flame: flame_kills kills charge it, the ring runs to flame_r; then the light reaches flame_r for flame_glow_s (Wesley, 2026-12-24). hot_share of the orcs comes from one side, another one every hot_s. ups = gold upgrades, reset by Prestige.",
+    "x": 14.0, "y": 18.0, "fire_r": 1.7, "pause": 2.0,
+    "reach": 6.5, "reach_step": 0.25, "reach_max": 14.0, "light_low": 0.4, "light_min": 3.4,
+    "regen_wait": 3.0, "regen": 0.1,
+    "torch_first": 2.0, "torch_every": 8.0, "torch_step": 0.08, "torch_min": 3.0, "torches_max": 6, "torch_r": 4.2, "torch_s": 5.0, "torch_fly": 16.0,
+    "flame_atk": 4.0, "flame_kills": 90, "flame_min": 6, "flame_r": 12.0, "flame_speed": 11.0, "flame_glow_s": 4.0,
+    "hero_light": 2.5, "hero_leash": 10.0, "orc_sight": 3.0, "hot_share": 0.4, "hot_s": 9.0,
+    "ups": [{"id": "fire_reach", "cost": 15, "growth": 1.25}, {"id": "fire_torches", "cost": 500, "growth": 5.0}, {"id": "fire_speed", "cost": 150, "growth": 1.3}, {"id": "fire_flame", "cost": 150, "growth": 1.15}]
+   }
+  },
+  "shop_doc": "names = the offer's name in each event (Wesley, 2026-12-24); pictures offer_<event><n> in icons.js. first_usd = one-time promotion price of an offer, once per player (Wesley, 2026-12-24). Event shop (Wesley, 2026-12-23). Offers (gold_x) multiply gold, Crests per Prestige and Hero Sigils of this event: only the highest one bought counts, and it takes itself and the smaller ones off the shelf. skip_h = hours of gold at the best rate of the event, from skip_level on. boost_x = short gold boosts for diamonds.",
+  "skip_level": 10,
+  "shop": [
+   {"id": "ev_x2g", "names": {"siege": "Castle Chest", "hunt": "Hunter's Pouch", "horde": "Night's Loot"}, "usd": 4.99, "gold_x": 2, "diamonds": 100},
+   {"id": "ev_x2", "names": {"siege": "Royal Banners", "hunt": "Flask of Souls", "horde": "Cauldron of Ears"}, "usd": 9.99, "first_usd": 2.99, "gold_x": 2, "crest_x": 2, "sigil_x": 2, "diamonds": 200},
+   {"id": "ev_x3", "names": {"siege": "King's Treasure", "hunt": "Warlord's Spoils", "horde": "Horde Cart"}, "usd": 29.99, "gold_x": 3, "crest_x": 3, "sigil_x": 3, "diamonds": 700},
+   {"id": "ev_x5", "names": {"siege": "Castle Crown", "hunt": "Warlord's Throne", "horde": "Crown of Fire"}, "usd": 69.99, "gold_x": 5, "crest_x": 5, "sigil_x": 5, "diamonds": 2000, "crown": true},
+   {"id": "ev_skip2", "usd": 1.99, "skip_h": 2},
+   {"id": "ev_skip12", "usd": 9.99, "skip_h": 12},
+   {"id": "ev_skip72", "usd": 49.99, "skip_h": 72},
+   {"id": "ev_boost2", "cost_diamonds": 50, "boost_x": 2, "boost_s": 1800},
+   {"id": "ev_boost5", "cost_diamonds": 100, "boost_x": 5, "boost_s": 600},
+   {"id": "ev_drums", "cost_diamonds": 60, "drums_s": 14400},
+   {"id": "ev_ad", "ad": true, "drums_s": 900, "day_limit": 3}
+  ]
+ },
+ "stars": {
+  "_doc": "Hero stars: Hero Sigils (events only) buy stars 1-5; each star raises the level cap by cap_per_star and unlocks a row (1 ability, 2 passive, 3 improvement, 4 passive, 5 improvement). costs x tier_mult[tier-1]. Owned bonus per owned hero = owned_base + owned_per_star x stars, to army damage and life. Towers have no stars: level cap tower_cap.",
+  "cap_base": 10,
+  "cap_per_star": 8,
+  "tower_cap": 30,
+  "costs": [5, 10, 20, 40, 80],
+  "tier_mult": [1, 1.5, 2],
+  "owned_base": 0.05,
+  "owned_per_star": 0.09,
+  "warden_sigils": 10,
+  "warden": {"id": "warden", "name": "Warden", "role": "s", "tier": 3, "h": 2.0, "r": 0.75, "range": 4, "speed": 1.6, "hp": 80, "atk": 0, "cd": 1.5, "share": 0.0, "hp_share": 0.08, "cost": 0, "respawn": 15, "heal": 0.03, "event": true},
+  "powers": {
+   "captain": {"cd": 8, "stun": 1.0, "radius": 1.5, "radius3": 3.0, "buff": 0.2, "buff_t": 5, "p2": {"k": "hp", "v": 0.25}, "p4": {"k": "cdr", "v": 0.25}},
+   "ranger": {"cd": 10, "mult": 4, "radius": 2.0, "radius3": 3.0, "burn3": 0.5, "count5": 2, "p2": {"k": "atk_speed", "v": 0.25}, "p4": {"k": "atk", "v": 0.25}},
+   "chaplain": {"cd": 12, "heal": 0.15, "armor3": 0.1, "armor_t": 5, "p2": {"k": "heal", "v": 0.2}, "p4": {"k": "cdr", "v": 0.25}},
+   "warlord": {"cd": 12, "mult": 3, "radius": 2.0, "stun3": 1.5, "count5": 2, "p2": {"k": "hp", "v": 0.25}, "p4": {"k": "cdr", "v": 0.25}},
+   "sharpshooter": {"every": 6, "every5": 4, "mult": 5, "p2": {"k": "range", "v": 0.15}, "p4": {"k": "atk", "v": 0.25}},
+   "sage": {"cd": 15, "haste": 0.4, "t": 5, "slow3": 0.3, "always5": 0.1, "p2": {"k": "aura", "v": 0.2}, "p4": {"k": "cdr", "v": 0.25}},
+   "champion": {"cd": 12, "t": 3, "tick": 0.5, "mult": 1.0, "radius": 2.0, "pull3": 0.3, "heal5": 0.02, "p2": {"k": "hp", "v": 0.25}, "p4": {"k": "cdr", "v": 0.25}},
+   "stormcaller": {"cd": 10, "count": 5, "mult": 3, "stun3": 1.0, "p2": {"k": "chain", "v": 2}, "p4": {"k": "atk", "v": 0.25}},
+   "oracle": {"cd": 15, "shield": 0.2, "t": 5, "burst3": 0.5, "freeze5": 3.0, "p2": {"k": "shield", "v": 0.2}, "p4": {"k": "cdr", "v": 0.25}},
+   "warden": {"cd": 15, "t": 8, "radius": 3.0, "buff": 0.25, "heal3": 0.02, "count5": 2, "p2": {"k": "army_hp", "v": 0.25}, "p4": {"k": "cdr", "v": 0.25}}
+  }
  }
 }

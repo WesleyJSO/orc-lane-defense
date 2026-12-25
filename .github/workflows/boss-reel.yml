@@ -1,0 +1,37 @@
+# Films the Warlord Hunt bosses (tests/boss_reel.gd) for a look at their movements: one video per
+# boss + reel.json, on branch `ci-shots`. Runs when the reel changes, or by hand.
+name: boss-reel
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [game/tests/boss_reel.gd, game/scripts/hunt_view.gd, tools/art/hunt.html, .github/workflows/boss-reel.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: boss-reel-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/godot-editor
+          key: godot-editor-4.8-stable
+      - name: Film
+        run: |
+          mkdir -p reel raw
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 ffmpeg > /dev/null
+          G=~/godot-editor/godot
+          $G --headless --path game --import > /dev/null 2>&1 || true
+          timeout 1500 xvfb-run -a -s "-screen 0 1080x1400x24" $G --path game --audio-driver Dummy --fixed-fps 20 --resolution 900x1120 res://tests/boss_reel.tscn -- $GITHUB_WORKSPACE/raw 2>&1 | tail -40
+          ls raw | wc -l
+          for k in 0 1 2 3 4; do ffmpeg -loglevel error -y -framerate 20 -i raw/b${k}_%04d.jpg -c:v libx264 -crf 14 -pix_fmt yuv420p reel/boss$k.mp4; done
+          cp raw/reel.json reel/
+      - name: Publish
+        run: |
+          cd reel && git init -q && git add . && git -c user.name=ci -c user.email=ci@local commit -qm "boss reel ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:ci-shots

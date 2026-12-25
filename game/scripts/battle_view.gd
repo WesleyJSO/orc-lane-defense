@@ -1,40 +1,86 @@
 class_name BattleView
 extends Control
-## Runs the BattleSim and draws it: terrain tiles, simple grey figures, towers.
+## Runs the BattleSim and draws it. The still map (ground, trees, gates, wall), the darkness and the
+## weather are in Ground; this node draws what moves: units, towers, health bars and hit flashes.
 
 signal map_ended(cleared: bool)
 
-const LOW := Color(0.33, 0.35, 0.37)
-const HIGH := Color(0.18, 0.2, 0.22)
-const EDGE := Color(0.1, 0.11, 0.12)
-const BASE := Color(0.4, 0.42, 0.44)
+const COLD := Color(0.62, 0.86, 1.25)  # orcs slowed by ice
+const HIT_TIME := 0.12     # s a hit flash stays
+const MAX_FLASHES := 14
+const STRIDE := 1.5         # S walked in two steps
+const RINGS := preload("res://art/rings.png")  # tools/art/bake_rings.js
+const RING_R := 1.55        # radius of a heal or buff circle, in body radii
+const HEAL_TIME := 1.5      # s one pulse of the heal circle runs
+const BAR_TIME := 2.0      # s a life bar stays after the last hit
 
+var ground: Ground
+var force_look := ""       # development: always use this look
 var sim: BattleSim
 var sc := 20.0
 var origin := Vector2.ZERO
 var paused := false
+var fx := BattleFx.new()
+var powers := Control.new()  # hero abilities: they shine through the night
 
 
 func _ready() -> void:
 	sim = BattleSim.new(Game.B)
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_ground()
 	start()
 
 
+func _add_ground() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	ground = Ground.new(self)
+	add_child(ground)
+	add_child(ground.cover)  # first children: the HUD added later stays above the darkness
+	powers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	powers.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	powers.draw.connect(func() -> void:
+		if sim != null:
+			fx.heroes.draw_over(fx_look(powers)))
+	add_child(powers)
+
+
+## What HeroFx needs to draw on ci, this node or its layer above the darkness.
+func fx_look(ci: CanvasItem) -> Dictionary:
+	return {"ci": ci, "sim": sim, "sc": sc, "origin": origin, "area": size}
+
+
+## Look of the current map: it changes with every level.
+func look() -> String:
+	return force_look if force_look != "" else Looks.for_level(sim.level_of_map(sim.map_index))
+
+
+## Row (S) of the top edge of the castle wall.
+func wall_row() -> float:
+	return float(sim.field.base_row) + 0.4
+
+
+## Drawn over the castle wall (the castle event adds its gate and tower pads).
+func draw_wall_extra(_l: Control) -> void:
+	pass
+
+
 func start() -> void:
+	fx.clear()
 	Game.setup_map(sim)
 	sim.start_map(Game.map)
 	Analytics.event("level_start", {"map": Game.map})
 
 
 func _process(delta: float) -> void:
-	sim.gold_mult = Game.gold_mult()
+	# the War chest upgrade counts for offline gold too (it stays in gold_rate); a boost does not
+	sim.gold_mult = Game.gold_mult() * (1.0 + Game.glory_up_value("gold"))
+	var fast := Game.battle_speed()
 	if not paused and sim.state == "running":
 		# fixed sub-steps keep collisions stable on slow frames
-		var steps := clampi(int(ceil(delta / 0.034)), 1, 3)
+		var steps := clampi(int(ceil(delta * fast / 0.034)), 1, 4)
 		for i in steps:
-			sim.step(min(delta, 0.1) / steps)
+			sim.step(min(delta, 0.1) * fast / steps)
 		Game.earn(sim.take_gold(), delta)
 		if sim.state == "cleared":
 			Game.earn(sim.take_gold(), 0.0)
@@ -43,12 +89,28 @@ func _process(delta: float) -> void:
 		elif sim.state == "failed":
 			Analytics.event("level_fail", {"map": Game.map, "kills": sim.kills})
 			map_ended.emit(false)
+	_sync_ground()
+	fx.sync(sim, delta * fast)
 	queue_redraw()
 
 
+func _exit_tree() -> void:
+	if sim != null:
+		sim.fx_on = false
+		sim.fx.clear()
+
+
+func _sync_ground() -> void:
+	if sim != null and size.x > 0.0:
+		_layout()
+		ground.sync(look())
+
+
 func _layout() -> void:
-	sc = min(size.x / sim.W, size.y / sim.H)
-	origin = Vector2((size.x - sim.W * sc) / 2.0, size.y - sim.H * sc)
+	# the bottom lane.hidden_rows S (where troops come in) sit below the screen edge
+	var seen: float = sim.H - float(sim.field.get("hidden_rows", 0.0))
+	sc = min(size.x / sim.W, size.y / seen)
+	origin = Vector2((size.x - sim.W * sc) / 2.0, size.y - seen * sc)
 
 
 func to_screen(x: float, y: float) -> Vector2:
@@ -56,45 +118,267 @@ func to_screen(x: float, y: float) -> Vector2:
 
 
 func _draw() -> void:
+	if sim == null:
+		return
 	_layout()
-	draw_rect(Rect2(Vector2.ZERO, size), HIGH)
-	# terrain
-	for y in int(sim.H):
-		var r: Array = sim.row(y)
-		var col := BASE if y >= int(Game.B.lane.base_row) else LOW
-		draw_rect(Rect2(to_screen(r[0], y), Vector2((r[1] - r[0]) * sc, sc + 1)), col)
-		draw_rect(Rect2(to_screen(r[0] - 0.15, y), Vector2(0.15 * sc, sc + 1)), EDGE)
-		draw_rect(Rect2(to_screen(r[1], y), Vector2(0.15 * sc, sc + 1)), EDGE)
-	# orc spawn tint
-	draw_rect(Rect2(to_screen(0, 0), Vector2(sim.W * sc, 3 * sc)), Color(0.91, 0.15, 0.1, 0.12))
 	# depth-sorted units and towers
 	var items: Array = sim.units.duplicate()
 	for t in sim.towers:
 		items.append(t)
 	items.sort_custom(func(a, b): return a.y < b.y)
+	var now := Time.get_ticks_msec() / 1000.0
+	_draw_under(now)
+	fx.heroes.draw_under(fx_look(self))
+	fx.draw_bodies(self)
+	_draw_drummers(now)
+	for u in sim.units:  # on the ground: below every unit
+		_draw_rings(u, now)
+	var in_air: Array = []  # a leaping Warlord: above everyone
 	for u in items:
 		if u.has("team"):
-			_draw_unit(u)
+			if u.team > 0 and not fx.heroes.leap(u).is_empty():
+				in_air.append(u)
+				continue
+			_draw_unit(u, now)
 		else:
-			_draw_tower(u)
+			_draw_tower(u, now)
+	for u in in_air:
+		_draw_unit(u, now)
+	_reach_ready = true
+	fx.draw_shots(self)
+	_draw_over(now)
+	powers.queue_redraw()
+	_draw_marks(now)
 	if Game.debug_lines:
 		_draw_debug()
 
 
-func _draw_unit(u: Dictionary) -> void:
-	var d: Dictionary = u.def
-	var c := to_screen(u.x, u.y)
-	Art.draw_unit(self, d, u.team, c, sc, u.hero)
-	# health bar for big units when hurt
-	if (u.hero or d.r >= 0.6) and u.hp < u.maxhp:
-		var w := float(d.r) * 2.0 * sc
-		var p := Vector2(c.x - w / 2, c.y - float(d.r) * sc - 6)
-		draw_rect(Rect2(p, Vector2(w, 3)), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(p, Vector2(w * u.hp / u.maxhp, 3)), Art.ORC_EYE if u.team < 0 else Color(0.4, 0.85, 0.4))
+## More of an event's own drawing, under and over the units (EventView).
+func _draw_under(_now: float) -> void:
+	pass
 
 
-func _draw_tower(t: Dictionary) -> void:
-	Art.draw_tower(self, t.def, to_screen(t.x, t.y), sc)
+func _draw_over(_now: float) -> void:
+	pass
+
+
+## Castle Siege: orc drummers standing on the earth between the roads (cc.drummers = spots in S).
+func _draw_drummers(now: float) -> void:
+	if sim.mode != "castle":
+		return
+	var spots: Array = sim.cc.get("drummers", [])
+	if spots.is_empty():
+		return
+	var d := sim._orc_def("drummer")
+	for p in spots:
+		var at := to_screen(float(p[0]), float(p[1]))
+		var beat := fposmod(now, 0.6) / 0.6
+		draw_arc(at, (1.0 + 1.6 * beat) * sc, 0.0, TAU, 28, Color(1.0, 0.25, 0.15, 0.8 * (1.0 - beat)), maxf(2.0, 0.15 * sc))
+		# they face the castle like every orc and stand still: only the arms beat the drum
+		# (attack poses, never the walking ones; Wesley, 2026-12-23)
+		var pose: int = Art.HIT if beat < 0.25 else (Art.WIND if beat >= 0.5 and beat < 0.75 else Art.STAND)
+		Art.draw_unit(self, d, -1, at, sc * 1.25, 0.0, Color.WHITE, pose)
+
+
+## Circles under healed and buffed units (Wesley picked them, 2026-12-24): green with plus signs =
+## gets life back, yellow turning dashes = faster attacks, red spikes = more damage, blue hexagon =
+## takes less damage (or has the Oracle's extra life). Several at once lie one around the other.
+## What holds a unit back lies closest to it, only the strongest one: ice spikes = frozen, stars =
+## stunned, snowflakes = slowed (picked by Wesley, 2026-12-24).
+func _draw_rings(u: Dictionary, now: float) -> void:
+	if float(u.get("healed", 0.0)) > 0.0 and now - float(u.get("heal_at", -9.0)) > HEAL_TIME * 0.8:
+		u.heal_at = now
+		u.heal_part = float(u.healed) / float(u.maxhp)
+		u.healed = 0.0
+	if u.has("boss") or u.hp <= 0.0 or not fx.heroes.leap(u).is_empty():
+		return
+	var at := to_screen(u.x, u.y)
+	var r := Art.body_of(u, sim.mode == "castle") * sc * RING_R
+	var spin := now + float(u.id) * 0.7
+	# Castle Siege: the orc drummers make every orc faster (balance events.siege orc_speed) = berserk
+	if u.team < 0 and sim.mode == "castle" and not sim.cc.get("drummers", []).is_empty():
+		_ring(8, at, r * 0.92, spin * 0.6)
+		r *= 1.2
+	if float(u.get("stun", 0.0)) > 0.0:
+		_ring(6 if _frozen(u) else 5, at, r, 0.0 if _frozen(u) else spin)
+		r *= 1.3
+	elif float(u.slow) > 0.0:
+		_ring(7, at, r, spin * 0.5)
+		r *= 1.22
+	if float(u.shield) > 0.0 or (float(u.hp) > float(u.maxhp) * 1.001 and not u.has("bubble")):
+		_ring(4, at, r, spin * 0.35)
+		r *= 1.14
+	if float(u.haste) > 0.0:
+		_ring(2, at, r, spin * 4.0)
+		r *= 1.14
+	if float(u.get("dmgb", 0.0)) > 0.0:
+		_ring(3, at, r * (1.0 + 0.05 * sin(spin * 8.0)), spin * 0.9)
+		r *= 1.2
+	var age := now - float(u.get("heal_at", -9.0))
+	if age < HEAL_TIME + 0.3:
+		var k := minf(1.0, age / HEAL_TIME)
+		var left := maxf(0.0, 1.0 - k * 1.15)
+		var fade := 1.0 - clampf((age - HEAL_TIME) / 0.3, 0.0, 1.0)
+		_ring(0, at, r * (0.75 + 0.25 * minf(1.0, k * 3.0)), 0.0, (0.35 + 0.65 * left) * fade)
+		if left > 0.0:
+			_ring(0, at, r * (0.8 + 0.55 * k), 0.0, 0.6 * left)
+		for i in 4:
+			var side := Vector2.ONE * r * 0.4
+			var c := at + Vector2.from_angle(spin * 0.8 + i * TAU / 4.0) * r
+			draw_texture_rect_region(RINGS, Rect2(c - side / 2.0, side), Rect2(256, 0, 256, 256), Color(1, 1, 1, (0.4 + 0.6 * left) * fade))
+
+
+static func _frozen(u: Dictionary) -> bool:
+	return float(u.get("stun", 0.0)) > 0.0 and float(u.get("ice", 0.0)) > 0.0
+
+
+## One cell of the rings picture (its circle has a radius of 84 of the 256 px), turned by ang.
+func _ring(cell: int, at: Vector2, r: float, ang: float, alpha := 1.0) -> void:
+	var half := r * 128.0 / 84.0
+	draw_set_transform(at, ang)
+	draw_texture_rect_region(RINGS, Rect2(-half, -half, half * 2.0, half * 2.0), Rect2(cell * 256, 0, 256, 256), Color(1, 1, 1, alpha))
+	draw_set_transform(Vector2.ZERO)
+
+
+## Units turn toward where they walk and waddle a little; "ang" and "seen_hp" are only for drawing.
+func _draw_unit(u: Dictionary, now: float) -> void:
+	var v := Vector2(float(u.get("vx", 0.0)), float(u.get("vy", 0.0)))
+	var up := Vector2.UP if u.team > 0 else Vector2.DOWN
+	var walking := v.length() > 0.35 and float(u.get("stun", 0.0)) <= 0.0
+	var want := up.angle_to(v) if walking else 0.0
+	if u.tg != null and not walking:
+		want = up.angle_to(Vector2(u.tg.x - u.x, u.tg.y - u.y))
+	elif u.team < 0 and not walking and not sim.camp.is_empty():
+		want = up.angle_to(Camp.centre(sim) - Vector2(u.x, u.y))  # beating on the bonfire
+	u.ang = lerp_angle(float(u.get("ang", 0.0)), want, 0.15)
+	u.gait = float(u.get("gait", float(u.id) * 0.37)) + (v.length() * get_process_delta_time() / STRIDE if not paused else 0.0)
+	var grow := Art.body_of(u, sim.mode == "castle") / Art.body(u.def.id)
+	var tint: Color = COLD if u.slow > 0.0 or _frozen(u) else Color.WHITE  # slowed and frozen ones are icy
+	var at := to_screen(u.x, u.y)
+	var pose := _pose(u, walking)
+	if float(u.get("spin", 0.0)) > 0.0:  # the Champion's whirlwind
+		u.ang = fx.heroes.spin_angle(u)
+		pose = Art.STAND
+	elif u.hero and fx.heroes.casting(u):
+		pose = Art.HIT
+	var jump: Array = fx.heroes.leap(u) if u.hero else []
+	if not jump.is_empty():
+		var high: float = jump[1]
+		at = to_screen(jump[0].x, jump[0].y)
+		Art.draw_prop(self, "dot", at, Art.body_of(u, false) * sc, Color(0, 0, 0, 0.4), 0.7)
+		at.y -= high * sc
+		grow *= 1.0 + 0.5 * high / HeroFx.LEAP_HIGH
+		pose = Art.WIND
+	Art.draw_unit(self, u.def, u.team, at, sc * grow, u.ang, tint, pose)
+	if float(u.hp) < float(u.get("seen_hp", u.hp)) - 0.01:
+		u.hurt_at = now
+		if now - float(u.get("hit_at", -9.0)) > HIT_TIME:
+			u.hit_at = now + fx.wait_for(u)  # flash when the arrow lands
+	u.seen_hp = u.hp
+
+
+## The top of a tower turns to its target, loads just before a shot and fires. "ang", "fired" (when it
+## last shot) and "last_t" are only for drawing.
+func _draw_tower(t: Dictionary, now: float) -> void:
+	var id: String = t.def.id
+	var c := to_screen(t.x, t.y)
+	_draw_reach(t, c, now)
+	if t.tg != null:
+		t.ang = lerp_angle(float(t.get("ang", 0.0)), Vector2.UP.angle_to(Vector2(t.tg.x - t.x, t.tg.y - t.y)), 0.2)
+	if t.t > float(t.get("last_t", 0.0)) + 0.01:
+		t.fired = now
+	t.last_t = t.t
+	var since := now - float(t.get("fired", -9.0))
+	var pose: int = [Art.STEP_A, Art.STAND, Art.STEP_B, Art.STAND][int(now * 5.0 + t.x) % 4]
+	match id:
+		"drum":  # left stick, right stick, left stick...
+			var beat := fposmod(now, 0.9)
+			pose = Art.STEP_A if beat < 0.14 else Art.STEP_B if beat >= 0.45 and beat < 0.59 else Art.WIND
+			# each beat a ring runs out to the edge of the drum's reach, which stays faintly marked
+			var k := fposmod(now, 0.9) / 0.9
+			var r0 := float(t.def.r) * sc
+			var reach := float(t.def.range) * sc
+			fx.ring(self, c, lerpf(r0, reach, ease(k, 0.5)), Color("e4ddc8"), 0.7 * (1.0 - k * k))
+		"spike", "frost":  # empty after the shot, then new ones grow
+			if since < 0.5:
+				pose = Art.HIT
+			elif since < 0.9:
+				pose = Art.WIND
+		_:
+			if since < 0.16:
+				pose = Art.HIT
+			elif t.tg != null and t.t < minf(0.35, float(t.def.cd) * 0.35):
+				pose = Art.WIND
+	Art.draw_tower(self, t.def, c, sc, pose, float(t.get("ang", 0.0)))
+
+
+var _reach_lv := {}       # tower id -> the level last seen, to notice a level-up
+var _reach_at := {}       # tower id -> when its reach started to show
+var _reach_ready := false # the first frame only records the levels (no flash on opening)
+const REACH_SHOW := 1.8   # seconds the reach shows after a level-up or a new tower, fading out
+
+
+## No tower shows its reach all the time (Wesley, 2026-12-23): after a level-up (or when it is
+## built) its reach at the new level shows for a moment and fades out. Quick level-ups restart it.
+func _draw_reach(t: Dictionary, c: Vector2, now: float) -> void:
+	if sim.has_method("is_hunt") and sim.is_hunt():
+		return   # Warlord Hunt: every tower reaches the boss, so no reach to show (Wesley, 2026-12-24)
+	var id := str(t.def.id)
+	var lv := int(t.get("lv", 0))
+	if not _reach_lv.has(id) or int(_reach_lv[id]) != lv:
+		if _reach_ready:
+			_reach_at[id] = now
+		_reach_lv[id] = lv
+	var age := now - float(_reach_at.get(id, -99.0))
+	if age >= REACH_SHOW:
+		return
+	var a := 1.0 - age / REACH_SHOW
+	var col := Color(0.6, 0.85, 1.0) if id == "frost" else Color(0.95, 0.85, 0.55)
+	var r := float(t.def.range) * sc
+	draw_circle(c, r, Color(col, 0.10 * a))
+	draw_arc(c, r, 0, TAU, 72, Color(col, 0.75 * a), 3.0)
+
+
+## Picture of a unit: pull back just before a strike, strike just after it, else step or stand.
+func _pose(u: Dictionary, walking: bool) -> int:
+	var at_gate: bool = sim.mode == "castle" and u.team < 0 and not walking
+	if u.tg != null or at_gate:
+		var part := minf(0.2, float(u.cd) * 0.3)
+		var t: float = float(u.get("bolt_t", u.t)) if u.def.role == "s" else float(u.t)
+		if t > u.cd - part:
+			return Art.HIT
+		if t < part:
+			return Art.WIND
+	if not walking:
+		return Art.STAND
+	return [Art.STEP_A, Art.STAND, Art.STEP_B, Art.STAND][int(floor(u.gait * 4.0)) % 4]
+
+
+## Hit flashes, and a life bar for every unit under attack: green = player, red = orcs.
+func _draw_marks(now: float) -> void:
+	var flashes := 0
+	for u in sim.units:
+		if u.has("boss"):   # his life is in the bar under the field
+			continue
+		var c := to_screen(u.x, u.y)
+		var since := now - float(u.get("hit_at", -9.0))
+		if flashes < MAX_FLASHES and since >= 0.0 and since < HIT_TIME:
+			flashes += 1
+			Art.draw_prop(self, "star", c, Art.body_of(u, sim.mode == "castle") * 0.85 * sc)
+		var healing := now - float(u.get("heal_at", -9.0))
+		if u.hp < u.maxhp and minf(now - float(u.get("hurt_at", -9.0)), healing) < BAR_TIME:
+			var big: bool = u.hero or u.def.r >= 0.6
+			var br := Art.body_of(u, sim.mode == "castle")
+			var w := br * 2.2 * sc
+			var h := 5.0 if big else 4.0
+			var p := Vector2(c.x - w / 2, c.y - br * sc * 1.15 - h - 2.0)
+			var edge := 2.0 if big else 1.5
+			draw_rect(Rect2(p, Vector2(w, h)).grow(edge), Art.INK)
+			var full := clampf(u.hp / u.maxhp, 0.0, 1.0)
+			draw_rect(Rect2(p, Vector2(w * full, h)), Art.HP_ORC if u.team < 0 else Art.HP_TROOP)
+			if healing < HEAL_TIME:  # the part it just got back is lighter for a moment
+				var part := minf(full, float(u.heal_part))
+				draw_rect(Rect2(p + Vector2(w * (full - part), 0), Vector2(w * part, h)), Color(0.94, 1.0, 0.88, 1.0 - healing / HEAL_TIME))
 
 
 ## Debug overlay (menu toggle): target lines and movement arrows for every unit and tower.
