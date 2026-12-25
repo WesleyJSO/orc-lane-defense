@@ -1,8 +1,8 @@
 class_name UnitRow
 extends PanelContainer
 ## One troop, hero or tower in a list, the same in the main game and in every event (picture approved
-## by Wesley, 2026-12-24): picture with "Lv N" (opens the unit's card), name, three stats, and the buy
-## button with what the next level adds under it. The card has the colour of the rarity (troops: of
+## by Wesley, 2026-12-24): picture with "Lv N" (opens the unit's card), name, three stats, each with what
+## the next level adds to it in green under it (Wesley, 2026-12-25), and the buy button. The card has the colour of the rarity (troops: of
 ## the diamond stage), fading to grey.
 
 const EDGE := Color("262b31")
@@ -10,6 +10,7 @@ const TIER := [Color("2b3037"), Color("2f363e"), Color("3a3158"), Color("57401b"
 const STAGE := [Color("2b3037"), Color("3d322a"), Color("343c46"), Color("24344f"), Color("3a3158"), Color("57401b")]   # troops, by stage
 const PIC := 92.0
 const BUFF_EDGE := 1   # px of the edge of a buffed number, here and in the card (thin: Wesley, 2026-12-25)
+const CHIP_H := 54.0   # the same with and without a gain
 const STATS := 3   # how many a row shows (Wesley, 2026-12-24)
 
 var m: Control                 # main.gd
@@ -20,7 +21,6 @@ var _lv: Label
 var _check: TextureRect
 var _chips: HBoxContainer
 var _chip_key := "#"
-var _gain: HBoxContainer
 var _tint := Color(0, 0, 0, 0)
 var _on := false
 
@@ -75,23 +75,11 @@ func _build(kind: String, open: Callable, b: Button) -> void:
 	_chips = HBoxContainer.new()
 	_chips.add_theme_constant_override("separation", 6)
 	v.add_child(_chips)
-	var side := VBoxContainer.new()
-	side.alignment = BoxContainer.ALIGNMENT_CENTER
-	side.add_theme_constant_override("separation", 1)
-	h.add_child(side)
-	b.custom_minimum_size = Vector2(146, 62)
+	b.custom_minimum_size = Vector2(146, 76)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.add_theme_font_size_override("font_size", 26)
 	b.add_theme_constant_override("icon_max_width", 38)
-	side.add_child(b)
-	_gain = HBoxContainer.new()
-	_gain.alignment = BoxContainer.ALIGNMENT_CENTER
-	_gain.add_theme_constant_override("separation", 5)
-	_gain.visible = false
-	_gain.add_child(m._icon("damage", 24))
-	var g: Label = m._label("", 20)
-	g.add_theme_color_override("font_color", m.GREEN)
-	_gain.add_child(g)
-	side.add_child(_gain)
+	h.add_child(b)
 
 
 func show_level(text: String) -> void:
@@ -102,7 +90,8 @@ func show_level(text: String) -> void:
 		queue_redraw()
 
 
-## items: [[icon id, text], ...], the most important first. buffs (BuffLook.now): these numbers take
+## items: [[icon id, text, what the next level adds or ""], ...], the most important first
+## (main._tiles_of). buffs (BuffLook.now): these numbers take
 ## the buff's colour, in the same size (Wesley, 2026-12-25).
 func show_stats(items: Array, buffs := {}) -> void:
 	items = items.slice(0, STATS)
@@ -117,8 +106,12 @@ func show_stats(items: Array, buffs := {}) -> void:
 		for it in items:
 			_chips.add_child(_chip(it[0]))
 	for i in items.size():
-		var l := _chips.get_child(i).get_child(0).get_child(1) as Label
+		var v := _chips.get_child(i).get_child(0).get_child(1)
+		var l := v.get_child(0) as Label
 		l.text = str(items[i][1])
+		var g := v.get_child(1) as Label
+		g.text = str(items[i][2])
+		g.visible = g.text != ""
 		_show_buff(_chips.get_child(i), l, buffs[items[i][0]].col if buffs.has(items[i][0]) else null)
 
 
@@ -137,11 +130,9 @@ func _show_buff(chip: PanelContainer, l: Label, col: Variant) -> void:
 		sb.border_color = col
 
 
-## What the next level adds to the first stat; an empty text hides it.
-func show_gain(g: Array) -> void:
-	_gain.visible = str(g[1]) != ""
-	(_gain.get_child(0) as TextureRect).texture = Art.icon(g[0])
-	(_gain.get_child(1) as Label).text = str(g[1])
+## The gains the row shows, "" for a stat that does not grow.
+func gains() -> Array:
+	return _chips.get_children().map(func(c): return c.get_child(0).get_child(1).get_child(1).text)
 
 
 ## In battle: green edge and a check.
@@ -159,6 +150,7 @@ func _chip(id: String) -> PanelContainer:
 	sb.set_content_margin_all(3)
 	sb.content_margin_right = 8
 	p.add_theme_stylebox_override("panel", sb)
+	p.custom_minimum_size.y = CHIP_H
 	var h := HBoxContainer.new()
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_theme_constant_override("separation", 4)
@@ -166,7 +158,17 @@ func _chip(id: String) -> PanelContainer:
 	h.add_child(m._icon(id, 27))
 	var l: Label = m._label("", 21)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(l)
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", -3)
+	h.add_child(v)
+	v.add_child(l)
+	var g: Label = m._label("", 18)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.add_theme_color_override("font_color", m.GREEN)
+	g.visible = false
+	v.add_child(g)
 	m._hint_on(p, id)
 	return p
 

@@ -744,20 +744,21 @@ func _troop_row(t: Dictionary) -> Control:
 	var row := UnitRow.make(self, t, "troop", _troop_popup.bind(t), _gold_button(func(): return Game.troop_cost(t), level_up))
 	_dyn.append(func():
 		var lv := Game.troop_level(t.id)
-		var dmg := _troop_dmg(t)
+		var now := {"damage": _troop_dmg(t), "life": _troop_hp(t), "rate": battle.sim.troop_rate(t.id)}
+		var k := BattleSim.troop_mult_for(Game.B, lv + 1) / BattleSim.troop_mult_for(Game.B, lv)
+		var next := {"damage": now.damage * k, "life": now.life * k,
+			"rate": now.rate * BattleSim.rate_mult_for(Game.B, lv + 1) / BattleSim.rate_mult_for(Game.B, lv)}
 		row.show_level(tr("Lv %d") % (lv + 1))  # level shown from 1
 		# attack, life, then troops per second (Wesley, 2026-12-23)
 		var buffs := BuffLook.now(battle.sim, str(t.id))
-		var v := BuffLook.applied({"damage": dmg, "life": _troop_hp(t)}, buffs)
-		row.show_stats([["damage", _amount(v.damage)], ["life", _amount(v.life)], ["rate", "%.2f/s" % battle.sim.troop_rate(t.id)]], buffs)
-		var k := BattleSim.troop_mult_for(Game.B, lv + 1) / BattleSim.troop_mult_for(Game.B, lv)
-		row.show_gain(["damage", _plus(dmg * (k - 1.0))]))
+		var v := BuffLook.applied(now, buffs)
+		row.show_stats(_tiles_of([["damage", _amount(v.damage)], ["life", _amount(v.life)], ["rate", "%.2f/s" % v.rate]], now, next), buffs))
 	return row
 
 
 ## A gain with its sign; small ones keep their decimal.
 func _plus(x: float) -> String:
-	return "" if x <= 1e-6 else "+" + (Game.fmt(x) if x >= 10.0 else Game.num(x, 1 if x >= 0.1 else 2))
+	return "" if x <= 1e-6 else "+" + (Game.fmt(x) if x >= 10.0 else Game.num(x, 1 if x >= 0.1 else 2 if x >= 0.005 else 3))
 
 
 ## Damage or life: under 10 it keeps a decimal, so the first levels show their small gains.
@@ -842,19 +843,12 @@ func _tile_buffs(buffs: Dictionary, v: Dictionary) -> Dictionary:
 ## What a stat gains from values a to b, "" when nothing.
 func _gain_of(id: String, a: Dictionary, b: Dictionary) -> String:
 	var t := _plus(float(b.get(id, 0.0)) - float(a.get(id, 0.0)))
+	if id == "slow":   # shown as -40%, so more of it is a bigger minus
+		t = t.replace("+", "-")
 	return t + "%" if t != "" and PERCENT.has(id) else t
 
 
-## For under the price of a row: what the next level adds to the first of its three stats that grows.
-func _row_gain(items: Array, now: Dictionary, next: Dictionary) -> Array:
-	for it in items.slice(0, UnitRow.STATS):
-		var g := _gain_of(it[0], now, next)
-		if g != "":
-			return [it[0], g]
-	return ["damage", ""]
-
-
-## Tiles of a unit's card: items with what each gains (next empty: no gains).
+## Numbers of a unit's row or the tiles of its card: items with what each gains (next empty: no gains).
 func _tiles_of(items: Array, now: Dictionary, next: Dictionary) -> Array:
 	var out: Array = []
 	for it in items:
@@ -1072,7 +1066,8 @@ func _squad_row(d: Dictionary) -> Control:
 		row.show_on(Game.is_selected(d))
 		var buffs := BuffLook.now(battle.sim, str(d.id))
 		var items := _unit_items(now[0], BuffLook.applied(now[1], buffs))
-		row.show_stats(items, buffs)
+		var top: bool = lv >= Game.level_cap(d)
+		row.show_stats(_tiles_of(items, now[1], _squad_at(d, lv + 1)[1] if owned and not top else {}), buffs)
 		if not owned:
 			var sig := Game.is_warden(d)
 			var price := int(Game.B.stars.warden_sigils) if sig else int(d.diamonds)
@@ -1080,17 +1075,14 @@ func _squad_row(d: Dictionary) -> Control:
 			b.text = str(price)
 			b.modulate.a = 0.55 if (Game.sigils if sig else Game.diamonds) < price else 1.0
 			return
-		if lv >= Game.level_cap(d):
+		if top:
 			b.icon = null
 			b.text = tr("Max")
 			b.disabled = true
-			row.show_gain(["damage", ""])
 			return
 		_side_icon(b, "glory", 38)
 		b.text = Game.fmt(Game.level_cost(d))
-		b.disabled = Game.points < Game.level_cost(d)
-		var next := _squad_at(d, lv + 1)
-		row.show_gain(_row_gain(items, now[1], next[1])))
+		b.disabled = Game.points < Game.level_cost(d))
 	return row
 
 

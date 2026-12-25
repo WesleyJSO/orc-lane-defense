@@ -244,6 +244,12 @@ func _ready() -> void:
 		var rows: Array = main.list.get_children().filter(func(c): return c is UnitRow and not c.is_queued_for_deletion())
 		ok(rows.size() == (10 if t == "heroes" else 9), "%s: a row each" % t)
 		ok(rows.all(func(u): return u._chips.get_child_count() == 3), "%s: three stats on every row" % t)
+		# the next level's gain sits under each number it raises; a locked unit shows none
+		ok(rows.all(func(u): return u.gains().all(func(g): return g == "") != Game.owns(u.def) or Game.squad_level(u.def) >= Game.level_cap(u.def)), "%s: gains only on owned units" % t)
+	main._on_tab("army")
+	await get_tree().process_frame
+	var troop_rows: Array = main.list.get_children().filter(func(c): return c is UnitRow and not c.is_queued_for_deletion())
+	ok(not troop_rows.is_empty() and troop_rows.all(func(u): return u.gains().all(func(g): return g.begins_with("+") and g != "+0")), "troops: attack, life and troops per second each show their gain")
 	ok(main.tab_btns.keys()[-1] == "shop", "shop is the rightmost tab")
 	# shop: mock purchase
 	var gems := Game.diamonds

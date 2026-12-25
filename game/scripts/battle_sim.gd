@@ -551,6 +551,10 @@ static func troop_mult_for(B_: Dictionary, lvl: int) -> float:
 	return (1.0 + u.stat_per_level * lvl) * pow(1.0 + float(u.milestone_bonus), int(lvl / int(u.milestone_every)))
 
 
+static func rate_mult_for(B_: Dictionary, lvl: int) -> float:
+	return 1.0 + float(B_.upgrade.rate_per_level) * lvl
+
+
 func troop_mult(id: String) -> float:
 	return troop_mult_for(B, int(troop_levels.get(id, 0)))
 
@@ -787,7 +791,7 @@ func _make_unit(def: Dictionary, team: int, x: float, y: float, mult: float) -> 
 
 ## Units per second for one troop type: upgrades raise it (the game's "speed" comes from upgrades).
 func troop_rate(id: String) -> float:
-	return float(_troop_def(id).rate) * (1.0 + B.upgrade.rate_per_level * float(troop_levels.get(id, 0))) * (1.0 + float(glory_up.get("rate", 0.0)))
+	return float(_troop_def(id).rate) * rate_mult_for(B, int(troop_levels.get(id, 0))) * (1.0 + float(glory_up.get("rate", 0.0)))
 
 
 ## Where new troops and heroes come in: just below the bottom edge of the screen

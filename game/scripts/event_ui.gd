@@ -547,8 +547,8 @@ func _unit_row(uid: String, kind: String) -> Control:
 		row.show_level(tr("Lv %d") % (lv + 1))
 		var buffs := BuffLook.now(Events.sim, uid)
 		var items: Array = m._unit_items(_ld(d), BuffLook.applied(_values(d, kind), buffs)).slice(0, UnitRow.STATS)
-		row.show_stats(items, buffs)
-		row.show_gain(["damage", ""] if Events.level_maxed(uid) else m._row_gain(items, _values(d, kind), _values(d, kind, lv + 1))))
+		var next := {} if Events.level_maxed(uid) else _values(d, kind, lv + 1)
+		row.show_stats(m._tiles_of(items, _values(d, kind), next), buffs))
 	return row
 
 
