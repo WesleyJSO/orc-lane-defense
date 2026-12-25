@@ -101,7 +101,7 @@ func _ready() -> void:
 	main._update_dynamic()
 	for i in 5:
 		main._process_hold(0.1)
-	ok(main._hold_btn != null, "finger down on a disabled button: the hold goes on")
+	ok(main._holding, "finger down on a disabled button: the hold goes on")
 	main._refresh()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -112,15 +112,13 @@ func _ready() -> void:
 		lv_twin += Game.troop_level(t)
 	for i in 5:
 		main._process_hold(0.1)
-	var tw: Button = main._hold_twin()
-	print("hold dbg: held=", main._hold_btn, " twin=", tw, " dis=", tw.disabled if tw else null, " t=", main._hold_t, " gap=", main._hold_gap, " finger=", main._finger_on(tw) if tw else null, " lv=", Game.owned_troops.map(func(x): return Game.troop_level(x)), " act=", main._hold_action)
 	var lv_after := 0
 	for t in Game.owned_troops:
 		lv_after += Game.troop_level(t)
 	ok(lv_after > lv_twin + 2, "list rebuilt under the finger: the hold moves to the new button and buys")
 	main.ptr_down = false
 	main._process_hold(0.1)
-	ok(main._hold_btn == null, "finger up: the hold ends")
+	ok(not main._holding, "finger up: the hold ends")
 	Game.gold = gold_hold
 	# maxed rank shows Max, never a negative price
 	Game.troop_ranks[Game.owned_troops[0]] = int(Game.B.gem_upgrade.max)
