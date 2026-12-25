@@ -1354,6 +1354,11 @@ func _front_ahead(u: Dictionary) -> bool:
 	return false
 
 
+## The most extra attack speed a troop can get from all bonuses together (balance haste_cap).
+static func haste_cap(B_: Dictionary) -> float:
+	return float(B_.get("haste_cap", 1.5))
+
+
 ## Aura powers, recomputed every step before anyone acts:
 ## haste (allies attack faster), shield (allies take less damage), slow (orcs move slower).
 func _auras() -> void:
@@ -1374,7 +1379,11 @@ func _auras() -> void:
 			if Vector2(o.x - s.x, o.y - s.y).length() > rad:
 				continue
 			if o.team == side:
-				o.haste = max(o.haste, float(def.get("haste", 0.0)))
+				# troops add up every attack-speed bonus (Wesley, 2026-12-25); orcs keep the strongest one
+				if side == 1:
+					o.haste = minf(o.haste + float(def.get("haste", 0.0)), haste_cap(B))
+				else:
+					o.haste = max(o.haste, float(def.get("haste", 0.0)))
 				o.shield = max(o.shield, float(def.get("shield", 0.0)))
 			else:
 				o.slow = max(o.slow, float(def.get("slow", 0.0)))

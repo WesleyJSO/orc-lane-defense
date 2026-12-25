@@ -170,6 +170,26 @@ func test_powers(B: Dictionary) -> void:
 	var before: float = me.hp
 	s._hit(me, 10.0, 0.0, -1)
 	ok(me.hp > before - 10.0, "shield reduces damage")
+	# attack-speed bonuses add up for troops (Wesley, 2026-12-25), up to haste_cap
+	var drum_d: Dictionary = {}
+	for t in B.towers:
+		if t.id == "drum":
+			drum_d = t
+	var sage_d: Dictionary = {}
+	for h in B.heroes:
+		if h.id == "sage":
+			sage_d = h
+	var sg: Dictionary = s._make_unit(sage_d, 1, 9.2, 14.2, 1.0)
+	s.units.append(sg)
+	s.towers = [{"def": drum_d, "x": 9.0, "y": 13.0, "r": 1.2, "t": 0.0, "tg": null},
+		{"def": drum_d, "x": 9.5, "y": 13.0, "r": 1.2, "t": 0.0, "tg": null}]
+	s._build_grid()
+	s._auras()
+	ok(absf(me.haste - (2.0 * float(drum_d.haste) + float(sage_d.haste))) < 1e-4, "two drums and the Sage add up their attack speed")
+	for i in 20:
+		s.towers.append({"def": drum_d, "x": 9.0, "y": 13.5, "r": 1.2, "t": 0.0, "tg": null})
+	s._auras()
+	ok(absf(me.haste - BattleSim.haste_cap(B)) < 1e-4, "attack speed bonuses stop at haste_cap")
 
 
 ## Hero stars: caps, Sigil costs, owned bonus, and every star-5 ability fires in a battle.

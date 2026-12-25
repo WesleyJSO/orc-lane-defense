@@ -92,7 +92,7 @@ static func step(sim: BattleSim, dt: float, army: float) -> void:
 			u.ice = maxf(0.0, float(u.get("ice", 0.0)) - dt)
 		if u.get("bh_t", 0.0) > 0.0:
 			u.bh_t -= dt
-			u.haste = maxf(u.haste, float(u.bh))
+			u.haste = minf(u.haste + float(u.bh), BattleSim.haste_cap(sim.B))   # Time Ward adds to the drums
 		if u.get("bsl_t", 0.0) > 0.0:
 			u.bsl_t -= dt
 			u.slow = maxf(u.slow, float(u.bsl))
@@ -111,7 +111,7 @@ static func step(sim: BattleSim, dt: float, army: float) -> void:
 		if p.has("always5") and st >= 5:
 			for o in sim.units:
 				if o.team == 1:
-					o.haste += float(p.always5)
+					o.haste = minf(o.haste + float(p.always5), BattleSim.haste_cap(sim.B))
 		if u.get("spin", 0.0) > 0.0:
 			_spin(sim, u, p, dt, army)
 		if u.get("aegis", 0.0) > 0.0:

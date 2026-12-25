@@ -307,7 +307,7 @@
    "share": 0.05,
    "cost": 6000,
    "respawn": 15,
-   "haste": 0.3,
+   "haste": 0.18,
    "diamonds": 720,
    "hp_share": 0.06,
    "castle": {"hp": 350, "atk": 25, "share": 0.0}
@@ -374,6 +374,7 @@
    "castle": {"hp": 2500, "atk": 30, "share": 0.0}
   }
  ],
+ "haste_cap": 1.5,
  "level_gains": {
   "_doc": "Besides damage, each level adds `per` to the stat (on top of the base; atk_speed = fraction faster), up to `max`. Damage per hit gives part back: it is divided by 1 + worth x gain / base. Main game and event alike. Supports (drum, frost, healers) only grow their effect. Once every stat of a no-attack tower is at max the level button shows Max.",
   "arrow": {"atk_speed": {"per": 0.03, "max": 1.0, "worth": 1.0}},
@@ -383,10 +384,10 @@
   "cannon": {"splash": {"per": 0.025, "max": 0.8, "worth": 0.8}},
   "fire": {"splash": {"per": 0.02, "max": 0.65, "worth": 0.8}},
   "lightning": {"chain": {"per": 0.15, "max": 5, "worth": 0.6}},
-  "drum": {"haste": {"per": 0.005, "max": 0.25}, "range": {"per": 0.06, "max": 3.0}},
+  "drum": {"haste": {"per": 0.003, "max": 0.15}, "range": {"per": 0.06, "max": 3.0}},
   "frost": {"slow": {"per": 0.004, "max": 0.2}, "range": {"per": 0.06, "max": 3.0}},
   "chaplain": {"heal": {"per": 0.001, "max": 0.04}},
-  "sage": {"haste": {"per": 0.004, "max": 0.2}},
+  "sage": {"haste": {"per": 0.0024, "max": 0.12}},
   "oracle": {"shield": {"per": 0.003, "max": 0.15}, "heal": {"per": 0.0008, "max": 0.03}}
  },
  "towers": [
@@ -431,7 +432,7 @@
    "cd": 1.0,
    "share": 0.0,
    "cost": 350,
-   "haste": 0.25,
+   "haste": 0.15,
    "diamonds": 120
   },
   {
@@ -1492,7 +1493,7 @@
    "chaplain": {"cd": 12, "heal": 0.15, "armor3": 0.1, "armor_t": 5, "p2": {"k": "heal", "v": 0.2}, "p4": {"k": "cdr", "v": 0.25}},
    "warlord": {"cd": 12, "mult": 3, "radius": 2.0, "stun3": 1.5, "count5": 2, "p2": {"k": "hp", "v": 0.25}, "p4": {"k": "cdr", "v": 0.25}},
    "sharpshooter": {"every": 6, "every5": 4, "mult": 5, "p2": {"k": "range", "v": 0.15}, "p4": {"k": "atk", "v": 0.25}},
-   "sage": {"cd": 15, "haste": 0.6, "t": 5, "slow3": 0.3, "always5": 0.15, "p2": {"k": "aura", "v": 0.2}, "p4": {"k": "cdr", "v": 0.25}},
+   "sage": {"cd": 15, "haste": 0.4, "t": 5, "slow3": 0.3, "always5": 0.1, "p2": {"k": "aura", "v": 0.2}, "p4": {"k": "cdr", "v": 0.25}},
    "champion": {"cd": 12, "t": 3, "tick": 0.5, "mult": 1.0, "radius": 2.0, "pull3": 0.3, "heal5": 0.02, "p2": {"k": "hp", "v": 0.25}, "p4": {"k": "cdr", "v": 0.25}},
    "stormcaller": {"cd": 10, "count": 5, "mult": 3, "stun3": 1.0, "p2": {"k": "chain", "v": 2}, "p4": {"k": "atk", "v": 0.25}},
    "oracle": {"cd": 15, "shield": 0.2, "t": 5, "burst3": 0.5, "freeze5": 3.0, "p2": {"k": "shield", "v": 0.2}, "p4": {"k": "cdr", "v": 0.25}},

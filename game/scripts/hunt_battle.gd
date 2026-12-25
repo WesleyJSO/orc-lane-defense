@@ -223,7 +223,7 @@ static func _auras(s: BattleSim) -> void:
 	for src in sources:
 		for u in s.units:
 			if u.team > 0:
-				u.haste = maxf(u.haste, float(src.def.get("haste", 0.0)))
+				u.haste = minf(u.haste + float(src.def.get("haste", 0.0)), BattleSim.haste_cap(s.B))   # bonuses add up
 				u.shield = maxf(u.shield, float(src.def.get("shield", 0.0)))
 			else:
 				u.slow = maxf(u.slow, float(src.def.get("slow", 0.0)))
