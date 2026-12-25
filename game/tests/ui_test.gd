@@ -81,7 +81,7 @@ func _ready() -> void:
 	main._on_hold_start(buy, act)
 	main._hold_gap = main.HOLD_GAP_MIN
 	main._hold_t = 0.0
-	var gold0 := Game.gold
+	var gold_hold := Game.gold
 	Game.gold = 0.0
 	for i in 5:
 		main._hold_tick(0.1)
@@ -91,7 +91,7 @@ func _ready() -> void:
 	main._hold_tick(0.001)
 	ok(Game.troop_level(Game.owned_troops[0]) > lv_wait, "gold back: the held button buys again at once")
 	main._on_hold_end()
-	Game.gold = gold0
+	Game.gold = gold_hold
 	# maxed rank shows Max, never a negative price
 	Game.troop_ranks[Game.owned_troops[0]] = int(Game.B.gem_upgrade.max)
 	main._update_dynamic()
