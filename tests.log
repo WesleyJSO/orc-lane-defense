@@ -1,0 +1,1671 @@
++ cd game
++ timeout 200 /home/runner/godot-editor/godot --headless --script res://tests/run_tests.gd
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+map 1: cleared (kills) after 146s, gold 160, kills 120 / 120, peak units 92
+layout twin     cleared (kills) after 95s, kills 166/166, base 100, gates [false], peak 132 units, 5.19 ms/step
+layout short    cleared (kills) after 114s, kills 166/166, base 81, gates [false], peak 134 units, 5.17 ms/step
+layout wish     cleared (kills) after 102s, kills 166/166, base 100, gates [false], peak 139 units, 5.42 ms/step
+layout fork     cleared (kills) after 59s, kills 166/166, base 100, gates [false, false], peak 137 units, 7.45 ms/step
+layout bridges  cleared (kills) after 85s, kills 166/166, base 100, gates [false, false], peak 125 units, 5.19 ms/step
+layout chain    cleared (kills) after 64s, kills 166/166, base 100, gates [false], peak 140 units, 6.63 ms/step
+layout cross    cleared (kills) after 78s, kills 166/166, base 100, gates [false, false], peak 148 units, 6.32 ms/step
+layout trident  cleared (kills) after 82s, kills 166/166, base 100, gates [false, false, false], peak 132 units, 6.31 ms/step
+layout three    cleared (kills) after 74s, kills 166/166, base 100, gates [false, false, false], peak 134 units, 4.82 ms/step
+layout four     cleared (kills) after 69s, kills 166/166, base 100, gates [false, false, false, false], peak 133 units, 5.73 ms/step
+max-out: 61790 diamonds = US$ 514
+  top orc brute x 1.81 y -0.88 route 0 low 1 flow (0.0, 1.0) tg false slow 0.00 spd 2.10
+  top orc orc_archer x 14.53 y -1.73 route 2 low 1 flow (-0.252725, 0.967538) tg false slow 0.00 spd 2.40
+  top orc orc_archer x 3.22 y -1.66 route 0 low 1 flow (0.0, 1.0) tg false slow 0.00 spd 2.40
+  top orc grunt x 15.37 y -2.71 route 2 low 1 flow (-0.562097, 0.827072) tg false slow 0.00 spd 2.70
+castle siege: running, level 8 after 300s, gate 300/300, gold 794, kills 15/90, spawned 36, orcs 21 (21 above hero_top, top y -2.7)
+castle hunt: running, level 28 after 300s, gate 300/300, gold 8776, kills 0/1, spawned 0, orcs 5 (0 above hero_top, top y 10.8)
+  top orc goblin x 25.78 y 0.56 route 0 low -1 flow - tg false slow 0.00 spd 3.77
+  top orc orc_archer x 19.21 y -0.38 route 0 low -1 flow - tg false slow 0.00 spd 2.08
+castle horde: running, level 11 after 300s, gate 300/300, gold 1620, kills 127/200, spawned 179, orcs 52 (18 above hero_top, top y -0.4)
+castle fresh: running, level 3 after 120s, gate 136/300, kills 9/90
+hunt: running, level 7 after 16 s
+castle chaplain alone: failed, level 1, kills 1/90 after 29 s
+castle oracle alone: failed, level 2, kills 62/90 after 75 s
+camp night 1: 26 s, bonfire 300/300
+796 checks, 0 failed
+[analytics] session_start {  }
++ timeout 120 /home/runner/godot-editor/godot --headless res://tests/ui_test.tscn
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[analytics] session_start {  }
+[analytics] level_start { "map": 1 }
+[analytics] ad_banner_shown {  }
+ok: first launch asks about statistics and crash reports
+[analytics] consent { "granted": true }
+ok: consent saved
+ok: no Remove ads offer on the very first launch
+ok: the Remove ads offer opens
+ok: new game starts with 2 troops
+ok: start diamonds
+ok: gold buttons on the rows disabled without gold (2)
+ok: gold button on the row
+[analytics] tutorial_step { "step": 2, "map": 1 }
+ok: level button does not open the troop card
+ok: troop card opens
+ok: no gold button in the card
+ok: holding buys many levels
+ok: hold speeds up to the limit
+ok: out of gold: the hold waits, keeping its speed
+ok: gold back: the held button buys again at once
+ok: finger down on a disabled button: the hold goes on
+ok: list rebuilt under the finger: the hold moves to the new button and buys
+ok: finger up: the hold ends
+ok: no -1 price: 
+ok: no -1 price: Max
+ok: maxed rank shows Max
+ok: buy troop slot with diamonds
+ok: 3 troop choices
+ok: pick a troop
+ok: army has 3 troops
+ok: diamonds tip shows
+[analytics] tutorial_step { "step": 3, "map": 1 }
+ok: diamonds tip goes away by itself
+ok: closing the troop choice without picking: Add opens it again
+[analytics] tab_open { "tab": "heroes", "map": 1 }
+[analytics] tab_open { "tab": "shop", "map": 1 }
+[analytics] shop_view { "map": 1, "diamonds": 0 }
+[analytics] short_of_diamonds { "cost": 45, "have": 0 }
+ok: no diamonds leads to the shop
+ok: the shop shows the diamond packs
+ok: three diamond tiles with their price
+[analytics] tab_open { "tab": "army", "map": 1 }
+ok: enough diamonds: no shop
+ok: buy hero 0 with diamonds
+ok: buy tower 0 with diamonds
+ok: buy hero 1 with diamonds
+ok: buy tower 1 with diamonds
+ok: buy hero 2 with diamonds
+ok: buy tower 2 with diamonds
+ok: buy hero 3 with diamonds
+ok: buy tower 3 with diamonds
+ok: max 3 heroes and 3 towers in battle
+ok: 4th hero cannot join
+ok: hero levels up with reset points
+ok: new heroes wait for the next map
+[analytics] tab_open { "tab": "heroes", "map": 1 }
+ok: 0 stars: level cap 10
+ok: star needs 5 Sigils
+ok: star 1 raises the cap to 18
+ok: levels again after a star
+ok: no star for a hero you do not own
+ok: Warden is a hero, locked
+ok: Warden needs 10 Sigils
+ok: Warden unlocked with Sigils, not diamonds
+ok: owning a hero raises the owned bonus
+ok: Warden takes a 4th spot
+[analytics] tab_open { "tab": "heroes", "map": 1 }
+ok: hero card shows its numbers in tiles
+ok: hero card with stars opens
+[analytics] level_start { "map": 1 }
+ok: 3 heroes + the Warden on the next map
+ok: 3 towers placed at random
+ok: tower on high ground
+ok: tower on high ground
+ok: tower on high ground
+ok: boost button shows after opening
+[analytics] tab_open { "tab": "army", "map": 1 }
+ok: tab army has rows
+[analytics] tab_open { "tab": "heroes", "map": 1 }
+ok: tab heroes has rows
+[analytics] tab_open { "tab": "prestige", "map": 1 }
+ok: tab prestige has rows
+[analytics] tab_open { "tab": "towers", "map": 1 }
+ok: tab towers has rows
+[analytics] tab_open { "tab": "shop", "map": 1 }
+[analytics] shop_view { "map": 1, "diamonds": 98575 }
+ok: tab shop has rows
+[analytics] tab_open { "tab": "heroes", "map": 1 }
+ok: heroes: a row each
+ok: heroes: three stats on every row
+ok: heroes: gains only on owned units
+[analytics] tab_open { "tab": "towers", "map": 1 }
+ok: towers: a row each
+ok: towers: three stats on every row
+ok: towers: gains only on owned units
+[analytics] tab_open { "tab": "army", "map": 1 }
+ok: troops: attack, life and troops per second each show their gain
+ok: a row is as tall as its picture, so three fit (106 px)
+ok: shop is the rightmost tab
+[analytics] shop_buy { "item": "d_small" }
+ok: shop pack adds diamonds
+ok: boost lasts 1 hour, gold x2
+ok: menu opens
+ok: glossary opens
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: gold
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: diamond
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: glory
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: sigil
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: level
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: map
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: orcs
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: base
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: rate
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: troops
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: damage
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: life
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: rate
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: damage
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: life
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: rate
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: damage
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: life
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: rate
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: damage
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: life
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: rate
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: glossary icon is drawn: gold
+ok: glossary icon is drawn: diamond
+ok: glossary icon is drawn: glory
+ok: glossary icon is drawn: sigil
+ok: glossary icon is drawn: crest
+ok: glossary icon is drawn: crest_hunt
+ok: glossary icon is drawn: crest_horde
+ok: glossary icon is drawn: ticket
+ok: glossary icon is drawn: settings
+ok: glossary icon is drawn: daily
+ok: glossary icon is drawn: missions
+ok: glossary icon is drawn: heropass
+ok: glossary icon is drawn: offer
+ok: glossary icon is drawn: boost
+ok: glossary icon is drawn: castle
+ok: glossary icon is drawn: activities
+ok: glossary icon is drawn: chat
+ok: glossary icon is drawn: back
+ok: glossary icon is drawn: close
+ok: glossary icon is drawn: army
+ok: glossary icon is drawn: heroes
+ok: glossary icon is drawn: towers
+ok: glossary icon is drawn: shop
+ok: glossary icon is drawn: prizes
+ok: glossary icon is drawn: prestige
+ok: glossary icon is drawn: prestige_ev
+ok: glossary icon is drawn: prestige_hunt
+ok: glossary icon is drawn: prestige_horde
+ok: glossary icon is drawn: ranking
+ok: glossary icon is drawn: orcs
+ok: glossary icon is drawn: troops
+ok: glossary icon is drawn: map
+ok: glossary icon is drawn: level
+ok: glossary icon is drawn: base
+ok: glossary icon is drawn: campfire
+ok: glossary icon is drawn: timer
+ok: glossary icon is drawn: levelup
+ok: glossary icon is drawn: rank
+ok: glossary icon is drawn: star
+ok: glossary icon is drawn: damage
+ok: glossary icon is drawn: life
+ok: glossary icon is drawn: attackspeed
+ok: glossary icon is drawn: movespeed
+ok: glossary icon is drawn: range
+ok: glossary icon is drawn: area
+ok: glossary icon is drawn: single
+ok: glossary icon is drawn: rate
+ok: glossary icon is drawn: melee
+ok: glossary icon is drawn: ranged
+ok: glossary icon is drawn: support
+ok: glossary icon is drawn: armybonus
+ok: glossary icon is drawn: heal
+ok: glossary icon is drawn: guard
+ok: glossary icon is drawn: haste
+ok: glossary icon is drawn: slow
+ok: glossary icon is drawn: chain
+ok: glossary icon is drawn: starter
+ok: glossary icon is drawn: noads
+ok: glossary icon is drawn: watchad
+ok: glossary icon is drawn: pouch
+ok: glossary icon is drawn: bag
+ok: glossary icon is drawn: chest
+ok: glossary icon is drawn: goldchest
+ok: glossary icon is drawn: timeskip
+ok: glossary icon is drawn: crown
+ok: glossary icon is drawn: hunt_boss
+ok: glossary icon is drawn: hunt_helm
+ok: glossary icon is drawn: hunt_shoulder
+ok: glossary icon is drawn: hunt_weapon
+ok: glossary icon is drawn: hunt_break
+ok: glossary icon is drawn: hunt_dodge
+ok: glossary icon is drawn: up_atk
+ok: glossary icon is drawn: up_hp
+ok: glossary icon is drawn: up_rate
+ok: glossary icon is drawn: up_speed
+ok: glossary icon is drawn: up_walls
+ok: glossary icon is drawn: up_heroes
+ok: glossary icon is drawn: up_chest
+ok: glossary icon is drawn: up_gate
+ok: glossary icon is drawn: up_fire
+ok: glossary icon is drawn: up_hunt
+ok: glossary icon is drawn: up_start
+ok: glossary icon is drawn: up_reach
+ok: glossary icon is drawn: up_torches
+ok: glossary icon is drawn: up_torchfast
+ok: glossary icon is drawn: up_flame
+ok: glossary icon is drawn: send
+ok: glossary icon is drawn: room
+ok: glossary icon is drawn: chatset
+ok: glossary icon is drawn: account
+ok: glossary icon is drawn: check
+ok: glossary icon is drawn: info
+ok: a tap on an icon shows its name
+ok: volume saved
+ok: play games sign-in without plugin is a no-op
+ok: translated: en
+ok: translated: pt
+ok: translated: es
+ok: translated: ja
+ok: translated: ko
+ok: translated: zh_TW
+ok: troop rank bought with diamonds
+ok: rank 1 raises damage
+ok: rank 5 raises damage area
+ok: area rank: archer gets attack speed, mage keeps area { "atk": 0.1, "hp": 0.1, "speed": 0.03, "atk_speed": 0.08, "area": 0.0 } { "atk": 0.1, "hp": 0.1, "speed": 0.03, "atk_speed": 0.04, "area": 0.05 }
+ok: single shots: archer yes, mage and militia no
+ok: daily reward ready on day 1
+[analytics] daily_claim { "day": 1 }
+ok: claim day 1, then wait for tomorrow
+ok: no second claim the same day
+[analytics] daily_claim { "day": 2 }
+ok: day 2 gives diamonds
+[analytics] daily_claim { "day": 3 }
+ok: day 3 claim
+ok: day 4 needs 3 ads
+[analytics] daily_claim { "day": 4 }
+ok: day 4 claimed after 3 ads
+ok: missed a day: back to day 1
+[analytics] shop_buy { "item": "no_ads" }
+ok: remove ads bought with bonus
+ok: no ads: reward comes at once
+ok: no ads: ad day needs no ads
+ok: no ads: banner hidden
+ok: 5 daily missions, watch ads first
+ok: missions are all different
+ok: missions ready to claim
+[analytics] mission_claim { "id": "ads" }
+ok: claim mission 0
+[analytics] mission_claim { "id": "kill_orcs" }
+ok: claim mission 1
+[analytics] mission_claim { "id": "buy_levels" }
+ok: claim mission 2
+[analytics] mission_claim { "id": "daily" }
+ok: claim mission 3
+[analytics] mission_claim { "id": "buy_rank" }
+ok: claim mission 4
+ok: no double claim
+ok: all missions bonus
+ok: missions reset the next day
+ok: clock set back: daily reward stays claimed
+ok: clock set back: missions are not renewed
+[analytics] clock_back { "minutes": 119 }
+ok: clock set back: no offline gold, time not counted twice
+ok: server time fixes dates saved from a clock that ran ahead
+ok: server Date header parsed
+ok: bad Date header ignored
+ok: 4 weekly missions
+[analytics] weekly_claim { "id": "kill_orcs" }
+ok: claim weekly 0
+[analytics] weekly_claim { "id": "buy_levels" }
+ok: claim weekly 1
+[analytics] weekly_claim { "id": "buy_rank" }
+ok: claim weekly 2
+[analytics] weekly_claim { "id": "new_campaign" }
+ok: claim weekly 3
+ok: weekly rewards and bonus
+ok: new weekly missions next week
+ok: clock set back: weekly missions are not renewed
+ok: 30 steps on both sides
+ok: season totals as approved
+ok: 9 maps: no step yet
+[analytics] hero_pass_step { "step": 1, "paid": false }
+ok: 10 maps: step 1
+[analytics] hero_pass_step { "step": 2, "paid": false }
+ok: at most 20 maps a day count
+ok: the next day counts again
+ok: paid side and unfinished steps stay locked
+[analytics] hero_pass_claim { "side": "free", "step": 1 }
+ok: a free reward is claimed once
+ok: 60 rewards on the track (60)
+[analytics] shop_buy { "item": "hero_pass" }
+ok: the pass is bought once per season
+ok: the purchase is recorded once
+[analytics] hero_pass_claim { "side": "paid", "step": 1 }
+[analytics] hero_pass_claim { "side": "free", "step": 2 }
+[analytics] hero_pass_claim { "side": "paid", "step": 2 }
+[analytics] hero_pass_claim { "side": "free", "step": 3 }
+[analytics] hero_pass_claim { "side": "paid", "step": 3 }
+[analytics] hero_pass_claim { "side": "free", "step": 4 }
+[analytics] hero_pass_claim { "side": "paid", "step": 4 }
+[analytics] hero_pass_claim { "side": "free", "step": 5 }
+[analytics] hero_pass_claim { "side": "paid", "step": 5 }
+[analytics] hero_pass_claim { "side": "free", "step": 6 }
+[analytics] hero_pass_claim { "side": "paid", "step": 6 }
+[analytics] hero_pass_claim { "side": "free", "step": 7 }
+[analytics] hero_pass_claim { "side": "paid", "step": 7 }
+[analytics] hero_pass_claim { "side": "free", "step": 8 }
+[analytics] hero_pass_claim { "side": "paid", "step": 8 }
+[analytics] hero_pass_claim { "side": "free", "step": 9 }
+[analytics] hero_pass_claim { "side": "paid", "step": 9 }
+[analytics] hero_pass_claim { "side": "free", "step": 10 }
+[analytics] hero_pass_claim { "side": "paid", "step": 10 }
+ok: buying late pays the finished steps too
+ok: diamonds, Sigils and Glory of steps 1-10
+ok: two boosts of 2 h
+[analytics] hero_pass_claim { "side": "free", "step": 11 }
+[analytics] hero_pass_claim { "side": "paid", "step": 11 }
+[analytics] hero_pass_claim { "side": "free", "step": 12 }
+[analytics] hero_pass_claim { "side": "paid", "step": 12 }
+[analytics] hero_pass_claim { "side": "free", "step": 13 }
+[analytics] hero_pass_claim { "side": "paid", "step": 13 }
+[analytics] hero_pass_claim { "side": "free", "step": 14 }
+[analytics] hero_pass_claim { "side": "paid", "step": 14 }
+[analytics] hero_pass_claim { "side": "free", "step": 15 }
+[analytics] hero_pass_claim { "side": "paid", "step": 15 }
+[analytics] hero_pass_claim { "side": "free", "step": 16 }
+[analytics] hero_pass_claim { "side": "paid", "step": 16 }
+[analytics] hero_pass_claim { "side": "free", "step": 17 }
+[analytics] hero_pass_claim { "side": "paid", "step": 17 }
+[analytics] hero_pass_claim { "side": "free", "step": 18 }
+[analytics] hero_pass_claim { "side": "paid", "step": 18 }
+[analytics] hero_pass_claim { "side": "free", "step": 19 }
+[analytics] hero_pass_claim { "side": "paid", "step": 19 }
+[analytics] hero_pass_claim { "side": "free", "step": 20 }
+[analytics] hero_pass_claim { "side": "paid", "step": 20 }
+[analytics] hero_pass_claim { "side": "free", "step": 21 }
+[analytics] hero_pass_claim { "side": "paid", "step": 21 }
+[analytics] hero_pass_claim { "side": "free", "step": 22 }
+[analytics] hero_pass_claim { "side": "paid", "step": 22 }
+[analytics] hero_pass_claim { "side": "free", "step": 23 }
+[analytics] hero_pass_claim { "side": "paid", "step": 23 }
+[analytics] hero_pass_claim { "side": "free", "step": 24 }
+[analytics] hero_pass_claim { "side": "paid", "step": 24 }
+[analytics] hero_pass_claim { "side": "free", "step": 25 }
+[analytics] hero_pass_claim { "side": "paid", "step": 25 }
+[analytics] hero_pass_claim { "side": "free", "step": 26 }
+[analytics] hero_pass_claim { "side": "paid", "step": 26 }
+[analytics] hero_pass_claim { "side": "free", "step": 27 }
+[analytics] hero_pass_claim { "side": "paid", "step": 27 }
+[analytics] hero_pass_claim { "side": "free", "step": 28 }
+[analytics] hero_pass_claim { "side": "paid", "step": 28 }
+[analytics] hero_pass_claim { "side": "free", "step": 29 }
+[analytics] hero_pass_claim { "side": "paid", "step": 29 }
+[analytics] hero_pass_claim { "side": "free", "step": 30 }
+[analytics] hero_pass_claim { "side": "paid", "step": 30 }
+ok: pass boosts are kept over the ad limit
+ok: an ad never shortens the boost
+ok: the season ends at 30 steps
+ok: save and load keep what was claimed
+[analytics] hero_pass_claim { "side": "free", "step": 30 }
+ok: new season: leftovers added, steps start over
+ok: clock set back: the season does not start again
+ok: server time fixes the season
+ok: no offers before map 5
+ok: a hero pack first, at most 2 days
+[analytics] offer_start { "item": "offer_champion" }
+ok: one offer button on the battle
+[analytics] offer_open { "item": "offer_champion" }
+ok: the button opens the offer
+[analytics] tab_open { "tab": "shop", "map": 1 }
+[analytics] shop_view { "map": 1, "diamonds": 100531 }
+[analytics] shop_buy { "item": "offer_champion" }
+ok: the pack unlocks the hero and is bought once
+ok: the pack's diamonds, Sigils and Glory
+ok: the payment is recorded once
+[analytics] shop_view { "map": 1, "diamonds": 101031 }
+ok: a bought pack leaves the screen
+ok: save and load keep the pack bought
+ok: 2 days later: a tower pack
+[analytics] offer_start { "item": "offer_cannon" }
+[analytics] shop_view { "map": 1, "diamonds": 101031 }
+[analytics] offer_open { "item": "offer_cannon" }
+ok: unlocked with diamonds meanwhile: another tower
+[analytics] shop_buy { "item": "offer_ballista" }
+ok: the tower pack gives the tower and the boost
+ok: then a Prestige pack
+[analytics] offer_start { "item": "offer_glory" }
+[analytics] shop_view { "map": 1, "diamonds": 101231 }
+[analytics] offer_open { "item": "offer_glory" }
+ok: an old offer can't be bought
+ok: the next round has another hero
+ok: all heroes owned: a Prestige pack instead
+[analytics] tab_open { "tab": "army", "map": 1 }
+ok: an event runs on Tuesday
+ok: castle starts with no tower and no hero
+ok: the castle waits for the first pick
+ok: first tower is free and offers a choice
+ok: first tower choices all fight ["catapult", "spike", "arrow"]
+ok: every first tower and hero choice fights (30 tries)
+[analytics] event_open { "event": "hunt", "phase": "play" }
+ok: choosing a tower shows the wall spots on the field
+ok: Back: the choice is still there and no gold is lost
+[analytics] event_build { "event": "hunt", "id": "catapult" }
+ok: the tower goes on the spot closest to the tap
+ok: nearest spot
+ok: first hero is free
+ok: a choice left open: the other build button is not stuck and shows that choice
+[analytics] event_build { "event": "hunt", "id": "chaplain" }
+ok: first picks start at Lv 0
+ok: the castle runs
+ok: stuck castle (Chaplain + War Drum): a free tower that fights
+ok: with a fighter the next tower costs gold again
+ok: Chaplain and Oracle hit a little, but are not counted as fighters
+ok: tower level bought with event gold
+ok: new pad offers 3 different towers
+ok: offer shows as cards with Choose buttons
+ok: event heroes list has picture buttons
+ok: pressing a picture in the event heroes list opens its card
+ok: event towers list has picture buttons
+ok: pressing a picture in the event towers list opens its card
+ok: first x2 on promotion, the gold offer waits
+[analytics] event_buy { "item": "ev_x2", "event": "hunt" }
+ok: the promotion gives the whole x2 offer
+ok: the next event has the full price again
+[analytics] event_offer_show { "item": "ev_x2g" }
+ok: offer card shows
+[analytics] event_offer_show { "item": "ev_x2" }
+ok: offer card shows
+[analytics] event_offer_show { "item": "ev_x3" }
+ok: offer card shows
+[analytics] event_offer_show { "item": "ev_x5" }
+ok: offer card shows
+ok: offer card takes turns between the four offers
+[analytics] event_buy { "item": "ev_x2g", "event": "hunt" }
+ok: Gold offer: gold x2 and diamonds
+ok: Gold offer: once, no Crests
+[analytics] event_buy { "item": "ev_x3", "event": "hunt" }
+ok: Deluxe offer replaces the x2, no adding up
+ok: activities claimed before get the missing Sigils
+ok: smaller offers leave the shop, the bigger one stays
+ok: the card warns that offers do not add up
+[analytics] event_buy { "item": "ev_x5", "event": "hunt" }
+ok: Supreme offer gives the crown
+ok: first place: 75 Sigils with x5, 15 without
+ok: no time skips below the skip level
+[analytics] event_buy { "item": "ev_skip2", "event": "hunt" }
+ok: 2 h skip pays 2 h of the best rate
+[analytics] event_buy { "item": "ev_boost2", "event": "hunt" }
+[analytics] event_buy { "item": "ev_boost5", "event": "hunt" }
+ok: x5 boost on top of the offer
+ok: the x2 boost waits for the x5
+ok: shop shows time skips and boosts
+ok: small gains keep a decimal
+ok: War Drum at its cap is Max, no gold spent
+[analytics] event_build { "event": "hunt", "id": "ballista" }
+ok: tower built on pad 2
+ok: new hero spot offers heroes
+[analytics] event_build { "event": "hunt", "id": "ranger" }
+ok: hero hired
+ok: castle climbs levels (level 18)
+[analytics] event_milestone { "event": "hunt", "step": 1 }
+ok: milestone 1 claimed
+ok: no double milestone claim
+[analytics] event_rebuild { "event": "hunt", "keystones": 24 }
+ok: Rebuild gives Keystones, best score stays
+ok: Keystone upgrade bought
+ok: Iron gate raises the gate's life at once (300.0 -> 360.0)
+ok: diamonds and Glory get separators (1,234,567)
+ok: Head start bought
+ok: Offline time adds hours of gold while away
+[analytics] event_rebuild { "event": "hunt", "keystones": 29 }
+ok: Rebuild with Head start levels
+[analytics] event_buy { "item": "ev_drums", "event": "hunt" }
+ok: War Drums bought with diamonds
+[analytics] event_open { "event": "hunt", "phase": "play" }
+ok: event Welcome back shows the away gold, not 0 ["Welcome back", "+8.12K", "Event gold earned while you were away"]
+ok: castle screen opens and the main lane pauses
+ok: castle panel starts as low as the main game's (738 vs 738)
+ok: the whole road is in view, orc gate included
+ok: castle screen covers the whole game ((1280.0, 1280.0) vs (1280.0, 1280.0))
+ok: castle button on the lane
+ok: event button shows the event's own icon
+ok: icons per event type
+ok: live ranking rows are in the ranking tab, no Relaxed switch
+ok: ranking opens with the own row in view (place 2)
+ok: ranking opens with the own row in view (place 15)
+ok: own row in the middle of the list (959 vs 959)
+ok: event: one band at a time, the newest
+ok: live ranking: the room and my own score arrive
+ok: live ranking keeps the crown
+ok: live ranking: a rival's new score shows within 3 s, without asking
+ok: live rows are redrawn in order ["Ana", "Bia", "Me"]
+ok: scores share one kept connection
+[events] live ranking closed (lost), again in 2 s
+ok: a lost live line opens again
+[events] live ranking closed (lost), again in 5 s
+ok: without the live line the ranking is asked for
+ok: live again when there is room
+ok: test builds move to the one testers' room (/ev/ev5950/rooms/r9999/me.json)
+ok: the score stays and climbs again in the new room
+ok: live in the new room
+ok: leaving the event closes the live line
+ok: prizes open from the ranking
+ok: event tower row shows level and three stats, attack or help first [["levelup", "26"], ["damage", "2.23K"], ["area", "2.75"], ["attackspeed", "0.45/s"]]
+ok: tapping an event tower opens its stat card
+ok: event hero row shows level and three stats, attack or help first [["levelup", "26"], ["heal", "10.5%"], ["life", "2.34K"], ["damage", "58"]]
+ok: tapping an event hero opens its stat card
+ok: back to the main game, main lane runs again
+[analytics] event_end { "event": "hunt", "score": 2500, "secs": 66 }
+ok: Monday is a rest day
+ok: the result is kept
+ok: results popup shows after the event
+ok: between events the button opens the next event's pop-up
+FAIL: it names the next event and the time left
+ok: the past result can be claimed there
+[analytics] event_rank_final { "event": "hunt", "rank": 0, "score": 2500 }
+ok: result claimed (no room offline)
+ok: the pop-up closes when the event starts
+ok: next event: fresh castle
+ok: dev test event starts now
+[analytics] event_open { "event": "horde", "phase": "play" }
+ok: Horde Night: no bonfire tab of its own
+ok: bonfire upgrades sit above the heroes, like the Hunt's
+ok: bonfire upgrade bought: fire_reach
+ok: bonfire upgrade bought: fire_torches
+ok: bonfire upgrade bought: fire_speed
+ok: bonfire upgrade bought: fire_flame
+ok: bonfire upgrades cost event gold
+[analytics] event_rebuild { "event": "horde", "keystones": 39 }
+ok: Prestige starts the bonfire upgrades over
+[analytics] event_open { "event": "siege", "phase": "play" }
+ok: Castle Siege has no bonfire tab
+ok: test event is not replaced by the schedule
+ok: test event: made-up ranking with the player in it (30 rows)
+[analytics] event_open { "event": "hunt", "phase": "play" }
+[analytics] event_build { "event": "hunt", "id": "spike" }
+[analytics] event_build { "event": "hunt", "id": "ranger" }
+ok: hunt: a tower and a hero
+ok: hunt: three upgrades on the towers tab
+ok: hunt: three upgrades on the heroes tab
+ok: hunt: Break bought with event gold
+ok: hunt: Dodge ends at Max, Break goes on
+ok: hunt: clock, armour and the boss's name on screen
+[analytics] event_rebuild { "event": "hunt", "keystones": 57 }
+ok: hunt: a Prestige resets the hunt upgrades
+[analytics] event_open { "event": "siege", "phase": "play" }
+ok: siege: own currency picture in the battle
+ok: siege: own Prestige picture and currency name
+[analytics] event_build { "event": "siege", "id": "arrow" }
+[analytics] event_build { "event": "siege", "id": "ranger" }
+ok: siege: six upgrades, six names
+ok: siege: upgrade walls does something
+ok: siege: upgrade heroes does something
+ok: siege: upgrade chest does something
+ok: siege: upgrade gate does something
+ok: siege: upgrade start does something
+ok: siege: upgrade away does something
+[analytics] event_open { "event": "hunt", "phase": "play" }
+ok: hunt: own currency picture in the battle
+ok: hunt: own Prestige picture and currency name
+[analytics] event_build { "event": "hunt", "id": "arrow" }
+[analytics] event_build { "event": "hunt", "id": "captain" }
+ok: hunt: six upgrades, six names
+ok: hunt: upgrade walls does something
+ok: hunt: upgrade heroes does something
+ok: hunt: upgrade chest does something
+ok: hunt: upgrade gate does something
+ok: hunt: upgrade start does something
+ok: hunt: upgrade away does something
+[analytics] event_open { "event": "horde", "phase": "play" }
+ok: horde: own currency picture in the battle
+ok: horde: own Prestige picture and currency name
+[analytics] event_build { "event": "horde", "id": "arrow" }
+[analytics] event_build { "event": "horde", "id": "captain" }
+ok: horde: six upgrades, six names
+ok: horde: upgrade walls does something
+ok: horde: upgrade heroes does something
+ok: horde: upgrade chest does something
+ok: horde: upgrade gate does something
+ok: horde: upgrade start does something
+ok: horde: upgrade away does something
+ok: test event stopped
+ok: remote overrides merged safely (2)
+ok: a tap outside closes the troop card
+[analytics] offline_collect { "x2": false, "gold": 50 }
+ok: small offline gold: no Welcome back card, gold added
+[analytics] offline_collect { "x2": false, "gold": 50 }
+ok: a tap outside Welcome back collects the gold
+[analytics] offline_offer_show { "item": "starter" }
+[analytics] offline_collect { "x2": false, "gold": 50 }
+[analytics] offline_offer_show { "item": "hero_pass" }
+[analytics] offline_collect { "x2": false, "gold": 50 }
+[analytics] offline_offer_show { "item": "no_ads" }
+ok: Welcome back has no offers; one offer card follows, a different one next time [0, ["hero_pass"]] [0, ["no_ads"]]
+ok: no ads: Welcome back has one Collect x2 with the doubled gold ["Collect x2"]
+[analytics] offline_collect { "x2": true, "gold": 100 }
+ok: no ads: a tap outside Welcome back gives the double
+[analytics] offline_offer_show { "item": "d_large" }
+ok: the privacy question waits for an answer
+ok: the event notification card closes and goes on to the event
+ok: USD price
+ok: BRL price R$ 5,99
+ok: JPY price ¥169
+ok: price ends in 9: $0.99
+ok: USD price stays $0.99
+ok: price ends in 9: $1.99
+ok: USD price stays $1.99
+ok: price ends in 9: $4.99
+ok: USD price stays $4.99
+ok: price ends in 9: $7.99
+ok: USD price stays $7.99
+ok: price ends in 9: $9.99
+ok: USD price stays $9.99
+ok: price ends in 9: R$ 5,99
+ok: USD price stays R$ 5,99
+ok: price ends in 9: R$ 11,99
+ok: USD price stays R$ 11,99
+ok: price ends in 9: R$ 28,99
+ok: USD price stays R$ 28,99
+ok: price ends in 9: R$ 45,99
+ok: USD price stays R$ 45,99
+ok: price ends in 9: R$ 57,99
+ok: USD price stays R$ 57,99
+ok: price ends in 9: €0,99
+ok: USD price stays €0,99
+ok: price ends in 9: €1,99
+ok: USD price stays €1,99
+ok: price ends in 9: €4,99
+ok: USD price stays €4,99
+ok: price ends in 9: €7,99
+ok: USD price stays €7,99
+ok: price ends in 9: €9,99
+ok: USD price stays €9,99
+ok: price ends in 9: ¥169
+ok: USD price stays ¥169
+ok: price ends in 9: ¥329
+ok: USD price stays ¥329
+ok: price ends in 9: ¥809
+ok: USD price stays ¥809
+ok: price ends in 9: ¥1,299
+ok: USD price stays ¥1,299
+ok: price ends in 9: ¥1,699
+ok: USD price stays ¥1,699
+ok: price ends in 9: ₩1,399
+ok: USD price stays ₩1,399
+ok: price ends in 9: ₩2,699
+ok: USD price stays ₩2,699
+ok: price ends in 9: ₩6,799
+ok: USD price stays ₩6,799
+ok: price ends in 9: ₩10,799
+ok: USD price stays ₩10,799
+ok: price ends in 9: ₩13,499
+ok: USD price stays ₩13,499
+ok: price ends in 9: NT$39
+ok: USD price stays NT$39
+ok: price ends in 9: NT$69
+ok: USD price stays NT$69
+ok: price ends in 9: NT$169
+ok: USD price stays NT$169
+ok: price ends in 9: NT$269
+ok: USD price stays NT$269
+ok: price ends in 9: NT$339
+ok: USD price stays NT$339
+ok: price ends in 9: MX$19.99
+ok: USD price stays MX$19.99
+ok: price ends in 9: MX$39.99
+ok: USD price stays MX$39.99
+ok: price ends in 9: MX$99.99
+ok: USD price stays MX$99.99
+ok: price ends in 9: MX$158.99
+ok: USD price stays MX$158.99
+ok: price ends in 9: MX$198.99
+ok: USD price stays MX$198.99
+ok: price ends in 9: HK$7.99
+ok: USD price stays HK$7.99
+ok: price ends in 9: HK$15.99
+ok: USD price stays HK$15.99
+ok: price ends in 9: HK$39.99
+ok: USD price stays HK$39.99
+ok: price ends in 9: HK$62.99
+ok: USD price stays HK$62.99
+ok: price ends in 9: HK$78.99
+ok: USD price stays HK$78.99
+ok: price ends in 9: ARS 1,699
+ok: USD price stays ARS 1,699
+ok: price ends in 9: ARS 3,299
+ok: USD price stays ARS 3,299
+ok: price ends in 9: ARS 8,099
+ok: USD price stays ARS 8,099
+ok: price ends in 9: ARS 12,999
+ok: USD price stays ARS 12,999
+ok: price ends in 9: ARS 16,199
+ok: USD price stays ARS 16,199
+ok: price ends in 9: COP 3,499
+ok: USD price stays COP 3,499
+ok: price ends in 9: COP 6,899
+ok: USD price stays COP 6,899
+ok: price ends in 9: COP 17,299
+ok: USD price stays COP 17,299
+ok: price ends in 9: COP 27,699
+ok: USD price stays COP 27,699
+ok: price ends in 9: COP 34,599
+ok: USD price stays COP 34,599
+ok: price ends in 9: CLP 1,099
+ok: USD price stays CLP 1,099
+ok: price ends in 9: CLP 2,099
+ok: USD price stays CLP 2,099
+ok: price ends in 9: CLP 5,099
+ok: USD price stays CLP 5,099
+ok: price ends in 9: CLP 8,199
+ok: USD price stays CLP 8,199
+ok: price ends in 9: CLP 10,199
+ok: USD price stays CLP 10,199
+ok: Prestige is the middle tab
+[analytics] tab_open { "tab": "prestige", "map": 5 }
+ok: Prestige tab before map 11: banner and 9 upgrades, all off
+ok: upgrade atk can be bought
+[analytics] glory_up { "id": "atk", "level": 1 }
+ok: upgrade atk bought
+ok: upgrade hp can be bought
+[analytics] glory_up { "id": "hp", "level": 1 }
+ok: upgrade hp bought
+ok: upgrade gold can be bought
+[analytics] glory_up { "id": "gold", "level": 1 }
+ok: upgrade gold bought
+ok: upgrade heroes can be bought
+[analytics] glory_up { "id": "heroes", "level": 1 }
+ok: upgrade heroes bought
+ok: upgrade walls can be bought
+[analytics] glory_up { "id": "walls", "level": 1 }
+ok: upgrade walls bought
+ok: upgrade rate can be bought
+[analytics] glory_up { "id": "rate", "level": 1 }
+ok: upgrade rate bought
+ok: upgrade start can be bought
+[analytics] glory_up { "id": "start", "level": 1 }
+ok: upgrade start bought
+ok: upgrade away can be bought
+[analytics] glory_up { "id": "away", "level": 1 }
+ok: upgrade away bought
+ok: upgrade speed can be bought
+[analytics] glory_up { "id": "speed", "level": 1 }
+ok: upgrade speed bought
+ok: first levels cost 5x2 + 4 + 10 + 6 + 6 Glory (9964 left)
+ok: Sharp weapons: +10%% damage on the card
+ok: Reinforcements: +5%% troops per second at once
+ok: game speed and offline time
+ok: game speed stops at level 10
+ok: Glory upgrades are saved
+ok: Head start: every troop type starts 5 levels up
+[analytics] tab_open { "tab": "army", "map": 1 }
+[analytics] reset { "points": 24, "resets": 1 }
+ok: new campaign gives glory, map 1, troop levels 0
+ok: reset keeps ranks, heroes (4 + the Warden) and stars
+ok: new campaign: army empty, no forced choice
+[analytics] tab_open { "tab": "army", "map": 1 }
+ok: a single Add card for the empty slots (1)
+ok: Add offers 3 troops
+ok: pick troop for slot 1, one at a time
+ok: Add offers 3 troops
+ok: pick troop for slot 2, one at a time
+ok: Add offers 3 troops
+ok: pick troop for slot 3, one at a time
+ok: Add offers 3 troops
+ok: pick troop for slot 4, one at a time
+ok: new campaign: every slot filled again
+ok: new campaign troops start at level 0
+[analytics] level_start { "map": 1 }
+[analytics] tab_open { "tab": "army", "map": 1 }
+ok: Prestige card: X, Cancel and Confirm
+ok: Prestige is open card shows once when it opens
+ok: and not again
+[analytics] level_complete { "map": 1 }
+ok: map cleared by kill target
+ok: green band when a map is cleared
+[analytics] level_start { "map": 2 }
+ok: the band goes away by itself and the next map runs
+ok: defeat: Retry and Revive under the band
+[analytics] level_start { "map": 2 }
+ok: Retry starts the map again
+[analytics] level_start { "map": 2 }
+ok: layout twin runs
+[analytics] level_start { "map": 2 }
+ok: layout short runs
+[analytics] level_start { "map": 2 }
+ok: layout wish runs
+[analytics] level_start { "map": 2 }
+ok: layout fork runs
+[analytics] level_start { "map": 2 }
+ok: layout bridges runs
+[analytics] level_start { "map": 2 }
+ok: layout chain runs
+[analytics] level_start { "map": 2 }
+ok: layout cross runs
+[analytics] level_start { "map": 2 }
+ok: layout trident runs
+[analytics] level_start { "map": 2 }
+ok: layout three runs
+[analytics] level_start { "map": 2 }
+ok: layout four runs
+ok: look night draws
+ok: look day draws
+ok: look snow draws
+ok: look swamp draws
+ok: look desert draws
+ok: look lava draws
+[analytics] level_start { "map": 2 }
+ok: back to the map's own layout
+ok: chat makes no network calls in headless runs
+ok: bad word masked: you are a *** player
+ok: l33t and stretched words masked
+ok: no false matches inside normal words
+ok: other text unchanged
+ok: random-style name ok
+ok: name length and characters checked
+ok: bad names refused
+ok: push ids are 20 chars and sort by time
+ok: room follows the game language
+ok: Chinese room
+ok: room picked by hand
+ok: below Level 3: read only
+ok: Level 3: can post
+ok: message with 3 reports hidden
+ok: blocked player hidden
+ok: muted player hidden
+ok: unmute and unblock
+ok: offline: nothing sent
+ok: chat bar shows the last messages
+[analytics] chat_open { "room": "en-1" }
+ok: chat opens with the chat name card the first time
+ok: name card shown once
+ok: messages listed
+ok: name card sits above the keyboard (780 of 1280)
+ok: chat sheets open
+ok: second change needs a ticket
+ok: name ticket is a real-money item
+[analytics] shop_buy { "item": "name_ticket" }
+ok: name ticket bought
+ok: chat closes
+[analytics] offer_start { "item": "offer_glory" }
+ok: hide chat setting hides the bar
+UI TEST FAILED (1 failed)

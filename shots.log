@@ -1,0 +1,361 @@
++ '[' '!' -f /home/runner/godot-editor/godot ']'
++ sudo apt-get update -qq
++ sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
++ G=/home/runner/godot-editor/godot
++ grep -iE 'error|warn'
++ /home/runner/godot-editor/godot --headless --path game --import
++ head -40
+SCRIPT ERROR: Parse Error: Preload file "res://fonts/BarlowSemiCondensed_600SemiBold.ttf" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Cannot infer the type of "TEXT_FONT" constant because the value doesn't have a set type.
+SCRIPT ERROR: Parse Error: Preload file "res://fonts/Grenze_700Bold.ttf" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Cannot infer the type of "TITLE_FONT" constant because the value doesn't have a set type.
+ERROR: Failed to load script "res://scripts/i18n.gd" with error "Parse error".
+ERROR: Failed to create an autoload, script 'res://scripts/i18n.gd' is not compiling.
+WARNING: Addon 'res://addons/godotx_firebase/plugin.cfg' failed to load. No directory found. Removing from enabled plugins.
++ timeout 900 xvfb-run -a -s '-screen 0 1080x2340x24' /home/runner/godot-editor/godot --path game --audio-driver Dummy --resolution 720x1560 res://tests/shots.tscn -- /home/runner/work/orc-lane-defense/orc-lane-defense/shots
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+[analytics] session_start {  }
+unit sprites have mipmaps: true
+shot loading
+[analytics] level_start { "map": 27 }
+[analytics] ad_banner_shown {  }
+[analytics] offer_start { "item": "offer_glory" }
+shot army
+[analytics] level_start { "map": 27 }
+shot event_alarm_beat
+shot event_alarm_calm
+[analytics] tab_open { "tab": "heroes", "map": 27 }
+shot heroes
+shot heroes_end
+[analytics] tab_open { "tab": "towers", "map": 27 }
+shot towers
+shot towers_end
+[analytics] tab_open { "tab": "shop", "map": 27 }
+[analytics] shop_view { "map": 27, "diamonds": 418 }
+shot shop
+[analytics] level_complete { "map": 27 }
+shot shop_end
+[analytics] tab_open { "tab": "army", "map": 28 }
+shot army_end
+shot army_stages
+[analytics] level_start { "map": 28 }
+shot battle_stages
+shot battle_held
+[analytics] level_start { "map": 28 }
+shot battle_rings
+[analytics] tab_open { "tab": "army", "map": 28 }
+shot buff_list
+shot buff_troop_card
+shot buff_hero_card
+[analytics] level_start { "map": 28 }
+shot power_captain_1_1
+shot power_captain_1_2
+shot power_captain_5_1
+shot power_captain_5_2
+shot power_ranger_1_1
+shot power_ranger_1_2
+shot power_ranger_5_1
+shot power_ranger_5_2
+shot power_chaplain_1_1
+shot power_chaplain_1_2
+shot power_chaplain_5_1
+shot power_chaplain_5_2
+shot power_warlord_1_1
+shot power_warlord_1_2
+shot power_warlord_1_3
+shot power_warlord_5_1
+shot power_warlord_5_2
+shot power_warlord_5_3
+shot power_sharpshooter_1_1
+shot power_sharpshooter_1_2
+shot power_sharpshooter_5_1
+shot power_sharpshooter_5_2
+shot power_sage_1_1
+shot power_sage_1_2
+shot power_sage_5_1
+shot power_sage_5_2
+shot power_champion_1_1
+shot power_champion_1_2
+shot power_champion_5_1
+shot power_champion_5_2
+shot power_stormcaller_1_1
+shot power_stormcaller_1_2
+shot power_stormcaller_5_1
+shot power_stormcaller_5_2
+shot power_oracle_1_1
+shot power_oracle_1_2
+shot power_oracle_1_3
+shot power_oracle_5_1
+shot power_oracle_5_2
+shot power_oracle_5_3
+shot power_warden_1_1
+shot power_warden_1_2
+shot power_warden_5_1
+shot power_warden_5_2
+[analytics] level_start { "map": 28 }
+shot power_axes_0_0
+shot power_axes_0_1
+shot power_axes_0_2
+shot power_axes_0_3
+shot power_axes_50_0
+shot power_axes_50_1
+shot power_axes_50_2
+shot power_axes_50_3
+[analytics] level_start { "map": 28 }
+[analytics] tab_open { "tab": "heroes", "map": 28 }
+shot heroes_stages
+shot troop_card_stage
+shot hero_card_stage
+[analytics] tab_open { "tab": "army", "map": 28 }
+shot troop_card
+shot icon_hint
+shot hero_card
+shot hero_locked
+shot tower_card
+shot settings
+shot glossary
+shot daily
+shot daily_day2
+shot daily_taken
+shot daily_ads
+shot daily_last
+shot daily_all_taken
+[analytics] mission_claim { "id": "ads" }
+shot missions
+shot missions_weekly
+[analytics] offer_start { "item": "offer_cannon" }
+shot offer_button_tower
+[analytics] offer_open { "item": "offer_cannon" }
+shot offer_tower
+[analytics] offer_start { "item": "offer_glory" }
+shot offer_button_glory
+[analytics] offer_open { "item": "offer_glory" }
+shot offer_glory
+[analytics] offer_start { "item": "offer_oracle" }
+shot offer_button_hero
+[analytics] offer_open { "item": "offer_oracle" }
+shot offer_hero
+[analytics] tab_open { "tab": "shop", "map": 28 }
+[analytics] shop_view { "map": 28, "diamonds": 428 }
+shot offer_shop
+shot offer_shop_2
+shot offer_shop_3
+[analytics] tab_open { "tab": "army", "map": 28 }
+shot hero_pass
+shot hero_pass_buy
+shot hero_pass_paid
+shot hero_pass_end
+shot welcome_back
+[analytics] offline_offer_show { "item": "no_ads" }
+shot offer_card_no_ads
+[analytics] offline_offer_show { "item": "d_small" }
+shot offer_card_d_small
+[analytics] offline_offer_show { "item": "d_medium" }
+shot offer_card_d_medium
+[analytics] offline_offer_show { "item": "d_large" }
+shot offer_card_d_large
+[analytics] offline_offer_show { "item": "starter" }
+shot offer_card_starter
+[analytics] offline_offer_show { "item": "hero_pass" }
+shot offer_card_hero_pass
+shot welcome_back_no_ads
+shot boost
+shot boost_on
+shot boost_full
+shot consent
+shot event_alerts
+[analytics] tab_open { "tab": "prestige", "map": 28 }
+shot prestige_tab
+shot prestige_tab_bought
+shot prestige_tab_end
+[analytics] tab_open { "tab": "army", "map": 28 }
+shot new_campaign
+shot prestige_open
+shot defeat
+shot map_cleared
+[analytics] level_start { "map": 28 }
+shot level_up
+[analytics] level_start { "map": 31 }
+[analytics] level_start { "map": 27 }
+shot choose
+shot hero_powers
+[analytics] chat_open { "room": "en-1" }
+shot chat
+shot chat_player
+shot chat_report
+shot chat_rooms
+shot chat_settings
+shot chat_name
+shot chat_ticket
+shot event_next_siege
+shot event_next_hunt
+shot event_next_horde
+shot event_next_results_pt
+shot event_next_results_ja
+[analytics] event_open { "event": "siege", "phase": "rest" }
+shot event_choose
+[analytics] event_build { "event": "siege", "id": "arrow" }
+shot event_place_tower
+[analytics] event_build { "event": "siege", "id": "spike" }
+[analytics] event_build { "event": "siege", "id": "frost" }
+[analytics] event_build { "event": "siege", "id": "ranger" }
+shot event_siege
+shot event_siege_won
+shot event_siege_lost
+shot event_drummers_on
+shot event_rings
+shot buff_event_list
+shot buff_event_card
+shot event_towers
+shot event_heroes
+shot event_rebuild
+shot event_shop
+shot event_ranking
+shot event_tower_card
+shot event_shop
+shot event_shop_2
+shot event_shop_time
+shot event_shop_3
+shot event_offer_ev_x2g
+shot event_offer_ev_x2
+shot event_offer_ev_x3
+shot event_offer_ev_x5
+shot event_welcome_back
+[analytics] event_buy { "item": "ev_x2", "event": "siege" }
+shot event_shop_x2
+shot event_offer_replace
+shot event_activities
+shot event_activities_ready
+shot event_live_ranking
+shot event_live_ranking_top
+shot event_live_ranking_2nd
+shot event_prizes
+[analytics] event_open { "event": "hunt", "phase": "rest" }
+shot hunt_empty
+shot hunt_place_tower
+[analytics] event_build { "event": "hunt", "id": "spike" }
+[analytics] event_build { "event": "hunt", "id": "drum" }
+[analytics] event_build { "event": "hunt", "id": "catapult" }
+[analytics] event_build { "event": "hunt", "id": "arrow" }
+[analytics] event_build { "event": "hunt", "id": "lightning" }
+[analytics] event_build { "event": "hunt", "id": "ballista" }
+shot hunt_choose_hero
+[analytics] event_build { "event": "hunt", "id": "ranger" }
+[analytics] event_build { "event": "hunt", "id": "sage" }
+[analytics] event_build { "event": "hunt", "id": "stormcaller" }
+shot hunt_boss_0
+shot hunt_blow_0
+shot hunt_land_0
+[analytics] event_gate_fell { "event": "hunt", "level": 46 }
+shot hunt_fury_0
+shot hunt_boss_1
+shot hunt_blow_1
+shot hunt_land_1
+shot hunt_fury_1
+shot hunt_boss_2
+[analytics] event_gate_fell { "event": "hunt", "level": 48 }
+shot hunt_blow_2
+shot hunt_land_2
+shot hunt_fury_2
+shot hunt_boss_3
+[analytics] event_gate_fell { "event": "hunt", "level": 49 }
+shot hunt_blow_3
+shot hunt_land_3
+shot hunt_fury_3
+shot hunt_boss_4
+shot hunt_blow_4
+shot hunt_land_4
+[analytics] event_gate_fell { "event": "hunt", "level": 50 }
+shot hunt_fury_4
+[analytics] event_gate_fell { "event": "hunt", "level": 52 }
+shot hunt_stun
+shot hunt_fall
+shot hunt_towers
+shot hunt_rebuild
+[analytics] event_gate_fell { "event": "hunt", "level": 53 }
+shot prestige_event
+shot event_hunt_lv_0
+[analytics] event_open { "event": "horde", "phase": "rest" }
+[analytics] event_build { "event": "horde", "id": "arrow" }
+[analytics] event_build { "event": "horde", "id": "spike" }
+[analytics] event_build { "event": "horde", "id": "catapult" }
+[analytics] event_build { "event": "horde", "id": "ballista" }
+[analytics] event_build { "event": "horde", "id": "captain" }
+[analytics] event_build { "event": "horde", "id": "sage" }
+shot event_horde_place
+shot event_horde_ups_4
+shot event_horde_lv_0
+shot event_horde
+shot event_horde_won
+shot event_horde_lost
+shot event_horde_hurt
+shot event_horde_flame
+shot event_horde_towers
+shot event_horde_rebuild
+shot event_results
+shot event_results_1
+shot event_results_2
+shot event_results_7
+[analytics] level_start { "map": 1 }
+shot map_00
+shot night_00
+[analytics] level_start { "map": 55 }
+shot map_01
+shot night_01
+[analytics] level_start { "map": 55 }
+[analytics] level_complete { "map": 55 }
+[analytics] hero_pass_step { "step": 13, "paid": false }
+shot map_02
+shot night_02
+[analytics] level_start { "map": 55 }
+[analytics] level_start { "map": 55 }
+shot map_03
+shot night_03
+[analytics] level_start { "map": 55 }
+shot map_04
+shot night_04
+shot look_night
+shot look_day
+shot look_snow
+shot look_swamp
+shot look_desert
+shot look_lava
+[analytics] level_start { "map": 55 }
+shot map_05
+shot night_05
+[analytics] level_start { "map": 55 }
+shot map_06
+shot night_06
+[analytics] level_start { "map": 55 }
+shot map_07
+shot night_07
+[analytics] level_start { "map": 55 }
+shot map_08
+shot night_08
+[analytics] level_start { "map": 55 }
+shot map_09
+shot night_09
+[analytics] level_start { "map": 55 }
+shot map_10
+shot night_10
+SHOTS DONE
++ wait
++ grep -n 'FAIL\|SCRIPT ERROR\|Parse Error\|PASSED' shots/tests.log
++ head -30
+1343:FAIL: it names the next event and the time left
+1671:UI TEST FAILED (1 failed)
