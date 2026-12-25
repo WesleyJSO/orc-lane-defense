@@ -770,8 +770,8 @@ func _build_fire_ups() -> void:
 
 
 ## Lv of an event upgrade card: below and right of its icon, so it covers no part of it (Wesley, 2026-12-25).
-## lv_pos picks how far right and down from the icon's corner (shots show all three for Wesley).
-static var lv_pos := 1
+## lv_pos picks how far right and down from the icon's corner; Wesley picked 0, on the corner (2026-12-25).
+static var lv_pos := 0
 const LV_POS := [Vector2(12, 6), Vector2(6, 2), Vector2(0, -3)]
 
 
