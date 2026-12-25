@@ -690,6 +690,7 @@ func _build_fire_ups() -> void:
 		nl.clip_text = true
 		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nl.resized.connect(_fit_one_line.bind(nl, 19))   # long names (pt "Tochas mais rápidas") get a smaller font
 		v.add_child(nl)
 		var h := HBoxContainer.new()
 		h.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -725,6 +726,19 @@ func _build_fire_ups() -> void:
 			var cost := Events.fire_cost(id)
 			b.text = tr("Max") if maxed else Game.fmt(cost)
 			b.disabled = maxed or float(Events.st.gold) < cost)
+
+
+## The largest font size, from `fs` down to 14, at which the label's text fits its width.
+func _fit_one_line(l: Label, fs: int) -> void:
+	var f: Font = l.get_theme_font("font")
+	var w := l.size.x - 4.0
+	if f == null or w <= 0.0:
+		return
+	var k := fs
+	while k > 14 and f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, k).x > w:
+		k -= 1
+	if l.get_theme_font_size("font_size") != k:
+		l.add_theme_font_size_override("font_size", k)
 
 
 func _offer_title(kind: String) -> String:

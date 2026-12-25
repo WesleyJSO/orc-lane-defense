@@ -313,6 +313,13 @@ func _ready() -> void:
 					Events.castle_step(0.08)
 				await _frames(6)
 				await _shot("event_horde_ups_%d" % cols)
+				var loc0 := TranslationServer.get_locale()
+				TranslationServer.set_locale("pt")   # the longest names: they must stay on one line
+				main.event_ui.refresh()
+				await _frames(6)
+				await _shot("event_horde_ups_pt")
+				TranslationServer.set_locale(loc0)
+				main.event_ui.refresh()
 			EventUI.fire_cols = 4
 			main.event_ui.refresh()
 		for i in (110 if ty == "horde" else 250):
