@@ -1,0 +1,2131 @@
++ '[' '!' -f /home/runner/godot-editor/godot ']'
++ G=/home/runner/godot-editor/godot
++ cd /home/runner/work/orc-lane-defense/orc-lane-defense/game
++ /home/runner/godot-editor/godot --headless --import
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+SCRIPT ERROR: Parse Error: Preload file "res://fonts/BarlowSemiCondensed_600SemiBold.ttf" has no resource loaders (unrecognized file extension).
+          at: GDScript::reload (res://scripts/i18n.gd:16)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "TEXT_FONT" constant because the value doesn't have a set type.
+          at: GDScript::reload (res://scripts/i18n.gd:16)
+SCRIPT ERROR: Parse Error: Preload file "res://fonts/Grenze_700Bold.ttf" has no resource loaders (unrecognized file extension).
+          at: GDScript::reload (res://scripts/i18n.gd:17)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "TITLE_FONT" constant because the value doesn't have a set type.
+          at: GDScript::reload (res://scripts/i18n.gd:17)
+ERROR: Failed to load script "res://scripts/i18n.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
+ERROR: Failed to create an autoload, script 'res://scripts/i18n.gd' is not compiling.
+   at: _create_autoload (editor/settings/editor_autoload_settings.cpp:345)
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+WARNING: Addon 'res://addons/godotx_firebase/plugin.cfg' failed to load. No directory found. Removing from enabled plugins.
+     at: set_addon_plugin_enabled (editor/editor_node.cpp:4609)
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (57 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[   1% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[   3% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[   5% ] [90m[1mupdate_scripts_classes[22m | Art[39m[0m
+[   6% ] [90m[1mupdate_scripts_classes[22m | BattleFx[39m[0m
+[   8% ] [90m[1mupdate_scripts_classes[22m | BattleSim[39m[0m
+[  10% ] [90m[1mupdate_scripts_classes[22m | BattleView[39m[0m
+[  12% ] [90m[1mupdate_scripts_classes[22m | BoostUI[39m[0m
+[  13% ] [90m[1mupdate_scripts_classes[22m | BuffLook[39m[0m
+[  15% ] [90m[1mupdate_scripts_classes[22m | Camp[39m[0m
+[  17% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  18% ] [90m[1mupdate_scripts_classes[22m | ChatUI[39m[0m
+[  20% ] [90m[1mupdate_scripts_classes[22m | ChoiceUI[39m[0m
+[  22% ] [90m[1mupdate_scripts_classes[22m | DailyUI[39m[0m
+[  24% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  25% ] [90m[1mupdate_scripts_classes[22m | EventSchedule[39m[0m
+[  27% ] [90m[1mupdate_scripts_classes[22m | EventUI[39m[0m
+[  29% ] [90m[1mupdate_scripts_classes[22m | EventView[39m[0m
+[  31% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  32% ] [90m[1mupdate_scripts_classes[22m | Glossary[39m[0m
+[  34% ] [90m[1mupdate_scripts_classes[22m | Ground[39m[0m
+[  36% ] [90m[1mupdate_scripts_classes[22m | HeroFx[39m[0m
+[  37% ] [90m[1mupdate_scripts_classes[22m | HeroPass[39m[0m
+[  39% ] [90m[1mupdate_scripts_classes[22m | HeroPassUI[39m[0m
+[  41% ] [90m[1mupdate_scripts_classes[22m | HeroPowers[39m[0m
+[  43% ] [90m[1mupdate_scripts_classes[22m | HeroStar[39m[0m
+[  44% ] [90m[1mupdate_scripts_classes[22m | HuntBattle[39m[0m
+[  46% ] [90m[1mupdate_scripts_classes[22m | HuntView[39m[0m
+[  48% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  50% ] [90m[1mupdate_scripts_classes[22m | KeptHttp[39m[0m
+[  51% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  53% ] [90m[1mupdate_scripts_classes[22m | Looks[39m[0m
+[  55% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  56% ] [90m[1mupdate_scripts_classes[22m | MissionsUI[39m[0m
+[  58% ] [90m[1mupdate_scripts_classes[22m | NextEventUI[39m[0m
+[  60% ] [90m[1mupdate_scripts_classes[22m | Offers[39m[0m
+[  62% ] [90m[1mupdate_scripts_classes[22m | OffersUI[39m[0m
+[  63% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  65% ] [90m[1mupdate_scripts_classes[22m | PrestigeUI[39m[0m
+[  67% ] [90m[1mupdate_scripts_classes[22m | PrizesUI[39m[0m
+[  68% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  70% ] [90m[1mupdate_scripts_classes[22m | ResultBand[39m[0m
+[  72% ] [90m[1mupdate_scripts_classes[22m | ShopLook[39m[0m
+[  74% ] [90m[1mupdate_scripts_classes[22m | SpotPicker[39m[0m
+[  75% ] [90m[1mupdate_scripts_classes[22m | SseStream[39m[0m
+[  77% ] [90m[1mupdate_scripts_classes[22m | StatTiles[39m[0m
+[  79% ] [90m[1mupdate_scripts_classes[22m | UnitIcon[39m[0m
+[  81% ] [90m[1mupdate_scripts_classes[22m | UnitRow[39m[0m
+[  82% ] [90m[1mupdate_scripts_classes[22m | UpCard[39m[0m
+[  84% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  86% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  87% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  89% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  91% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  93% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  94% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  96% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (50 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | archer.png[39m[0m
+[   1% ] [90m[1m_update_scan_actions[22m | berserker.png[39m[0m
+[   3% ] [90m[1m_update_scan_actions[22m | captain.png[39m[0m
+[   5% ] [90m[1m_update_scan_actions[22m | champion.png[39m[0m
+[   7% ] [90m[1m_update_scan_actions[22m | chaplain.png[39m[0m
+[   9% ] [90m[1m_update_scan_actions[22m | crossbow.png[39m[0m
+[  11% ] [90m[1m_update_scan_actions[22m | knight.png[39m[0m
+[  13% ] [90m[1m_update_scan_actions[22m | mage.png[39m[0m
+[  15% ] [90m[1m_update_scan_actions[22m | militia.png[39m[0m
+[  17% ] [90m[1m_update_scan_actions[22m | oracle.png[39m[0m
+[  19% ] [90m[1m_update_scan_actions[22m | ranger.png[39m[0m
+[  21% ] [90m[1m_update_scan_actions[22m | sage.png[39m[0m
+[  23% ] [90m[1m_update_scan_actions[22m | sharpshooter.png[39m[0m
+[  25% ] [90m[1m_update_scan_actions[22m | shield.png[39m[0m
+[  27% ] [90m[1m_update_scan_actions[22m | slinger.png[39m[0m
+[  29% ] [90m[1m_update_scan_actions[22m | spearman.png[39m[0m
+[  31% ] [90m[1m_update_scan_actions[22m | stormcaller.png[39m[0m
+[  33% ] [90m[1m_update_scan_actions[22m | swordsman.png[39m[0m
+[  35% ] [90m[1m_update_scan_actions[22m | warden.png[39m[0m
+[  37% ] [90m[1m_update_scan_actions[22m | warlord.png[39m[0m
+[  39% ] [90m[1m_update_scan_actions[22m | base.png[39m[0m
+[  41% ] [90m[1m_update_scan_actions[22m | button.png[39m[0m
+[  43% ] [90m[1m_update_scan_actions[22m | button_down.png[39m[0m
+[  45% ] [90m[1m_update_scan_actions[22m | hunt_bosses.png[39m[0m
+[  47% ] [90m[1m_update_scan_actions[22m | hunt_crater.png[39m[0m
+[  49% ] [90m[1m_update_scan_actions[22m | hunt_floor.png[39m[0m
+[  50% ] [90m[1m_update_scan_actions[22m | icons.png[39m[0m
+[  52% ] [90m[1m_update_scan_actions[22m | noise.png[39m[0m
+[  54% ] [90m[1m_update_scan_actions[22m | opening.webp[39m[0m
+[  56% ] [90m[1m_update_scan_actions[22m | pattern.png[39m[0m
+[  58% ] [90m[1m_update_scan_actions[22m | poses.png[39m[0m
+[  60% ] [90m[1m_update_scan_actions[22m | poster_horde.webp[39m[0m
+[  62% ] [90m[1m_update_scan_actions[22m | poster_hunt.webp[39m[0m
+[  64% ] [90m[1m_update_scan_actions[22m | poster_siege.webp[39m[0m
+[  66% ] [90m[1m_update_scan_actions[22m | powers.png[39m[0m
+[  68% ] [90m[1m_update_scan_actions[22m | props.png[39m[0m
+[  70% ] [90m[1m_update_scan_actions[22m | rings.png[39m[0m
+[  72% ] [90m[1m_update_scan_actions[22m | towers.png[39m[0m
+[  74% ] [90m[1m_update_scan_actions[22m | trophies.png[39m[0m
+[  76% ] [90m[1m_update_scan_actions[22m | units.png[39m[0m
+[  78% ] [90m[1m_update_scan_actions[22m | BarlowSemiCondensed_600SemiBold.ttf[39m[0m
+[  80% ] [90m[1m_update_scan_actions[22m | cjk_ja.otf[39m[0m
+[  82% ] [90m[1m_update_scan_actions[22m | cjk_ko.otf[39m[0m
+[  84% ] [90m[1m_update_scan_actions[22m | cjk_zh_TW.otf[39m[0m
+[  86% ] [90m[1m_update_scan_actions[22m | Grenze_700Bold.ttf[39m[0m
+[  88% ] [90m[1m_update_scan_actions[22m | signs_blank.ttf[39m[0m
+[  90% ] [90m[1m_update_scan_actions[22m | background.png[39m[0m
+[  92% ] [90m[1m_update_scan_actions[22m | foreground.png[39m[0m
+[  94% ] [90m[1m_update_scan_actions[22m | icon.png[39m[0m
+[  96% ] [90m[1m_update_scan_actions[22m | main.png[39m[0m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (44 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   2% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   4% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   6% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   8% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  11% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  13% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  15% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  17% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  20% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  22% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  24% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  26% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  28% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  31% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  33% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  35% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  37% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  40% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  42% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  44% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  46% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  48% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  51% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  53% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  55% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  57% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  60% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  62% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  64% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  66% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  68% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  71% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  73% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  75% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  77% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  80% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  82% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  84% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  86% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  88% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  91% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  93% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  95% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
+[   0% ] [90m[1mreimport[22m | trophies.png[39m[0m
+[   2% ] [90m[1mreimport[22m | rings.png[39m[0m
+[   4% ] [90m[1mreimport[22m | powers.png[39m[0m
+[   6% ] [90m[1mreimport[22m | pattern.png[39m[0m
+[   8% ] [90m[1mreimport[22m | noise.png[39m[0m
+[  11% ] [90m[1mreimport[22m | hunt_floor.png[39m[0m
+[  13% ] [90m[1mreimport[22m | hunt_crater.png[39m[0m
+[  15% ] [90m[1mreimport[22m | hunt_bosses.png[39m[0m
+[  17% ] [90m[1mreimport[22m | button_down.png[39m[0m
+[  20% ] [90m[1mreimport[22m | button.png[39m[0m
+[  22% ] [90m[1mreimport[22m | warlord.png[39m[0m
+[  24% ] [90m[1mreimport[22m | warden.png[39m[0m
+[  26% ] [90m[1mreimport[22m | swordsman.png[39m[0m
+[  28% ] [90m[1mreimport[22m | stormcaller.png[39m[0m
+[  31% ] [90m[1mreimport[22m | spearman.png[39m[0m
+[  33% ] [90m[1mreimport[22m | archer.png[39m[0m
+[  35% ] [90m[1mreimport[22m | berserker.png[39m[0m
+[  37% ] [90m[1mreimport[22m | captain.png[39m[0m
+[  40% ] [90m[1mreimport[22m | champion.png[39m[0m
+[  42% ] [90m[1mreimport[22m | chaplain.png[39m[0m
+[  44% ] [90m[1mreimport[22m | crossbow.png[39m[0m
+[  46% ] [90m[1mreimport[22m | knight.png[39m[0m
+[  48% ] [90m[1mreimport[22m | slinger.png[39m[0m
+[  51% ] [90m[1mreimport[22m | shield.png[39m[0m
+[  53% ] [90m[1mreimport[22m | sharpshooter.png[39m[0m
+[  55% ] [90m[1mreimport[22m | sage.png[39m[0m
+[  57% ] [90m[1mreimport[22m | ranger.png[39m[0m
+[  60% ] [90m[1mreimport[22m | oracle.png[39m[0m
+[  62% ] [90m[1mreimport[22m | militia.png[39m[0m
+[  64% ] [90m[1mreimport[22m | mage.png[39m[0m
+[  66% ] [90m[1mreimport[22m | trophies.png[39m[0m
+[  68% ] [90m[1mreimport[22m | rings.png[39m[0m
+[  71% ] [90m[1mreimport[22m | powers.png[39m[0m
+[  73% ] [90m[1mreimport[22m | pattern.png[39m[0m
+res://fonts/signs_blank.ttf: Pixel font detected, disabling subpixel positioning.
+res://fonts/signs_blank.ttf: Pixel font detected, disabling hinting.
+[  75% ] [90m[1mreimport[22m | noise.png[39m[0m
+[  77% ] [90m[1mreimport[22m | hunt_floor.png[39m[0m
+[  80% ] [90m[1mreimport[22m | trophies.png[39m[0m
+[  82% ] [90m[1mreimport[22m | rings.png[39m[0m
+[  84% ] [90m[1mreimport[22m | powers.png[39m[0m
+[  86% ] [90m[1mreimport[22m | pattern.png[39m[0m
+[  88% ] [90m[1mreimport[22m | noise.png[39m[0m
+[  91% ] [90m[1mreimport[22m | hunt_floor.png[39m[0m
+[  93% ] [90m[1mreimport[22m | hunt_crater.png[39m[0m
+[  95% ] [90m[1mreimport[22m | hunt_bosses.png[39m[0m
+[  97% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (44 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+cannot connect to daemon at tcp:5037: Connection refused
++ /home/runner/godot-editor/godot --headless --script res://tests/run_tests.gd
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+map 1: cleared (kills) after 146s, gold 160, kills 120 / 120, peak units 92
+layout twin     cleared (kills) after 95s, kills 166/166, base 100, gates [false], peak 132 units, 2.15 ms/step
+layout short    cleared (kills) after 114s, kills 166/166, base 81, gates [false], peak 134 units, 2.09 ms/step
+layout wish     cleared (kills) after 102s, kills 166/166, base 100, gates [false], peak 139 units, 2.16 ms/step
+layout fork     cleared (kills) after 59s, kills 166/166, base 100, gates [false, false], peak 137 units, 3.02 ms/step
+layout bridges  cleared (kills) after 85s, kills 166/166, base 100, gates [false, false], peak 125 units, 2.05 ms/step
+layout chain    cleared (kills) after 64s, kills 166/166, base 100, gates [false], peak 140 units, 2.61 ms/step
+layout cross    cleared (kills) after 78s, kills 166/166, base 100, gates [false, false], peak 148 units, 2.46 ms/step
+layout trident  cleared (kills) after 82s, kills 166/166, base 100, gates [false, false, false], peak 132 units, 2.48 ms/step
+layout three    cleared (kills) after 74s, kills 166/166, base 100, gates [false, false, false], peak 134 units, 2.05 ms/step
+layout four     cleared (kills) after 69s, kills 166/166, base 100, gates [false, false, false, false], peak 133 units, 2.33 ms/step
+max-out: 61790 diamonds = US$ 514
+  top orc brute x 1.81 y -0.88 route 0 low 1 flow (0.0, 1.0) tg false slow 0.00 spd 2.10
+  top orc orc_archer x 14.53 y -1.73 route 2 low 1 flow (-0.252725, 0.967538) tg false slow 0.00 spd 2.40
+  top orc orc_archer x 3.22 y -1.66 route 0 low 1 flow (0.0, 1.0) tg false slow 0.00 spd 2.40
+  top orc grunt x 15.37 y -2.71 route 2 low 1 flow (-0.562097, 0.827072) tg false slow 0.00 spd 2.70
+castle siege: running, level 8 after 300s, gate 300/300, gold 794, kills 15/90, spawned 36, orcs 21 (21 above hero_top, top y -2.7)
+castle hunt: running, level 28 after 300s, gate 300/300, gold 8776, kills 0/1, spawned 0, orcs 5 (0 above hero_top, top y 10.8)
+  top orc goblin x 25.78 y 0.56 route 0 low -1 flow - tg false slow 0.00 spd 3.77
+  top orc orc_archer x 19.21 y -0.38 route 0 low -1 flow - tg false slow 0.00 spd 2.08
+castle horde: running, level 11 after 300s, gate 300/300, gold 1620, kills 127/200, spawned 179, orcs 52 (18 above hero_top, top y -0.4)
+castle fresh: running, level 3 after 120s, gate 136/300, kills 9/90
+hunt: running, level 7 after 16 s
+castle chaplain alone: failed, level 1, kills 1/90 after 29 s
+castle oracle alone: failed, level 2, kills 62/90 after 75 s
+camp night 1: 26 s, bonfire 300/300
+796 checks, 0 failed
+[analytics] session_start {  }
++ TEST=0
++ timeout 120 /home/runner/godot-editor/godot --headless --quit-after 900
++ tee /tmp/run.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[analytics] session_start {  }
+[analytics] level_start { "map": 1 }
+[analytics] ad_banner_shown {  }
+WARNING: 17 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
++ grep -q 'SCRIPT ERROR\|Parse Error' /tmp/run.log
++ echo 'smoke run ok'
+smoke run ok
++ timeout 120 /home/runner/godot-editor/godot --headless res://tests/ui_test.tscn
++ tee /tmp/ui.log
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[analytics] session_start {  }
+[analytics] level_start { "map": 1 }
+[analytics] ad_banner_shown {  }
+ok: first launch asks about statistics and crash reports
+[analytics] consent { "granted": true }
+ok: consent saved
+ok: no Remove ads offer on the very first launch
+ok: the Remove ads offer opens
+ok: new game starts with 2 troops
+ok: start diamonds
+ok: gold buttons on the rows disabled without gold (2)
+ok: gold button on the row
+[analytics] tutorial_step { "step": 2, "map": 1 }
+ok: level button does not open the troop card
+ok: troop card opens
+ok: no gold button in the card
+ok: holding buys many levels
+ok: hold speeds up to the limit
+ok: out of gold: the hold waits, keeping its speed
+ok: gold back: the held button buys again at once
+ok: finger down on a disabled button: the hold goes on
+ok: list rebuilt under the finger: the hold moves to the new button and buys
+ok: finger up: the hold ends
+ok: no -1 price: 
+ok: no -1 price: Max
+ok: maxed rank shows Max
+ok: buy troop slot with diamonds
+ok: 3 troop choices
+ok: pick a troop
+ok: army has 3 troops
+ok: diamonds tip shows
+[analytics] tutorial_step { "step": 3, "map": 1 }
+ok: diamonds tip goes away by itself
+ok: closing the troop choice without picking: Add opens it again
+[analytics] tab_open { "tab": "heroes", "map": 1 }
+[analytics] tab_open { "tab": "shop", "map": 1 }
+[analytics] shop_view { "map": 1, "diamonds": 0 }
+[analytics] short_of_diamonds { "cost": 45, "have": 0 }
+ok: no diamonds leads to the shop
+ok: the shop shows the diamond packs
+ok: three diamond tiles with their price
+[analytics] tab_open { "tab": "army", "map": 1 }
+ok: enough diamonds: no shop
+ok: buy hero 0 with diamonds
+ok: buy tower 0 with diamonds
+ok: buy hero 1 with diamonds
+ok: buy tower 1 with diamonds
+ok: buy hero 2 with diamonds
+ok: buy tower 2 with diamonds
+ok: buy hero 3 with diamonds
+ok: buy tower 3 with diamonds
+ok: max 3 heroes and 3 towers in battle
+ok: 4th hero cannot join
+ok: hero levels up with reset points
+ok: new heroes wait for the next map
+[analytics] tab_open { "tab": "heroes", "map": 1 }
+ok: 0 stars: level cap 10
+ok: star needs 5 Sigils
+ok: star 1 raises the cap to 18
+ok: levels again after a star
+ok: no star for a hero you do not own
+ok: Warden is a hero, locked
+ok: Warden needs 10 Sigils
+ok: Warden unlocked with Sigils, not diamonds
+ok: owning a hero raises the owned bonus
+ok: Warden takes a 4th spot
+[analytics] tab_open { "tab": "heroes", "map": 1 }
+ok: hero card shows its numbers in tiles
+ok: hero card with stars opens
+[analytics] level_start { "map": 1 }
+ok: 3 heroes + the Warden on the next map
+ok: 3 towers placed at random
+ok: tower on high ground
+ok: tower on high ground
+ok: tower on high ground
+ok: boost button shows after opening
+[analytics] tab_open { "tab": "army", "map": 1 }
+ok: tab army has rows
+[analytics] tab_open { "tab": "heroes", "map": 1 }
+ok: tab heroes has rows
+[analytics] tab_open { "tab": "prestige", "map": 1 }
+ok: tab prestige has rows
+[analytics] tab_open { "tab": "towers", "map": 1 }
+ok: tab towers has rows
+[analytics] tab_open { "tab": "shop", "map": 1 }
+[analytics] shop_view { "map": 1, "diamonds": 98575 }
+ok: tab shop has rows
+[analytics] tab_open { "tab": "heroes", "map": 1 }
+ok: heroes: a row each
+ok: heroes: three stats on every row
+ok: heroes: gains only on owned units
+[analytics] tab_open { "tab": "towers", "map": 1 }
+ok: towers: a row each
+ok: towers: three stats on every row
+ok: towers: gains only on owned units
+[analytics] tab_open { "tab": "army", "map": 1 }
+ok: troops: attack, life and troops per second each show their gain
+ok: a row is as tall as its picture, so three fit (106 px)
+ok: shop is the rightmost tab
+[analytics] shop_buy { "item": "d_small" }
+ok: shop pack adds diamonds
+ok: boost lasts 1 hour, gold x2
+ok: menu opens
+ok: glossary opens
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: gold
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: diamond
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: glory
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: sigil
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: level
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: map
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: orcs
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: base
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: rate
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: troops
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: damage
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: life
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: rate
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: damage
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: life
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: rate
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: damage
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: life
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: rate
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: damage
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: life
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: rate
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: icon has a name: 
+ok: glossary icon is drawn: gold
+ok: glossary icon is drawn: diamond
+ok: glossary icon is drawn: glory
+ok: glossary icon is drawn: sigil
+ok: glossary icon is drawn: crest
+ok: glossary icon is drawn: crest_hunt
+ok: glossary icon is drawn: crest_horde
+ok: glossary icon is drawn: ticket
+ok: glossary icon is drawn: settings
+ok: glossary icon is drawn: daily
+ok: glossary icon is drawn: missions
+ok: glossary icon is drawn: heropass
+ok: glossary icon is drawn: offer
+ok: glossary icon is drawn: boost
+ok: glossary icon is drawn: castle
+ok: glossary icon is drawn: activities
+ok: glossary icon is drawn: chat
+ok: glossary icon is drawn: back
+ok: glossary icon is drawn: close
+ok: glossary icon is drawn: army
+ok: glossary icon is drawn: heroes
+ok: glossary icon is drawn: towers
+ok: glossary icon is drawn: shop
+ok: glossary icon is drawn: prizes
+ok: glossary icon is drawn: prestige
+ok: glossary icon is drawn: prestige_ev
+ok: glossary icon is drawn: prestige_hunt
+ok: glossary icon is drawn: prestige_horde
+ok: glossary icon is drawn: ranking
+ok: glossary icon is drawn: orcs
+ok: glossary icon is drawn: troops
+ok: glossary icon is drawn: map
+ok: glossary icon is drawn: level
+ok: glossary icon is drawn: base
+ok: glossary icon is drawn: campfire
+ok: glossary icon is drawn: timer
+ok: glossary icon is drawn: levelup
+ok: glossary icon is drawn: rank
+ok: glossary icon is drawn: star
+ok: glossary icon is drawn: damage
+ok: glossary icon is drawn: life
+ok: glossary icon is drawn: attackspeed
+ok: glossary icon is drawn: movespeed
+ok: glossary icon is drawn: range
+ok: glossary icon is drawn: area
+ok: glossary icon is drawn: single
+ok: glossary icon is drawn: rate
+ok: glossary icon is drawn: melee
+ok: glossary icon is drawn: ranged
+ok: glossary icon is drawn: support
+ok: glossary icon is drawn: armybonus
+ok: glossary icon is drawn: heal
+ok: glossary icon is drawn: guard
+ok: glossary icon is drawn: haste
+ok: glossary icon is drawn: slow
+ok: glossary icon is drawn: chain
+ok: glossary icon is drawn: starter
+ok: glossary icon is drawn: noads
+ok: glossary icon is drawn: watchad
+ok: glossary icon is drawn: pouch
+ok: glossary icon is drawn: bag
+ok: glossary icon is drawn: chest
+ok: glossary icon is drawn: goldchest
+ok: glossary icon is drawn: timeskip
+ok: glossary icon is drawn: crown
+ok: glossary icon is drawn: hunt_boss
+ok: glossary icon is drawn: hunt_helm
+ok: glossary icon is drawn: hunt_shoulder
+ok: glossary icon is drawn: hunt_weapon
+ok: glossary icon is drawn: hunt_break
+ok: glossary icon is drawn: hunt_dodge
+ok: glossary icon is drawn: up_atk
+ok: glossary icon is drawn: up_hp
+ok: glossary icon is drawn: up_rate
+ok: glossary icon is drawn: up_speed
+ok: glossary icon is drawn: up_walls
+ok: glossary icon is drawn: up_heroes
+ok: glossary icon is drawn: up_chest
+ok: glossary icon is drawn: up_gate
+ok: glossary icon is drawn: up_fire
+ok: glossary icon is drawn: up_hunt
+ok: glossary icon is drawn: up_start
+ok: glossary icon is drawn: up_reach
+ok: glossary icon is drawn: up_torches
+ok: glossary icon is drawn: up_torchfast
+ok: glossary icon is drawn: up_flame
+ok: glossary icon is drawn: send
+ok: glossary icon is drawn: room
+ok: glossary icon is drawn: chatset
+ok: glossary icon is drawn: account
+ok: glossary icon is drawn: check
+ok: glossary icon is drawn: info
+ok: a tap on an icon shows its name
+ok: volume saved
+ok: play games sign-in without plugin is a no-op
+ok: translated: en
+ok: translated: pt
+ok: translated: es
+ok: translated: ja
+ok: translated: ko
+ok: translated: zh_TW
+ok: troop rank bought with diamonds
+ok: rank 1 raises damage
+ok: rank 5 raises damage area
+ok: area rank: archer gets attack speed, mage keeps area { "atk": 0.1, "hp": 0.1, "speed": 0.03, "atk_speed": 0.08, "area": 0.0 } { "atk": 0.1, "hp": 0.1, "speed": 0.03, "atk_speed": 0.04, "area": 0.05 }
+ok: single shots: archer yes, mage and militia no
+ok: daily reward ready on day 1
+[analytics] daily_claim { "day": 1 }
+ok: claim day 1, then wait for tomorrow
+ok: no second claim the same day
+[analytics] daily_claim { "day": 2 }
+ok: day 2 gives diamonds
+[analytics] daily_claim { "day": 3 }
+ok: day 3 claim
+ok: day 4 needs 3 ads
+[analytics] daily_claim { "day": 4 }
+ok: day 4 claimed after 3 ads
+ok: missed a day: back to day 1
+[analytics] shop_buy { "item": "no_ads" }
+ok: remove ads bought with bonus
+ok: no ads: reward comes at once
+ok: no ads: ad day needs no ads
+ok: no ads: banner hidden
+ok: 5 daily missions, watch ads first
+ok: missions are all different
+ok: missions ready to claim
+[analytics] mission_claim { "id": "ads" }
+ok: claim mission 0
+[analytics] mission_claim { "id": "kill_orcs" }
+ok: claim mission 1
+[analytics] mission_claim { "id": "buy_levels" }
+ok: claim mission 2
+[analytics] mission_claim { "id": "daily" }
+ok: claim mission 3
+[analytics] mission_claim { "id": "buy_rank" }
+ok: claim mission 4
+ok: no double claim
+ok: all missions bonus
+ok: missions reset the next day
+ok: clock set back: daily reward stays claimed
+ok: clock set back: missions are not renewed
+[analytics] clock_back { "minutes": 119 }
+ok: clock set back: no offline gold, time not counted twice
+ok: server time fixes dates saved from a clock that ran ahead
+ok: server Date header parsed
+ok: bad Date header ignored
+ok: 4 weekly missions
+[analytics] weekly_claim { "id": "kill_orcs" }
+ok: claim weekly 0
+[analytics] weekly_claim { "id": "buy_levels" }
+ok: claim weekly 1
+[analytics] weekly_claim { "id": "buy_rank" }
+ok: claim weekly 2
+[analytics] weekly_claim { "id": "new_campaign" }
+ok: claim weekly 3
+ok: weekly rewards and bonus
+ok: new weekly missions next week
+ok: clock set back: weekly missions are not renewed
+ok: 30 steps on both sides
+ok: season totals as approved
+ok: 9 maps: no step yet
+[analytics] hero_pass_step { "step": 1, "paid": false }
+ok: 10 maps: step 1
+[analytics] hero_pass_step { "step": 2, "paid": false }
+ok: at most 20 maps a day count
+ok: the next day counts again
+ok: paid side and unfinished steps stay locked
+[analytics] hero_pass_claim { "side": "free", "step": 1 }
+ok: a free reward is claimed once
+ok: 60 rewards on the track (60)
+[analytics] shop_buy { "item": "hero_pass" }
+ok: the pass is bought once per season
+ok: the purchase is recorded once
+[analytics] hero_pass_claim { "side": "paid", "step": 1 }
+[analytics] hero_pass_claim { "side": "free", "step": 2 }
+[analytics] hero_pass_claim { "side": "paid", "step": 2 }
+[analytics] hero_pass_claim { "side": "free", "step": 3 }
+[analytics] hero_pass_claim { "side": "paid", "step": 3 }
+[analytics] hero_pass_claim { "side": "free", "step": 4 }
+[analytics] hero_pass_claim { "side": "paid", "step": 4 }
+[analytics] hero_pass_claim { "side": "free", "step": 5 }
+[analytics] hero_pass_claim { "side": "paid", "step": 5 }
+[analytics] hero_pass_claim { "side": "free", "step": 6 }
+[analytics] hero_pass_claim { "side": "paid", "step": 6 }
+[analytics] hero_pass_claim { "side": "free", "step": 7 }
+[analytics] hero_pass_claim { "side": "paid", "step": 7 }
+[analytics] hero_pass_claim { "side": "free", "step": 8 }
+[analytics] hero_pass_claim { "side": "paid", "step": 8 }
+[analytics] hero_pass_claim { "side": "free", "step": 9 }
+[analytics] hero_pass_claim { "side": "paid", "step": 9 }
+[analytics] hero_pass_claim { "side": "free", "step": 10 }
+[analytics] hero_pass_claim { "side": "paid", "step": 10 }
+ok: buying late pays the finished steps too
+ok: diamonds, Sigils and Glory of steps 1-10
+ok: two boosts of 2 h
+[analytics] hero_pass_claim { "side": "free", "step": 11 }
+[analytics] hero_pass_claim { "side": "paid", "step": 11 }
+[analytics] hero_pass_claim { "side": "free", "step": 12 }
+[analytics] hero_pass_claim { "side": "paid", "step": 12 }
+[analytics] hero_pass_claim { "side": "free", "step": 13 }
+[analytics] hero_pass_claim { "side": "paid", "step": 13 }
+[analytics] hero_pass_claim { "side": "free", "step": 14 }
+[analytics] hero_pass_claim { "side": "paid", "step": 14 }
+[analytics] hero_pass_claim { "side": "free", "step": 15 }
+[analytics] hero_pass_claim { "side": "paid", "step": 15 }
+[analytics] hero_pass_claim { "side": "free", "step": 16 }
+[analytics] hero_pass_claim { "side": "paid", "step": 16 }
+[analytics] hero_pass_claim { "side": "free", "step": 17 }
+[analytics] hero_pass_claim { "side": "paid", "step": 17 }
+[analytics] hero_pass_claim { "side": "free", "step": 18 }
+[analytics] hero_pass_claim { "side": "paid", "step": 18 }
+[analytics] hero_pass_claim { "side": "free", "step": 19 }
+[analytics] hero_pass_claim { "side": "paid", "step": 19 }
+[analytics] hero_pass_claim { "side": "free", "step": 20 }
+[analytics] hero_pass_claim { "side": "paid", "step": 20 }
+[analytics] hero_pass_claim { "side": "free", "step": 21 }
+[analytics] hero_pass_claim { "side": "paid", "step": 21 }
+[analytics] hero_pass_claim { "side": "free", "step": 22 }
+[analytics] hero_pass_claim { "side": "paid", "step": 22 }
+[analytics] hero_pass_claim { "side": "free", "step": 23 }
+[analytics] hero_pass_claim { "side": "paid", "step": 23 }
+[analytics] hero_pass_claim { "side": "free", "step": 24 }
+[analytics] hero_pass_claim { "side": "paid", "step": 24 }
+[analytics] hero_pass_claim { "side": "free", "step": 25 }
+[analytics] hero_pass_claim { "side": "paid", "step": 25 }
+[analytics] hero_pass_claim { "side": "free", "step": 26 }
+[analytics] hero_pass_claim { "side": "paid", "step": 26 }
+[analytics] hero_pass_claim { "side": "free", "step": 27 }
+[analytics] hero_pass_claim { "side": "paid", "step": 27 }
+[analytics] hero_pass_claim { "side": "free", "step": 28 }
+[analytics] hero_pass_claim { "side": "paid", "step": 28 }
+[analytics] hero_pass_claim { "side": "free", "step": 29 }
+[analytics] hero_pass_claim { "side": "paid", "step": 29 }
+[analytics] hero_pass_claim { "side": "free", "step": 30 }
+[analytics] hero_pass_claim { "side": "paid", "step": 30 }
+ok: pass boosts are kept over the ad limit
+ok: an ad never shortens the boost
+ok: the season ends at 30 steps
+ok: save and load keep what was claimed
+[analytics] hero_pass_claim { "side": "free", "step": 30 }
+ok: new season: leftovers added, steps start over
+ok: clock set back: the season does not start again
+ok: server time fixes the season
+ok: no offers before map 5
+ok: a hero pack first, at most 2 days
+[analytics] offer_start { "item": "offer_champion" }
+ok: one offer button on the battle
+[analytics] offer_open { "item": "offer_champion" }
+ok: the button opens the offer
+[analytics] tab_open { "tab": "shop", "map": 1 }
+[analytics] shop_view { "map": 1, "diamonds": 100531 }
+[analytics] shop_buy { "item": "offer_champion" }
+ok: the pack unlocks the hero and is bought once
+ok: the pack's diamonds, Sigils and Glory
+ok: the payment is recorded once
+[analytics] shop_view { "map": 1, "diamonds": 101031 }
+ok: a bought pack leaves the screen
+ok: save and load keep the pack bought
+ok: 2 days later: a tower pack
+[analytics] offer_start { "item": "offer_cannon" }
+[analytics] shop_view { "map": 1, "diamonds": 101031 }
+[analytics] offer_open { "item": "offer_cannon" }
+ok: unlocked with diamonds meanwhile: another tower
+[analytics] shop_buy { "item": "offer_ballista" }
+ok: the tower pack gives the tower and the boost
+ok: then a Prestige pack
+[analytics] offer_start { "item": "offer_glory" }
+[analytics] shop_view { "map": 1, "diamonds": 101231 }
+[analytics] offer_open { "item": "offer_glory" }
+ok: an old offer can't be bought
+ok: the next round has another hero
+ok: all heroes owned: a Prestige pack instead
+[analytics] tab_open { "tab": "army", "map": 1 }
+ok: an event runs on Tuesday
+ok: castle starts with no tower and no hero
+ok: the castle waits for the first pick
+ok: first tower is free and offers a choice
+ok: first tower choices all fight ["ballista", "arrow", "spike"]
+ok: every first tower and hero choice fights (30 tries)
+[analytics] event_open { "event": "hunt", "phase": "play" }
+ok: choosing a tower shows the wall spots on the field
+ok: Back: the choice is still there and no gold is lost
+[analytics] event_build { "event": "hunt", "id": "ballista" }
+ok: the tower goes on the spot closest to the tap
+ok: nearest spot
+ok: first hero is free
+ok: a choice left open: the other build button is not stuck and shows that choice
+[analytics] event_build { "event": "hunt", "id": "ranger" }
+ok: first picks start at Lv 0
+ok: the castle runs
+ok: stuck castle (Chaplain + War Drum): a free tower that fights
+ok: with a fighter the next tower costs gold again
+ok: Chaplain and Oracle hit a little, but are not counted as fighters
+ok: tower level bought with event gold
+ok: new pad offers 3 different towers
+ok: offer shows as cards with Choose buttons
+ok: event heroes list has picture buttons
+ok: pressing a picture in the event heroes list opens its card
+ok: event towers list has picture buttons
+ok: pressing a picture in the event towers list opens its card
+ok: first x2 on promotion, the gold offer waits
+[analytics] event_buy { "item": "ev_x2", "event": "hunt" }
+ok: the promotion gives the whole x2 offer
+ok: the next event has the full price again
+[analytics] event_offer_show { "item": "ev_x2g" }
+ok: offer card shows
+[analytics] event_offer_show { "item": "ev_x2" }
+ok: offer card shows
+[analytics] event_offer_show { "item": "ev_x3" }
+ok: offer card shows
+[analytics] event_offer_show { "item": "ev_x5" }
+ok: offer card shows
+ok: offer card takes turns between the four offers
+[analytics] event_buy { "item": "ev_x2g", "event": "hunt" }
+ok: Gold offer: gold x2 and diamonds
+ok: Gold offer: once, no Crests
+[analytics] event_buy { "item": "ev_x3", "event": "hunt" }
+ok: Deluxe offer replaces the x2, no adding up
+ok: activities claimed before get the missing Sigils
+ok: smaller offers leave the shop, the bigger one stays
+ok: the card warns that offers do not add up
+[analytics] event_buy { "item": "ev_x5", "event": "hunt" }
+ok: Supreme offer gives the crown
+ok: first place: 75 Sigils with x5, 15 without
+ok: no time skips below the skip level
+[analytics] event_buy { "item": "ev_skip2", "event": "hunt" }
+ok: 2 h skip pays 2 h of the best rate
+[analytics] event_buy { "item": "ev_boost2", "event": "hunt" }
+[analytics] event_buy { "item": "ev_boost5", "event": "hunt" }
+ok: x5 boost on top of the offer
+ok: the x2 boost waits for the x5
+ok: shop shows time skips and boosts
+ok: small gains keep a decimal
+ok: War Drum at its cap is Max, no gold spent
+[analytics] event_build { "event": "hunt", "id": "ballista" }
+ok: tower built on pad 2
+ok: new hero spot offers heroes
+[analytics] event_build { "event": "hunt", "id": "ranger" }
+ok: hero hired
+ok: castle climbs levels (level 22)
+[analytics] event_milestone { "event": "hunt", "step": 1 }
+ok: milestone 1 claimed
+ok: no double milestone claim
+[analytics] event_rebuild { "event": "hunt", "keystones": 24 }
+ok: Rebuild gives Keystones, best score stays
+ok: Keystone upgrade bought
+ok: Iron gate raises the gate's life at once (300.0 -> 360.0)
+ok: diamonds and Glory get separators (1,234,567)
+ok: Head start bought
+ok: Offline time adds hours of gold while away
+[analytics] event_rebuild { "event": "hunt", "keystones": 29 }
+ok: Rebuild with Head start levels
+[analytics] event_buy { "item": "ev_drums", "event": "hunt" }
+ok: War Drums bought with diamonds
+[analytics] event_open { "event": "hunt", "phase": "play" }
+ok: event Welcome back shows the away gold, not 0 ["Welcome back", "+19.3K", "Event gold earned while you were away"]
+ok: castle screen opens and the main lane pauses
+ok: castle panel starts as low as the main game's (738 vs 738)
+ok: the whole road is in view, orc gate included
+ok: castle screen covers the whole game ((1280.0, 1280.0) vs (1280.0, 1280.0))
+ok: castle button on the lane
+ok: event button shows the event's own icon
+ok: icons per event type
+ok: live ranking rows are in the ranking tab, no Relaxed switch
+ok: ranking opens with the own row in view (place 2)
+ok: ranking opens with the own row in view (place 15)
+ok: own row in the middle of the list (959 vs 959)
+ok: event: one band at a time, the newest
+ok: live ranking: the room and my own score arrive
+ok: live ranking keeps the crown
+ok: live ranking: a rival's new score shows within 3 s, without asking
+ok: live rows are redrawn in order ["Ana", "Bia", "Me"]
+ok: scores share one kept connection
+[events] live ranking closed (lost), again in 2 s
+ok: a lost live line opens again
+[events] live ranking closed (lost), again in 4 s
+ok: without the live line the ranking is asked for
+ok: live again when there is room
+ok: test builds move to the one testers' room (/ev/ev5950/rooms/r9999/me.json)
+ok: the score stays and climbs again in the new room
+ok: live in the new room
+ok: leaving the event closes the live line
+ok: prizes open from the ranking
+ok: event tower row shows level and three stats, attack or help first [["levelup", "26"], ["damage", "3.86K"], ["attackspeed", "1.00/s"]]
+ok: tapping an event tower opens its stat card
+ok: event hero row shows level and three stats, attack or help first [["levelup", "26"], ["damage", "175"], ["life", "2.05K"], ["attackspeed", "2.29/s"]]
+ok: tapping an event hero opens its stat card
+ok: back to the main game, main lane runs again
+[analytics] event_end { "event": "hunt", "score": 2500, "secs": 65 }
+ok: Monday is a rest day
+ok: the result is kept
+ok: results popup shows after the event
+ok: between events the button opens the next event's pop-up
+ok: it names the next event and the time left
+ok: the past result can be claimed there
+[analytics] event_rank_final { "event": "hunt", "rank": 0, "score": 2500 }
+ok: result claimed (no room offline)
+ok: the pop-up closes when the event starts
+ok: next event: fresh castle
+ok: dev test event starts now
+[analytics] event_open { "event": "horde", "phase": "play" }
+ok: Horde Night: no bonfire tab of its own
+ok: bonfire upgrades sit above the heroes, like the Hunt's
+ok: bonfire upgrade bought: fire_reach
+ok: bonfire upgrade bought: fire_torches
+ok: bonfire upgrade bought: fire_speed
+ok: bonfire upgrade bought: fire_flame
+ok: bonfire upgrades cost event gold
+[analytics] event_rebuild { "event": "horde", "keystones": 39 }
+ok: Prestige starts the bonfire upgrades over
+[analytics] event_open { "event": "siege", "phase": "play" }
+ok: Castle Siege has no bonfire tab
+ok: test event is not replaced by the schedule
+ok: test event: made-up ranking with the player in it (30 rows)
+[analytics] event_open { "event": "hunt", "phase": "play" }
+[analytics] event_build { "event": "hunt", "id": "spike" }
+[analytics] event_build { "event": "hunt", "id": "ranger" }
+ok: hunt: a tower and a hero
+ok: hunt: three upgrades on the towers tab
+ok: hunt: three upgrades on the heroes tab
+ok: hunt: Break bought with event gold
+ok: hunt: Dodge ends at Max, Break goes on
+ok: hunt: clock, armour and the boss's name on screen
+[analytics] event_rebuild { "event": "hunt", "keystones": 57 }
+ok: hunt: a Prestige resets the hunt upgrades
+[analytics] event_open { "event": "siege", "phase": "play" }
+ok: siege: own currency picture in the battle
+ok: siege: own Prestige picture and currency name
+[analytics] event_build { "event": "siege", "id": "ballista" }
+[analytics] event_build { "event": "siege", "id": "ranger" }
+ok: siege: six upgrades, six names
+ok: siege: upgrade walls does something
+ok: siege: upgrade heroes does something
+ok: siege: upgrade chest does something
+ok: siege: upgrade gate does something
+ok: siege: upgrade start does something
+ok: siege: upgrade away does something
+[analytics] event_open { "event": "hunt", "phase": "play" }
+ok: hunt: own currency picture in the battle
+ok: hunt: own Prestige picture and currency name
+[analytics] event_build { "event": "hunt", "id": "catapult" }
+[analytics] event_build { "event": "hunt", "id": "chaplain" }
+ok: hunt: six upgrades, six names
+ok: hunt: upgrade walls does something
+ok: hunt: upgrade heroes does something
+ok: hunt: upgrade chest does something
+ok: hunt: upgrade gate does something
+ok: hunt: upgrade start does something
+ok: hunt: upgrade away does something
+[analytics] event_open { "event": "horde", "phase": "play" }
+ok: horde: own currency picture in the battle
+ok: horde: own Prestige picture and currency name
+[analytics] event_build { "event": "horde", "id": "spike" }
+[analytics] event_build { "event": "horde", "id": "captain" }
+ok: horde: six upgrades, six names
+ok: horde: upgrade walls does something
+ok: horde: upgrade heroes does something
+ok: horde: upgrade chest does something
+ok: horde: upgrade gate does something
+ok: horde: upgrade start does something
+ok: horde: upgrade away does something
+ok: test event stopped
+ok: remote overrides merged safely (2)
+ok: a tap outside closes the troop card
+[analytics] offline_collect { "x2": false, "gold": 50 }
+ok: small offline gold: no Welcome back card, gold added
+[analytics] offline_collect { "x2": false, "gold": 50 }
+ok: a tap outside Welcome back collects the gold
+[analytics] offline_offer_show { "item": "starter" }
+[analytics] offline_collect { "x2": false, "gold": 50 }
+[analytics] offline_offer_show { "item": "hero_pass" }
+[analytics] offline_collect { "x2": false, "gold": 50 }
+[analytics] offline_offer_show { "item": "no_ads" }
+ok: Welcome back has no offers; one offer card follows, a different one next time [0, ["hero_pass"]] [0, ["no_ads"]]
+ok: no ads: Welcome back has one Collect x2 with the doubled gold ["Collect x2"]
+[analytics] offline_collect { "x2": true, "gold": 100 }
+ok: no ads: a tap outside Welcome back gives the double
+[analytics] offline_offer_show { "item": "d_medium" }
+ok: the privacy question waits for an answer
+ok: the event notification card closes and goes on to the event
+ok: USD price
+ok: BRL price R$ 5,99
+ok: JPY price ¥169
+ok: price ends in 9: $0.99
+ok: USD price stays $0.99
+ok: price ends in 9: $1.99
+ok: USD price stays $1.99
+ok: price ends in 9: $4.99
+ok: USD price stays $4.99
+ok: price ends in 9: $7.99
+ok: USD price stays $7.99
+ok: price ends in 9: $9.99
+ok: USD price stays $9.99
+ok: price ends in 9: R$ 5,99
+ok: USD price stays R$ 5,99
+ok: price ends in 9: R$ 11,99
+ok: USD price stays R$ 11,99
+ok: price ends in 9: R$ 28,99
+ok: USD price stays R$ 28,99
+ok: price ends in 9: R$ 45,99
+ok: USD price stays R$ 45,99
+ok: price ends in 9: R$ 57,99
+ok: USD price stays R$ 57,99
+ok: price ends in 9: €0,99
+ok: USD price stays €0,99
+ok: price ends in 9: €1,99
+ok: USD price stays €1,99
+ok: price ends in 9: €4,99
+ok: USD price stays €4,99
+ok: price ends in 9: €7,99
+ok: USD price stays €7,99
+ok: price ends in 9: €9,99
+ok: USD price stays €9,99
+ok: price ends in 9: ¥169
+ok: USD price stays ¥169
+ok: price ends in 9: ¥329
+ok: USD price stays ¥329
+ok: price ends in 9: ¥809
+ok: USD price stays ¥809
+ok: price ends in 9: ¥1,299
+ok: USD price stays ¥1,299
+ok: price ends in 9: ¥1,699
+ok: USD price stays ¥1,699
+ok: price ends in 9: ₩1,399
+ok: USD price stays ₩1,399
+ok: price ends in 9: ₩2,699
+ok: USD price stays ₩2,699
+ok: price ends in 9: ₩6,799
+ok: USD price stays ₩6,799
+ok: price ends in 9: ₩10,799
+ok: USD price stays ₩10,799
+ok: price ends in 9: ₩13,499
+ok: USD price stays ₩13,499
+ok: price ends in 9: NT$39
+ok: USD price stays NT$39
+ok: price ends in 9: NT$69
+ok: USD price stays NT$69
+ok: price ends in 9: NT$169
+ok: USD price stays NT$169
+ok: price ends in 9: NT$269
+ok: USD price stays NT$269
+ok: price ends in 9: NT$339
+ok: USD price stays NT$339
+ok: price ends in 9: MX$19.99
+ok: USD price stays MX$19.99
+ok: price ends in 9: MX$39.99
+ok: USD price stays MX$39.99
+ok: price ends in 9: MX$99.99
+ok: USD price stays MX$99.99
+ok: price ends in 9: MX$158.99
+ok: USD price stays MX$158.99
+ok: price ends in 9: MX$198.99
+ok: USD price stays MX$198.99
+ok: price ends in 9: HK$7.99
+ok: USD price stays HK$7.99
+ok: price ends in 9: HK$15.99
+ok: USD price stays HK$15.99
+ok: price ends in 9: HK$39.99
+ok: USD price stays HK$39.99
+ok: price ends in 9: HK$62.99
+ok: USD price stays HK$62.99
+ok: price ends in 9: HK$78.99
+ok: USD price stays HK$78.99
+ok: price ends in 9: ARS 1,699
+ok: USD price stays ARS 1,699
+ok: price ends in 9: ARS 3,299
+ok: USD price stays ARS 3,299
+ok: price ends in 9: ARS 8,099
+ok: USD price stays ARS 8,099
+ok: price ends in 9: ARS 12,999
+ok: USD price stays ARS 12,999
+ok: price ends in 9: ARS 16,199
+ok: USD price stays ARS 16,199
+ok: price ends in 9: COP 3,499
+ok: USD price stays COP 3,499
+ok: price ends in 9: COP 6,899
+ok: USD price stays COP 6,899
+ok: price ends in 9: COP 17,299
+ok: USD price stays COP 17,299
+ok: price ends in 9: COP 27,699
+ok: USD price stays COP 27,699
+ok: price ends in 9: COP 34,599
+ok: USD price stays COP 34,599
+ok: price ends in 9: CLP 1,099
+ok: USD price stays CLP 1,099
+ok: price ends in 9: CLP 2,099
+ok: USD price stays CLP 2,099
+ok: price ends in 9: CLP 5,099
+ok: USD price stays CLP 5,099
+ok: price ends in 9: CLP 8,199
+ok: USD price stays CLP 8,199
+ok: price ends in 9: CLP 10,199
+ok: USD price stays CLP 10,199
+ok: Prestige is the middle tab
+[analytics] tab_open { "tab": "prestige", "map": 5 }
+ok: Prestige tab before map 11: banner and 9 upgrades, all off
+ok: upgrade atk can be bought
+[analytics] glory_up { "id": "atk", "level": 1 }
+ok: upgrade atk bought
+ok: upgrade hp can be bought
+[analytics] glory_up { "id": "hp", "level": 1 }
+ok: upgrade hp bought
+ok: upgrade gold can be bought
+[analytics] glory_up { "id": "gold", "level": 1 }
+ok: upgrade gold bought
+ok: upgrade heroes can be bought
+[analytics] glory_up { "id": "heroes", "level": 1 }
+ok: upgrade heroes bought
+ok: upgrade walls can be bought
+[analytics] glory_up { "id": "walls", "level": 1 }
+ok: upgrade walls bought
+ok: upgrade rate can be bought
+[analytics] glory_up { "id": "rate", "level": 1 }
+ok: upgrade rate bought
+ok: upgrade start can be bought
+[analytics] glory_up { "id": "start", "level": 1 }
+ok: upgrade start bought
+ok: upgrade away can be bought
+[analytics] glory_up { "id": "away", "level": 1 }
+ok: upgrade away bought
+ok: upgrade speed can be bought
+[analytics] glory_up { "id": "speed", "level": 1 }
+ok: upgrade speed bought
+ok: first levels cost 5x2 + 4 + 10 + 6 + 6 Glory (9964 left)
+ok: Sharp weapons: +10%% damage on the card
+ok: Reinforcements: +5%% troops per second at once
+ok: game speed and offline time
+ok: game speed stops at level 10
+ok: Glory upgrades are saved
+ok: Head start: every troop type starts 5 levels up
+[analytics] tab_open { "tab": "army", "map": 1 }
+[analytics] reset { "points": 24, "resets": 1 }
+ok: new campaign gives glory, map 1, troop levels 0
+ok: reset keeps ranks, heroes (4 + the Warden) and stars
+ok: new campaign: army empty, no forced choice
+[analytics] tab_open { "tab": "army", "map": 1 }
+ok: a single Add card for the empty slots (1)
+ok: Add offers 3 troops
+ok: pick troop for slot 1, one at a time
+ok: Add offers 3 troops
+ok: pick troop for slot 2, one at a time
+ok: Add offers 3 troops
+ok: pick troop for slot 3, one at a time
+ok: Add offers 3 troops
+ok: pick troop for slot 4, one at a time
+ok: new campaign: every slot filled again
+ok: new campaign troops start at level 0
+[analytics] level_start { "map": 1 }
+[analytics] tab_open { "tab": "army", "map": 1 }
+ok: Prestige card: X, Cancel and Confirm
+ok: Prestige is open card shows once when it opens
+ok: and not again
+[analytics] level_complete { "map": 1 }
+ok: map cleared by kill target
+ok: green band when a map is cleared
+[analytics] level_start { "map": 2 }
+ok: the band goes away by itself and the next map runs
+ok: defeat: Retry and Revive under the band
+[analytics] level_start { "map": 2 }
+ok: Retry starts the map again
+[analytics] level_start { "map": 2 }
+ok: layout twin runs
+[analytics] level_start { "map": 2 }
+ok: layout short runs
+[analytics] level_start { "map": 2 }
+ok: layout wish runs
+[analytics] level_start { "map": 2 }
+ok: layout fork runs
+[analytics] level_start { "map": 2 }
+ok: layout bridges runs
+[analytics] level_start { "map": 2 }
+ok: layout chain runs
+[analytics] level_start { "map": 2 }
+ok: layout cross runs
+[analytics] level_start { "map": 2 }
+ok: layout trident runs
+[analytics] level_start { "map": 2 }
+ok: layout three runs
+[analytics] level_start { "map": 2 }
+ok: layout four runs
+ok: look night draws
+ok: look day draws
+ok: look snow draws
+ok: look swamp draws
+ok: look desert draws
+ok: look lava draws
+[analytics] level_start { "map": 2 }
+ok: back to the map's own layout
+ok: chat makes no network calls in headless runs
+ok: bad word masked: you are a *** player
+ok: l33t and stretched words masked
+ok: no false matches inside normal words
+ok: other text unchanged
+ok: random-style name ok
+ok: name length and characters checked
+ok: bad names refused
+ok: push ids are 20 chars and sort by time
+ok: room follows the game language
+ok: Chinese room
+ok: room picked by hand
+ok: below Level 3: read only
+ok: Level 3: can post
+ok: message with 3 reports hidden
+ok: blocked player hidden
+ok: muted player hidden
+ok: unmute and unblock
+ok: offline: nothing sent
+ok: chat bar shows the last messages
+[analytics] chat_open { "room": "en-1" }
+ok: chat opens with the chat name card the first time
+ok: name card shown once
+ok: messages listed
+[analytics] offer_start { "item": "offer_glory" }
+ok: name card sits above the keyboard (780 of 1280)
+ok: chat sheets open
+ok: second change needs a ticket
+ok: name ticket is a real-money item
+[analytics] shop_buy { "item": "name_ticket" }
+ok: name ticket bought
+ok: chat closes
+ok: hide chat setting hides the bar
+UI TEST PASSED (0 failed)
++ grep -q 'SCRIPT ERROR\|Parse Error\|UI TEST FAILED' /tmp/ui.log
++ grep -q 'UI TEST PASSED' /tmp/ui.log
++ echo 'ui test ok'
+ui test ok
++ SIM=2491
++ timeout 2400 /home/runner/godot-editor/godot --headless --script res://tools/sim.gd -- 60
++ grep -E '^map|RESET|SUMMARY|ranks|SCRIPT ERROR|Parse Error'
++ EVENTS=2492
++ wait 2491 2492
++ timeout 900 /home/runner/godot-editor/godot --headless --script res://tools/event_sim.gd -- siege 180 1 2 5
++ grep -E '^EVENT|SCRIPT ERROR|Parse Error'
++ timeout 600 /home/runner/godot-editor/godot --headless --script res://tools/event_sim.gd -- horde 120 1 5
++ grep -E '^EVENT|SCRIPT ERROR|Parse Error'
++ timeout 600 /home/runner/godot-editor/godot --headless --script res://tools/event_sim.gd -- hunt 120 1 5
++ grep -E '^EVENT|SCRIPT ERROR|Parse Error'
++ cat /tmp/sim.log /tmp/events.log
+map   1  lane     cleared kills   47s  total   0.8 min  gold 52.7  gems 10  pts 0  resets 0
+map   2  short    cleared kills   57s  total   1.7 min  gold 63.7  gems 15  pts 0  resets 0
+map   3  wish     cleared kills   50s  total   2.6 min  gold 80.3  gems 20  pts 0  resets 0
+map   4  fork     cleared top     47s  total   3.3 min  gold 88.0  gems 0  pts 0  resets 0
+map   5  bridges  cleared top     48s  total   4.1 min  gold 141.3  gems 5  pts 0  resets 0
+map   6  chain    cleared top     40s  total   4.8 min  gold 156.6  gems 10  pts 0  resets 0
+map   7  cross    cleared top     45s  total   5.5 min  gold 107.2  gems 15  pts 0  resets 0
+map   8  trident  cleared kills   47s  total   6.3 min  gold 162.1  gems 20  pts 0  resets 0
+map   9  three    cleared top     47s  total   7.1 min  gold 187.1  gems 25  pts 0  resets 0
+map  10  four     cleared kills   57s  total   8.0 min  gold 144.8  gems 0  pts 0  resets 0
+map  11  twin     cleared top     41s  total   8.7 min  gold 118.0  gems 30  pts 0  resets 0
+map  12  short    cleared top     44s  total   9.5 min  gold 300.2  gems 35  pts 0  resets 0
+map  13  wish     cleared top     40s  total  10.1 min  gold 239.8  gems 40  pts 0  resets 0
+map  14  fork     cleared top     45s  total  10.9 min  gold 200.8  gems 0  pts 0  resets 0
+map  15  bridges  cleared top     47s  total  11.7 min  gold 216.6  gems 5  pts 0  resets 0
+map  16  chain    cleared top     48s  total  12.5 min  gold 389.1  gems 10  pts 0  resets 0
+map  17  cross    cleared top     55s  total  13.4 min  gold 429.7  gems 15  pts 0  resets 0
+map  18  trident  cleared top     54s  total  14.3 min  gold 356.2  gems 20  pts 0  resets 0
+map  19  three    cleared top     61s  total  15.3 min  gold 326.4  gems 25  pts 0  resets 0
+map  20  four     cleared kills   71s  total  16.5 min  gold 417.9  gems 30  pts 0  resets 0
+map  21  twin     cleared top     56s  total  17.4 min  gold 569.7  gems 10  pts 0  resets 0
+map  22  short    cleared kills   58s  total  18.4 min  gold 403.3  gems 15  pts 0  resets 0
+map  23  wish     cleared kills   62s  total  19.4 min  gold 573.7  gems 20  pts 0  resets 0
+map  24  fork     cleared kills   58s  total  20.4 min  gold 254.9  gems 25  pts 0  resets 0
+map  25  bridges  cleared kills   68s  total  21.5 min  gold 447.6  gems 30  pts 0  resets 0
+map  26  chain    cleared kills   64s  total  22.6 min  gold 699.0  gems 35  pts 0  resets 0
+map  27  cross    cleared kills   63s  total  23.6 min  gold 979.0  gems 40  pts 0  resets 0
+map  28  trident  cleared top     58s  total  24.6 min  gold 421.2  gems 45  pts 0  resets 0
+map  29  three    cleared kills   65s  total  25.7 min  gold 573.5  gems 50  pts 0  resets 0
+map  30  four     cleared kills   71s  total  26.9 min  gold 1.0K  gems 55  pts 0  resets 0
+map  31  twin     cleared kills   65s  total  27.9 min  gold 1.5K  gems 10  pts 0  resets 0
+map  32  short    cleared kills   73s  total  29.1 min  gold 1.1K  gems 15  pts 0  resets 0
+map  33  wish     cleared kills   70s  total  30.3 min  gold 1.5K  gems 20  pts 0  resets 0
+map  34  fork     cleared kills  102s  total  32.0 min  gold 540.6  gems 25  pts 0  resets 0
+map  35  bridges  cleared kills   97s  total  33.6 min  gold 913.6  gems 30  pts 0  resets 0
+map  36  chain    cleared kills  105s  total  35.4 min  gold 1.1K  gems 35  pts 0  resets 0
+map  37  cross    cleared kills  167s  total  38.2 min  gold 1.1K  gems 40  pts 0  resets 0
+RESET at map 38: +54 points (total 54)
+map   1  lane     cleared top     30s  total  38.7 min  gold 72.1  gems 45  pts 4  resets 1
+map   2  short    cleared top     33s  total  39.2 min  gold 130.3  gems 45  pts 4  resets 1
+map   3  wish     cleared top     33s  total  39.8 min  gold 128.4  gems 45  pts 4  resets 1
+map   4  fork     cleared top     36s  total  40.4 min  gold 131.2  gems 45  pts 4  resets 1
+map   5  bridges  cleared top     34s  total  40.9 min  gold 193.8  gems 45  pts 4  resets 1
+map   6  chain    cleared top     35s  total  41.5 min  gold 230.2  gems 45  pts 4  resets 1
+map   7  cross    cleared top     41s  total  42.2 min  gold 135.8  gems 45  pts 4  resets 1
+map   8  trident  cleared top     44s  total  42.9 min  gold 272.4  gems 45  pts 4  resets 1
+map   9  three    cleared top     37s  total  43.5 min  gold 133.4  gems 45  pts 4  resets 1
+map  10  four     cleared top     52s  total  44.4 min  gold 293.4  gems 45  pts 4  resets 1
+map  11  twin     cleared top     38s  total  45.0 min  gold 326.0  gems 45  pts 4  resets 1
+map  12  short    cleared top     40s  total  45.7 min  gold 336.9  gems 45  pts 4  resets 1
+map  13  wish     cleared top     36s  total  46.3 min  gold 213.5  gems 45  pts 4  resets 1
+map  14  fork     cleared top     34s  total  46.9 min  gold 404.9  gems 45  pts 4  resets 1
+map  15  bridges  cleared top     33s  total  47.4 min  gold 560.6  gems 45  pts 4  resets 1
+map  16  chain    cleared top     45s  total  48.2 min  gold 423.4  gems 45  pts 4  resets 1
+map  17  cross    cleared top     51s  total  49.0 min  gold 367.2  gems 45  pts 4  resets 1
+map  18  trident  cleared top     54s  total  49.9 min  gold 878.3  gems 45  pts 4  resets 1
+map  19  three    cleared top     48s  total  50.7 min  gold 735.1  gems 45  pts 4  resets 1
+map  20  four     cleared top     56s  total  51.7 min  gold 671.3  gems 45  pts 4  resets 1
+map  21  twin     cleared top     38s  total  52.3 min  gold 910.2  gems 45  pts 4  resets 1
+map  22  short    cleared kills   62s  total  53.3 min  gold 309.1  gems 45  pts 4  resets 1
+map  23  wish     cleared kills   83s  total  54.7 min  gold 527.0  gems 45  pts 4  resets 1
+map  24  fork     cleared kills   70s  total  55.9 min  gold 885.6  gems 45  pts 4  resets 1
+map  25  bridges  cleared kills   82s  total  57.2 min  gold 1.3K  gems 45  pts 4  resets 1
+map  26  chain    cleared kills   81s  total  58.6 min  gold 482.5  gems 45  pts 4  resets 1
+map  27  cross    cleared kills  106s  total  60.4 min  gold 946.2  gems 45  pts 4  resets 1
+map  28  trident  cleared kills   64s  total  61.4 min  gold 1.4K  gems 45  pts 4  resets 1
+map  29  three    cleared kills   72s  total  62.6 min  gold 559.1  gems 45  pts 4  resets 1
+map  30  four     cleared kills   68s  total  63.8 min  gold 1.2K  gems 45  pts 4  resets 1
+map  31  twin     cleared kills  103s  total  65.5 min  gold 1.9K  gems 45  pts 4  resets 1
+map  32  short    cleared kills  172s  total  68.3 min  gold 2.4K  gems 45  pts 4  resets 1
+RESET at map 33: +45 points (total 49)
+map   1  lane     cleared top     30s  total  68.8 min  gold 75.4  gems 45  pts 3  resets 2
+map   2  short    cleared top     30s  total  69.4 min  gold 100.9  gems 45  pts 3  resets 2
+map   3  wish     cleared top     28s  total  69.8 min  gold 112.4  gems 45  pts 3  resets 2
+map   4  fork     cleared top     28s  total  70.3 min  gold 123.4  gems 45  pts 3  resets 2
+map   5  bridges  cleared top     27s  total  70.7 min  gold 146.8  gems 45  pts 3  resets 2
+map   6  chain    cleared top     28s  total  71.2 min  gold 147.1  gems 45  pts 3  resets 2
+map   7  cross    cleared top     36s  total  71.8 min  gold 142.1  gems 45  pts 3  resets 2
+map   8  trident  cleared top     39s  total  72.4 min  gold 228.4  gems 45  pts 3  resets 2
+map   9  three    cleared top     32s  total  73.0 min  gold 219.9  gems 45  pts 3  resets 2
+map  10  four     cleared top     31s  total  73.5 min  gold 142.1  gems 45  pts 3  resets 2
+map  11  twin     cleared top     31s  total  74.0 min  gold 219.3  gems 45  pts 3  resets 2
+map  12  short    cleared top     30s  total  74.5 min  gold 266.3  gems 45  pts 3  resets 2
+map  13  wish     cleared top     30s  total  75.0 min  gold 133.5  gems 45  pts 3  resets 2
+map  14  fork     cleared top     33s  total  75.5 min  gold 392.6  gems 45  pts 3  resets 2
+map  15  bridges  cleared top     28s  total  76.0 min  gold 329.0  gems 45  pts 3  resets 2
+map  16  chain    cleared top     30s  total  76.5 min  gold 247.5  gems 45  pts 3  resets 2
+map  17  cross    cleared top     34s  total  77.1 min  gold 524.6  gems 45  pts 3  resets 2
+map  18  trident  cleared top     39s  total  77.7 min  gold 585.8  gems 45  pts 3  resets 2
+map  19  three    cleared top     39s  total  78.4 min  gold 631.7  gems 45  pts 3  resets 2
+map  20  four     cleared top     41s  total  79.1 min  gold 585.1  gems 45  pts 3  resets 2
+map  21  twin     cleared top     30s  total  79.6 min  gold 372.4  gems 45  pts 3  resets 2
+map  22  short    cleared top     42s  total  80.3 min  gold 462.0  gems 45  pts 3  resets 2
+map  23  wish     cleared top     45s  total  81.0 min  gold 614.7  gems 45  pts 3  resets 2
+map  24  fork     cleared top     43s  total  81.7 min  gold 822.6  gems 45  pts 3  resets 2
+map  25  bridges  cleared top     36s  total  82.3 min  gold 748.5  gems 45  pts 3  resets 2
+map  26  chain    cleared top     39s  total  83.0 min  gold 983.1  gems 45  pts 3  resets 2
+map  27  cross    cleared top     44s  total  83.7 min  gold 493.2  gems 45  pts 3  resets 2
+map  28  trident  cleared top     38s  total  84.4 min  gold 904.0  gems 45  pts 3  resets 2
+map  29  three    cleared top     42s  total  85.1 min  gold 573.5  gems 45  pts 3  resets 2
+map  30  four     cleared top     62s  total  86.1 min  gold 1.9K  gems 45  pts 3  resets 2
+map  31  twin     cleared top     36s  total  86.7 min  gold 1.3K  gems 45  pts 3  resets 2
+map  32  short    cleared top     39s  total  87.3 min  gold 1.9K  gems 45  pts 3  resets 2
+map  33  wish     cleared top     42s  total  88.0 min  gold 1.3K  gems 45  pts 3  resets 2
+map  34  fork     cleared top     38s  total  88.7 min  gold 1.9K  gems 45  pts 3  resets 2
+map  35  bridges  cleared top     39s  total  89.3 min  gold 2.7K  gems 45  pts 3  resets 2
+map  36  chain    cleared top     48s  total  90.1 min  gold 2.3K  gems 45  pts 3  resets 2
+map  37  cross    cleared top     73s  total  91.3 min  gold 2.7K  gems 45  pts 3  resets 2
+map  38  trident  cleared top     73s  total  92.6 min  gold 2.6K  gems 45  pts 3  resets 2
+map  39  three    cleared kills   88s  total  94.0 min  gold 2.4K  gems 50  pts 3  resets 2
+map  40  four     cleared kills   84s  total  95.4 min  gold 2.8K  gems 55  pts 3  resets 2
+map  41  twin     cleared top     44s  total  96.2 min  gold 902.2  gems 10  pts 3  resets 2
+map  42  short    cleared top     45s  total  96.9 min  gold 1.7K  gems 15  pts 3  resets 2
+map  43  wish     cleared top     45s  total  97.6 min  gold 2.4K  gems 20  pts 3  resets 2
+map  44  fork     cleared top     64s  total  98.7 min  gold 2.8K  gems 25  pts 3  resets 2
+map  45  bridges  cleared top     65s  total  99.8 min  gold 3.0K  gems 30  pts 3  resets 2
+map  46  chain    cleared top     69s  total 100.9 min  gold 3.2K  gems 35  pts 3  resets 2
+map  47  cross    cleared kills   94s  total 102.5 min  gold 2.4K  gems 40  pts 3  resets 2
+map  48  trident  cleared kills   94s  total 104.1 min  gold 6.4K  gems 45  pts 3  resets 2
+map  49  three    cleared kills  101s  total 105.8 min  gold 5.0K  gems 50  pts 3  resets 2
+map  50  four     cleared kills  119s  total 107.7 min  gold 3.5K  gems 55  pts 3  resets 2
+map  51  twin     cleared kills  116s  total 109.7 min  gold 7.9K  gems 85  pts 3  resets 2
+map  52  short    cleared kills  115s  total 111.6 min  gold 4.7K  gems 90  pts 3  resets 2
+map  53  wish     failed         153s  total 114.2 min  gold 3.8K  gems 95  pts 3  resets 2
+RESET at map 53: +85 points (total 88)
+map   1  lane     cleared top     25s  total 114.6 min  gold 98.8  gems 95  pts 8  resets 3
+map   2  short    cleared top     26s  total 115.0 min  gold 119.7  gems 95  pts 8  resets 3
+map   3  wish     cleared top     25s  total 115.4 min  gold 85.2  gems 95  pts 8  resets 3
+map   4  fork     cleared top     26s  total 115.9 min  gold 173.1  gems 95  pts 8  resets 3
+map   5  bridges  cleared top     25s  total 116.3 min  gold 176.8  gems 95  pts 8  resets 3
+map   6  chain    cleared top     26s  total 116.7 min  gold 116.4  gems 95  pts 8  resets 3
+map   7  cross    cleared top     28s  total 117.2 min  gold 164.4  gems 95  pts 8  resets 3
+map   8  trident  cleared top     30s  total 117.7 min  gold 253.6  gems 95  pts 8  resets 3
+map   9  three    cleared top     31s  total 118.2 min  gold 340.3  gems 95  pts 8  resets 3
+map  10  four     cleared top     36s  total 118.8 min  gold 259.9  gems 95  pts 8  resets 3
+map  11  twin     cleared top     25s  total 119.2 min  gold 221.1  gems 95  pts 8  resets 3
+map  12  short    cleared top     28s  total 119.7 min  gold 514.4  gems 95  pts 8  resets 3
+map  13  wish     cleared top     28s  total 120.1 min  gold 475.4  gems 95  pts 8  resets 3
+map  14  fork     cleared top     31s  total 120.6 min  gold 521.8  gems 95  pts 8  resets 3
+map  15  bridges  cleared top     31s  total 121.2 min  gold 513.5  gems 95  pts 8  resets 3
+map  16  chain    cleared top     27s  total 121.6 min  gold 380.2  gems 95  pts 8  resets 3
+map  17  cross    cleared top     32s  total 122.1 min  gold 744.8  gems 95  pts 8  resets 3
+map  18  trident  cleared top     30s  total 122.6 min  gold 576.9  gems 95  pts 8  resets 3
+map  19  three    cleared top     30s  total 123.1 min  gold 476.1  gems 95  pts 8  resets 3
+map  20  four     cleared top     32s  total 123.7 min  gold 873.0  gems 95  pts 8  resets 3
+map  21  twin     cleared top     25s  total 124.1 min  gold 521.7  gems 95  pts 8  resets 3
+map  22  short    cleared top     32s  total 124.6 min  gold 883.3  gems 95  pts 8  resets 3
+map  23  wish     cleared top     32s  total 125.1 min  gold 1.2K  gems 95  pts 8  resets 3
+map  24  fork     cleared top     34s  total 125.7 min  gold 744.1  gems 95  pts 8  resets 3
+map  25  bridges  cleared top     32s  total 126.2 min  gold 900.9  gems 95  pts 8  resets 3
+map  26  chain    cleared top     32s  total 126.8 min  gold 923.1  gems 95  pts 8  resets 3
+map  27  cross    cleared top     39s  total 127.4 min  gold 1.5K  gems 95  pts 8  resets 3
+map  28  trident  cleared top     43s  total 128.1 min  gold 744.3  gems 95  pts 8  resets 3
+map  29  three    cleared top     58s  total 129.1 min  gold 978.9  gems 95  pts 8  resets 3
+map  30  four     cleared top     52s  total 130.0 min  gold 2.0K  gems 95  pts 8  resets 3
+map  31  twin     cleared top     36s  total 130.6 min  gold 1.9K  gems 95  pts 8  resets 3
+map  32  short    cleared top     35s  total 131.1 min  gold 1.9K  gems 95  pts 8  resets 3
+map  33  wish     cleared top     35s  total 131.7 min  gold 1.8K  gems 95  pts 8  resets 3
+map  34  fork     cleared top     41s  total 132.4 min  gold 2.7K  gems 95  pts 8  resets 3
+map  35  bridges  cleared top     45s  total 133.2 min  gold 1.1K  gems 95  pts 8  resets 3
+map  36  chain    cleared top     38s  total 133.8 min  gold 3.2K  gems 95  pts 8  resets 3
+map  37  cross    cleared top     42s  total 134.5 min  gold 3.4K  gems 95  pts 8  resets 3
+map  38  trident  cleared top     29s  total 135.0 min  gold 2.3K  gems 95  pts 8  resets 3
+map  39  three    cleared top     39s  total 135.6 min  gold 2.4K  gems 95  pts 8  resets 3
+map  40  four     cleared top     55s  total 136.6 min  gold 3.9K  gems 95  pts 8  resets 3
+map  41  twin     cleared top     40s  total 137.2 min  gold 4.3K  gems 95  pts 8  resets 3
+map  42  short    cleared top     45s  total 138.0 min  gold 1.5K  gems 95  pts 8  resets 3
+map  43  wish     cleared top     50s  total 138.8 min  gold 3.0K  gems 95  pts 8  resets 3
+map  44  fork     cleared kills  116s  total 140.7 min  gold 3.4K  gems 95  pts 8  resets 3
+map  45  bridges  cleared top     95s  total 142.3 min  gold 3.0K  gems 95  pts 8  resets 3
+map  46  chain    cleared top    101s  total 144.0 min  gold 2.2K  gems 95  pts 8  resets 3
+map  47  cross    cleared kills  137s  total 146.3 min  gold 6.0K  gems 95  pts 8  resets 3
+map  48  trident  cleared kills  116s  total 148.2 min  gold 4.4K  gems 95  pts 8  resets 3
+map  49  three    cleared kills  127s  total 150.3 min  gold 2.1K  gems 95  pts 8  resets 3
+SUMMARY 60 paid $0  best map 52  played 2.5 h  resets 3  fails 1  |  map 10 @ 8 min, map 20 @ 16 min, map 30 @ 27 min, map 40 @ 95 min, map 50 @ 108 min
+ranks: {  }  squad levels: { "captain": 2, "ranger": 2, "arrow": 2, "spike": 2 }  troops: ["shield", "mage", "berserker", "militia", "spearman"]  upgrades: { "atk": 4, "hp": 4, "gold": 4, "heroes": 4, "walls": 4, "rate": 3, "away": 2, "speed": 2, "start": 1 }  peak: 297
+EVENT siege 180 min spend x1.0: best level 44 (30m:L20 60m:L35 120m:L43 end:L44), rebuilds 3 (first L36@68m), falls 144, keystones 120, pads 3, heroes 2, gold/h 288450, speed x hp x shot x, skip  h, 2h skip pays L5(2m)=19134 L10(6m)=33946 L15(16m)=68720 L20(25m)=98356 L30(48m)=306232, hunt ups {  }, cfg 
+EVENT siege 180 min spend x2.0: best level 59 (30m:L29 60m:L44 120m:L55 end:L59), rebuilds 2 (first L44@64m), falls 131, keystones 198, pads 4, heroes 3, gold/h 2550875, speed x hp x shot x, skip  h, 2h skip pays L5(2m)=50726 L10(5m)=65173 L15(10m)=132311 L20(18m)=212639 L30(30m)=758580, hunt ups {  }, cfg 
+EVENT siege 180 min spend x5.0: best level 74 (30m:L40 60m:L56 120m:L67 end:L74), rebuilds 2 (first L56@67m), falls 115, keystones 605, pads 5, heroes 3, gold/h 34304792, speed x hp x shot x, skip  h, 2h skip pays L5(2m)=135932 L10(5m)=204717 L15(8m)=320546 L20(13m)=638945 L30(20m)=1911426, hunt ups {  }, cfg 
+EVENT horde 120 min spend x1.0: best level 38 (30m:L25 60m:L31 120m:L38 end:L38), rebuilds 2 (first L31@48m), falls 216, keystones 67, pads 3, heroes 2, gold/h 249651, speed x hp x shot x, skip  h, 2h skip pays L5(2m)=28608 L10(6m)=54191 L15(10m)=92053 L20(17m)=179651 L30(35m)=512327, hunt ups {  }, cfg 
+EVENT horde 120 min spend x5.0: best level 60 (30m:L38 60m:L42 120m:L60 end:L60), rebuilds 2 (first L42@43m), falls 204, keystones 490, pads 5, heroes 3, gold/h 16176517, speed x hp x shot x, skip  h, 2h skip pays L5(1m)=143703 L10(4m)=249627 L15(6m)=460533 L20(9m)=869325 L30(15m)=2322840, hunt ups {  }, cfg 
+EVENT hunt 120 min spend x1.0: best level 23 (30m:L16 60m:L16 120m:L23 end:L23), rebuilds 4 (first L16@33m), falls 75 (0 heroes fell), keystones 66, pads 2, heroes 1, gold/h 20942, speed x hp x shot x, skip  h, 2h skip pays L5(2m)=14961 L10(8m)=26417 L15(21m)=31878 L20(73m)=86293, hunt ups { "dodge": 4, "break": 3, "time": 1 }, cfg 
+EVENT hunt 120 min spend x5.0: best level 39 (30m:L28 60m:L36 120m:L39 end:L39), rebuilds 4 (first L28@30m), falls 40 (0 heroes fell), keystones 685, pads 4, heroes 2, gold/h 977180, speed x hp x shot x, skip  h, 2h skip pays L5(1m)=188916 L10(2m)=274338 L15(4m)=453732 L20(7m)=453732 L30(38m)=2038894, hunt ups { "dodge": 26, "break": 28, "time": 20 }, cfg 
++ exit 0
