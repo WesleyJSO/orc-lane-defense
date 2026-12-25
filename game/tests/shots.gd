@@ -758,7 +758,10 @@ func _power_shot(view: BattleView, shot_name: String) -> void:
 ## Numbers in the colour of the buff: list and cards of an army with every buff at once.
 func _buff_shots() -> void:
 	main.battle.paused = true
-	for u in main.battle.sim.units:
+	var sim: BattleSim = main.battle.sim
+	for i in Game.owned_troops.size():   # one of each troop: none may be alive at this moment
+		sim.units.append(sim._make_unit(Game.troop_def(Game.owned_troops[i]), 1, 6.0 + i % 4 * 2.0, 22.0 + i / 4 * 2.0, 1.0))
+	for u in sim.units:
 		if u.team > 0:
 			u.haste = 0.33
 			u.dmgb = 0.2
@@ -767,11 +770,7 @@ func _buff_shots() -> void:
 	main._on_tab("army")
 	await _frames(20)
 	await _shot("buff_list")
-	var id := ""
-	for u in main.battle.sim.units:
-		if u.team > 0 and not u.hero:
-			id = u.def.id
-	main._troop_popup(Game.troop_def(id))
+	main._troop_popup(Game.troop_def(Game.owned_troops[0]))
 	await _frames(20)
 	await _shot("buff_troop_card")
 	main._close_popup()
@@ -790,6 +789,10 @@ func _event_ring_shots() -> void:
 		var u: Dictionary = view.sim._make_unit(Game.hero_def(h[0]), 1, h[1], h[2], 1.0)
 		u.hero = true
 		view.sim.units.append(u)
+	if not view.sim.units.any(func(u): return u.team > 0 and u.def.id == Events.st.heroes[0]):   # the hero of the list
+		var own: Dictionary = view.sim._make_unit(Events.def_of(Events.st.heroes[0]), 1, 9.0, 23.8, 1.0)
+		own.hero = true
+		view.sim.units.append(own)
 	await _hurt_and_heal(view, "event_rings")
 	view.paused = true
 	Events.set_process(false)
