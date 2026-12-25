@@ -9,6 +9,7 @@ const EDGE := Color("262b31")
 const TIER := [Color("2b3037"), Color("2f363e"), Color("3a3158"), Color("57401b")]                       # by tier
 const STAGE := [Color("2b3037"), Color("3d322a"), Color("343c46"), Color("24344f"), Color("3a3158"), Color("57401b")]   # troops, by stage
 const PIC := 92.0
+const BUFF_EDGE := 1   # px of the edge of a buffed number, here and in the card (thin: Wesley, 2026-12-25)
 const STATS := 3   # how many a row shows (Wesley, 2026-12-24)
 
 var m: Control                 # main.gd
@@ -118,7 +119,22 @@ func show_stats(items: Array, buffs := {}) -> void:
 	for i in items.size():
 		var l := _chips.get_child(i).get_child(0).get_child(1) as Label
 		l.text = str(items[i][1])
-		m._tint_label(l, buffs[items[i][0]].col if buffs.has(items[i][0]) else null)
+		_show_buff(_chips.get_child(i), l, buffs[items[i][0]].col if buffs.has(items[i][0]) else null)
+
+
+## A buffed number and the thin edge of its chip take the buff's colour, null = no buff.
+func _show_buff(chip: PanelContainer, l: Label, col: Variant) -> void:
+	if chip.get_meta("buff", null) == col:
+		return
+	m._tint_label(l, col)
+	var sb: StyleBoxFlat = chip.get_theme_stylebox("panel")
+	if col == null:
+		chip.remove_meta("buff")
+		sb.set_border_width_all(0)
+	else:
+		chip.set_meta("buff", col)
+		sb.set_border_width_all(BUFF_EDGE)
+		sb.border_color = col
 
 
 ## What the next level adds to the first stat; an empty text hides it.

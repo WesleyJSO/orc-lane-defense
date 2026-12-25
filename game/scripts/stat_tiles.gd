@@ -92,8 +92,9 @@ func _tile(it: Array) -> PanelContainer:
 	return p
 
 
-func _paint(p: PanelContainer, fill: Color, edge: Color) -> void:
+func _paint(p: PanelContainer, fill: Color, edge: Color, width := 3) -> void:
 	var sb: StyleBoxFlat = m._box(fill, 12, edge)
+	sb.set_border_width_all(width)
 	sb.set_content_margin_all(5)
 	p.add_theme_stylebox_override("panel", sb)
 
@@ -109,7 +110,7 @@ func _show_buff(p: PanelContainer, b: Dictionary) -> void:
 			_paint(p, m.CARD, p.get_meta("edge"))
 		else:
 			p.set_meta("buff", col)
-			_paint(p, (m.CARD as Color).lerp(col, 0.15), col)
+			_paint(p, (m.CARD as Color).lerp(col, 0.15), col, UnitRow.BUFF_EDGE)
 		m._tint_label(p.get_meta("text"), col)
 		m._tint_label(calc.get_child(2), col)
 	if col == null:
