@@ -546,7 +546,7 @@ func _unit_row(uid: String, kind: String) -> Control:
 		var lv := Events.level(uid)
 		row.show_level(tr("Lv %d") % (lv + 1))
 		var buffs := BuffLook.now(Events.sim, uid)
-		var items: Array = m._unit_items(_ld(d), BuffLook.applied(_values(d, kind), buffs)).slice(0, UnitRow.STATS)
+		var items: Array = _no_hunt_range(m._unit_items(_ld(d), BuffLook.applied(_values(d, kind), buffs))).slice(0, UnitRow.STATS)
 		var next := {} if Events.level_maxed(uid) else _values(d, kind, lv + 1)
 		row.show_stats(m._tiles_of(items, _values(d, kind), next), buffs))
 	return row
@@ -847,7 +847,12 @@ func _pad_popup(id: String) -> void:
 
 ## Level, then the three stats of the unit's row (main._unit_items), at its event level.
 func _row_stats(d: Dictionary, kind: String) -> Array:
-	return [["levelup", str(Events.level(str(d.id)) + 1)]] + m._unit_items(_ld(d), _values(d, kind)).slice(0, UnitRow.STATS)
+	return [["levelup", str(Events.level(str(d.id)) + 1)]] + _no_hunt_range(m._unit_items(_ld(d), _values(d, kind))).slice(0, UnitRow.STATS)
+
+
+## In the Warlord Hunt every tower and hero reaches the boss: no range stat anywhere (Wesley, 2026-12-25).
+func _no_hunt_range(items: Array) -> Array:
+	return items.filter(func(it): return it[0] != "range") if Events.is_hunt() else items
 
 
 ## Its numbers by icon (main._values) at an event level (-1: the current one).
@@ -893,9 +898,7 @@ func _unit_popup(d: Dictionary, kind: String) -> void:
 		lv_l.text = tr("Lv %d") % (lv + 1)
 		var now := _values(d, kind)
 		var buffs: Dictionary = m._tile_buffs(BuffLook.now(Events.sim, uid), now)
-		var items: Array = m._unit_items(_ld(d), BuffLook.applied(now, buffs))
-		if Events.is_hunt():   # every tower reaches the boss: range means nothing here
-			items = items.filter(func(it): return it[0] != "range")
+		var items: Array = _no_hunt_range(m._unit_items(_ld(d), BuffLook.applied(now, buffs)))
 		if kind != "tower":
 			items.append(["movespeed", Game.num(float(d.get("speed", 0.0)), 1)])
 		if now.area <= 0.0 and now.chain <= 0.0 and now.damage > 0.0 and items.size() % 3 > 0:

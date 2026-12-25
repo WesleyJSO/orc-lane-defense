@@ -295,10 +295,12 @@ func _draw_tower(t: Dictionary, now: float) -> void:
 			var beat := fposmod(now, 0.9)
 			pose = Art.STEP_A if beat < 0.14 else Art.STEP_B if beat >= 0.45 and beat < 0.59 else Art.WIND
 			# each beat a ring runs out to the edge of the drum's reach, which stays faintly marked
-			var k := fposmod(now, 0.9) / 0.9
-			var r0 := float(t.def.r) * sc
-			var reach := float(t.def.range) * sc
-			fx.ring(self, c, lerpf(r0, reach, ease(k, 0.5)), Color("e4ddc8"), 0.7 * (1.0 - k * k))
+			# (not in the Warlord Hunt, where the drum reaches the whole crater: Wesley, 2026-12-25)
+			if not (sim.has_method("is_hunt") and sim.is_hunt()):
+				var k := fposmod(now, 0.9) / 0.9
+				var r0 := float(t.def.r) * sc
+				var reach := float(t.def.range) * sc
+				fx.ring(self, c, lerpf(r0, reach, ease(k, 0.5)), Color("e4ddc8"), 0.7 * (1.0 - k * k))
 		"spike", "frost":  # empty after the shot, then new ones grow
 			if since < 0.5:
 				pose = Art.HIT
