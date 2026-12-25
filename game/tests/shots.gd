@@ -277,6 +277,15 @@ func _ready() -> void:
 				Events.pick_offer(Events.st.offer.ids[0])
 		if ty == "hunt":
 			await _hunt_shots()
+			# the Hunt's upgrades in the same frame, in Portuguese
+			var loc1 := TranslationServer.get_locale()
+			TranslationServer.set_locale("pt")
+			main.event_ui.tab = "heroes"
+			main.event_ui.refresh()
+			await _frames(6)
+			await _shot("event_hunt_ups_pt")
+			TranslationServer.set_locale(loc1)
+			main.event_ui.refresh()
 			main.event_ui.close()
 			await _frames(2)
 			continue
@@ -330,15 +339,6 @@ func _ready() -> void:
 		Events.sim.fx.clear()  # too many at once: show only what flies now
 		await _frames(25)
 		await _shot("event_" + ty)
-		if ty == "hunt":   # the Hunt's upgrades in the same frame, in Portuguese
-			var loc1 := TranslationServer.get_locale()
-			TranslationServer.set_locale("pt")
-			main.event_ui.tab = "heroes"
-			main.event_ui.refresh()
-			await _frames(6)
-			await _shot("event_hunt_ups_pt")
-			TranslationServer.set_locale(loc1)
-			main.event_ui.refresh()
 		for won in [true, false]:
 			Events.level_ended.emit(won, Events._won_text(Events.sim, 12) if won else Events._lost_text(Events.sim))
 			await get_tree().create_timer(0.4).timeout
