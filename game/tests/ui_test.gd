@@ -112,6 +112,8 @@ func _ready() -> void:
 		lv_twin += Game.troop_level(t)
 	for i in 5:
 		main._process_hold(0.1)
+	var tw: Button = main._hold_twin()
+	print("hold dbg: held=", main._hold_btn, " twin=", tw, " dis=", tw.disabled if tw else null, " t=", main._hold_t, " gap=", main._hold_gap, " finger=", main._finger_on(tw) if tw else null, " lv=", Game.owned_troops.map(func(x): return Game.troop_level(x)), " act=", main._hold_action)
 	var lv_after := 0
 	for t in Game.owned_troops:
 		lv_after += Game.troop_level(t)
