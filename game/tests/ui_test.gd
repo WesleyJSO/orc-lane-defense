@@ -94,7 +94,7 @@ func _ready() -> void:
 	# the same through the frame loop, with a finger that stays down while the button goes disabled
 	# and the list is rebuilt under it (Wesley 2026-12-25: buying did not resume on his phone)
 	main.ptr_down = true
-	main.ptr_pos = buy.get_global_rect().get_center()
+	main.ptr_pos = buy.get_canvas_transform() * buy.get_global_rect().get_center()
 	main._on_hold_start(buy, act)
 	main._hold_gap = main.HOLD_GAP_MIN
 	Game.gold = 0.0
@@ -108,6 +108,8 @@ func _ready() -> void:
 	Game.gold = 1e15
 	main._update_dynamic()
 	var lv_twin := Game.troop_level(Game.owned_troops[0])
+	var twin: Button = main._hold_twin()
+	print("hold twin: ", twin, " held ", main._hold_btn, " valid ", is_instance_valid(buy), " ptr ", main.ptr_pos, " rect ", twin.get_global_rect() if twin else Rect2(), " n ", get_tree().get_nodes_in_group("hold_buy").size())
 	for i in 5:
 		main._process_hold(0.1)
 	ok(Game.troop_level(Game.owned_troops[0]) > lv_twin + 2, "list rebuilt under the finger: the hold moves to the new button and buys")
