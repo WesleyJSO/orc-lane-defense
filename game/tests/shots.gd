@@ -315,9 +315,12 @@ func _ready() -> void:
 				await _shot("event_horde_ups_%d" % cols)
 				var loc0 := TranslationServer.get_locale()
 				TranslationServer.set_locale("pt")   # the longest names: they must stay on one line
-				main.event_ui.refresh()
-				await _frames(6)
-				await _shot("event_horde_ups_pt")
+				for sty in 3:   # three ways to set the fixed upgrades apart from the units, for Wesley
+					EventUI.ups_style = sty
+					main.event_ui.refresh()
+					await _frames(6)
+					await _shot("event_horde_ups_pt_%d" % sty)
+				EventUI.ups_style = 1
 				TranslationServer.set_locale(loc0)
 				main.event_ui.refresh()
 			EventUI.fire_cols = 4

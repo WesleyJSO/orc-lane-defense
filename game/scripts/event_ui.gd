@@ -497,10 +497,43 @@ func _build_units(kind: String) -> void:
 			func(): return Events.st.offer.is_empty() and (Events.build_cost(kind) < 0 or float(Events.st.gold) < Events.build_cost(kind)), build, _dyn)
 		b.set_meta("build", true)
 		head_box.add_child(b)
-	if _is_hunt():
-		_build_hunt_ups()
-	elif not Events.fire_ups().is_empty():
-		_build_fire_ups()
+	var ups := _is_hunt() or not Events.fire_ups().is_empty()
+	if ups:
+		if ups_style >= 1:
+			var t: Label = m._label(tr("Hunt upgrades") if _is_hunt() else tr("Bonfire upgrades"), 24)
+			t.add_theme_color_override("font_color", m.GOLD)
+			list.add_child(t)
+		if _is_hunt():
+			_build_hunt_ups()
+		else:
+			_build_fire_ups()
+		var cards: Control = list.get_child(list.get_child_count() - 1)
+		if ups_style == 2:   # the fixed upgrades in a warm frame, apart from the units
+			var t: Label = list.get_child(list.get_child_count() - 2)
+			var fr := PanelContainer.new()
+			var sb: StyleBoxFlat = m._box(Color("3a2a1c"), 12, Color("c98a3a"))
+			sb.set_content_margin_all(10)
+			fr.add_theme_stylebox_override("panel", sb)
+			var fv := VBoxContainer.new()
+			fv.add_theme_constant_override("separation", 6)
+			fr.add_child(fv)
+			list.add_child(fr)
+			for c in [t, cards]:
+				list.remove_child(c)
+				fv.add_child(c)
+		# the count and Build go down to the list they belong to (Wesley, 2026-12-25)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		if ups_style >= 1:
+			var line := ColorRect.new()
+			line.color = Color("4a515a")
+			line.custom_minimum_size = Vector2(0, 3)
+			list.add_child(line)
+		list.add_child(row)
+		for c in head_box.get_children():
+			head_box.remove_child(c)
+			row.add_child(c)
+		head_box.visible = false
 	for id in ids:
 		list.add_child(_unit_row(id, kind))
 
@@ -666,6 +699,7 @@ func _build_hunt_ups() -> void:
 
 ## Horde Night: the bonfire upgrades as small cards above the heroes and towers, two in a row,
 ## like the Hunt's upgrades.
+static var ups_style := 1   # 0 plain, 1 titles + line, 2 framed upgrades (shots show all three)
 static var fire_cols := 4   # cards per row (shots try 2 and 4 for Wesley to pick)
 
 
