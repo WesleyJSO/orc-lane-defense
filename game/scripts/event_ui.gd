@@ -682,9 +682,17 @@ func _build_fire_ups() -> void:
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(p)
 		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 8)
+		v.add_theme_constant_override("separation", 6)
 		p.add_child(v)
+		# the name on top, across the card, so it stays on one line (Wesley, 2026-12-24)
+		var nl: Label = m._label(_fire_name(id), 19)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nl.clip_text = true
+		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(nl)
 		var h := HBoxContainer.new()
+		h.alignment = BoxContainer.ALIGNMENT_CENTER
 		h.add_theme_constant_override("separation", 10)
 		v.add_child(h)
 		var icon_id: String = {"fire_reach": "up_reach", "fire_torches": "up_torches", "fire_speed": "up_torchfast", "fire_flame": "up_flame"}[id]
@@ -695,11 +703,8 @@ func _build_fire_ups() -> void:
 		var tv := VBoxContainer.new()
 		tv.add_theme_constant_override("separation", -2)
 		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(tv)
-		var nl: Label = m._label(_fire_name(id), 22)
-		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tv.add_child(nl)
 		var val: Label = m._label("", 24)
 		val.add_theme_color_override("font_color", GREEN)
 		tv.add_child(val)

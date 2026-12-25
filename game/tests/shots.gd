@@ -306,7 +306,7 @@ func _ready() -> void:
 				Events.st.offer = {}
 				Events._start_sim()
 			main.event_ui.tab = "heroes"
-			for cols in [2, 4]:   # two layouts of the bonfire upgrades for Wesley to pick
+			for cols in [4]:   # the bonfire upgrades above the heroes (Wesley picked 4 in a row)
 				EventUI.fire_cols = cols
 				main.event_ui.refresh()
 				for i in 40:
