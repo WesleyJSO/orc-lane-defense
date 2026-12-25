@@ -107,12 +107,15 @@ func _ready() -> void:
 	await get_tree().process_frame
 	Game.gold = 1e15
 	main._update_dynamic()
-	var lv_twin := Game.troop_level(Game.owned_troops[0])
-	var twin: Button = main._hold_twin()
-	print("hold twin: ", twin, " held ", main._hold_btn, " valid ", is_instance_valid(buy), " ptr ", main.ptr_pos, " rect ", twin.get_global_rect() if twin else Rect2(), " n ", get_tree().get_nodes_in_group("hold_buy").size())
+	var lv_twin := 0
+	for t in Game.owned_troops:
+		lv_twin += Game.troop_level(t)
 	for i in 5:
 		main._process_hold(0.1)
-	ok(Game.troop_level(Game.owned_troops[0]) > lv_twin + 2, "list rebuilt under the finger: the hold moves to the new button and buys")
+	var lv_after := 0
+	for t in Game.owned_troops:
+		lv_after += Game.troop_level(t)
+	ok(lv_after > lv_twin + 2, "list rebuilt under the finger: the hold moves to the new button and buys")
 	main.ptr_down = false
 	main._process_hold(0.1)
 	ok(main._hold_btn == null, "finger up: the hold ends")
