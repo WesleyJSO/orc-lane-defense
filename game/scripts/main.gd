@@ -89,6 +89,7 @@ var _event_alarm := false    # last 30 min before an event starts / last hour be
 var event_lbl: Label
 var event_dot: Control
 var _hold_btn: Button = null
+var _holding := false   # a freed button compares equal to null, so the hold keeps its own flag
 var _hold_action: Callable
 var _hold_t := 0.0
 var _hold_gap := HOLD_GAP_START
@@ -1614,6 +1615,7 @@ func _input(e: InputEvent) -> void:
 
 func _on_hold_start(b: Button, action: Callable) -> void:
 	_hold_btn = b
+	_holding = true
 	_hold_action = action
 	_hold_t = -HOLD_DELAY
 	_hold_gap = HOLD_GAP_START
@@ -1621,14 +1623,17 @@ func _on_hold_start(b: Button, action: Callable) -> void:
 
 func _on_hold_end() -> void:
 	_hold_btn = null
+	_holding = false
 
 
 func _process_hold(delta: float) -> void:
-	if _hold_btn == null:
+	if not _holding:
 		return
 	if not is_instance_valid(_hold_btn) or not _hold_btn.is_inside_tree() or _hold_btn.is_queued_for_deletion():
 		_hold_btn = _hold_twin()   # the list was rebuilt: keep holding its new button
 		if _hold_btn == null:
+			if not ptr_down:
+				_on_hold_end()
 			return
 		_hold_action = _hold_btn.get_meta("hold_buy")
 	if not _finger_on(_hold_btn):
