@@ -1,0 +1,385 @@
++ '[' '!' -f /home/runner/godot/godot ']'
++ T=/home/runner/.local/share/godot/export_templates/4.8.stable
++ mkdir -p /home/runner/.local/share/godot/export_templates/4.8.stable
++ cp /home/runner/godot/tpl/android_debug.apk /home/runner/godot/tpl/android_release.apk /home/runner/godot/tpl/android_source.zip /home/runner/godot/tpl/version.txt /home/runner/.local/share/godot/export_templates/4.8.stable/
++ G=/home/runner/godot/godot
++ cd /home/runner/work/orc-lane-defense/orc-lane-defense
++ mkdir -p /home/runner/.config/godot
++ cat
++ sed -i 's/^ *//' /home/runner/.config/godot/editor_settings-4.8.tres
++ tools/fetch_firebase_plugin.sh
+/tmp/tmp.GKzPhgVfre/fb.zip: OK
+Godotx Firebase 3.1.0 installed (core, analytics, crashlytics)
++ cd game
++ /home/runner/godot/godot --headless --import
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+SCRIPT ERROR: Parse Error: Preload file "res://fonts/BarlowSemiCondensed_600SemiBold.ttf" has no resource loaders (unrecognized file extension).
+          at: GDScript::reload (res://scripts/i18n.gd:16)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "TEXT_FONT" constant because the value doesn't have a set type.
+          at: GDScript::reload (res://scripts/i18n.gd:16)
+SCRIPT ERROR: Parse Error: Preload file "res://fonts/Grenze_700Bold.ttf" has no resource loaders (unrecognized file extension).
+          at: GDScript::reload (res://scripts/i18n.gd:17)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "TITLE_FONT" constant because the value doesn't have a set type.
+          at: GDScript::reload (res://scripts/i18n.gd:17)
+ERROR: Failed to load script "res://scripts/i18n.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
+ERROR: Failed to create an autoload, script 'res://scripts/i18n.gd' is not compiling.
+   at: _create_autoload (editor/settings/editor_autoload_settings.cpp:345)
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (59 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[   1% ] [90m[1mupdate_scripts_classes[22m | FirebaseCrashlyticsHelper[39m[0m
+[   3% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[   5% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[   6% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[   8% ] [90m[1mupdate_scripts_classes[22m | Art[39m[0m
+[  10% ] [90m[1mupdate_scripts_classes[22m | BattleFx[39m[0m
+[  11% ] [90m[1mupdate_scripts_classes[22m | BattleSim[39m[0m
+[  13% ] [90m[1mupdate_scripts_classes[22m | BattleView[39m[0m
+[  15% ] [90m[1mupdate_scripts_classes[22m | BoostUI[39m[0m
+[  16% ] [90m[1mupdate_scripts_classes[22m | BuffLook[39m[0m
+[  18% ] [90m[1mupdate_scripts_classes[22m | Camp[39m[0m
+[  20% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  21% ] [90m[1mupdate_scripts_classes[22m | ChatUI[39m[0m
+[  23% ] [90m[1mupdate_scripts_classes[22m | ChoiceUI[39m[0m
+[  25% ] [90m[1mupdate_scripts_classes[22m | DailyUI[39m[0m
+[  26% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  28% ] [90m[1mupdate_scripts_classes[22m | EventSchedule[39m[0m
+[  30% ] [90m[1mupdate_scripts_classes[22m | EventUI[39m[0m
+[  31% ] [90m[1mupdate_scripts_classes[22m | EventView[39m[0m
+[  33% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  35% ] [90m[1mupdate_scripts_classes[22m | Glossary[39m[0m
+[  36% ] [90m[1mupdate_scripts_classes[22m | Ground[39m[0m
+[  38% ] [90m[1mupdate_scripts_classes[22m | HeroFx[39m[0m
+[  40% ] [90m[1mupdate_scripts_classes[22m | HeroPass[39m[0m
+[  41% ] [90m[1mupdate_scripts_classes[22m | HeroPassUI[39m[0m
+[  43% ] [90m[1mupdate_scripts_classes[22m | HeroPowers[39m[0m
+[  45% ] [90m[1mupdate_scripts_classes[22m | HeroStar[39m[0m
+[  46% ] [90m[1mupdate_scripts_classes[22m | HuntBattle[39m[0m
+[  48% ] [90m[1mupdate_scripts_classes[22m | HuntView[39m[0m
+[  50% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  51% ] [90m[1mupdate_scripts_classes[22m | KeptHttp[39m[0m
+[  53% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  55% ] [90m[1mupdate_scripts_classes[22m | Looks[39m[0m
+[  56% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  58% ] [90m[1mupdate_scripts_classes[22m | MissionsUI[39m[0m
+[  60% ] [90m[1mupdate_scripts_classes[22m | NextEventUI[39m[0m
+[  61% ] [90m[1mupdate_scripts_classes[22m | Offers[39m[0m
+[  63% ] [90m[1mupdate_scripts_classes[22m | OffersUI[39m[0m
+[  65% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  66% ] [90m[1mupdate_scripts_classes[22m | PrestigeUI[39m[0m
+[  68% ] [90m[1mupdate_scripts_classes[22m | PrizesUI[39m[0m
+[  70% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  71% ] [90m[1mupdate_scripts_classes[22m | ResultBand[39m[0m
+[  73% ] [90m[1mupdate_scripts_classes[22m | ShopLook[39m[0m
+[  75% ] [90m[1mupdate_scripts_classes[22m | SpotPicker[39m[0m
+[  76% ] [90m[1mupdate_scripts_classes[22m | SseStream[39m[0m
+[  78% ] [90m[1mupdate_scripts_classes[22m | StatTiles[39m[0m
+[  80% ] [90m[1mupdate_scripts_classes[22m | UnitIcon[39m[0m
+[  81% ] [90m[1mupdate_scripts_classes[22m | UnitRow[39m[0m
+[  83% ] [90m[1mupdate_scripts_classes[22m | UpCard[39m[0m
+[  85% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  86% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  88% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  90% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  91% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  93% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  95% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  96% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (50 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | archer.png[39m[0m
+[   1% ] [90m[1m_update_scan_actions[22m | berserker.png[39m[0m
+[   3% ] [90m[1m_update_scan_actions[22m | captain.png[39m[0m
+[   5% ] [90m[1m_update_scan_actions[22m | champion.png[39m[0m
+[   7% ] [90m[1m_update_scan_actions[22m | chaplain.png[39m[0m
+[   9% ] [90m[1m_update_scan_actions[22m | crossbow.png[39m[0m
+[  11% ] [90m[1m_update_scan_actions[22m | knight.png[39m[0m
+[  13% ] [90m[1m_update_scan_actions[22m | mage.png[39m[0m
+[  15% ] [90m[1m_update_scan_actions[22m | militia.png[39m[0m
+[  17% ] [90m[1m_update_scan_actions[22m | oracle.png[39m[0m
+[  19% ] [90m[1m_update_scan_actions[22m | ranger.png[39m[0m
+[  21% ] [90m[1m_update_scan_actions[22m | sage.png[39m[0m
+[  23% ] [90m[1m_update_scan_actions[22m | sharpshooter.png[39m[0m
+[  25% ] [90m[1m_update_scan_actions[22m | shield.png[39m[0m
+[  27% ] [90m[1m_update_scan_actions[22m | slinger.png[39m[0m
+[  29% ] [90m[1m_update_scan_actions[22m | spearman.png[39m[0m
+[  31% ] [90m[1m_update_scan_actions[22m | stormcaller.png[39m[0m
+[  33% ] [90m[1m_update_scan_actions[22m | swordsman.png[39m[0m
+[  35% ] [90m[1m_update_scan_actions[22m | warden.png[39m[0m
+[  37% ] [90m[1m_update_scan_actions[22m | warlord.png[39m[0m
+[  39% ] [90m[1m_update_scan_actions[22m | base.png[39m[0m
+[  41% ] [90m[1m_update_scan_actions[22m | button.png[39m[0m
+[  43% ] [90m[1m_update_scan_actions[22m | button_down.png[39m[0m
+[  45% ] [90m[1m_update_scan_actions[22m | hunt_bosses.png[39m[0m
+[  47% ] [90m[1m_update_scan_actions[22m | hunt_crater.png[39m[0m
+[  49% ] [90m[1m_update_scan_actions[22m | hunt_floor.png[39m[0m
+[  50% ] [90m[1m_update_scan_actions[22m | icons.png[39m[0m
+[  52% ] [90m[1m_update_scan_actions[22m | noise.png[39m[0m
+[  54% ] [90m[1m_update_scan_actions[22m | opening.webp[39m[0m
+[  56% ] [90m[1m_update_scan_actions[22m | pattern.png[39m[0m
+[  58% ] [90m[1m_update_scan_actions[22m | poses.png[39m[0m
+[  60% ] [90m[1m_update_scan_actions[22m | poster_horde.webp[39m[0m
+[  62% ] [90m[1m_update_scan_actions[22m | poster_hunt.webp[39m[0m
+[  64% ] [90m[1m_update_scan_actions[22m | poster_siege.webp[39m[0m
+[  66% ] [90m[1m_update_scan_actions[22m | powers.png[39m[0m
+[  68% ] [90m[1m_update_scan_actions[22m | props.png[39m[0m
+[  70% ] [90m[1m_update_scan_actions[22m | rings.png[39m[0m
+[  72% ] [90m[1m_update_scan_actions[22m | towers.png[39m[0m
+[  74% ] [90m[1m_update_scan_actions[22m | trophies.png[39m[0m
+[  76% ] [90m[1m_update_scan_actions[22m | units.png[39m[0m
+[  78% ] [90m[1m_update_scan_actions[22m | BarlowSemiCondensed_600SemiBold.ttf[39m[0m
+[  80% ] [90m[1m_update_scan_actions[22m | cjk_ja.otf[39m[0m
+[  82% ] [90m[1m_update_scan_actions[22m | cjk_ko.otf[39m[0m
+[  84% ] [90m[1m_update_scan_actions[22m | cjk_zh_TW.otf[39m[0m
+[  86% ] [90m[1m_update_scan_actions[22m | Grenze_700Bold.ttf[39m[0m
+[  88% ] [90m[1m_update_scan_actions[22m | signs_blank.ttf[39m[0m
+[  90% ] [90m[1m_update_scan_actions[22m | background.png[39m[0m
+[  92% ] [90m[1m_update_scan_actions[22m | foreground.png[39m[0m
+[  94% ] [90m[1m_update_scan_actions[22m | icon.png[39m[0m
+[  96% ] [90m[1m_update_scan_actions[22m | main.png[39m[0m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (44 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   2% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   4% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   6% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   8% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  11% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  13% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  15% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  17% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  20% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  22% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  24% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  26% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  28% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  31% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  33% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  35% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  37% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  40% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  42% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  44% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  46% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  48% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  51% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  53% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  55% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  57% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  60% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  62% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  64% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  66% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  68% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  71% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  73% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  75% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  77% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  80% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  82% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  84% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  86% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  88% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  91% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  93% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  95% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
+[   0% ] [90m[1mreimport[22m | trophies.png[39m[0m
+[   2% ] [90m[1mreimport[22m | rings.png[39m[0m
+[   4% ] [90m[1mreimport[22m | powers.png[39m[0m
+[   6% ] [90m[1mreimport[22m | pattern.png[39m[0m
+[   8% ] [90m[1mreimport[22m | noise.png[39m[0m
+[  11% ] [90m[1mreimport[22m | hunt_floor.png[39m[0m
+[  13% ] [90m[1mreimport[22m | hunt_crater.png[39m[0m
+[  15% ] [90m[1mreimport[22m | hunt_bosses.png[39m[0m
+[  17% ] [90m[1mreimport[22m | button_down.png[39m[0m
+[  20% ] [90m[1mreimport[22m | button.png[39m[0m
+[  22% ] [90m[1mreimport[22m | warlord.png[39m[0m
+[  24% ] [90m[1mreimport[22m | warden.png[39m[0m
+[  26% ] [90m[1mreimport[22m | swordsman.png[39m[0m
+[  28% ] [90m[1mreimport[22m | stormcaller.png[39m[0m
+[  31% ] [90m[1mreimport[22m | spearman.png[39m[0m
+[  33% ] [90m[1mreimport[22m | archer.png[39m[0m
+[  35% ] [90m[1mreimport[22m | berserker.png[39m[0m
+[  37% ] [90m[1mreimport[22m | captain.png[39m[0m
+[  40% ] [90m[1mreimport[22m | champion.png[39m[0m
+[  42% ] [90m[1mreimport[22m | chaplain.png[39m[0m
+[  44% ] [90m[1mreimport[22m | crossbow.png[39m[0m
+[  46% ] [90m[1mreimport[22m | knight.png[39m[0m
+[  48% ] [90m[1mreimport[22m | slinger.png[39m[0m
+[  51% ] [90m[1mreimport[22m | shield.png[39m[0m
+[  53% ] [90m[1mreimport[22m | sharpshooter.png[39m[0m
+[  55% ] [90m[1mreimport[22m | sage.png[39m[0m
+[  57% ] [90m[1mreimport[22m | ranger.png[39m[0m
+[  60% ] [90m[1mreimport[22m | oracle.png[39m[0m
+[  62% ] [90m[1mreimport[22m | militia.png[39m[0m
+[  64% ] [90m[1mreimport[22m | mage.png[39m[0m
+[  66% ] [90m[1mreimport[22m | trophies.png[39m[0m
+[  68% ] [90m[1mreimport[22m | rings.png[39m[0m
+[  71% ] [90m[1mreimport[22m | powers.png[39m[0m
+[  73% ] [90m[1mreimport[22m | pattern.png[39m[0m
+res://fonts/signs_blank.ttf: Pixel font detected, disabling subpixel positioning.
+res://fonts/signs_blank.ttf: Pixel font detected, disabling hinting.
+[  75% ] [90m[1mreimport[22m | noise.png[39m[0m
+[  77% ] [90m[1mreimport[22m | hunt_floor.png[39m[0m
+[  80% ] [90m[1mreimport[22m | trophies.png[39m[0m
+[  82% ] [90m[1mreimport[22m | rings.png[39m[0m
+[  84% ] [90m[1mreimport[22m | powers.png[39m[0m
+[  86% ] [90m[1mreimport[22m | pattern.png[39m[0m
+[  88% ] [90m[1mreimport[22m | noise.png[39m[0m
+[  91% ] [90m[1mreimport[22m | hunt_floor.png[39m[0m
+[  93% ] [90m[1mreimport[22m | hunt_crater.png[39m[0m
+[  95% ] [90m[1mreimport[22m | hunt_bosses.png[39m[0m
+[  97% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (44 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+cannot connect to daemon at tcp:5037: Connection refused
++ rm -rf android/build
++ mkdir -p android/build
++ unzip -q /home/runner/godot/tpl/android_source.zip -d android/build
++ touch android/build/.gdignore
++ printf %s 4.8.stable
++ python3 ../tools/patch_android_gradle.py android/build/build.gradle
+patched: android/build/build.gradle
++ python3 ../tools/install_event_alerts.py android/build
+event alerts installed in android/build
++ head -40 android/build/build.gradle
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies {
+        classpath 'com.google.gms:google-services:4.4.4'
+        classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.6'
+    }
+}
+
+// Gradle build config for Godot Engine's Android port.
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+apply from: 'config.gradle'
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+        maven { url = "https://plugins.gradle.org/m2/" }
+        maven { url = "https://central.sonatype.com/repository/maven-snapshots/"}
+
+        // Godot user plugins custom maven repos
+        String[] mavenRepos = getGodotPluginsMavenRepos()
+        if (mavenRepos != null && mavenRepos.size() > 0) {
+            for (String repoUrl : mavenRepos) {
+                maven {
+                    url repoUrl
+                }
+            }
+        }
+    }
+}
+
+configurations {
+    // Initializes a placeholder for the monoImplementation dependency configuration.
+    monoImplementation {}
+}
++ /home/runner/godot/godot --headless --script res://tests/run_tests.gd
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+map 1: cleared (kills) after 146s, gold 160, kills 120 / 120, peak units 92
+layout twin     cleared (kills) after 95s, kills 166/166, base 100, gates [false], peak 132 units, 1.97 ms/step
+layout short    cleared (kills) after 114s, kills 166/166, base 81, gates [false], peak 134 units, 1.91 ms/step
+layout wish     cleared (kills) after 102s, kills 166/166, base 100, gates [false], peak 139 units, 2.05 ms/step
+layout fork     cleared (kills) after 59s, kills 166/166, base 100, gates [false, false], peak 137 units, 2.78 ms/step
+layout bridges  cleared (kills) after 85s, kills 166/166, base 100, gates [false, false], peak 125 units, 1.84 ms/step
+layout chain    cleared (kills) after 64s, kills 166/166, base 100, gates [false], peak 140 units, 2.38 ms/step
+layout cross    cleared (kills) after 78s, kills 166/166, base 100, gates [false, false], peak 148 units, 2.27 ms/step
+layout trident  cleared (kills) after 82s, kills 166/166, base 100, gates [false, false, false], peak 132 units, 2.27 ms/step
+layout three    cleared (kills) after 74s, kills 166/166, base 100, gates [false, false, false], peak 134 units, 1.89 ms/step
+layout four     cleared (kills) after 69s, kills 166/166, base 100, gates [false, false, false, false], peak 133 units, 2.13 ms/step
+max-out: 61790 diamonds = US$ 514
+  top orc brute x 1.81 y -0.88 route 0 low 1 flow (0.0, 1.0) tg false slow 0.00 spd 2.10
+  top orc orc_archer x 14.53 y -1.73 route 2 low 1 flow (-0.252725, 0.967538) tg false slow 0.00 spd 2.40
+  top orc orc_archer x 3.22 y -1.66 route 0 low 1 flow (0.0, 1.0) tg false slow 0.00 spd 2.40
+  top orc grunt x 15.37 y -2.71 route 2 low 1 flow (-0.562097, 0.827072) tg false slow 0.00 spd 2.70
+castle siege: running, level 8 after 300s, gate 300/300, gold 794, kills 15/90, spawned 36, orcs 21 (21 above hero_top, top y -2.7)
+castle hunt: running, level 28 after 300s, gate 300/300, gold 8776, kills 0/1, spawned 0, orcs 5 (0 above hero_top, top y 10.8)
+  top orc goblin x 25.78 y 0.56 route 0 low -1 flow - tg false slow 0.00 spd 3.77
+  top orc orc_archer x 19.21 y -0.38 route 0 low -1 flow - tg false slow 0.00 spd 2.08
+castle horde: running, level 11 after 300s, gate 300/300, gold 1620, kills 127/200, spawned 179, orcs 52 (18 above hero_top, top y -0.4)
+castle fresh: running, level 3 after 120s, gate 136/300, kills 9/90
+hunt: running, level 7 after 16 s
+castle chaplain alone: failed, level 1, kills 1/90 after 29 s
+castle oracle alone: failed, level 2, kills 62/90 after 75 s
+camp night 1: 26 s, bonfire 300/300
+796 checks, 0 failed
+[analytics] session_start {  }
+++ grep -oP 'version/name="\K[^"]+' export_presets.cfg
++ VERSION=0.19.34
++ mkdir -p ../out
++ /home/runner/godot/godot --headless --export-release Android ../out/orc-lane-defense-0.19.34-unsigned.apk
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[Firebase] Copied Android config to res://android/build/google-services.json
+[   0% ] [90m[1mexport[22m | Started Exporting for Android (105 steps)[39m[0m
+0 param: --xr_mode_regular
+1 param: --xr-mode
+2 param: off
+3 param: --fullscreen
+4 param: --background_color
+5 param: #000000
+[   0% ] [90m[1mexport[22m | Starting gradle build...[39m[0m
+[   9% ] [90m[1mexport[22m | Checking build directory...[39m[0m
+[Firebase] Applied privacy-safe defaults to Android manifest
+[  18% ] [90m[1mexport[22m | Exporting project files...[39m[0m
+[  28% ] [90m[1mexport[22m | Storing command line flags...[39m[0m
+[Firebase] Adding Android library (release): firebase_core.release.aar
+[Firebase] Adding Android library (release): firebase_analytics.release.aar
+[Firebase] Adding Android library (release): firebase_crashlytics.release.aar
+[Firebase] Total Android libraries found: 3
+[Firebase] Adding Core dependency (v22.1.0)
+[Firebase] Adding Analytics dependency (v23.2.0)
+[Firebase] Adding Crashlytics dependency (v20.1.0)
+[  37% ] [90m[1mexport[22m | Build Android project...[39m[0m
+[  99% ] [90m[1mexport[22m | Build complete.[39m[0m
+[92m[ DONE ][39m [1mexport[22m
+[0m
+ERROR: EditorSettings not instantiated yet when getting setting "export/android/shutdown_adb_on_exit".
+   at: _EDITOR_GET (editor/settings/editor_settings.cpp:1723)
++ ls -la ../out
+total 93244
+drwxr-xr-x 2 runner runner     4096 Dec 25 06:50 .
+drwxr-xr-x 8 runner runner     4096 Dec 25 06:49 ..
+-rw-r--r-- 1 runner runner 95472659 Dec 25 06:50 orc-lane-defense-0.19.34-unsigned.apk
++ test -s ../out/orc-lane-defense-0.19.34-unsigned.apk
