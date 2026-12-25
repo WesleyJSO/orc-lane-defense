@@ -101,8 +101,9 @@ func show_level(text: String) -> void:
 		queue_redraw()
 
 
-## items: [[icon id, text], ...], the most important first.
-func show_stats(items: Array) -> void:
+## items: [[icon id, text], ...], the most important first. buffs (BuffLook.of): these numbers take
+## the buff's colour, in the same size (Wesley, 2026-12-25).
+func show_stats(items: Array, buffs := {}) -> void:
 	items = items.slice(0, STATS)
 	var key := ""
 	for it in items:
@@ -115,7 +116,9 @@ func show_stats(items: Array) -> void:
 		for it in items:
 			_chips.add_child(_chip(it[0]))
 	for i in items.size():
-		(_chips.get_child(i).get_child(0).get_child(1) as Label).text = str(items[i][1])
+		var l := _chips.get_child(i).get_child(0).get_child(1) as Label
+		l.text = str(items[i][1])
+		m._tint_label(l, buffs[items[i][0]].col if buffs.has(items[i][0]) else null)
 
 
 ## What the next level adds to the first stat; an empty text hides it.

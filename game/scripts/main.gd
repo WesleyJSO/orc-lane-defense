@@ -747,7 +747,9 @@ func _troop_row(t: Dictionary) -> Control:
 		var dmg := _troop_dmg(t)
 		row.show_level(tr("Lv %d") % (lv + 1))  # level shown from 1
 		# attack, life, then troops per second (Wesley, 2026-12-23)
-		row.show_stats([["damage", _amount(dmg)], ["life", _amount(_troop_hp(t))], ["rate", "%.2f/s" % battle.sim.troop_rate(t.id)]])
+		var buffs := BuffLook.of(battle.sim, str(t.id))
+		var v := BuffLook.applied({"damage": dmg, "life": _troop_hp(t)}, buffs)
+		row.show_stats([["damage", _amount(v.damage)], ["life", _amount(v.life)], ["rate", "%.2f/s" % battle.sim.troop_rate(t.id)]], buffs)
 		var k := BattleSim.troop_mult_for(Game.B, lv + 1) / BattleSim.troop_mult_for(Game.B, lv)
 		row.show_gain(["damage", _plus(dmg * (k - 1.0))]))
 	return row
@@ -813,6 +815,30 @@ func _unit_items(ld: Dictionary, v: Dictionary) -> Array:
 	return out
 
 
+## Colours a label, null = back to its own colour; only touches it when that changes.
+func _tint_label(l: Label, col: Variant) -> void:
+	if l.get_meta("tint", null) == col:
+		return
+	if col == null:
+		l.remove_theme_color_override("font_color")
+		l.remove_meta("tint")
+	else:
+		l.add_theme_color_override("font_color", col)
+		l.set_meta("tint", col)
+
+
+## The base value over a buffed number in a card, "" for a stat no buff changes.
+func _base_text(id: String, v: Dictionary) -> String:
+	return "%.2f" % v.attackspeed if id == "attackspeed" else _amount(float(v[id]))
+
+
+## Buffs of a unit with the text of the number under them, for StatTiles.
+func _tile_buffs(buffs: Dictionary, v: Dictionary) -> Dictionary:
+	for id in buffs:
+		buffs[id].base = _base_text(id, v)
+	return buffs
+
+
 ## What a stat gains from values a to b, "" when nothing.
 func _gain_of(id: String, a: Dictionary, b: Dictionary) -> String:
 	var t := _plus(float(b.get(id, 0.0)) - float(a.get(id, 0.0)))
@@ -875,7 +901,7 @@ func _troop_popup(t: Dictionary) -> void:
 	var lv_l := _label("", 28)
 	var bar := _level_bar(Color("8f6fe0"))
 	var v := _unit_card(t, "troop", ["steel", "bronze", "steel", "gold", "lux", "supreme"][stage], [lv_l, bar])
-	var tiles := StatTiles.make(self)
+	var tiles := StatTiles.make(self, true)
 	v.add_child(tiles)
 	var most := int(Game.B.gem_upgrade.max)
 	var at := func(r: int) -> Dictionary:
@@ -907,12 +933,14 @@ func _troop_popup(t: Dictionary) -> void:
 		lv_l.text = tr("Lv %d") % (Game.troop_level(t.id) + 1)
 		_set_bar(bar, r, most, "%d / %d" % [r, most])
 		var now: Dictionary = at.call(r)
-		var items := [["damage", _amount(now.damage)], ["life", _amount(now.life)], ["rate", "%.2f/s" % now.rate],
-			["attackspeed", "%.2f/s" % now.attackspeed], ["movespeed", Game.num(now.movespeed, 1)], ["range", Game.num(now.range)]]
+		var buffs := _tile_buffs(BuffLook.of(battle.sim, str(t.id)), now)
+		var live := BuffLook.applied(now, buffs)
+		var items := [["damage", _amount(live.damage)], ["life", _amount(live.life)], ["rate", "%.2f/s" % now.rate],
+			["attackspeed", "%.2f/s" % live.attackspeed], ["movespeed", Game.num(now.movespeed, 1)], ["range", Game.num(now.range)]]
 		var next: Dictionary = at.call(r + 1) if c >= 0 else {}
 		if now.area > 0.0 or float(next.get("area", 0.0)) > 0.0:
 			items.append(["area", Game.num(now.area)])
-		tiles.show_items(_tiles_of(items, now, next))
+		tiles.show_items(_tiles_of(items, now, next), buffs)
 		price.visible = c >= 0
 		n.text = str(c)
 		b.text = tr("Max") if c < 0 else ""
@@ -1042,8 +1070,9 @@ func _squad_row(d: Dictionary) -> Control:
 		var now := _squad_at(d, lv)
 		row.show_level(tr("Lv %d") % (lv + 1) if owned else "")  # shown from 1, like troops
 		row.show_on(Game.is_selected(d))
-		var items := _unit_items(now[0], now[1])
-		row.show_stats(items)
+		var buffs := BuffLook.of(battle.sim, str(d.id))
+		var items := _unit_items(now[0], BuffLook.applied(now[1], buffs))
+		row.show_stats(items, buffs)
 		if not owned:
 			var sig := Game.is_warden(d)
 			var price := int(Game.B.stars.warden_sigils) if sig else int(d.diamonds)
@@ -1117,14 +1146,15 @@ func _squad_popup(d: Dictionary) -> void:
 		under.push_front(row)
 	var v := _unit_card(d, "hero" if hero else "tower", _tier_look(d), under)
 	(v.get_meta("pic") as UnitIcon).locked = not owned
-	var tiles := StatTiles.make(self)
+	var tiles := StatTiles.make(self, hero)
 	v.add_child(tiles)
 	_pop_dyn.append(func():
 		var lv := Game.squad_level(d)
 		var cap := Game.level_cap(d)
 		_set_bar(bar, lv + 1, cap + 1, "%s / %d" % [tr("Lv %d") % (lv + 1), cap + 1])
 		var now := _squad_at(d, lv)
-		var items := _unit_items(now[0], now[1])
+		var buffs := _tile_buffs(BuffLook.of(battle.sim, str(d.id)), now[1])
+		var items := _unit_items(now[0], BuffLook.applied(now[1], buffs))
 		# damage and life: its own, plus a share of the army's
 		var grow_k := 1.0 + float(Game.B.prestige.share_per_level) * lv
 		for it in items:
@@ -1136,7 +1166,7 @@ func _squad_popup(d: Dictionary) -> void:
 			if share > 0:
 				it[1] += " + %d%%" % share
 				it.append("army")
-		tiles.show_items(_tiles_of(items, now[1], _squad_at(d, lv + 1)[1] if owned and lv < cap else {})))
+		tiles.show_items(_tiles_of(items, now[1], _squad_at(d, lv + 1)[1] if owned and lv < cap else {}), buffs))
 	if hero:
 		if owned:
 			var ob := _label(tr("Owned bonus +%d%%") % int(round(HeroPowers.owned_bonus(Game.B, Game.stars(d)) * 100.0)), 20)

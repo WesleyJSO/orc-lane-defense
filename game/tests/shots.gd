@@ -633,6 +633,7 @@ func _ring_shots() -> void:
 	for k in 200:
 		sim.step(0.05)
 	await _hurt_and_heal(main.battle, "battle_rings")
+	await _buff_shots()
 	Game.hero_owned = Game.hero_owned.filter(func(id): return not id in ["chaplain", "sage"])
 	Game.hero_selected = was
 	main.battle.start()
@@ -754,6 +755,33 @@ func _power_shot(view: BattleView, shot_name: String) -> void:
 	await _shot("power_" + shot_name)
 
 
+## Numbers in the colour of the buff: list and cards of an army with every buff at once.
+func _buff_shots() -> void:
+	main.battle.paused = true
+	for u in main.battle.sim.units:
+		if u.team > 0:
+			u.haste = 0.33
+			u.dmgb = 0.2
+			u.shield = 0.3 if u.hero else 0.0
+			u.hp = u.maxhp * (0.8 if u.hero else 1.2)
+	main._on_tab("army")
+	await _frames(20)
+	await _shot("buff_list")
+	var id := ""
+	for u in main.battle.sim.units:
+		if u.team > 0 and not u.hero:
+			id = u.def.id
+	main._troop_popup(Game.troop_def(id))
+	await _frames(20)
+	await _shot("buff_troop_card")
+	main._close_popup()
+	main._squad_popup(Game.hero_def("sage"))
+	await _frames(20)
+	await _shot("buff_hero_card")
+	main._close_popup()
+	main.battle.paused = false
+
+
 func _event_ring_shots() -> void:
 	var view: BattleView = main.event_ui.view
 	var keep: Array = view.sim.units.duplicate()
@@ -763,6 +791,18 @@ func _event_ring_shots() -> void:
 		u.hero = true
 		view.sim.units.append(u)
 	await _hurt_and_heal(view, "event_rings")
+	view.paused = true
+	Events.set_process(false)
+	main.event_ui.tab = "heroes"
+	main.event_ui.refresh()
+	await _frames(20)
+	await _shot("buff_event_list")
+	main.event_ui._unit_popup(Events.def_of(Events.st.heroes[0]), "hero")
+	await _frames(20)
+	await _shot("buff_event_card")
+	main._close_popup()
+	view.paused = false
+	Events.set_process(true)
 	view.sim.units = keep
 
 

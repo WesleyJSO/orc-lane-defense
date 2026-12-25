@@ -545,8 +545,9 @@ func _unit_row(uid: String, kind: String) -> Control:
 	_dyn.append(func():
 		var lv := Events.level(uid)
 		row.show_level(tr("Lv %d") % (lv + 1))
-		var items: Array = _row_stats(d, kind).slice(1)
-		row.show_stats(items)
+		var buffs := BuffLook.of(Events.sim, uid)
+		var items: Array = m._unit_items(_ld(d), BuffLook.applied(_values(d, kind), buffs)).slice(0, UnitRow.STATS)
+		row.show_stats(items, buffs)
 		row.show_gain(["damage", ""] if Events.level_maxed(uid) else m._row_gain(items, _values(d, kind), _values(d, kind, lv + 1))))
 	return row
 
@@ -882,20 +883,21 @@ func _unit_popup(d: Dictionary, kind: String) -> void:
 	var uid := str(d.id)
 	var lv_l: Label = m._label("", 30)
 	var v: VBoxContainer = m._unit_card(d, kind, m._tier_look(d), [lv_l])
-	var tiles := StatTiles.make(m)
+	var tiles := StatTiles.make(m, kind != "tower")
 	v.add_child(tiles)
 	m._pop_dyn.append(func():
 		var lv := Events.level(uid)
 		lv_l.text = tr("Lv %d") % (lv + 1)
 		var now := _values(d, kind)
-		var items: Array = m._unit_items(_ld(d), now)
+		var buffs: Dictionary = m._tile_buffs(BuffLook.of(Events.sim, uid), now)
+		var items: Array = m._unit_items(_ld(d), BuffLook.applied(now, buffs))
 		if Events.is_hunt():   # every tower reaches the boss: range means nothing here
 			items = items.filter(func(it): return it[0] != "range")
 		if kind != "tower":
 			items.append(["movespeed", Game.num(float(d.get("speed", 0.0)), 1)])
 		if now.area <= 0.0 and now.chain <= 0.0 and now.damage > 0.0 and items.size() % 3 > 0:
 			items.append(["single", "1"])   # one target per hit, in the place left over
-		tiles.show_items(m._tiles_of(items, now, {} if Events.level_maxed(uid) else _values(d, kind, lv + 1))))
+		tiles.show_items(m._tiles_of(items, now, {} if Events.level_maxed(uid) else _values(d, kind, lv + 1)), buffs))
 	if Events.st.pads.has(uid) or Events.st.heroes.has(uid):
 		var b := _level_button(uid, kind, 32, m._pop_dyn)
 		b.custom_minimum_size = Vector2(0, 84)
