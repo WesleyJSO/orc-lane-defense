@@ -660,10 +660,18 @@ func _build_hunt_ups() -> void:
 		p.size_flags_stretch_ratio = 1.0
 		row.add_child(p)
 		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 8)
+		v.add_theme_constant_override("separation", 6)
 		p.add_child(v)
+		# same card as the bonfire upgrades: name on top, icon left, Lv below-right of it
+		var nl: Label = m._label({"break": tr("Break"), "dodge": tr("Dodge"), "time": tr("Time")}[uid], 22)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nl.clip_text = true
+		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nl.resized.connect(_fit_one_line.bind(nl, 22))
+		v.add_child(nl)
 		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 10)
+		h.add_theme_constant_override("separation", 18)
 		v.add_child(h)
 		var icon_id: String = "timer" if uid == "time" else "hunt_" + uid
 		var icon: TextureRect = m._icon(icon_id, 60)
@@ -673,8 +681,8 @@ func _build_hunt_ups() -> void:
 		var tv := VBoxContainer.new()
 		tv.add_theme_constant_override("separation", -2)
 		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(tv)
-		tv.add_child(m._label({"break": tr("Break"), "dodge": tr("Dodge"), "time": tr("Time")}[uid], 22))
 		var val: Label = m._label("", 24)
 		val.add_theme_color_override("font_color", GREEN)
 		tv.add_child(val)
