@@ -635,7 +635,7 @@ func _ready() -> void:
 	main.event_ui.tab = "heroes"
 	main.event_ui.refresh()
 	await get_tree().process_frame
-	var fire_btns := main.event_ui.list.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("fire_up"))
+	var fire_btns: Array = main.event_ui.list.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("fire_up"))
 	ok(fire_btns.size() == Events.fire_ups().size(), "bonfire upgrades sit above the heroes, like the Hunt's")
 	Events.st.gold = 1e6
 	for u in Events.fire_ups():
