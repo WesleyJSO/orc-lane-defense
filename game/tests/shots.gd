@@ -633,6 +633,7 @@ func _ring_shots() -> void:
 	for k in 200:
 		sim.step(0.05)
 	await _hurt_and_heal(main.battle, "battle_rings")
+	await _buff_shots()
 	Game.hero_owned = Game.hero_owned.filter(func(id): return not id in ["chaplain", "sage"])
 	Game.hero_selected = was
 	main.battle.start()
@@ -754,6 +755,32 @@ func _power_shot(view: BattleView, shot_name: String) -> void:
 	await _shot("power_" + shot_name)
 
 
+## Numbers in the colour of the buff: list and cards of an army with every buff at once.
+func _buff_shots() -> void:
+	main.battle.paused = true
+	var sim: BattleSim = main.battle.sim
+	for i in Game.owned_troops.size():   # one of each troop: none may be alive at this moment
+		sim.units.append(sim._make_unit(Game.troop_def(Game.owned_troops[i]), 1, 6.0 + i % 4 * 2.0, 22.0 + i / 4 * 2.0, 1.0))
+	for u in sim.units:
+		if u.team > 0:
+			u.haste = 0.33
+			u.dmgb = 0.2
+			u.shield = 0.3 if u.hero else 0.0
+			u.hp = u.maxhp * (0.8 if u.hero else 1.2)
+	main._on_tab("army")
+	await _frames(20)
+	await _shot("buff_list")
+	main._troop_popup(Game.troop_def(Game.owned_troops[0]))
+	await _frames(20)
+	await _shot("buff_troop_card")
+	main._close_popup()
+	main._squad_popup(Game.hero_def("sage"))
+	await _frames(20)
+	await _shot("buff_hero_card")
+	main._close_popup()
+	main.battle.paused = false
+
+
 func _event_ring_shots() -> void:
 	var view: BattleView = main.event_ui.view
 	var keep: Array = view.sim.units.duplicate()
@@ -762,7 +789,23 @@ func _event_ring_shots() -> void:
 		var u: Dictionary = view.sim._make_unit(Game.hero_def(h[0]), 1, h[1], h[2], 1.0)
 		u.hero = true
 		view.sim.units.append(u)
+	if not view.sim.units.any(func(u): return u.team > 0 and u.def.id == Events.st.heroes[0]):   # the hero of the list
+		var own: Dictionary = view.sim._make_unit(Events.def_of(Events.st.heroes[0]), 1, 9.0, 23.8, 1.0)
+		own.hero = true
+		view.sim.units.append(own)
 	await _hurt_and_heal(view, "event_rings")
+	view.paused = true
+	Events.set_process(false)
+	main.event_ui.tab = "heroes"
+	main.event_ui.refresh()
+	await _frames(20)
+	await _shot("buff_event_list")
+	main.event_ui._unit_popup(Events.def_of(Events.st.heroes[0]), "hero")
+	await _frames(20)
+	await _shot("buff_event_card")
+	main._close_popup()
+	view.paused = false
+	Events.set_process(true)
 	view.sim.units = keep
 
 

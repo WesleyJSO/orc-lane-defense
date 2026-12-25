@@ -190,6 +190,14 @@ func test_powers(B: Dictionary) -> void:
 		s.towers.append({"def": drum_d, "x": 9.0, "y": 13.5, "r": 1.2, "t": 0.0, "tg": null})
 	s._auras()
 	ok(absf(me.haste - BattleSim.haste_cap(B)) < 1e-4, "attack speed bonuses stop at haste_cap")
+	me.shield = 0.3
+	me.hp = me.maxhp * 0.5
+	var marks: Dictionary = BuffLook.all(s)[str(me.def.id)]
+	var live := BuffLook.applied({"damage": 10.0, "life": 50.0, "attackspeed": 2.0}, marks)
+	ok(absf(live.attackspeed - 2.0 * (1.0 + me.haste)) < 1e-4 and live.damage == 10.0, "a card shows the attack speed the battle uses")
+	ok(live.life == 50.0 and is_equal_approx(marks.life.guard, 0.3) and not marks.has("damage"), "less damage taken colours the life and keeps its number")
+	me.hp = me.maxhp * 1.2
+	ok(is_equal_approx(BuffLook.applied({"life": 50.0}, BuffLook.all(s)[str(me.def.id)]).life, 60.0), "the Oracle's extra life is in the number")
 
 
 ## Hero stars: caps, Sigil costs, owned bonus, and every star-5 ability fires in a battle.
