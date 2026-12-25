@@ -381,8 +381,9 @@ func refresh() -> void:
 	_dyn.clear()
 	# Horde Night: a tab with the bonfire's upgrades, and the bonfire instead of the gate in the bar
 	var camp := Events.playing() and not Events.fire_ups().is_empty()
-	tab_btns.fire.visible = camp
-	if tab == "fire" and not camp:
+	# the bonfire upgrades sit above the rows, as the Hunt's do (Wesley, 2026-12-24): no tab of their own
+	tab_btns.fire.visible = false
+	if tab == "fire":
 		tab = "towers"
 	_bar_icon("campfire" if camp else "base")
 	for c in list.get_children() + head_box.get_children():
@@ -498,6 +499,8 @@ func _build_units(kind: String) -> void:
 		head_box.add_child(b)
 	if _is_hunt():
 		_build_hunt_ups()
+	elif not Events.fire_ups().is_empty():
+		_build_fire_ups()
 	for id in ids:
 		list.add_child(_unit_row(id, kind))
 
@@ -659,6 +662,64 @@ func _build_hunt_ups() -> void:
 			var cost := Events.hunt_up_cost(uid)
 			b.text = tr("Max") if cost < 0.0 else Game.fmt(cost)
 			b.disabled = cost < 0.0 or float(Events.st.gold) < cost)
+
+
+## Horde Night: the bonfire upgrades as small cards above the heroes and towers, two in a row,
+## like the Hunt's upgrades.
+static var fire_cols := 2   # cards per row (shots try 2 and 4 for Wesley to pick)
+
+
+func _build_fire_ups() -> void:
+	var grid := GridContainer.new()
+	grid.columns = fire_cols
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	list.add_child(grid)
+	for u in Events.fire_ups():
+		var id: String = u.id
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", m._box(m.CARD, 10))
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(p)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 8)
+		p.add_child(v)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		v.add_child(h)
+		var icon_id: String = {"fire_reach": "up_reach", "fire_torches": "up_torches", "fire_speed": "up_torchfast", "fire_flame": "up_flame"}[id]
+		var icon: TextureRect = m._icon(icon_id, 60)
+		h.add_child(icon)
+		m._hint_on(h, icon_id)
+		var lv: Label = m._corner_level(icon, 19)
+		var tv := VBoxContainer.new()
+		tv.add_theme_constant_override("separation", -2)
+		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(tv)
+		var nl: Label = m._label(_fire_name(id), 22)
+		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tv.add_child(nl)
+		var val: Label = m._label("", 24)
+		val.add_theme_color_override("font_color", GREEN)
+		tv.add_child(val)
+		var b: Button = m._button("", 24)
+		b.custom_minimum_size = Vector2(0, 68)
+		m._paint(b, m.BTN_GOLD)
+		m._side_icon(b, "gold")
+		b.set_meta("fire_up", id)
+		var buy := func() -> bool: return Events.buy_fire(id)
+		b.pressed.connect(buy)
+		b.button_down.connect(Callable(m, "_on_hold_start").bind(b, buy))
+		b.button_up.connect(Callable(m, "_on_hold_end"))
+		v.add_child(b)
+		_dyn.append(func():
+			lv.text = tr("Lv %d") % (Events.level(id) + 1)
+			val.text = str(_fire_stats(id)[0][1]).split("  ")[0]
+			var maxed := Events.fire_maxed(id)
+			var cost := Events.fire_cost(id)
+			b.text = tr("Max") if maxed else Game.fmt(cost)
+			b.disabled = maxed or float(Events.st.gold) < cost)
 
 
 func _offer_title(kind: String) -> String:

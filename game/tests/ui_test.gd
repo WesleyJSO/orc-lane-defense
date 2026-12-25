@@ -631,9 +631,12 @@ func _ready() -> void:
 	# Horde Night: the bonfire tab buys its upgrades with event gold; Prestige starts them over
 	main.open_events()
 	await get_tree().process_frame
-	ok(main.event_ui.tab_btns.fire.visible, "Horde Night has the bonfire tab")
-	main.event_ui.tab = "fire"
+	ok(not main.event_ui.tab_btns.fire.visible, "Horde Night: no bonfire tab of its own")
+	main.event_ui.tab = "heroes"
 	main.event_ui.refresh()
+	await get_tree().process_frame
+	var fire_btns := main.event_ui.list.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("fire_up"))
+	ok(fire_btns.size() == Events.fire_ups().size(), "bonfire upgrades sit above the heroes, like the Hunt's")
 	Events.st.gold = 1e6
 	for u in Events.fire_ups():
 		ok(Events.buy_fire(str(u.id)) and Events.level(str(u.id)) == 1, "bonfire upgrade bought: " + str(u.id))

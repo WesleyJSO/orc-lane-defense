@@ -305,7 +305,15 @@ func _ready() -> void:
 				main.event_ui.picker.queue_free()
 				Events.st.offer = {}
 				Events._start_sim()
-			main.event_ui.tab = "fire"
+			main.event_ui.tab = "heroes"
+			for cols in [2, 4]:   # two layouts of the bonfire upgrades for Wesley to pick
+				EventUI.fire_cols = cols
+				main.event_ui.refresh()
+				for i in 40:
+					Events.castle_step(0.08)
+				await _frames(6)
+				await _shot("event_horde_ups_%d" % cols)
+			EventUI.fire_cols = 2
 			main.event_ui.refresh()
 		for i in (110 if ty == "horde" else 250):
 			Events.castle_step(0.08)
