@@ -512,6 +512,8 @@ func _load_state() -> void:
 
 
 func _save_state() -> void:
+	if Game.wiped:
+		return
 	var f := FileAccess.open(STATE_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"uid": uid, "refresh": refresh_token, "name": my_name,

@@ -13,6 +13,8 @@ const DATA_PATH := "res://data/i18n.json"
 const SETTINGS_PATH := "user://settings.json"
 ## Subsetted Noto Sans CJK (only the glyphs in i18n.json, see tools/subset_cjk_fonts.sh).
 const CJK_FONTS := {"ja": "res://fonts/cjk_ja.otf", "ko": "res://fonts/cjk_ko.otf", "zh_TW": "res://fonts/cjk_zh_TW.otf"}  # i18n-ignore
+const TEXT_FONT := preload("res://fonts/BarlowSemiCondensed_600SemiBold.ttf")
+const TITLE_FONT := preload("res://fonts/Grenze_700Bold.ttf")
 
 var choice := "auto"   # "auto" or one of LANGS
 var lang := "en"       # language in use
@@ -49,6 +51,15 @@ static func device_lang() -> String:
 	return l if l in LANGS else "en"
 
 
+## tr() for a text about "Crests": in the Hunt and the Horde the same text names their own currency.
+## The three versions of each text are in i18n.json (tools/i18n_check.py asks for them).
+const COINS := {"hunt": ["Souls", "Soul"], "horde": ["Ears", "Ear"]}  # i18n-ignore
+
+func coin_tr(text: String) -> String:
+	var w: Array = COINS.get(Art.coin_type, [])
+	return tr(text) if w.is_empty() else tr(text.replace("Crests", w[0]).replace("Crest", w[1]))
+
+
 func set_choice(c: String) -> void:
 	if c != "auto" and not c in LANGS:
 		return
@@ -70,19 +81,26 @@ func _apply_volume() -> void:
 	AudioServer.set_bus_mute(bus, volume <= 0.001)
 
 
-## UI font: Godot's default font plus the CJK subsets as fallbacks (current language first,
-## so shared kanji/hanzi use that language's glyph style). Anything else falls back to system fonts.
-func ui_font() -> Font:
+## UI fonts: Barlow Semi Condensed for text and Grenze for titles, then Godot's default font (symbols)
+## and the CJK subsets (current language first, so shared kanji/hanzi use that language's glyph style).
+## icon_signs: ◆, ★ and ● stay blank, for labels where main.gd paints the icons.
+func ui_font(title := false, icon_signs := false) -> Font:
 	var order: Array = [lang] if CJK_FONTS.has(lang) else []
 	for l in CJK_FONTS:
 		if l != lang:
 			order.append(l)
-	var fb: Array[Font] = []
+	var fb: Array[Font] = [ThemeDB.fallback_font]
+	if icon_signs:
+		# Godot tries fonts that know the text's script first, so the blank font must claim them all.
+		var signs: FontFile = load("res://fonts/signs_blank.ttf")
+		for script in ["Latn", "Hani", "Hira", "Kana", "Hang"]:
+			signs.set_script_support_override(script, true)
+		fb.push_front(signs)
 	for l in order:
 		if ResourceLoader.exists(CJK_FONTS[l]):
 			fb.append(load(CJK_FONTS[l]))
 	var f := FontVariation.new()
-	f.base_font = ThemeDB.fallback_font
+	f.base_font = TITLE_FONT if title else TEXT_FONT
 	f.fallbacks = fb
 	return f
 

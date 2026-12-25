@@ -27,6 +27,9 @@ var hero_selected: Array = []   # heroes in the battle squad (max 3)
 var tower_selected: Array = []  # towers on the map (max 3, random spots)
 var boost_until := 0.0          # unix time; gold x2 while now() < boost_until
 var bought_once: Array = []     # one-time shop items already bought
+var glory_ups := {}            # Glory upgrades of the Prestige tab: id -> level, kept forever
+var prestige_told := false     # the "Prestige is open" card was shown
+var offer_turn := 0             # which shop items the Welcome back card offers next
 var name_tickets := 0           # chat name changes bought in the Shop (the first change is free)
 var points := 0                 # reset points: level up heroes and towers
 var resets := 0                 # how many resets the player did
@@ -41,9 +44,13 @@ var missions_bonus := false        # bonus for claiming all missions taken today
 var weekly_week := -1              # week number the weekly missions belong to (weeks start Monday)
 var weekly: Array = []             # [{id, goal, done, claimed}], 4 a week
 var weekly_bonus := false
-var event_week := -1               # week of the event the points below belong to
-var event_points := 0
-var event_claimed: Array = []      # tier indexes already claimed this event
+var hero_pass := HeroPass.new()     # season pass of the main game
+var offers := Offers.new()          # paid offer packs, one at a time
+var sigils := 0                    # Hero Sigils: from events and the Hero Pass; they buy hero stars and the Warden
+var hero_stars: Dictionary = {}     # stars per hero id, 0..5 (HeroPowers)
+var spend_log: Array = []          # [[unix seconds, usd]] of store purchases: event rooms group payers
+var wiped := false            # set by wipe_all_data: nothing may be saved after it
+const DEV_TOOLS := true          # test-build tools (Settings > Test event); set false before the store
 var debug_lines := true         # draw target and movement lines on the lane (menu toggle)
 var gold_rate := 0.0            # smoothed gold per second, used for offline earnings
 var last_seen := 0.0
@@ -62,6 +69,7 @@ var _save_timer := 0.0
 func _ready() -> void:
 	B = load_balance()
 	load_game()
+	Art.stage_fn = stage_of
 
 
 static func load_balance() -> Dictionary:
@@ -162,8 +170,8 @@ func set_trusted_time(t: float) -> void:
 		missions_day = -1
 	if weekly_week > week():
 		weekly_week = -1
-	if event_week > week():
-		event_week = -1
+	hero_pass.fix_dates()
+	offers.fix_dates()
 
 
 ## "Sun, 20 Dec 2026 19:11:30 GMT" -> unix seconds, or -1.
@@ -295,7 +303,18 @@ func hero_def(id: String) -> Dictionary:
 	for h in B.heroes:
 		if h.id == id:
 			return h
+	if id == "warden":
+		return B.stars.warden
 	return {}
+
+
+## Heroes in the Heroes tab: the nine, then the Warden (event hero, unlocked with Sigils).
+func all_heroes() -> Array:
+	return B.heroes + [B.stars.warden]
+
+
+func is_warden(d: Dictionary) -> bool:
+	return d.get("id", "") == "warden"
 
 
 func tower_def(id: String) -> Dictionary:
@@ -306,7 +325,7 @@ func tower_def(id: String) -> Dictionary:
 
 
 func is_hero(d: Dictionary) -> bool:
-	return B.heroes.has(d)
+	return B.heroes.has(d) or is_warden(d)
 
 
 func owns(d: Dictionary) -> bool:
@@ -323,21 +342,28 @@ func level_cost(d: Dictionary) -> int:
 
 
 func buy_squad(d: Dictionary) -> bool:
+	if is_warden(d):
+		return unlock_warden()
 	if owns(d) or diamonds < int(d.diamonds):
 		return false
 	diamonds -= int(d.diamonds)
-	(hero_owned if is_hero(d) else tower_unlocked).append(d.id)
-	var sel := selection(d)
-	if sel.size() < MAX_SQUAD:
-		sel.append(d.id)
+	grant_squad(d)
 	save_game()
 	changed.emit()
 	return true
 
 
+## Unlocks a hero or tower and sends it to battle if there is a free spot.
+func grant_squad(d: Dictionary) -> void:
+	(hero_owned if is_hero(d) else tower_unlocked).append(d.id)
+	var sel := selection(d)
+	if sel.size() < MAX_SQUAD:
+		sel.append(d.id)
+
+
 func level_squad(d: Dictionary) -> bool:
 	var c := level_cost(d)
-	if not owns(d) or points < c:
+	if not owns(d) or points < c or squad_level(d) >= level_cap(d):
 		return false
 	points -= c
 	var lv := hero_levels if is_hero(d) else tower_levels
@@ -347,16 +373,79 @@ func level_squad(d: Dictionary) -> bool:
 	return true
 
 
+## How evolved a unit looks, 0..5: a troop's diamond rank / 10, a hero's stars (Wesley, 2026-12-24).
+func stage_of(id: String) -> int:
+	return int(hero_stars[id]) if hero_stars.has(id) else troop_rank(id) / 10
+
+
+# ---------- hero stars ----------
+
+func stars(d: Dictionary) -> int:
+	return int(hero_stars.get(d.id, 0)) if is_hero(d) else 0
+
+
+## Highest level Glory can buy: heroes from their stars, towers fixed.
+func level_cap(d: Dictionary) -> int:
+	return HeroPowers.level_cap(B, is_hero(d), stars(d))
+
+
+## Sigils for the next star, -1 when maxed.
+func star_cost(d: Dictionary) -> int:
+	return HeroPowers.star_cost(B, int(d.tier), stars(d))
+
+
+func star_up(d: Dictionary) -> bool:
+	var c := star_cost(d)
+	if not is_hero(d) or not owns(d) or c < 0 or sigils < c:
+		return false
+	sigils -= c
+	hero_stars[d.id] = stars(d) + 1
+	save_game()
+	changed.emit()
+	return true
+
+
+func unlock_warden() -> bool:
+	var c := int(B.stars.warden_sigils)
+	if hero_owned.has("warden") or sigils < c:
+		return false
+	sigils -= c
+	hero_owned.append("warden")
+	save_game()
+	changed.emit()
+	return true
+
+
+## Army damage and life from every hero owned (in battle or not), by their stars.
+func owned_bonus() -> float:
+	var out := 0.0
+	for id in hero_owned:
+		out += HeroPowers.owned_bonus(B, int(hero_stars.get(id, 0)))
+	return out
+
+
+## Heroes on the lane: the chosen squad (max 3) plus the Warden in a 4th spot once unlocked.
+func heroes_in_battle() -> Array:
+	var out: Array = hero_selected.duplicate()
+	if hero_owned.has("warden"):
+		out.append("warden")
+	return out
+
+
 func selection(d: Dictionary) -> Array:
 	return hero_selected if is_hero(d) else tower_selected
 
 
 func is_selected(d: Dictionary) -> bool:
+	if is_warden(d):
+		return owns(d)
 	return selection(d).has(d.id)
 
 
 ## Join or leave the squad. Returns false when the squad is already full.
 func toggle_select(d: Dictionary) -> bool:
+	if is_warden(d):
+		return false  # always in battle once unlocked (its own spot)
 	var sel := selection(d)
 	if sel.has(d.id):
 		sel.erase(d.id)
@@ -384,12 +473,6 @@ func rank_cost(id: String) -> int:
 	return BattleSim.rank_price(B, r)
 
 
-## [stat id, step] that the next rank improves.
-func next_rank_stat(id: String) -> Array:
-	var st: Array = B.gem_upgrade.stats
-	return st[troop_rank(id) % st.size()]
-
-
 func buy_rank(id: String) -> bool:
 	var c := rank_cost(id)
 	if c < 0 or diamonds < c or not owned_troops.has(id):
@@ -412,7 +495,7 @@ func reset_gain() -> int:
 	return int(pow(map - 1, float(p.points_pow)) / float(p.points_div))
 
 
-## Troop levels, gold and map go back to 0 / map 1; the player keeps diamonds, troops owned,
+## Troop levels (to the Head start upgrade), gold and map go back to 0 / map 1; the player keeps diamonds, troops owned,
 ## diamond ranks, heroes, towers and their levels, and gains reset points.
 func do_reset() -> bool:
 	var g := reset_gain()
@@ -422,7 +505,7 @@ func do_reset() -> bool:
 	resets += 1
 	gold = 20.0
 	map = 1
-	troop_levels = {}
+	troop_levels = _head_start()
 	gold_rate = 0.0
 	# the army starts empty: pick each slot again from 3 random troops (ranks stay per troop type)
 	owned_troops = []
@@ -432,6 +515,69 @@ func do_reset() -> bool:
 	save_game()
 	changed.emit()
 	return true
+
+
+## Troop levels at the start of a run: 0, or the Head start upgrade for every troop type.
+func _head_start() -> Dictionary:
+	var out := {}
+	var lv := int(glory_up_value("start"))
+	if lv > 0:
+		for t in B.troops:
+			out[t.id] = lv
+	return out
+
+
+# ---------- Glory upgrades (Prestige tab, kept forever) ----------
+
+func glory_up_def(id: String) -> Dictionary:
+	for u in B.prestige.upgrades:
+		if u.id == id:
+			return u
+	return {}
+
+
+func glory_up_level(id: String) -> int:
+	return int(glory_ups.get(id, 0))
+
+
+## What the levels bought give together (0.3 = +30%, hours or troop levels).
+func glory_up_value(id: String) -> float:
+	return float(glory_up_def(id).get("step", 0.0)) * glory_up_level(id)
+
+
+## Glory for the next level, -1 at the top.
+func glory_up_cost(id: String) -> int:
+	var u := glory_up_def(id)
+	var n := glory_up_level(id)
+	if u.is_empty() or (u.has("max") and n >= int(u.max)):
+		return -1
+	return int(ceil(float(u.cost) * pow(float(u.growth), n) - 0.000001))
+
+
+func buy_glory_up(id: String) -> bool:
+	var c := glory_up_cost(id)
+	if c < 0 or points < c:
+		return false
+	points -= c
+	glory_ups[id] = glory_up_level(id) + 1
+	Analytics.event("glory_up", {"id": id, "level": glory_up_level(id)})
+	save_game()
+	changed.emit()
+	return true
+
+
+func can_buy_glory_up() -> bool:
+	return B.prestige.upgrades.any(func(u): return glory_up_cost(u.id) >= 0 and glory_up_cost(u.id) <= points)
+
+
+## How fast the main battle runs (1 = normal).
+func battle_speed() -> float:
+	return 1.0 + glory_up_value("speed")
+
+
+## Hours of gold kept while the game is closed.
+func away_cap_h() -> float:
+	return float(B.offline.cap_hours) + glory_up_value("away")
 
 
 # ---------- local prices ----------
@@ -447,22 +593,34 @@ func currency_code() -> String:
 	return c.languages.get(lang, "USD")
 
 
-## A USD price shown in the player's currency (converted with the rates in balance.json).
+## A USD price shown in the player's currency (converted with the rates in balance.json), rounded up
+## to end in .99, or in 9 / 99 where the currency has no cents.
 ## At launch Google Play returns the real local price instead.
 func local_price(usd: float, code := "") -> String:
 	if code == "":
 		code = currency_code()
-	var c: Dictionary = B.currency
-	var v: float = usd * float(c.usd_rates.get(code, 1.0))
-	var f: Array = c.format.get(code, ["$", 2])
+	var f: Array = B.currency.format.get(code, ["$", 2])
+	var v := local_value(usd, code)
 	var txt := ""
 	if int(f[1]) == 0:
-		txt = _group(str(int(round(v))))
+		txt = _group(str(int(v)))
 	else:
 		txt = "%.2f" % v
 		if code in ["BRL", "EUR"]:
 			txt = txt.replace(".", ",")
 	return str(f[0]) + txt
+
+
+## The number in local_price.
+func local_value(usd: float, code := "") -> float:
+	if code == "":
+		code = currency_code()
+	var c: Dictionary = B.currency
+	var v: float = usd * float(c.usd_rates.get(code, 1.0))
+	if int(c.format.get(code, ["$", 2])[1]) == 0:
+		var step := 10 if v < 1000.0 else 100
+		return ceil((round(v) + 1.0) / step) * step - 1
+	return ceil(snappedf(v, 0.01) - 0.99 - 0.001) + 0.99
 
 
 static func _group(digits: String) -> String:
@@ -493,13 +651,17 @@ func setup_sim(sim: BattleSim) -> void:
 	sim.unlocked_troops = unlocked_troop_ids()
 	sim.hero_levels = hero_levels
 	sim.tower_levels = tower_levels
+	sim.hero_stars = hero_stars
+	sim.glory_up = {}
+	for id in ["atk", "hp", "rate", "heroes", "walls"]:
+		sim.glory_up[id] = glory_up_value(id)
 
 
 ## Heroes and towers only change when a map starts.
 func setup_map(sim: BattleSim) -> void:
 	setup_sim(sim)
 	sim.heroes = []
-	for id in hero_selected:
+	for id in heroes_in_battle():
 		var h := hero_def(id)
 		if not h.is_empty():
 			sim.heroes.append(h)
@@ -508,13 +670,14 @@ func setup_map(sim: BattleSim) -> void:
 		var t := tower_def(id)
 		if not t.is_empty():
 			sim.tower_defs.append(t)
-	sim.army_bonus = BattleSim.army_bonus_for(B, squad_levels_in_battle())
+	sim.army_bonus = BattleSim.army_bonus_for(B, squad_levels_in_battle()) + owned_bonus()
+	sim.army_hp_bonus = HeroPowers.army_hp(B, hero_stars, sim.heroes)
 
 
 ## Summed levels of the heroes and towers in battle (each gives the army +3% damage and life).
 func squad_levels_in_battle() -> int:
 	var n := 0
-	for id in hero_selected:
+	for id in heroes_in_battle():
 		n += int(hero_levels.get(id, 0))
 	for id in tower_selected:
 		n += int(tower_levels.get(id, 0))
@@ -527,15 +690,14 @@ func boost_left() -> float:
 
 func gold_mult() -> float:
 	var m := float(B.boost.mult) if boost_left() > 0 else 1.0
-	if event_active():
-		m *= float(B.event.gold_mult)
 	return m
 
 
 ## Add boost time (rewarded ad: 1 hour), capped at boost.max_seconds.
 func add_boost(seconds: float) -> void:
 	mission_add("boost")
-	boost_until = min(max(now(), boost_until) + seconds, now() + float(B.boost.max_seconds))
+	# never shortens time over the limit (Hero Pass boosts are kept in full)
+	boost_until = maxf(boost_until, minf(maxf(now(), boost_until) + seconds, now() + float(B.boost.max_seconds)))
 	save_game()
 	changed.emit()
 
@@ -544,6 +706,11 @@ func add_boost(seconds: float) -> void:
 func shop_buy(item: Dictionary) -> bool:
 	if item.get("once", false) and bought_once.has(item.id):
 		return false
+	if item.get("hero_pass", false):
+		hero_pass.roll()
+		if hero_pass.bought:
+			return false
+		hero_pass.bought = true
 	if item.has("cost_diamonds"):
 		if diamonds < int(item.cost_diamonds):
 			return false
@@ -554,12 +721,31 @@ func shop_buy(item: Dictionary) -> bool:
 	if item.has("boost_hours"):
 		add_boost(float(item.boost_hours) * 3600.0)
 	name_tickets += int(item.get("name_tickets", 0))
+	record_spend(float(item.get("usd", 0.0)))
 	if item.get("once", false):
 		bought_once.append(item.id)
 	Analytics.event("shop_buy", {"item": item.id})
 	save_game()
 	changed.emit()
 	return true
+
+
+## Remember a real-money purchase (event rooms put payers and big spenders in their own groups).
+func record_spend(usd: float) -> void:
+	if usd <= 0.0:
+		return
+	spend_log.append([now(), usd])
+	while spend_log.size() > 200:
+		spend_log.pop_front()
+
+
+## Dollars spent in the last `days` days.
+func spent_since(days: float) -> float:
+	var t := 0.0
+	for e in spend_log:
+		if float(e[0]) >= now() - days * 86400.0:
+			t += float(e[1])
+	return t
 
 
 func no_ads() -> bool:
@@ -721,72 +907,6 @@ func weekly_ready() -> bool:
 	return weekly_all_claimed() and not weekly_bonus
 
 
-# ---------- 3-day event ----------
-# Every week from Friday to Sunday (local time, balance.event): orcs carry more gold and every
-# kill gives event points; point tiers give rewards. Points start over at each event.
-
-func event_active() -> bool:
-	var e: Dictionary = B.event
-	var wd := posmod(today() + 3, 7)   # 0 = Monday
-	return wd >= int(e.start_weekday) and wd < int(e.start_weekday) + int(e.days)
-
-
-## Seconds until the event ends (if active) or starts (if not).
-func event_seconds_left() -> float:
-	var e: Dictionary = B.event
-	var wd := posmod(today() + 3, 7)
-	var bias := int(Time.get_time_zone_from_system().get("bias", 0))
-	var day_start := float(today() - day_shift) * 86400.0 - bias * 60.0
-	var into_day := now() - day_start
-	var days := (int(e.start_weekday) + int(e.days) - wd) if event_active() else posmod(int(e.start_weekday) - wd, 7)
-	return maxf(0.0, days * 86400.0 - into_day)
-
-
-func _event_sync() -> void:
-	if event_week != week():
-		event_week = week()
-		event_points = 0
-		event_claimed = []
-
-
-func event_add_kills(kills: int) -> void:
-	if kills <= 0 or not event_active():
-		return
-	_event_sync()
-	var pts := kills * int(B.event.points_per_kill)
-	event_points += pts
-	mission_add("event_points", pts)
-
-
-func event_tier_ready(i: int) -> bool:
-	_event_sync()
-	return event_active() and not event_claimed.has(i) and event_points >= int(B.event.tiers[i].points)
-
-
-func claim_event_tier(i: int) -> bool:
-	if i < 0 or i >= B.event.tiers.size() or not event_tier_ready(i):
-		return false
-	var r: Dictionary = B.event.tiers[i]
-	event_claimed.append(i)
-	if r.has("gold_minutes"):
-		gold += gold_chest_amount(r)
-	diamonds += int(r.get("diamonds", 0))
-	Analytics.event("event_claim", {"event": str(B.event.id), "tier": i + 1, "points": event_points})
-	if r.has("boost_seconds"):
-		add_boost(float(r.boost_seconds))  # saves and emits
-	else:
-		save_game()
-		changed.emit()
-	return true
-
-
-func event_ready() -> bool:
-	for i in B.event.tiers.size():
-		if event_tier_ready(i):
-			return true
-	return false
-
-
 func claim_mission(i: int) -> bool:
 	var list := daily_missions()
 	if i < 0 or i >= list.size():
@@ -839,6 +959,7 @@ func earn(amount: float, dt: float) -> void:
 
 func map_cleared() -> void:
 	mission_add("clear_maps")
+	hero_pass.add_map()
 	map += 1
 	if map > best_map:
 		best_map = map
@@ -852,8 +973,13 @@ func map_cleared() -> void:
 # ---------- offline ----------
 
 func compute_offline(elapsed: float) -> float:
-	var cap: float = B.offline.cap_hours * 3600.0
+	var cap: float = away_cap_h() * 3600.0
 	return gold_rate * B.offline.efficiency * clampf(elapsed, 0.0, cap)
+
+
+## The least gold worth a Welcome back card: card_min_minutes of the current income.
+func away_card_min() -> float:
+	return gold_rate * 60.0 * float(B.offline.get("card_min_minutes", 5))
 
 
 func collect_offline(mult: float) -> void:
@@ -881,13 +1007,15 @@ func _notification(what: int) -> void:
 
 
 func save_game() -> void:
+	if wiped:
+		return
 	last_seen = maxf(last_seen, now())
 	var d := {
 		"gold": gold, "diamonds": diamonds, "map": map, "best_map": best_map,
 		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer, "troop_slots": troop_slots,
 		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
-		"boost_until": boost_until, "bought_once": bought_once, "name_tickets": name_tickets, "debug_lines": debug_lines, "points": points, "resets": resets, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
-		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "weekly_week": weekly_week, "weekly": weekly, "weekly_bonus": weekly_bonus, "event_week": event_week, "event_points": event_points, "event_claimed": event_claimed, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
+		"boost_until": boost_until, "bought_once": bought_once, "offer_turn": offer_turn, "prestige_told": prestige_told, "name_tickets": name_tickets, "debug_lines": debug_lines, "points": points, "resets": resets, "glory_ups": glory_ups, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
+		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "weekly_week": weekly_week, "weekly": weekly, "weekly_bonus": weekly_bonus, "sigils": sigils, "hero_stars": hero_stars, "hero_pass": hero_pass.to_dict(), "offers": offers.to_dict(), "spend_log": spend_log, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
 		"gold_rate": gold_rate, "last_seen": last_seen, "tutorial_step": tutorial_step, "consent": consent,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -921,10 +1049,13 @@ func load_game() -> void:
 	tower_selected = d.get("tower_selected", [])
 	boost_until = float(d.get("boost_until", 0))
 	bought_once = d.get("bought_once", [])
+	offer_turn = int(d.get("offer_turn", 0))
+	prestige_told = bool(d.get("prestige_told", false))
 	name_tickets = int(d.get("name_tickets", 0))
 	debug_lines = bool(d.get("debug_lines", true))
 	points = int(d.get("points", 0))
 	resets = int(d.get("resets", 0))
+	glory_ups = d.get("glory_ups", {})
 	troop_ranks = d.get("troop_ranks", {})
 	daily_next = int(d.get("daily_next", 0))
 	daily_last_day = int(d.get("daily_last_day", -1))
@@ -935,9 +1066,11 @@ func load_game() -> void:
 	weekly_week = int(d.get("weekly_week", -1))
 	weekly = d.get("weekly", [])
 	weekly_bonus = bool(d.get("weekly_bonus", false))
-	event_week = int(d.get("event_week", -1))
-	event_points = int(d.get("event_points", 0))
-	event_claimed = d.get("event_claimed", []).map(func(x): return int(x))
+	sigils = int(d.get("sigils", 0))
+	hero_stars = d.get("hero_stars", {})
+	hero_pass.from_dict(d.get("hero_pass", {}))
+	offers.from_dict(d.get("offers", {}))
+	spend_log = d.get("spend_log", [])
 	if d.has("owned_troops"):
 		owned_troops = d.owned_troops
 	else:
@@ -1005,6 +1138,7 @@ func _new_game() -> void:
 	tower_selected = []
 	points = 0
 	resets = 0
+	glory_ups = {}
 	troop_ranks = {}
 	daily_next = 0
 	daily_last_day = -1
@@ -1015,9 +1149,11 @@ func _new_game() -> void:
 	weekly_week = -1
 	weekly = []
 	weekly_bonus = false
-	event_week = -1
-	event_points = 0
-	event_claimed = []
+	sigils = 0
+	hero_stars = {}
+	hero_pass.from_dict({})
+	offers.from_dict({})
+	spend_log = []
 	boost_until = 0.0
 	bought_once = []
 	name_tickets = 0
@@ -1034,6 +1170,17 @@ func reset() -> void:
 
 
 ## Short number format: 1.2K, 3.4M, 5.6B, 7.8T ...
+## Whole number with thousands separators: 1.234.567 (pt, es) or 1,234,567.
+static func grouped(n: int) -> String:
+	var sep := "." if TranslationServer.get_locale().substr(0, 2) in ["pt", "es"] else ","
+	var t := str(absi(n))
+	var out := ""
+	while t.length() > 3:
+		out = sep + t.substr(t.length() - 3) + out
+		t = t.substr(0, t.length() - 3)
+	return ("-" if n < 0 else "") + t + out
+
+
 static func fmt(v: float) -> String:
 	var units := ["", "K", "M", "B", "T", "aa", "ab", "ac", "ad", "ae"]
 	var i := 0
@@ -1042,4 +1189,38 @@ static func fmt(v: float) -> String:
 		i += 1
 	if i == 0:
 		return str(int(v))
-	return ("%.2f" % v) + units[i]
+	# three digits at most: 1.35K, 13.5K, 135K
+	return ("%.2f" % v if v < 10.0 else "%.1f" % v if v < 100.0 else "%d" % int(v)) + units[i]
+
+
+## A fraction as a percent, with one decimal when it isn't whole, so small level gains show: 0.255 -> "25.5%".
+static func pct(v: float) -> String:
+	return num(v * 100.0, 1) + "%"
+
+
+## A plain number with up to `dec` decimals, trailing zeros dropped: 6.0 -> "6", 2.03 -> "2.03".
+static func num(v: float, dec: int = 2) -> String:
+	var t := ("%." + str(dec) + "f") % v
+	if t.contains("."):
+		t = t.rstrip("0").rstrip(".")
+	return t
+
+
+## Development only (Settings > Reset all data): erase every file the game keeps on this phone
+## (save, events, chat name, settings, remote config) and close, so the next start is a first launch.
+## Online entries (old chat messages, this event's ranking row) stay under the old anonymous id.
+func wipe_all_data() -> void:
+	wiped = true
+	_wipe_dir("user://")
+	get_tree().quit()
+
+
+func _wipe_dir(path: String) -> void:
+	var d := DirAccess.open(path)
+	if d == null:
+		return
+	for f in d.get_files():
+		d.remove(f)
+	for sub in d.get_directories():
+		_wipe_dir(path.path_join(sub))
+		d.remove(sub)
