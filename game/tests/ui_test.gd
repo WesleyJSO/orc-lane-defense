@@ -250,6 +250,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var troop_rows: Array = main.list.get_children().filter(func(c): return c is UnitRow and not c.is_queued_for_deletion())
 	ok(not troop_rows.is_empty() and troop_rows.all(func(u): return u.gains().all(func(g): return g.begins_with("+") and g != "+0")), "troops: attack, life and troops per second each show their gain")
+	ok(troop_rows.all(func(u): return u.size.y <= UnitRow.PIC + 16.0), "a row is as tall as its picture, so three fit (%d px)" % int(troop_rows[0].size.y))
 	ok(main.tab_btns.keys()[-1] == "shop", "shop is the rightmost tab")
 	# shop: mock purchase
 	var gems := Game.diamonds

@@ -59,7 +59,7 @@ func _build(kind: String, open: Callable, b: Button) -> void:
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", -2)
 	h.add_child(v)
 	var nh := HBoxContainer.new()
 	nh.add_theme_constant_override("separation", 8)
@@ -161,7 +161,7 @@ func _chip(id: String) -> PanelContainer:
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", -3)
+	v.add_theme_constant_override("separation", -11)   # the font's lines are tall
 	h.add_child(v)
 	v.add_child(l)
 	var g: Label = m._label("", 18)
