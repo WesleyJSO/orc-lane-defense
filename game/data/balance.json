@@ -1449,12 +1449,12 @@
    "hero_row": 21.4,
    "gate_y": 18.0,
    "camp": {
-    "_doc": "Sizes in S, times in s. reach = how far the bonfire lights at full life (light_low = share left at 0 life, never under light_min). regen_wait without a hit, then regen of its life per s. Torches: thrown every torch_every, light torch_r for torch_s. Great Flame: flame_kills kills charge it, the ring runs to flame_r. hot_share of the orcs comes from one side, another one every hot_s. ups = gold upgrades, reset by Prestige.",
+    "_doc": "Sizes in S, times in s. reach = how far the bonfire lights at full life (light_low = share left at 0 life, never under light_min). regen_wait without a hit, then regen of its life per s. Torches: thrown every torch_every, light torch_r for torch_s. Great Flame: flame_kills kills charge it, the ring runs to flame_r; then the light reaches flame_r for flame_glow_s (Wesley, 2026-12-24). hot_share of the orcs comes from one side, another one every hot_s. ups = gold upgrades, reset by Prestige.",
     "x": 14.0, "y": 18.0, "fire_r": 1.7, "pause": 2.0,
     "reach": 6.5, "reach_step": 0.25, "reach_max": 14.0, "light_low": 0.4, "light_min": 3.4,
     "regen_wait": 3.0, "regen": 0.1,
     "torch_first": 2.0, "torch_every": 8.0, "torch_step": 0.08, "torch_min": 3.0, "torches_max": 6, "torch_r": 4.2, "torch_s": 5.0, "torch_fly": 16.0,
-    "flame_atk": 4.0, "flame_kills": 90, "flame_min": 6, "flame_r": 12.0, "flame_speed": 11.0,
+    "flame_atk": 4.0, "flame_kills": 90, "flame_min": 6, "flame_r": 12.0, "flame_speed": 11.0, "flame_glow_s": 4.0,
     "hero_light": 2.5, "hero_leash": 10.0, "orc_sight": 3.0, "hot_share": 0.4, "hot_s": 9.0,
     "ups": [{"id": "fire_reach", "cost": 15, "growth": 1.25}, {"id": "fire_torches", "cost": 500, "growth": 5.0}, {"id": "fire_speed", "cost": 150, "growth": 1.3}, {"id": "fire_flame", "cost": 150, "growth": 1.15}]
    }

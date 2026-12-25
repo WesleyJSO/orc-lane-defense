@@ -65,7 +65,13 @@ static func _now(s: BattleSim, id: String) -> float:
 static func light(s: BattleSim) -> float:
 	var c: Dictionary = s.cc.camp
 	var life := clampf(s.gate_hp / maxf(1.0, s.gate_max), 0.0, 1.0)
-	return maxf(float(c.light_min), _now(s, "fire_reach") * lerpf(float(c.light_low), 1.0, life))
+	var r := maxf(float(c.light_min), _now(s, "fire_reach") * lerpf(float(c.light_low), 1.0, life))
+	# after the Great Flame the camp stays bright for a while, so more orcs can be hit (Wesley, 2026-12-24);
+	# the last second fades back
+	var glow := float(s.camp.get("glow", 0.0))
+	if glow > 0.0:
+		r = maxf(r, lerpf(r, float(c.flame_r), clampf(glow, 0.0, 1.0)))
+	return r
 
 
 ## An orc hits the bonfire.
@@ -78,6 +84,8 @@ static func step(s: BattleSim, dt: float) -> void:
 	var c: Dictionary = s.cc.camp
 	var m: Dictionary = s.camp
 	m.quiet += dt
+	if float(m.get("glow", 0.0)) > 0.0:
+		m.glow = float(m.glow) - dt
 	if m.quiet >= float(c.regen_wait):
 		s.gate_hp = minf(s.gate_max, s.gate_hp + s.gate_max * float(c.regen) * dt)
 	m.light = light(s)
@@ -181,6 +189,7 @@ static func _great_flame(s: BattleSim, dt: float) -> void:
 			o.hp -= dmg * (1.0 - o.shield)
 	if m.ring >= float(c.flame_r):
 		m.ring = -1.0
+		m.glow = float(c.get("flame_glow_s", 0.0))
 
 
 # ---------- units ----------
