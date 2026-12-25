@@ -669,7 +669,7 @@ func _build_hunt_ups() -> void:
 		var icon: TextureRect = m._icon(icon_id, 60)
 		h.add_child(icon)
 		m._hint_on(h, icon_id)
-		var lv: Label = m._corner_level(icon, 19)
+		var lv: Label = _up_level(icon)
 		var tv := VBoxContainer.new()
 		tv.add_theme_constant_override("separation", -2)
 		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -699,7 +699,7 @@ func _build_hunt_ups() -> void:
 
 ## Horde Night: the bonfire upgrades as small cards above the heroes and towers, two in a row,
 ## like the Hunt's upgrades.
-static var ups_style := 1   # 0 plain, 1 titles + line, 2 framed upgrades (shots show all three)
+static var ups_style := 2   # 0 plain, 1 titles + line, 2 framed upgrades (Wesley picked 2, 2026-12-25)
 static var fire_cols := 4   # cards per row (shots try 2 and 4 for Wesley to pick)
 
 
@@ -727,14 +727,13 @@ func _build_fire_ups() -> void:
 		nl.resized.connect(_fit_one_line.bind(nl, 19))   # long names (pt "Tochas mais rápidas") get a smaller font
 		v.add_child(nl)
 		var h := HBoxContainer.new()
-		h.alignment = BoxContainer.ALIGNMENT_CENTER
-		h.add_theme_constant_override("separation", 10)
+		h.add_theme_constant_override("separation", 18)
 		v.add_child(h)
 		var icon_id: String = {"fire_reach": "up_reach", "fire_torches": "up_torches", "fire_speed": "up_torchfast", "fire_flame": "up_flame"}[id]
 		var icon: TextureRect = m._icon(icon_id, 60)
 		h.add_child(icon)
 		m._hint_on(h, icon_id)
-		var lv: Label = m._corner_level(icon, 19)
+		var lv: Label = _up_level(icon)
 		var tv := VBoxContainer.new()
 		tv.add_theme_constant_override("separation", -2)
 		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -760,6 +759,14 @@ func _build_fire_ups() -> void:
 			var cost := Events.fire_cost(id)
 			b.text = tr("Max") if maxed else Game.fmt(cost)
 			b.disabled = maxed or float(Events.st.gold) < cost)
+
+
+## Lv of an event upgrade card: below and right of its icon, so it covers no part of it (Wesley, 2026-12-25).
+func _up_level(icon: Control) -> Label:
+	var l: Label = m._corner_level(icon, 19)
+	l.offset_right = 22.0
+	l.offset_bottom = 14.0
+	return l
 
 
 ## The largest font size, from `fs` down to 14, at which the label's text fits its width.

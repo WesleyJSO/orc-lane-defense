@@ -315,12 +315,12 @@ func _ready() -> void:
 				await _shot("event_horde_ups_%d" % cols)
 				var loc0 := TranslationServer.get_locale()
 				TranslationServer.set_locale("pt")   # the longest names: they must stay on one line
-				for sty in 3:   # three ways to set the fixed upgrades apart from the units, for Wesley
+				for sty in [2]:   # the fixed upgrades in a frame (Wesley picked it)
 					EventUI.ups_style = sty
 					main.event_ui.refresh()
 					await _frames(6)
 					await _shot("event_horde_ups_pt_%d" % sty)
-				EventUI.ups_style = 1
+				EventUI.ups_style = 2
 				TranslationServer.set_locale(loc0)
 				main.event_ui.refresh()
 			EventUI.fire_cols = 4
@@ -330,6 +330,15 @@ func _ready() -> void:
 		Events.sim.fx.clear()  # too many at once: show only what flies now
 		await _frames(25)
 		await _shot("event_" + ty)
+		if ty == "hunt":   # the Hunt's upgrades in the same frame, in Portuguese
+			var loc1 := TranslationServer.get_locale()
+			TranslationServer.set_locale("pt")
+			main.event_ui.tab = "heroes"
+			main.event_ui.refresh()
+			await _frames(6)
+			await _shot("event_hunt_ups_pt")
+			TranslationServer.set_locale(loc1)
+			main.event_ui.refresh()
 		for won in [true, false]:
 			Events.level_ended.emit(won, Events._won_text(Events.sim, 12) if won else Events._lost_text(Events.sim))
 			await get_tree().create_timer(0.4).timeout
