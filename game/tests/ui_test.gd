@@ -91,6 +91,34 @@ func _ready() -> void:
 	main._hold_tick(0.001)
 	ok(Game.troop_level(Game.owned_troops[0]) > lv_wait, "gold back: the held button buys again at once")
 	main._on_hold_end()
+	# the same through the frame loop, with a finger that stays down while the button goes disabled
+	# and the list is rebuilt under it (Wesley 2026-12-25: buying did not resume on his phone)
+	main.ptr_down = true
+	main.ptr_pos = buy.get_canvas_transform() * buy.get_global_rect().get_center()
+	main._on_hold_start(buy, act)
+	main._hold_gap = main.HOLD_GAP_MIN
+	Game.gold = 0.0
+	main._update_dynamic()
+	for i in 5:
+		main._process_hold(0.1)
+	ok(main._hold_btn != null, "finger down on a disabled button: the hold goes on")
+	main._refresh()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Game.gold = 1e15
+	main._update_dynamic()
+	var lv_twin := 0
+	for t in Game.owned_troops:
+		lv_twin += Game.troop_level(t)
+	for i in 5:
+		main._process_hold(0.1)
+	var lv_after := 0
+	for t in Game.owned_troops:
+		lv_after += Game.troop_level(t)
+	ok(lv_after > lv_twin + 2, "list rebuilt under the finger: the hold moves to the new button and buys")
+	main.ptr_down = false
+	main._process_hold(0.1)
+	ok(main._hold_btn == null, "finger up: the hold ends")
 	Game.gold = gold_hold
 	# maxed rank shows Max, never a negative price
 	Game.troop_ranks[Game.owned_troops[0]] = int(Game.B.gem_upgrade.max)

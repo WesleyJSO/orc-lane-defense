@@ -567,6 +567,7 @@ func _level_button(uid: String, kind: String, fs: int, into: Array) -> Button:
 		return true
 	b.pressed.connect(buy)
 	b.button_down.connect(Callable(m, "_on_hold_start").bind(b, buy))
+	m.hold_wire(b, buy)
 	b.button_up.connect(Callable(m, "_on_hold_end"))
 	into.append(func():
 		var cost := Events.level_cost(uid)
@@ -695,6 +696,7 @@ func _build_hunt_ups() -> void:
 		var buy := func() -> bool: return Events.buy_hunt_up(uid)
 		b.pressed.connect(buy)
 		b.button_down.connect(Callable(m, "_on_hold_start").bind(b, buy))
+		m.hold_wire(b, buy)
 		b.button_up.connect(Callable(m, "_on_hold_end"))
 		v.add_child(b)
 		_dyn.append(func():
@@ -759,6 +761,7 @@ func _build_fire_ups() -> void:
 		var buy := func() -> bool: return Events.buy_fire(id)
 		b.pressed.connect(buy)
 		b.button_down.connect(Callable(m, "_on_hold_start").bind(b, buy))
+		m.hold_wire(b, buy)
 		b.button_up.connect(Callable(m, "_on_hold_end"))
 		v.add_child(b)
 		_dyn.append(func():
@@ -986,6 +989,7 @@ func _build_fire() -> void:
 		var buy := func() -> bool: return Events.buy_fire(id)
 		b.pressed.connect(buy)
 		b.button_down.connect(Callable(m, "_on_hold_start").bind(b, buy))
+		m.hold_wire(b, buy)
 		b.button_up.connect(Callable(m, "_on_hold_end"))
 		_dyn.append(func():
 			var maxed := Events.fire_maxed(id)
