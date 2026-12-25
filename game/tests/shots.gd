@@ -282,8 +282,12 @@ func _ready() -> void:
 			TranslationServer.set_locale("pt")
 			main.event_ui.tab = "heroes"
 			main.event_ui.refresh()
-			await _frames(6)
-			await _shot("event_hunt_ups_pt")
+			for lp in 3:
+				EventUI.lv_pos = lp
+				main.event_ui.refresh()
+				await _frames(6)
+				await _shot("event_hunt_lv_%d" % lp)
+			EventUI.lv_pos = 1
 			TranslationServer.set_locale(loc1)
 			main.event_ui.refresh()
 			main.event_ui.close()
@@ -324,12 +328,12 @@ func _ready() -> void:
 				await _shot("event_horde_ups_%d" % cols)
 				var loc0 := TranslationServer.get_locale()
 				TranslationServer.set_locale("pt")   # the longest names: they must stay on one line
-				for sty in [2]:   # the fixed upgrades in a frame (Wesley picked it)
-					EventUI.ups_style = sty
+				for lp in 3:   # three places for the upgrades' Lv, for Wesley
+					EventUI.lv_pos = lp
 					main.event_ui.refresh()
 					await _frames(6)
-					await _shot("event_horde_ups_pt_%d" % sty)
-				EventUI.ups_style = 2
+					await _shot("event_horde_lv_%d" % lp)
+				EventUI.lv_pos = 1
 				TranslationServer.set_locale(loc0)
 				main.event_ui.refresh()
 			EventUI.fire_cols = 4

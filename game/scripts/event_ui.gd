@@ -770,10 +770,15 @@ func _build_fire_ups() -> void:
 
 
 ## Lv of an event upgrade card: below and right of its icon, so it covers no part of it (Wesley, 2026-12-25).
+## lv_pos picks how far right and down from the icon's corner (shots show all three for Wesley).
+static var lv_pos := 1
+const LV_POS := [Vector2(12, 6), Vector2(6, 2), Vector2(0, -3)]
+
+
 func _up_level(icon: Control) -> Label:
 	var l: Label = m._corner_level(icon, 19)
-	l.offset_right = 22.0
-	l.offset_bottom = 14.0
+	l.offset_right = LV_POS[lv_pos].x
+	l.offset_bottom = LV_POS[lv_pos].y
 	return l
 
 
