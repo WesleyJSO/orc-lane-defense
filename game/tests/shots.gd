@@ -313,7 +313,7 @@ func _ready() -> void:
 					Events.castle_step(0.08)
 				await _frames(6)
 				await _shot("event_horde_ups_%d" % cols)
-			EventUI.fire_cols = 2
+			EventUI.fire_cols = 4
 			main.event_ui.refresh()
 		for i in (110 if ty == "horde" else 250):
 			Events.castle_step(0.08)

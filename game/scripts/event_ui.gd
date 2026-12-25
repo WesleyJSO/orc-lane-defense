@@ -666,7 +666,7 @@ func _build_hunt_ups() -> void:
 
 ## Horde Night: the bonfire upgrades as small cards above the heroes and towers, two in a row,
 ## like the Hunt's upgrades.
-static var fire_cols := 2   # cards per row (shots try 2 and 4 for Wesley to pick)
+static var fire_cols := 4   # cards per row (shots try 2 and 4 for Wesley to pick)
 
 
 func _build_fire_ups() -> void:
