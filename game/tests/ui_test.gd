@@ -76,6 +76,22 @@ func _ready() -> void:
 	main._on_hold_end()
 	ok(Game.troop_level("militia") + Game.troop_level("archer") > before + 10, "holding buys many levels")
 	ok(main._hold_gap <= 0.051, "hold speeds up to the limit")
+	# out of gold under a held finger: it waits at the speed it reached and buys again when gold comes
+	var act := func(): return Game.buy_troop_level(Game.troop_def(Game.owned_troops[0]))
+	main._on_hold_start(buy, act)
+	main._hold_gap = main.HOLD_GAP_MIN
+	main._hold_t = 0.0
+	var gold0 := Game.gold
+	Game.gold = 0.0
+	for i in 5:
+		main._hold_tick(0.1)
+	ok(main._hold_btn == buy and is_equal_approx(main._hold_gap, main.HOLD_GAP_MIN), "out of gold: the hold waits, keeping its speed")
+	Game.gold = 1e15
+	var lv_wait := Game.troop_level(Game.owned_troops[0])
+	main._hold_tick(0.001)
+	ok(Game.troop_level(Game.owned_troops[0]) > lv_wait, "gold back: the held button buys again at once")
+	main._on_hold_end()
+	Game.gold = gold0
 	# maxed rank shows Max, never a negative price
 	Game.troop_ranks[Game.owned_troops[0]] = int(Game.B.gem_upgrade.max)
 	main._update_dynamic()

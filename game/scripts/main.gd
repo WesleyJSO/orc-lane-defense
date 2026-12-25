@@ -159,7 +159,7 @@ func _ready() -> void:
 	tabs.add_theme_constant_override("separation", 0)
 	pv.add_child(tabs)
 	for t in ["army", "heroes", "prestige", "towers", "shop"]:   # Prestige in the middle, like in the events (Wesley, 2026-12-24)
-		var b := _tab_button(t)
+		var b := _tab_button("glory" if t == "prestige" else t)   # the button shows only the Glory sign (Wesley, 2026-12-24)
 		b.pressed.connect(_on_tab.bind(t))
 		tabs.add_child(b)
 		tab_btns[t] = b
@@ -1577,10 +1577,21 @@ func _on_hold_end() -> void:
 func _process_hold(delta: float) -> void:
 	if _hold_btn == null:
 		return
-	if not is_instance_valid(_hold_btn) or not _hold_btn.is_pressed() or _hold_btn.disabled:
+	if not is_instance_valid(_hold_btn) or not _finger_on(_hold_btn):
 		_on_hold_end()
 		return
+	if _hold_btn.disabled:   # out of gold: wait under the finger, at the speed reached (Wesley, 2026-12-24)
+		_hold_t = minf(_hold_t + delta, _hold_gap)
+		return
 	_hold_tick(delta)
+
+
+## The finger (or mouse) is still down on b. A button that goes disabled forgets its press, so the
+## pointer itself is checked too.
+func _finger_on(b: Button) -> bool:
+	if b.is_pressed():
+		return true
+	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and b.is_visible_in_tree() and b.get_global_rect().has_point(b.get_global_mouse_position())
 
 
 ## Repeat the held buy, faster each time down to HOLD_GAP_MIN.
@@ -1588,10 +1599,10 @@ func _hold_tick(delta: float) -> void:
 	_hold_t += delta
 	while _hold_t >= _hold_gap:
 		_hold_t -= _hold_gap
-		_hold_gap = max(HOLD_GAP_MIN, _hold_gap * HOLD_SPEEDUP)
 		if not _hold_action.call():
-			_on_hold_end()
-			return
+			_hold_t = _hold_gap   # not enough gold now: buy as soon as there is, same speed
+			break
+		_hold_gap = max(HOLD_GAP_MIN, _hold_gap * HOLD_SPEEDUP)
 	_update_dynamic()
 
 
