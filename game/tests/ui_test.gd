@@ -520,9 +520,9 @@ func _ready() -> void:
 	await get_tree().process_frame
 	ok(main.popup != null and _buttons(main.popup).size() >= Events.st.offer.ids.size(), "offer shows as cards with Choose buttons")
 	for d in Game.B.towers:   # damage or help, attack speed, range
-		var got: Array = main.event_ui._choice_stats(d, "tower").map(func(s): return s[0])
-		var want := ["haste", "range"] if d.id == "drum" else ["slow" if d.id == "frost" else "damage", "attackspeed", "range"]
-		ok(got == (want.filter(func(k): return k != "range") if Events.is_hunt() else want), "choice card of %s: %s" % [d.id, got])
+		var nums: Array = main.event_ui._choice_stats(d, "tower").map(func(s): return s[0])
+		var need := ["haste", "range"] if d.id == "drum" else ["slow" if d.id == "frost" else "damage", "attackspeed", "range"]
+		ok(nums == (need.filter(func(k): return k != "range") if Events.is_hunt() else need), "choice card of %s: %s" % [d.id, nums])
 	for d in Game.B.heroes:
 		var n: int = main.event_ui._choice_stats(d, "hero").size()
 		ok(n == 3, "choice card of %s: %d numbers" % [d.id, n])

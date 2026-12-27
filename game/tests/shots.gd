@@ -204,7 +204,7 @@ func _ready() -> void:
 	Game.changed.emit()
 	main._refresh()
 	await _shot("prestige_tab_bought")
-	var lang_was := TranslationServer.get_locale()
+	var ui_lang := TranslationServer.get_locale()
 	TranslationServer.set_locale("pt")
 	main._names.clear()
 	main._refresh()
@@ -212,7 +212,7 @@ func _ready() -> void:
 	var speed: Array = main.list.find_children("*", "PanelContainer", true, false).filter(func(p): return p.get_meta("hint", "") == "main_speed")
 	main._show_hint(speed[0], "main_speed")
 	await _shot("prestige_tab_label")
-	TranslationServer.set_locale(lang_was)
+	TranslationServer.set_locale(ui_lang)
 	main._names.clear()
 	main._refresh()
 	main.scroll.scroll_vertical = 5000
