@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [map60, map61, map62, map63]
+        part: [map1, map2, map3, map60, map61, map62, map63]
     env:
       GH_TOKEN: ${{ github.token }}
       GODOT: 4.8
@@ -50,8 +50,10 @@ jobs:
             sed -i 's#preload("res://tools/perf/perf_sim.gd")#preload("res://scripts/battle_sim.gd")#' game/tools/perf/battles.gd ../old/game/tools/perf/battles.gd
             rm ../old/game/tools/perf/perf_sim.gd
             $G --headless --path ../old/game --import > /dev/null 2>&1 || true
-            timeout 500 $G --headless --path ../old/game --script res://tools/perf/battles.gd -- 60 old 60 $((M * 3)) &
-            timeout 500 $G --headless --path game --script res://tools/perf/battles.gd -- 60 new 30 $((M * 3)) &
+            if [ $M -lt 60 ]; then A="$M"; F=0; N=20; else A=60; F=$((M * 3)); N=3; fi
+            timeout 700 $G --headless --path ../old/game --script res://tools/perf/battles.gd -- $A old 60 $F $N &
+            timeout 700 $G --headless --path game --script res://tools/perf/battles.gd -- $A new 30 $F $N &
+            timeout 700 $G --headless --path game --script res://tools/perf/battles.gd -- $A new 60 $F $N &
             wait
           else
             # a small window: drawing calls and script time do not depend on its size
