@@ -674,6 +674,7 @@ func _ready() -> void:
 		ok(main.popup != null, "tapping an event %s opens its stat card" % kind)
 	main._close_popup()
 	await _event_thanks_test(main)
+	_pack_buy_test(main)
 	main.event_ui.close()
 	await get_tree().process_frame
 	ok(main.event_ui == null and not main.battle.paused and not Events.viewing, "back to the main game, main lane runs again")
@@ -1864,3 +1865,39 @@ func m_buff(id: String) -> String:
 		if ["heal", "haste", "slow", "shield"].has(stat):
 			return "guard" if stat == "shield" else stat
 	return ""
+
+
+## Where the shop and the celebrations meet (0.19.40): each offer pack gives its items once,
+## and the purchase card lists the same items as the pack.
+func _pack_buy_test(main: Control) -> void:
+	var keep: Offers = Game.offers
+	var best0: int = Game.best_map
+	Game.best_map = maxi(Game.best_map, 99)
+	for k in ["hero", "tower", "sigils"]:
+		var o := Offers.new()
+		o.turn = o.current_turn()
+		o.kind = k
+		if k != "sigils":
+			for d in (Game.B.heroes if k == "hero" else Game.B.towers):
+				if not Game.owns(d):
+					o.unit = str(d.id)
+					break
+		Game.offers = o
+		var it: Dictionary = o.item()
+		var s0: int = Game.sigils
+		var g0: int = Game.diamonds
+		var b0: float = maxf(Game.now(), Game.boost_until)
+		var gets: Array = main.offers_ui._gets()
+		ok(o.buy(), "%s pack: bought" % k)
+		ok(Game.sigils - s0 == int(it.get("sigils", 0)) and Game.diamonds - g0 == int(it.get("diamonds", 0)), "%s pack: Sigils and diamonds given once (%d, %d)" % [k, Game.sigils - s0, Game.diamonds - g0])
+		ok(absf(Game.boost_until - b0 - float(it.get("boost_hours", 0)) * 3600.0) < 5.0, "%s pack: gold x2 hours given" % k)
+		ok(o.unit == "" or Game.owns(o.def()), "%s pack: the unit is yours" % k)
+		var s1: int = Game.sigils
+		ok(not o.buy() and Game.sigils == s1, "%s pack: a second buy gives nothing" % k)
+		var want: Array = []
+		for key in ["sigils", "boost_hours", "diamonds"]:
+			if it.has(key):
+				want.append({"sigils": "sigil", "boost_hours": "boost", "diamonds": "diamond"}[key])
+		ok(gets.map(func(x): return x[0]) == want, "%s pack: the purchase card shows the same items %s" % [k, gets])
+	Game.offers = keep
+	Game.best_map = best0
