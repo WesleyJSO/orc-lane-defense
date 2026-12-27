@@ -50,13 +50,10 @@ jobs:
             sed -i 's#preload("res://tools/perf/perf_sim.gd")#preload("res://scripts/battle_sim.gd")#' game/tools/perf/battles.gd ../old/game/tools/perf/battles.gd
             rm ../old/game/tools/perf/perf_sim.gd
             $G --headless --path ../old/game --import > /dev/null 2>&1 || true
-            cp -r game ../spawn && git show ff6f2a8:game/scripts/battle_sim.gd > ../spawn/scripts/battle_sim.gd
-            sed -i 's/spawn_timer = _wait(\(.*\), spawn_timer)$/spawn_timer = ceilf((\1) * 60.0 - 0.001) \/ 60.0 + clampf(spawn_timer, -STEP, 0.0)/' ../spawn/scripts/battle_sim.gd
-            grep -n "spawn_timer = ceilf" ../spawn/scripts/battle_sim.gd
             P=res://tools/perf/battles.gd
-            timeout 700 $G --headless --path ../spawn --script $P -- 1 spawnonly 30 $((M * 40)) 40 &
+            timeout 700 $G --headless --path game --script $P -- 1 new 20 $((M * 40)) 40 &
             timeout 700 $G --headless --path game --script $P -- 1 new 30 $((M * 40)) 40 &
-            timeout 700 $G --headless --path ../old/game --script $P -- 60 old 60 $((M * 3)) 3 &
+            timeout 700 $G --headless --path ../old/game --script $P -- 1 old 20 $((M * 40)) 40 &
             timeout 700 $G --headless --path game --script $P -- 60 new 30 $((M * 3)) 3 &
             wait
           else
