@@ -1,5 +1,6 @@
 # What-if for the gold on the victory band (proposal only, no game change): WIN = bonus as a share of
-# the level's gold, REST = 1 also pays the orcs of the map that were not killed. The sims are patched
+# the level's gold, REST = 1 also pays the orcs of the map that were not killed, AD = share of wins
+# whose victory gold (bonus + rest + the clear gold paid today) is doubled by an ad. The sims are patched
 # here, in the runner. Results: notices of each job. Runs only when this file changes.
 name: win-gold-sim
 on:
@@ -42,15 +43,18 @@ jobs:
           \t\t\tvar cg: float = float(B.map_clear_gold) * s.orc_gold_mult(m) * s.crowd(m)
           \t\t\tvar kg := maxf(0.0, mg - cg)
           \t\t\tvar rest := kg / maxf(1.0, s.kills) * maxi(0, s.kill_target - s.kills)
-          \t\t\tgold += (rest * float(OS.get_environment("REST")) + (kg + rest) * float(OS.get_environment("WIN"))) * (1.0 + _up("gold"))
+          \t\t\tvar wg := rest * float(OS.get_environment("REST")) + (kg + rest) * float(OS.get_environment("WIN"))
+          \t\t\tgold += (wg + (wg + cg) * float(OS.get_environment("AD"))) * (1.0 + _up("gold"))
           \t\t\tprint("WINGOLD %d %s kills %d of %d killgold %.0f rest %.0f clear %.0f" % [m, s.end_reason, s.kills, s.kill_target, kg, rest, cg])
           """, 1)])
           patch("tools/event_sim.gd", [
               ("\tvar t := 0.0\n", "\tvar t := 0.0\n\tvar lg := 0.0\n\tvar lv0 := 1\n", 1),
               ("\t\tgold += got\n", """\t\tlg += got
           \t\tif s.map_index > lv0:
-          \t\t\tgold += lg * float(OS.get_environment("WIN"))
-          \t\t\tgold_total += lg * float(OS.get_environment("WIN"))
+          \t\t\tvar ad := float(OS.get_environment("AD"))
+          \t\t\tvar wg := lg * float(OS.get_environment("WIN")) * (1.0 + ad) + 20.0 * s.orc_gold_mult(lv0) * s.gold_mult * ad
+          \t\t\tgold += wg
+          \t\t\tgold_total += wg
           \t\tif s.map_index != lv0 or s.state == "failed":
           \t\t\tlg = 0.0
           \t\t\tlv0 = s.map_index
@@ -61,12 +65,12 @@ jobs:
           export G
           if [ "$1" = main ]; then
             export SEED=$2
-            printf '%s\n' "0 0" "0 1" "0.05 1" "0.1 1" "0.15 1" "0.25 1" | xargs -P 4 -L 1 sh -c 'WIN=$0 REST=$1 timeout 3000 $G --headless --script res://tools/sim.gd -- 200 hours=3 free_gems=25 seed=$SEED > /tmp/m_$0_$1.log 2>&1' || true
+            printf '%s\n' "0 0 0" "0.1 1 0" "0.1 1 0.3" "0.1 1 1" "0.05 1 1" | xargs -P 4 -L 1 sh -c 'WIN=$0 REST=$1 AD=$2 timeout 3000 $G --headless --script res://tools/sim.gd -- 200 hours=3 free_gems=25 seed=$SEED > /tmp/m_$0_$1_$2.log 2>&1' || true
             for f in /tmp/m_*.log; do echo "$(basename $f) $(grep -E 'SUMMARY|SCRIPT ERROR|Parse Error' $f | head -3 | cut -c1-420)"; done > /tmp/sim.log
             python3 - >> /tmp/sim.log <<'P'
           import re, collections
           d = collections.defaultdict(list)
-          for l in open("/tmp/m_0_0.log"):
+          for l in open("/tmp/m_0_0_0.log"):
               m = re.match(r"WINGOLD (\d+) (\w+) kills (\d+) of (\d+) killgold (\d+) rest (\d+) clear (\d+)", l)
               if m:
                   n, why, k, t, kg, r, c = m.groups()
@@ -77,9 +81,9 @@ jobs:
           P
           else
             export TYPE=$1
-            printf '%s\n' "0 7" "0.05 7" "0.1 7" "0.2 7" "0 11" "0.05 11" "0.1 11" "0.2 11" > /tmp/jobs
-            for s in 7 11; do sed "s/rng.seed = 7/rng.seed = $s/" tools/event_sim.gd > tools/event_sim_$s.gd; done
-            xargs -P 4 -L 1 sh -c 'WIN=$0 timeout 3000 $G --headless --script res://tools/event_sim_$1.gd -- $TYPE 180 1 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error" | cut -c1-260 | sed "s/^/win $0 seed $1 /"' < /tmp/jobs > /tmp/sim.log || true
+            printf '%s\n' "0 7 0" "0.1 7 0" "0.1 7 1" "0 11 0" "0.1 11 0" "0.1 11 1" "0 42 0" "0.1 42 0" "0.1 42 1" > /tmp/jobs
+            for s in 7 11 42; do sed "s/rng.seed = 7/rng.seed = $s/" tools/event_sim.gd > tools/event_sim_$s.gd; done
+            xargs -P 4 -L 1 sh -c 'WIN=$0 AD=$2 timeout 3000 $G --headless --script res://tools/event_sim_$1.gd -- $TYPE 180 1 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error" | cut -c1-170 | sed "s/^/win $0 ad $2 seed $1 /"' < /tmp/jobs > /tmp/sim.log || true
           fi
           cat /tmp/sim.log
           echo "::notice::${{ matrix.what }} $(sed 's/%/pct/g' /tmp/sim.log | tr '\n' ';' | cut -c1-3900)"
