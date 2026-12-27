@@ -910,24 +910,24 @@
  },
  "prestige": {
   "min_map": 11,
-  "points_pow": 1.3,
-  "points_div": 2,
+  "points_pow": 1.6,
+  "points_div": 5,
   "squad_per_level": 0.5, "hero_own_per_level": 0.1,
   "share_per_level": 0.3,
   "cost_per_tier": 2,
   "army_per_level": 0.04,
   "level_pow": 1.5,
-  "_doc_upgrades": "Glory upgrades of the Prestige tab, kept forever: each level adds step, price = cost x growth^level (9 upgrades and growth 1.5 approved by Wesley, 2026-12-24). start = troop levels at once and after each Prestige (first = what level 1 gives, then step), away = hours, speed = the whole battle.",
+  "_doc_upgrades": "Glory upgrades of the Prestige tab, kept forever: each level adds step, price = cost x growth^level (9 upgrades approved by Wesley 2026-12-24, growth 1.55 2026-12-27). start = troop levels at once and after each Prestige (first = what level 1 gives, then step), away = hours, speed = the whole battle.",
   "upgrades": [
-   {"id": "atk", "step": 0.1, "cost": 2, "growth": 1.5},
-   {"id": "hp", "step": 0.1, "cost": 2, "growth": 1.5},
-   {"id": "gold", "step": 0.15, "cost": 2, "growth": 1.5},
-   {"id": "heroes", "step": 0.1, "cost": 2, "growth": 1.5},
-   {"id": "walls", "step": 0.1, "cost": 2, "growth": 1.5},
-   {"id": "rate", "step": 0.05, "cost": 4, "growth": 1.5, "max": 10},
-   {"id": "start", "first": 4, "step": 5, "cost": 10, "growth": 1.5, "max": 5},
-   {"id": "away", "step": 1, "cost": 6, "growth": 1.5, "max": 8},
-   {"id": "speed", "step": 0.02, "cost": 6, "growth": 1.5, "max": 10}
+   {"id": "atk", "step": 0.1, "cost": 2, "growth": 1.55},
+   {"id": "hp", "step": 0.1, "cost": 2, "growth": 1.55},
+   {"id": "gold", "step": 0.15, "cost": 2, "growth": 1.55},
+   {"id": "heroes", "step": 0.1, "cost": 2, "growth": 1.55},
+   {"id": "walls", "step": 0.1, "cost": 2, "growth": 1.55},
+   {"id": "rate", "step": 0.05, "cost": 4, "growth": 1.55, "max": 10},
+   {"id": "start", "first": 4, "step": 5, "cost": 10, "growth": 1.55, "max": 5},
+   {"id": "away", "step": 1, "cost": 6, "growth": 1.55, "max": 8},
+   {"id": "speed", "step": 0.02, "cost": 6, "growth": 1.55, "max": 10}
   ]
  },
  "currency": {
@@ -1331,32 +1331,33 @@
    "level_gold": 0.5,
    "start_gold": 20,
    "rebuild_min": 10,
-   "rebuild_base": 3,
-   "rebuild_pow": 0.75,
+   "rebuild_flat": 3,
+   "rebuild_base": 0.5,
+   "rebuild_pow": 1.5,
    "upgrades": [
     {
      "id": "walls",
      "step": 0.1,
      "cost": 2,
-     "growth": 1.3
+     "growth": 1.4
     },
     {
      "id": "heroes",
      "step": 0.1,
      "cost": 2,
-     "growth": 1.3
+     "growth": 1.4
     },
     {
      "id": "chest",
      "step": 0.15,
      "cost": 2,
-     "growth": 1.3
+     "growth": 1.4
     },
     {
      "id": "gate",
      "step": 0.2,
      "cost": 2,
-     "growth": 1.3
+     "growth": 1.4
     },
     {
      "id": "start",

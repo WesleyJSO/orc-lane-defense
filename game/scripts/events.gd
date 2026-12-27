@@ -494,12 +494,13 @@ func head_start() -> int:
 	return int(up_value("start"))
 
 
-## Keystones a Rebuild gives now: grows with the highest level of this run (0 below rebuild_min).
+## Keystones a Rebuild gives now: 0 below rebuild_min, rebuild_flat there, and more per level the higher the
+## best level of this run (+2 near level 20, +3 near 30, +4 near 40; Wesley, 2026-12-27).
 func rebuild_gain() -> int:
 	var c: Dictionary = cfg().castle
 	if st.is_empty() or int(st.top) < int(c.rebuild_min):
 		return 0
-	return int(int(float(c.rebuild_base) * pow(int(st.top) - int(c.rebuild_min) + 1, float(c.rebuild_pow))) * offer_x("crest_x"))
+	return int(int(float(c.rebuild_flat) + float(c.rebuild_base) * pow(int(st.top) - int(c.rebuild_min), float(c.rebuild_pow))) * offer_x("crest_x"))
 
 
 ## Event prestige: back to castle level 1, towers and heroes to Lv 0 (plus Head start), event gold

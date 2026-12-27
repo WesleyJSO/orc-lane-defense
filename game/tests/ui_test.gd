@@ -537,6 +537,12 @@ func _ready() -> void:
 	var gm := Game.diamonds
 	ok(Events.milestone_ready(0) and Events.claim_milestone(0) and Game.diamonds == gm + int(Game.B.events.milestone_rewards[0].diamonds), "milestone 1 claimed")
 	ok(not Events.claim_milestone(0), "no double milestone claim")
+	var top_was: int = Events.st.top
+	var gains: Array = [9, 10, 20, 38, 50, 100].map(func(l):
+		Events.st.top = l
+		return Events.rebuild_gain())
+	Events.st.top = top_was
+	ok(gains == [0, 3, 18, 77, 129, 429], "Prestige of the events gives more per level the higher you get (%s)" % [gains])
 	var ks_gain := Events.rebuild_gain()
 	ok(ks_gain > 0 and Events.rebuild() and int(Events.st.keystones) == ks_gain and int(Events.st.level) == 1 and Events.level(t0) == 0 and Events.score() == 2500, "Rebuild gives Keystones, best score stays")
 	ok(Events.buy_up("walls") and Events.up_level("walls") == 1, "Keystone upgrade bought")
@@ -903,6 +909,14 @@ func _ready() -> void:
 	# reset
 	Game.map = 21
 	var pts := Game.points
+	var glories: Array = [10, 21, 41, 61, 101].map(func(mp):
+		Game.map = mp
+		return Game.reset_gain())
+	Game.map = 21
+	ok(glories == [0, 24, 73, 139, 316], "Prestige of the main game: Glory per map (%s)" % [glories])
+	Game.glory_ups = {"atk": 10}
+	ok(Game.glory_up_cost("atk") == 161, "Glory upgrade at level 10 costs 161")
+	Game.glory_ups = {}
 	var gain := Game.reset_gain()
 	ok(gain > 0 and Game.do_reset() and Game.map == 1 and Game.troop_levels.is_empty() and Game.points == pts + gain, "new campaign gives glory, map 1, troop levels 0")
 	ok(Game.gold_chest_amount(chest) == 500.0, "Prestige starts the gold chest over")
