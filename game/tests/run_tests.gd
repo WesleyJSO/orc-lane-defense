@@ -908,6 +908,8 @@ func test_map_end(B: Dictionary) -> void:
 	s.step(0.05)
 	ok(s.state == "cleared" and s.end_reason == "kills", "kill target clears the map")
 	# a troop at the top of the lane clears the map
+	s.take_gold()
+	s.take_win()
 	s.start_map(1)
 	var u: Dictionary = s._make_unit(s._troop_def("militia"), 1, s.W / 2.0, 0.2, 1.0)
 	s.units.append(u)
