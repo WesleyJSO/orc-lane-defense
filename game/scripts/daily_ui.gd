@@ -43,9 +43,25 @@ func open() -> void:
 		c.custom_minimum_size = CELL
 		if c.last:
 			c.custom_minimum_size.x += CELL.x + GAP
-		m._hint_on(c, c.items[0][0])
+		m._hint_on(c, c.items[0][0], _words(days[i], i + 1, c.taken))
 		row.add_child(c)
 	_buttons(v, idx, can_claim)
+
+
+## The label of a day: what it gives and how to get it.
+func _words(r: Dictionary, day: int, taken: bool) -> Array:
+	if taken:
+		return [m.tr("Received"), m.tr("This reward is already yours.")]
+	var a: Array = []
+	if r.has("gold_minutes"):
+		a.append(m.tr("%s gold") % Game.fmt(Game.gold_chest_amount(r)))
+	if r.has("diamonds"):
+		a.append(m.tr("%d diamonds") % int(r.diamonds))
+	if r.has("boost_seconds"):
+		a.append(m.tr("%d h of gold x2") % int(float(r.boost_seconds) / 3600.0))
+	var ads := 0 if Game.no_ads() else int(r.get("ads", 0))
+	var how: String = m.tr("Watch %d ads to get it.") % ads if ads > 0 else m.tr("A reward for each day you come back.")
+	return [m.tr("Day %d") % day + ": " + " + ".join(a), how]
 
 
 ## [[icon, amount, how many of the icon to draw], ...]
@@ -141,10 +157,7 @@ class Day extends Control:
 			draw_texture_rect(Art.icon("watchad"), Rect2(r.position + Vector2(6, 3), Vector2(26, 26)), false)
 			_text(str(ads), r.end.x - 7 - font_w(str(ads), 21) / 2.0, r.position.y + 23, 21, Color("14110a"), 0.0)
 		if taken:
-			var at := Vector2(size.x / 2.0, 98)
-			draw_circle(at, 29, INK, true, -1.0, true)
-			draw_circle(at, 26, Color("4f9a55"), true, -1.0, true)
-			draw_texture_rect(Art.icon("check"), Rect2(at - Vector2(18, 18), Vector2(36, 36)), false)
+			draw_texture_rect(Art.icon("check"), Rect2(size.x / 2.0 - 29, 69, 58, 58), false)
 
 	## One, two or three of the same picture around a point; s = height of the pile.
 	func _pile(id: String, n: int, at: Vector2, s: float, fade: float) -> void:

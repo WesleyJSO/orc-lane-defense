@@ -40,7 +40,7 @@ func build_tab(list: VBoxContainer, dyn: Array) -> void:
 	for u in Game.B.prestige.upgrades:
 		var id: String = u.id
 		var x: Array = ups[id]
-		dyn.append(UpCard.make(m, g, {"id": id, "icon": x[0], "look": x[1], "name": x[2], "pay": "glory",
+		dyn.append(UpCard.make(m, g, {"id": id, "place": "main_" + id, "icon": x[0], "look": x[1], "name": x[2], "pay": "glory",
 			"stats": _up_stats.bind(id, x[3]), "level": Game.glory_up_level.bind(id), "top": int(u.get("max", 0)),
 			"cost": Game.glory_up_cost.bind(id), "money": func(): return Game.points, "buy": func():
 				if Game.buy_glory_up(id):
@@ -69,7 +69,7 @@ func open_main() -> void:
 		["map", m.tr("Map"), str(Game.map), "1"],
 		["gold", m.tr("Gold"), Game.fmt(Game.gold), "20"],
 		["troops", m.tr("Troops"), _lv(top), _lv(int(Game.glory_up_value("start")))],
-	], [["diamond", m.tr("Diamonds")], ["rank", m.tr("Slots and ranks")], ["heroes", m.tr("Heroes and towers")], ["up_atk", m.tr("Glory upgrades")]],
+	], [["diamond", m.tr("Diamonds")], ["rank", m.tr("Slots and ranks"), "keep_ranks"], ["heroes", m.tr("Heroes and towers"), "keep_squad"], ["up_atk", m.tr("Glory upgrades"), "keep_glory"]],
 	m.tr("You choose your troops again, 1 of 3 for each slot."), func():
 		if Game.do_reset():
 			m.battle.start()
@@ -97,7 +97,7 @@ func open_event(done: Callable) -> void:
 	if left >= maxf(1000.0, Events.away_card_min() * Events.gold_mult()):   # 5 minutes of income: worth spending first
 		note += "\n" + m.tr("You still have %s unspent. It is lost.") % ("● " + Game.fmt(left))
 	_open("crest", "prestige_ev", "coin", Events.rebuild_gain(), I18n.coin_tr("Crests for the event's upgrades"), rows,
-		[["prizes", m.tr("Best level")], ["diamond", m.tr("Diamonds")], ["up_walls", I18n.coin_tr("Crest upgrades")], ["coin", I18n.coin_tr("Crests")]],
+		[["prizes", m.tr("Best level"), "keep_level"], ["diamond", m.tr("Diamonds")], ["up_walls", I18n.coin_tr("Crest upgrades"), "keep_event"], ["coin", I18n.coin_tr("Crests")]],
 		note, func():
 			if Events.rebuild():
 				done.call())
@@ -130,7 +130,7 @@ func _most(ids: Array, level_of: Callable) -> int:
 	return top
 
 
-## rows: [icon, name, now, after]; keep: [icon, name].
+## rows: [icon, name, now, after]; keep: [icon, name, its label (left out: the icon's)].
 func _open(look: String, art: String, icon: String, gain: int, caption: String, rows: Array, keep: Array, note: String, go: Callable) -> void:
 	var sum := HBoxContainer.new()
 	sum.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -237,11 +237,9 @@ func _tile(k: Array) -> Control:
 	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(over)
 	over.draw.connect(func():
-		var c := Vector2(over.size.x - 8, 8)
-		over.draw_circle(c, 17, m.INK, true, -1.0, true)
-		over.draw_circle(c, 14, Color("4f9a55"), true, -1.0, true)
-		over.draw_texture_rect(Art.icon("check"), Rect2(c - Vector2(10, 10), Vector2(20, 20)), false))
-	m._hint_on(p, k[0])
+		over.draw_texture_rect(Art.icon("check"), Rect2(over.size.x - 26, -10, 36, 36), false))
+	over.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m._hint_on(p, k[2] if k.size() > 2 else k[0])
 	return p
 
 

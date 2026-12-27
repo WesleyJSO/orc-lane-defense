@@ -169,7 +169,7 @@ func _chip(id: String) -> PanelContainer:
 	g.add_theme_color_override("font_color", m.GREEN)
 	g.visible = false
 	v.add_child(g)
-	m._hint_on(p, id)
+	m._hint_on(p, Glossary.stat_place(id, def))
 	return p
 
 

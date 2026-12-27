@@ -1,12 +1,14 @@
 class_name ChoiceUI
 extends RefCounted
 ## Pick 1 of 3, a new troop or an event tower or hero (model "Three cards" picked by Wesley,
-## 2026-12-24): cards side by side, the unit big on light rays, its kind of attack, stats and Choose.
+## 2026-12-24; one-line name and full-width numbers, 2026-12-27): cards side by side, the unit big on
+## light rays with its attack type in the corner, its three numbers and Choose.
 
 const PIC_H := 190.0
 const BY_PLACE := ["gold", "red", "teal"]              # troops: a colour per place, only for looks
 const BY_TIER := ["steel", "lux", "supreme"]           # towers and heroes: the colour of their tier
-const ROLE_TEXT := {"melee": "Melee", "ranged": "Ranged", "support": "Support"}   # as in Glossary
+const NAME_FS := 28
+const ROLE_PX := 52.0
 
 var m: Control                 # main.gd
 
@@ -15,7 +17,7 @@ func _init(main: Control) -> void:
 	m = main
 
 
-## opts: [[def, is_tower, is_hero, stats [[icon, text, more icons...], ...], on_pick], ...]
+## opts: [[def, is_tower, is_hero, stats [[icon, text], ...], on_pick], ...]
 func open(title: String, body: String, opts: Array) -> void:
 	var under: Label = m._label(body, 23)
 	under.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -48,6 +50,14 @@ func _card(o: Array, look: String) -> Control:
 	pic.look = look
 	pic.custom_minimum_size.y = PIC_H
 	all.add_child(pic)
+	pic.role = str(UnitIcon.ROLE.get(str(d.get("role", "")), ""))
+	if pic.role != "":
+		var tap := Control.new()
+		tap.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		tap.offset_top = -ROLE_PX - 6
+		tap.offset_right = ROLE_PX + 6
+		pic.add_child(tap)
+		m._hint_on(tap, pic.role)
 
 	var pad := MarginContainer.new()
 	for k in ["left", "right", "top", "bottom"]:
@@ -57,29 +67,21 @@ func _card(o: Array, look: String) -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	pad.add_child(v)
-	var n: Label = m._label(m.tr(str(d.name)), 28)
+	var n: Label = m._label(m.tr(str(d.name)), NAME_FS)
 	n.add_theme_font_override("font", m.title_font)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	n.clip_text = true
+	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	n.custom_minimum_size.y = 40
+	n.resized.connect(_fit.bind(n))
 	v.add_child(n)
-	var role := str(UnitIcon.ROLE.get(str(d.get("role", "")), ""))
-	if role != "":
-		var line := HBoxContainer.new()
-		line.alignment = BoxContainer.ALIGNMENT_CENTER
-		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		line.add_theme_constant_override("separation", 5)
-		line.add_child(m._icon(role, 28))
-		var rl: Label = m._label(m.tr(ROLE_TEXT[role]), 20)
-		rl.modulate = m.DIM
-		line.add_child(rl)
-		m._hint_on(line, role)
-		v.add_child(line)
 	var stats := VBoxContainer.new()
 	stats.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stats.add_theme_constant_override("separation", 6)
 	v.add_child(stats)
 	for st in o[3]:
-		stats.add_child(_chip(st))
+		stats.add_child(_chip(st, d))
 	var pick: Button = m._button(m.tr("Choose"), 27)
 	m._paint(pick, m.BTN_ON)
 	pick.custom_minimum_size = Vector2(0, 72)
@@ -91,7 +93,18 @@ func _card(o: Array, look: String) -> Control:
 	return card
 
 
-func _chip(st: Array) -> Control:
+## One line for every name: a long one gets a smaller font.
+func _fit(l: Label) -> void:
+	var f := l.get_theme_font("font")
+	var fs := NAME_FS
+	while fs > 17 and f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > l.size.x - 2.0:
+		fs -= 1
+	if l.get_theme_font_size("font_size") != fs:
+		l.add_theme_font_size_override("font_size", fs)
+
+
+## A number on a dark plate: the icon on the left, the text in the middle of what is left.
+func _chip(st: Array, d: Dictionary) -> Control:
 	var p := PanelContainer.new()
 	var sb: StyleBoxFlat = m._box(Color("14171b"), 9)
 	sb.set_border_width_all(0)
@@ -99,17 +112,15 @@ func _chip(st: Array) -> Control:
 	sb.content_margin_left = 10
 	sb.content_margin_right = 11
 	p.add_theme_stylebox_override("panel", sb)
-	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var h := HBoxContainer.new()
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_theme_constant_override("separation", 7)
 	p.add_child(h)
 	h.add_child(m._icon(st[0], 31))
-	if str(st[1]) != "":
-		h.add_child(m.look.number(str(st[1]), 25))
-	for more in st.slice(2):
-		h.add_child(m._icon(more, 31))
-	m._hint_on(p, st[0])
+	var n: Label = m.look.number(str(st[1]), 25)
+	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(n)
+	m._hint_on(p, Glossary.stat_place(st[0], d))
 	return p
 
 
@@ -118,6 +129,7 @@ class Picture extends Control:
 	const R := 10.0
 	var unit := ""
 	var icon := ""      # instead of a unit
+	var role := ""      # attack type, in the bottom-left corner
 	var look := "gold"
 
 	func _init() -> void:
@@ -139,3 +151,5 @@ class Picture extends Control:
 			draw_texture_rect(Art.icon(icon), Rect2(mid - Vector2(s, s) / 2.0, Vector2(s, s)), false)
 			return
 		Art.draw_fitted(self, unit, Rect2(mid - Vector2(s, s) / 2.0, Vector2(s, s)))
+		if role != "":
+			UnitIcon.draw_role(self, role, Rect2(6, size.y - ROLE_PX - 8, ROLE_PX, ROLE_PX))

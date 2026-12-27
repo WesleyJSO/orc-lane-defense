@@ -205,6 +205,19 @@ func _ready() -> void:
 	Game.changed.emit()
 	main._refresh()
 	await _shot("prestige_tab_bought")
+	var ui_lang := TranslationServer.get_locale()
+	TranslationServer.set_locale("pt")
+	main._names.clear()
+	main._refresh()
+	await _frames(3)
+	var speed: Array = main.list.find_children("*", "PanelContainer", true, false).filter(func(p): return p.get_meta("hint", "") == "main_speed")
+	main.scroll.scroll_vertical = 5000
+	await _frames(2)
+	main._show_hint(speed[0], "main_speed")
+	await _shot("prestige_tab_label")
+	TranslationServer.set_locale(ui_lang)
+	main._names.clear()
+	main._refresh()
 	main.scroll.scroll_vertical = 5000
 	await _shot("prestige_tab_end")
 	Game.glory_ups = ups_was
@@ -266,6 +279,16 @@ func _ready() -> void:
 			if Events.build("tower"):
 				main.event_ui._show_offer()
 				await _shot("event_choose")
+				var ids: Array = Events.st.offer.ids
+				var lang0 := TranslationServer.get_locale()
+				TranslationServer.set_locale("pt")
+				for k in [["tower", ["lightning", "fire", "cannon"]], ["tower", ["drum", "frost", "ballista"]], ["hero", ["chaplain", "captain", "ranger"]]]:
+					Events.st.offer = {"kind": k[0], "ids": k[1]}
+					main.event_ui._show_offer()
+					await _shot("event_choose_" + str(k[1][0]))
+				TranslationServer.set_locale(lang0)
+				Events.st.offer = {"kind": "tower", "ids": ids}
+				main._close_popup()
 				Events.pick_offer(Events.st.offer.ids[0])
 				main._close_popup()
 			# placing a tower: the free wall spots glow on the field (SpotPicker)

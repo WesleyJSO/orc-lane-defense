@@ -3514,13 +3514,6 @@
   "ko": "공격 가속",
   "zh_TW": "攻擊加速"
  },
- "Troops nearby attack faster.": {
-  "pt": "Tropas por perto atacam mais rápido.",
-  "es": "Las tropas cercanas atacan más rápido.",
-  "ja": "近くの兵の攻撃が速くなります。",
-  "ko": "가까운 병사의 공격이 빨라집니다.",
-  "zh_TW": "附近的士兵攻擊更快。"
- },
  "Slow": {
   "pt": "Lentidão",
   "es": "Lentitud",
@@ -4662,13 +4655,6 @@
   "ko": "파괴",
   "zh_TW": "破甲"
  },
- "Breaks the armour of the boss faster.": {
-  "pt": "Quebra a armadura do chefe mais rápido.",
-  "es": "Rompe la armadura del jefe más rápido.",
-  "ja": "ボスの鎧を早く壊す。",
-  "ko": "보스의 갑옷을 더 빨리 부숩니다.",
-  "zh_TW": "更快打破首領的護甲。"
- },
  "Broken: every hit hurts the boss more.": {
   "pt": "Quebrada: cada golpe tira mais vida do chefe.",
   "es": "Rota: cada golpe daña más al jefe.",
@@ -4689,13 +4675,6 @@
   "ja": "壊すと、ボスが少しの間気絶する。",
   "ko": "부수면 보스가 잠시 기절합니다.",
   "zh_TW": "打破後:首領暈眩片刻。"
- },
- "Chance to get out of the big blow.": {
-  "pt": "Chance de escapar do golpe forte.",
-  "es": "Probabilidad de esquivar el gran golpe.",
-  "ja": "大技をよける確率。",
-  "ko": "강한 공격을 피할 확률.",
-  "zh_TW": "躲開重擊的機率。"
  },
  "Choose a hero for the hunt": {
   "pt": "Escolha um herói para a caçada",
@@ -5739,5 +5718,530 @@
   "ja": "留守中 +%s",
   "ko": "부재 중 +%s",
   "zh_TW": "離開期間 +%s"
+ },
+ "All your troops deal more damage.": {
+  "pt": "Todas as suas tropas causam mais dano.",
+  "es": "Todas tus tropas hacen más daño.",
+  "ja": "すべての兵の攻撃力が上がります。",
+  "ko": "모든 병사의 공격력이 올라갑니다.",
+  "zh_TW": "所有士兵的傷害提高。"
+ },
+ "All your troops have more life.": {
+  "pt": "Todas as suas tropas têm mais vida.",
+  "es": "Todas tus tropas tienen más vida.",
+  "ja": "すべての兵の体力が上がります。",
+  "ko": "모든 병사의 체력이 올라갑니다.",
+  "zh_TW": "所有士兵的生命提高。"
+ },
+ "More gold for each orc beaten in the main game.": {
+  "pt": "Mais ouro por orc derrotado no jogo principal.",
+  "es": "Más oro por cada orco derrotado en el juego principal.",
+  "ja": "メインゲームで倒したオークからのゴールドが増えます。",
+  "ko": "메인 게임에서 쓰러뜨린 오크마다 골드를 더 얻습니다.",
+  "zh_TW": "主遊戲中每擊敗一個獸人可獲得更多金幣。"
+ },
+ "Your heroes have more damage and more life.": {
+  "pt": "Seus heróis têm mais dano e mais vida.",
+  "es": "Tus héroes tienen más daño y más vida.",
+  "ja": "英雄の攻撃力と体力が上がります。",
+  "ko": "영웅의 공격력과 체력이 올라갑니다.",
+  "zh_TW": "英雄的傷害和生命提高。"
+ },
+ "Your towers deal more damage.": {
+  "pt": "Suas torres causam mais dano.",
+  "es": "Tus torres hacen más daño.",
+  "ja": "塔の攻撃力が上がります。",
+  "ko": "타워의 공격력이 올라갑니다.",
+  "zh_TW": "塔的傷害提高。"
+ },
+ "All troops arrive faster.": {
+  "pt": "Todas as tropas chegam mais rápido.",
+  "es": "Todas las tropas llegan más rápido.",
+  "ja": "すべての兵が早く到着します。",
+  "ko": "모든 병사가 더 빨리 도착합니다.",
+  "zh_TW": "所有士兵更快抵達。"
+ },
+ "After a Prestige, your troops start at a higher level.": {
+  "pt": "Depois do Prestígio, suas tropas já começam em um nível maior.",
+  "es": "Después del Prestigio, tus tropas empiezan en un nivel más alto.",
+  "ja": "プレステージ後、兵が高いレベルから始まります。",
+  "ko": "프레스티지 후 병사가 더 높은 레벨에서 시작합니다.",
+  "zh_TW": "聲望重置後，士兵從更高的等級開始。"
+ },
+ "For how many hours you collect gold with the game closed.": {
+  "pt": "Por quantas horas você junta ouro com o jogo fechado.",
+  "es": "Durante cuántas horas juntas oro con el juego cerrado.",
+  "ja": "ゲームを閉じている間にゴールドが貯まる時間です。",
+  "ko": "게임을 꺼 둔 동안 골드가 쌓이는 시간입니다.",
+  "zh_TW": "關閉遊戲時可累積金幣的時數。"
+ },
+ "The whole battle runs faster: your troops and the orcs.": {
+  "pt": "A batalha inteira anda mais rápido: suas tropas e os orcs.",
+  "es": "Toda la batalla va más rápido: tus tropas y los orcos.",
+  "ja": "兵もオークも、戦闘全体が速くなります。",
+  "ko": "병사와 오크 모두, 전투 전체가 빨라집니다.",
+  "zh_TW": "整場戰鬥都加快：你的士兵和獸人。"
+ },
+ "Your event towers deal more damage.": {
+  "pt": "Suas torres do evento causam mais dano.",
+  "es": "Tus torres del evento hacen más daño.",
+  "ja": "イベントの塔の攻撃力が上がります。",
+  "ko": "이벤트 타워의 공격력이 올라갑니다.",
+  "zh_TW": "活動中的塔傷害提高。"
+ },
+ "Your event heroes have more damage and more life.": {
+  "pt": "Seus heróis do evento têm mais dano e mais vida.",
+  "es": "Tus héroes del evento tienen más daño y más vida.",
+  "ja": "イベントの英雄の攻撃力と体力が上がります。",
+  "ko": "이벤트 영웅의 공격력과 체력이 올라갑니다.",
+  "zh_TW": "活動中的英雄傷害和生命提高。"
+ },
+ "More event gold for each orc or boss beaten.": {
+  "pt": "Mais ouro do evento por orc ou chefe derrotado.",
+  "es": "Más oro del evento por cada orco o jefe derrotado.",
+  "ja": "倒したオークやボスからのイベントゴールドが増えます。",
+  "ko": "쓰러뜨린 오크나 보스마다 이벤트 골드를 더 얻습니다.",
+  "zh_TW": "每擊敗一個獸人或首領可獲得更多活動金幣。"
+ },
+ "The castle gate takes more damage before it falls.": {
+  "pt": "O portão do castelo aguenta mais dano.",
+  "es": "La puerta del castillo aguanta más daño.",
+  "ja": "城門がより多くのダメージに耐えます。",
+  "ko": "성문이 더 많은 피해를 버팁니다.",
+  "zh_TW": "城門能承受更多傷害。"
+ },
+ "The bonfire takes more damage before it goes out.": {
+  "pt": "A fogueira aguenta mais dano.",
+  "es": "La hoguera aguanta más daño.",
+  "ja": "たき火がより多くのダメージに耐えます。",
+  "ko": "모닥불이 더 많은 피해를 버팁니다.",
+  "zh_TW": "營火能承受更多傷害。"
+ },
+ "More time on the clock of each boss.": {
+  "pt": "Mais tempo no relógio de cada chefe.",
+  "es": "Más tiempo en el reloj de cada jefe.",
+  "ja": "各ボスの制限時間が延びます。",
+  "ko": "보스마다 제한 시간이 늘어납니다.",
+  "zh_TW": "每個首領的時限延長。"
+ },
+ "After a Prestige, towers and heroes start at a higher level.": {
+  "pt": "Depois do Prestígio, torres e heróis já começam em um nível maior.",
+  "es": "Después del Prestigio, torres y héroes empiezan en un nivel más alto.",
+  "ja": "プレステージ後、塔と英雄が高いレベルから始まります。",
+  "ko": "프레스티지 후 타워와 영웅이 더 높은 레벨에서 시작합니다.",
+  "zh_TW": "聲望重置後，塔和英雄從更高的等級開始。"
+ },
+ "For how many hours the event earns gold with the game closed.": {
+  "pt": "Por quantas horas o evento rende ouro com o jogo fechado.",
+  "es": "Durante cuántas horas el evento da oro con el juego cerrado.",
+  "ja": "ゲームを閉じている間にイベントゴールドが貯まる時間です。",
+  "ko": "게임을 꺼 둔 동안 이벤트 골드가 쌓이는 시간입니다.",
+  "zh_TW": "關閉遊戲時活動可累積金幣的時數。"
+ },
+ "Your record in the event. It is what counts in the ranking.": {
+  "pt": "Seu recorde no evento. É ele que vale no ranking.",
+  "es": "Tu récord en el evento. Es lo que cuenta en la clasificación.",
+  "ja": "イベントでの最高記録です。ランキングにはこれが使われます。",
+  "ko": "이벤트 최고 기록입니다. 순위에는 이 기록이 반영됩니다.",
+  "zh_TW": "你在活動中的最高紀錄，排行榜以此計算。"
+ },
+ "The troop slots and ranks you already bought.": {
+  "pt": "As vagas de tropa e as patentes que você já comprou.",
+  "es": "Los puestos de tropa y los rangos que ya compraste.",
+  "ja": "購入済みの兵の枠とランクです。",
+  "ko": "이미 구매한 병사 칸과 계급입니다.",
+  "zh_TW": "你已購買的士兵欄位和軍階。"
+ },
+ "The ones you bought, with their levels and stars.": {
+  "pt": "Os que você comprou, com os níveis e as estrelas.",
+  "es": "Los que compraste, con sus niveles y estrellas.",
+  "ja": "購入した英雄と塔は、レベルも星もそのままです。",
+  "ko": "구매한 영웅과 타워는 레벨과 별이 그대로 유지됩니다.",
+  "zh_TW": "你購買的英雄和塔，連同等級與星級。"
+ },
+ "Every upgrade bought with Glory.": {
+  "pt": "Todas as melhorias compradas com Glória.",
+  "es": "Todas las mejoras compradas con Gloria.",
+  "ja": "栄光で購入したすべての強化です。",
+  "ko": "영광으로 구매한 모든 강화입니다.",
+  "zh_TW": "所有用榮耀購買的升級。"
+ },
+ "Event upgrades": {
+  "pt": "Melhorias do evento",
+  "es": "Mejoras del evento",
+  "ja": "イベントの強化",
+  "ko": "이벤트 강화",
+  "zh_TW": "活動升級"
+ },
+ "They stay with you until the event ends.": {
+  "pt": "Ficam com você até o evento acabar.",
+  "es": "Se quedan contigo hasta que termine el evento.",
+  "ja": "イベントが終わるまで残ります。",
+  "ko": "이벤트가 끝날 때까지 유지됩니다.",
+  "zh_TW": "會保留到活動結束。"
+ },
+ "Reach of the effect": {
+  "pt": "Alcance do efeito",
+  "es": "Alcance del efecto",
+  "ja": "効果の範囲",
+  "ko": "효과 범위",
+  "zh_TW": "效果範圍"
+ },
+ "How far the help of this tower goes.": {
+  "pt": "Até onde a ajuda desta torre chega.",
+  "es": "Hasta dónde llega la ayuda de esta torre.",
+  "ja": "この塔の効果が届く距離です。",
+  "ko": "이 타워의 효과가 닿는 거리입니다.",
+  "zh_TW": "這座塔的效果能到達的距離。"
+ },
+ "Spikes": {
+  "pt": "Espinhos",
+  "es": "Púas",
+  "ja": "トゲ",
+  "ko": "가시",
+  "zh_TW": "尖刺"
+ },
+ "How many spikes fly at a time. Each one hits an orc.": {
+  "pt": "Quantos espinhos saem por vez. Cada um acerta um orc.",
+  "es": "Cuántas púas salen a la vez. Cada una golpea a un orco.",
+  "ja": "一度に飛ぶトゲの数です。1本がオーク1体に当たります。",
+  "ko": "한 번에 날아가는 가시의 수입니다. 하나가 오크 하나를 맞힙니다.",
+  "zh_TW": "每次射出的尖刺數量，每根擊中一個獸人。"
+ },
+ "Ice shards": {
+  "pt": "Lascas de gelo",
+  "es": "Esquirlas de hielo",
+  "ja": "氷のかけら",
+  "ko": "얼음 파편",
+  "zh_TW": "冰晶碎片"
+ },
+ "How many shards fly at a time. Each one hits an orc.": {
+  "pt": "Quantas lascas saem por vez. Cada uma acerta um orc.",
+  "es": "Cuántas esquirlas salen a la vez. Cada una golpea a un orco.",
+  "ja": "一度に飛ぶ氷の数です。1つがオーク1体に当たります。",
+  "ko": "한 번에 날아가는 얼음의 수입니다. 하나가 오크 하나를 맞힙니다.",
+  "zh_TW": "每次射出的冰晶數量，每片擊中一個獸人。"
+ },
+ "Chain lightning": {
+  "pt": "Raio em cadeia",
+  "es": "Rayo en cadena",
+  "ja": "連鎖する雷",
+  "ko": "연쇄 번개",
+  "zh_TW": "連鎖閃電"
+ },
+ "How many orcs the lightning jumps to after the first.": {
+  "pt": "Para quantos orcs o raio salta depois do primeiro.",
+  "es": "A cuántos orcos salta el rayo después del primero.",
+  "ja": "最初のオークの後に雷が飛び移る数です。",
+  "ko": "첫 오크 다음으로 번개가 옮겨 가는 오크의 수입니다.",
+  "zh_TW": "閃電擊中第一個獸人後還會跳到幾個獸人。"
+ },
+ "End of the event": {
+  "pt": "Fim do evento",
+  "es": "Fin del evento",
+  "ja": "イベント終了まで",
+  "ko": "이벤트 종료",
+  "zh_TW": "活動結束"
+ },
+ "How long until the event ends.": {
+  "pt": "Quanto falta para o evento acabar.",
+  "es": "Cuánto falta para que termine el evento.",
+  "ja": "イベントが終わるまでの時間です。",
+  "ko": "이벤트가 끝날 때까지 남은 시간입니다.",
+  "zh_TW": "距離活動結束的時間。"
+ },
+ "Time for the boss": {
+  "pt": "Tempo do chefe",
+  "es": "Tiempo del jefe",
+  "ja": "ボスの制限時間",
+  "ko": "보스 제한 시간",
+  "zh_TW": "首領時限"
+ },
+ "Beat the boss before it gets to zero.": {
+  "pt": "Derrote o chefe antes de zerar.",
+  "es": "Derrota al jefe antes de que llegue a cero.",
+  "ja": "ゼロになる前にボスを倒しましょう。",
+  "ko": "0이 되기 전에 보스를 쓰러뜨리세요.",
+  "zh_TW": "在歸零前擊敗首領。"
+ },
+ "End of the offer": {
+  "pt": "Fim da oferta",
+  "es": "Fin de la oferta",
+  "ja": "オファー終了まで",
+  "ko": "특가 종료",
+  "zh_TW": "優惠結束"
+ },
+ "After that this offer leaves the shop.": {
+  "pt": "Depois disso esta oferta sai da loja.",
+  "es": "Después esta oferta sale de la tienda.",
+  "ja": "終了するとこのオファーはショップから消えます。",
+  "ko": "그 후 이 특가는 상점에서 사라집니다.",
+  "zh_TW": "之後此優惠會從商店下架。"
+ },
+ "End of the season": {
+  "pt": "Fim da temporada",
+  "es": "Fin de la temporada",
+  "ja": "シーズン終了まで",
+  "ko": "시즌 종료",
+  "zh_TW": "賽季結束"
+ },
+ "Take your rewards before then.": {
+  "pt": "Pegue seus prêmios antes disso.",
+  "es": "Recoge tus premios antes.",
+  "ja": "それまでに報酬を受け取りましょう。",
+  "ko": "그 전에 보상을 받으세요.",
+  "zh_TW": "請在此之前領取獎勵。"
+ },
+ "Gold x2 is on": {
+  "pt": "Ouro x2 ativo",
+  "es": "Oro x2 activo",
+  "ja": "ゴールド2倍中",
+  "ko": "골드 2배 적용 중",
+  "zh_TW": "金幣兩倍生效中"
+ },
+ "How long until the bonus ends.": {
+  "pt": "Quanto falta para o bônus acabar.",
+  "es": "Cuánto falta para que termine el bono.",
+  "ja": "ボーナスが終わるまでの時間です。",
+  "ko": "보너스가 끝날 때까지 남은 시간입니다.",
+  "zh_TW": "距離加成結束的時間。"
+ },
+ "More seconds to beat each boss.": {
+  "pt": "Mais segundos para derrotar cada chefe.",
+  "es": "Más segundos para derrotar a cada jefe.",
+  "ja": "各ボスを倒すための時間が増えます。",
+  "ko": "보스를 쓰러뜨릴 시간이 늘어납니다.",
+  "zh_TW": "擊敗每個首領的時間增加。"
+ },
+ "Event level": {
+  "pt": "Nível do evento",
+  "es": "Nivel del evento",
+  "ja": "イベントのレベル",
+  "ko": "이벤트 레벨",
+  "zh_TW": "活動等級"
+ },
+ "How far you got. The best level counts in the ranking.": {
+  "pt": "Até onde você chegou. O melhor nível vale no ranking.",
+  "es": "Hasta dónde llegaste. El mejor nivel cuenta en la clasificación.",
+  "ja": "どこまで進んだかを示します。最高レベルがランキングに使われます。",
+  "ko": "얼마나 진행했는지를 나타냅니다. 최고 레벨이 순위에 반영됩니다.",
+  "zh_TW": "你目前的進度，最高等級計入排行榜。"
+ },
+ "Heroes in battle": {
+  "pt": "Heróis na batalha",
+  "es": "Héroes en batalla",
+  "ja": "出撃中の英雄",
+  "ko": "전투 중인 영웅",
+  "zh_TW": "出戰英雄"
+ },
+ "How many are fighting and how many fit.": {
+  "pt": "Quantos estão lutando e quantos cabem.",
+  "es": "Cuántos luchan y cuántos caben.",
+  "ja": "戦っている英雄の数と上限です。",
+  "ko": "싸우고 있는 영웅의 수와 최대 수입니다.",
+  "zh_TW": "出戰數量與上限。"
+ },
+ "Towers in battle": {
+  "pt": "Torres na batalha",
+  "es": "Torres en batalla",
+  "ja": "出撃中の塔",
+  "ko": "전투 중인 타워",
+  "zh_TW": "出戰的塔"
+ },
+ "How many towers are fighting and how many fit.": {
+  "pt": "Quantas estão lutando e quantas cabem.",
+  "es": "Cuántas luchan y cuántas caben.",
+  "ja": "戦っている塔の数と上限です。",
+  "ko": "싸우고 있는 타워의 수와 최대 수입니다.",
+  "zh_TW": "出戰的塔數量與上限。"
+ },
+ "Buys towers, heroes and levels. It only counts in this event.": {
+  "pt": "Compra torres, heróis e níveis. Só vale neste evento.",
+  "es": "Compra torres, héroes y niveles. Solo vale en este evento.",
+  "ja": "塔、英雄、レベルを購入できます。このイベントでのみ使えます。",
+  "ko": "타워, 영웅, 레벨을 구매합니다. 이 이벤트에서만 쓸 수 있습니다.",
+  "zh_TW": "用於購買塔、英雄和等級，僅限本次活動。"
+ },
+ "Gate health": {
+  "pt": "Vida do portão",
+  "es": "Vida de la puerta",
+  "ja": "城門の体力",
+  "ko": "성문 체력",
+  "zh_TW": "城門生命"
+ },
+ "At 0 you lose the level and try again.": {
+  "pt": "Se chegar a 0, você perde o nível e tenta de novo.",
+  "es": "Si llega a 0, pierdes el nivel y lo intentas de nuevo.",
+  "ja": "0になるとそのレベルは失敗となり、やり直しです。",
+  "ko": "0이 되면 레벨에 실패하고 다시 도전합니다.",
+  "zh_TW": "歸零時此關失敗，需重新挑戰。"
+ },
+ "Troops and heroes nearby attack faster. Towers do not.": {
+  "pt": "Tropas e heróis por perto atacam mais rápido. Não vale para torres.",
+  "es": "Las tropas y los héroes cercanos atacan más rápido. Las torres no.",
+  "ja": "近くの兵と英雄の攻撃が速くなります。塔には効きません。",
+  "ko": "가까운 병사와 영웅의 공격이 빨라집니다. 타워는 해당되지 않습니다.",
+  "zh_TW": "附近的士兵和英雄攻擊更快，塔不受影響。"
+ },
+ "Your heroes break the armour of the boss faster.": {
+  "pt": "Seus heróis quebram a armadura do chefe mais rápido.",
+  "es": "Tus héroes rompen la armadura del jefe más rápido.",
+  "ja": "英雄がボスの鎧をより早く壊します。",
+  "ko": "영웅이 보스의 갑옷을 더 빨리 부숩니다.",
+  "zh_TW": "英雄更快擊破首領的護甲。"
+ },
+ "Chance for your heroes to escape the big blow.": {
+  "pt": "Chance de seus heróis escaparem do golpe forte.",
+  "es": "Probabilidad de que tus héroes esquiven el golpe fuerte.",
+  "ja": "英雄が大技をかわす確率です。",
+  "ko": "영웅이 강한 공격을 피할 확률입니다.",
+  "zh_TW": "英雄躲開重擊的機率。"
+ },
+ "Hour %d of %d": {
+  "pt": "Hora %d de %d",
+  "es": "Hora %d de %d",
+  "ja": "%d時間目 / %d",
+  "ko": "%d번째 시간 / %d",
+  "zh_TW": "第 %d 小時 / 共 %d"
+ },
+ "This hour of gold x2 is running.": {
+  "pt": "Esta hora de ouro x2 já está valendo.",
+  "es": "Esta hora de oro x2 ya está activa.",
+  "ja": "この1時間のゴールド2倍は有効です。",
+  "ko": "이 시간의 골드 2배가 적용 중입니다.",
+  "zh_TW": "這一小時的金幣兩倍已生效。"
+ },
+ "Received": {
+  "pt": "Recebido",
+  "es": "Recibido",
+  "ja": "受け取り済み",
+  "ko": "받음",
+  "zh_TW": "已領取"
+ },
+ "This reward is already yours.": {
+  "pt": "Este prêmio já é seu.",
+  "es": "Este premio ya es tuyo.",
+  "ja": "この報酬は受け取り済みです。",
+  "ko": "이미 받은 보상입니다.",
+  "zh_TW": "此獎勵已屬於你。"
+ },
+ "%s gold": {
+  "pt": "%s de ouro",
+  "es": "%s de oro",
+  "ja": "ゴールド%s",
+  "ko": "골드 %s",
+  "zh_TW": "%s 金幣"
+ },
+ "%d diamonds": {
+  "pt": "%d diamantes",
+  "es": "%d diamantes",
+  "ja": "ダイヤ%d個",
+  "ko": "다이아 %d개",
+  "zh_TW": "%d 鑽石"
+ },
+ "%d h of gold x2": {
+  "pt": "%d h de ouro x2",
+  "es": "%d h de oro x2",
+  "ja": "ゴールド2倍 %d時間",
+  "ko": "골드 2배 %d시간",
+  "zh_TW": "金幣兩倍 %d 小時"
+ },
+ "Watch %d ads to get it.": {
+  "pt": "Veja %d anúncios para receber.",
+  "es": "Mira %d anuncios para recibirlo.",
+  "ja": "広告を%d回見ると受け取れます。",
+  "ko": "광고를 %d번 보면 받을 수 있습니다.",
+  "zh_TW": "觀看 %d 次廣告即可領取。"
+ },
+ "Gold x2 for %d h": {
+  "pt": "Ouro x2 por %d h",
+  "es": "Oro x2 por %d h",
+  "ja": "ゴールド2倍 %d時間分",
+  "ko": "%d시간 골드 2배",
+  "zh_TW": "金幣兩倍，%d 小時"
+ },
+ "Doubles all the gold of the main game for %d hours.": {
+  "pt": "Dobra todo o ouro do jogo principal por %d horas.",
+  "es": "Duplica todo el oro del juego principal durante %d horas.",
+  "ja": "メインゲームのゴールドが%d時間すべて2倍になります。",
+  "ko": "%d시간 동안 메인 게임의 모든 골드가 2배가 됩니다.",
+  "zh_TW": "%d 小時內主遊戲的所有金幣加倍。"
+ },
+ "The gold of %d h of battle, at once.": {
+  "pt": "O ouro de %d h de batalha, na hora.",
+  "es": "El oro de %d h de batalla, al instante.",
+  "ja": "戦闘%d時間分のゴールドをすぐに獲得します。",
+  "ko": "전투 %d시간 분량의 골드를 바로 받습니다.",
+  "zh_TW": "立即獲得 %d 小時戰鬥的金幣。"
+ },
+ "The Hero Sigils you win in this event count x%d.": {
+  "pt": "Os Sigilos de Herói que você ganhar neste evento valem x%d.",
+  "es": "Los Sellos de Héroe que ganes en este evento valen x%d.",
+  "ja": "このイベントで得る英雄の紋章が%d倍になります。",
+  "ko": "이 이벤트에서 얻는 영웅 인장이 %d배가 됩니다.",
+  "zh_TW": "本次活動中獲得的英雄紋章變為 %d 倍。"
+ },
+ "All the gold of this event counts x%d.": {
+  "pt": "Todo o ouro deste evento vale x%d.",
+  "es": "Todo el oro de este evento vale x%d.",
+  "ja": "このイベントのゴールドがすべて%d倍になります。",
+  "ko": "이 이벤트의 모든 골드가 %d배가 됩니다.",
+  "zh_TW": "本次活動的所有金幣變為 %d 倍。"
+ },
+ "Skip %s": {
+  "pt": "Adiantar %s",
+  "es": "Adelantar %s",
+  "ja": "%s 早送り",
+  "ko": "%s 건너뛰기",
+  "zh_TW": "快轉 %s"
+ },
+ "Get the gold of %s of the event at once.": {
+  "pt": "Receba na hora o ouro de %s de evento.",
+  "es": "Recibe al instante el oro de %s del evento.",
+  "ja": "イベント%s分のゴールドをすぐに獲得します。",
+  "ko": "이벤트 %s 분량의 골드를 바로 받습니다.",
+  "zh_TW": "立即獲得活動 %s 的金幣。"
+ },
+ "Speed x%d": {
+  "pt": "Velocidade x%d",
+  "es": "Velocidad x%d",
+  "ja": "スピード%d倍",
+  "ko": "속도 %d배",
+  "zh_TW": "速度 %d 倍"
+ },
+ "The event battle runs x%d as fast for the time shown.": {
+  "pt": "A batalha do evento anda x%d mais rápido pelo tempo mostrado.",
+  "es": "La batalla del evento va x%d más rápido durante el tiempo indicado.",
+  "ja": "表示時間の間、イベントの戦闘が%d倍速になります。",
+  "ko": "표시된 시간 동안 이벤트 전투가 %d배 빨라집니다.",
+  "zh_TW": "在顯示的時間內，活動戰鬥以 %d 倍速進行。"
+ },
+ "All event gold counts x%d for the time shown.": {
+  "pt": "Todo o ouro do evento vale x%d pelo tempo mostrado.",
+  "es": "Todo el oro del evento vale x%d durante el tiempo indicado.",
+  "ja": "表示時間の間、イベントのゴールドが%d倍になります。",
+  "ko": "표시된 시간 동안 이벤트 골드가 %d배가 됩니다.",
+  "zh_TW": "在顯示的時間內，活動金幣變為 %d 倍。"
+ },
+ "Each Prestige in this event gives x%d Crests.": {
+  "pt": "Cada Prestígio neste evento dá x%d Brasões.",
+  "es": "Cada Prestigio en este evento da x%d Blasones.",
+  "ja": "このイベントのプレステージで得る盾章が%d倍になります。",
+  "ko": "이 이벤트의 프레스티지마다 문장을(를) %d배로 받습니다.",
+  "zh_TW": "本次活動每次聲望重置獲得 %d 倍的徽章。"
+ },
+ "Each Prestige in this event gives x%d Souls.": {
+  "pt": "Cada Prestígio neste evento dá x%d Almas.",
+  "es": "Cada Prestigio en este evento da x%d Almas.",
+  "ja": "このイベントのプレステージで得る魂が%d倍になります。",
+  "ko": "이 이벤트의 프레스티지마다 영혼을(를) %d배로 받습니다.",
+  "zh_TW": "本次活動每次聲望重置獲得 %d 倍的靈魂。"
+ },
+ "Each Prestige in this event gives x%d Ears.": {
+  "pt": "Cada Prestígio neste evento dá x%d Orelhas.",
+  "es": "Cada Prestigio en este evento da x%d Orejas.",
+  "ja": "このイベントのプレステージで得る耳が%d倍になります。",
+  "ko": "이 이벤트의 프레스티지마다 귀을(를) %d배로 받습니다.",
+  "zh_TW": "本次活動每次聲望重置獲得 %d 倍的耳朵。"
  }
 }

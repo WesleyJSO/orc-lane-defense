@@ -170,7 +170,7 @@ const IC={
  offline:['Offline',minis(globe,B(P([[19,3],[29,3],[29,19],[45,19],[45,29],[29,29],[29,45],[19,45],[19,29],[3,29],[3,19],[19,19]],45),'red'),.94,.5),'No internet connection.']},
 'Signs':{
  plus:['Add',B('M18 4h12v14h14v12H30v14H18V30H4V18h14z','bone'),'Adds something new.'],
- check:['Done',B('M4 26l8-8 8 8L37 8l8 8-25 26z','green'),'Already done or taken.'],
+ check:['Done',L('M7 26l11 11 23-27','ink',16)+L('M7 26l11 11 23-27','#7fd36b',8.500),'Already done or taken.'],
  lock:['Locked',lockI,'You do not have it yet.'],
  revive:['Revive',loop(heart,.56),'Come back with a full base.'],
  info:['Glossary',book,'What every icon means.']},
@@ -355,7 +355,7 @@ IC['Warlord Hunt']={
  hunt_shoulder:['Shoulder pads',B('M11 18L5 5l14 7zM21 11l3-9 6 9zM35 15l10-8-4 15z','bone',{li:1,sh:1.500})+B('M5 36C5 17 14 9 25 9s18 9 18 27l-9 4c0-9-4-13-10-13s-9 4-10 13z','iron')+F(O(24,18,2.600),'gold'),'Broken: every hit hurts the boss more.'],
  hunt_weapon:['Boss weapon',B('M20 20h8v26h-8z','wood')+B('M7 5h34v18H7z','iron')+B(R(3,3,9,22,2),'gold',{li:1,sh:2})+B(R(36,3,9,22,2),'gold',{li:1,sh:2}),'Broken: the big blow gets smaller.']};
 // Wesley's picks: 1 or 2 = that design of ALT; icons not listed use the one in IC.
-const PICK={castle:2,check:1,crest:1,glory:2,levelup:1,map:1,movespeed:1,prestige:1,prestige_ev:1,range:2,ranking:1,shop:1,sigil:2,star:1,timer:2,towers:1,up_walls:2};
+const PICK={castle:2,crest:1,glory:2,levelup:1,map:1,movespeed:1,prestige:1,prestige_ev:1,range:2,ranking:1,shop:1,sigil:2,star:1,timer:2,towers:1,up_walls:2};
 const FLAT={};for(const g in IC)for(const k in IC[g])FLAT[k]=PICK[k]?[IC[g][k][0],ALT[k][PICK[k]-1][1],IC[g][k][2]]:IC[g][k];
 // ---- Event Prestige currency: its own picture in each event (picked by Wesley, 2026-12-24); the siege keeps the crest
 const fit=(g,k,x=0,y=0)=>`<g transform="translate(${24+x} ${24+y}) scale(${k}) translate(-24 -24)">${g}</g>`;

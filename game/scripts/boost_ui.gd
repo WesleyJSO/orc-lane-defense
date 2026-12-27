@@ -18,7 +18,7 @@ func open() -> void:
 	var hours := int(limit / HOUR)
 	var full := mini(ceili(left / HOUR), hours)
 	var more := left + HOUR <= limit   # another ad still fits
-	var under: Array = [m.look.timer(Game.boost_left)] if left > 0.0 else []
+	var under: Array = [m.look.timer(Game.boost_left, "boost_left")] if left > 0.0 else []
 	var v: VBoxContainer = m.look.popup(m.tr("Double gold"), "gold", "welcome", {"x": "x2", "under": under})
 
 	var row := HBoxContainer.new()
@@ -33,7 +33,8 @@ func open() -> void:
 		c.gives = "+" + m.tr("%d h") % 1
 		c.custom_minimum_size = Vector2(1, DailyUI.CELL.y)
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		m._hint_on(c, "boost")
+		m._hint_on(c, "boost", [m.tr("Hour %d of %d") % [i + 1, hours],
+			m.tr("This hour of gold x2 is running.") if c.taken else m.tr("Each ad adds 1 hour, up to %d hours.") % hours])
 		row.add_child(c)
 
 	if not more:
@@ -79,9 +80,7 @@ class Hour extends DailyUI.Day:
 		var x := size.x / 2.0
 		if taken:
 			_pile("boost", 1, Vector2(x, 80), 64.0, 1.0)
-			draw_circle(Vector2(x, 140), 23, INK, true, -1.0, true)
-			draw_circle(Vector2(x, 140), 20, Color("4f9a55"), true, -1.0, true)
-			draw_texture_rect(Art.icon("check"), Rect2(x - 14, 126, 28, 28), false)
+			draw_texture_rect(Art.icon("check"), Rect2(x - 23, 117, 46, 46), false)
 			return
 		var fade := 1.0 if today else 0.45
 		_pile("boost", 1, Vector2(x, 86), 74.0, fade)

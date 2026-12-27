@@ -328,9 +328,10 @@ func welcome(amount: float, text: String, outside: Callable) -> VBoxContainer:
 	return v
 
 
-## Time left, for under a title.
-func timer(left: Callable) -> HBoxContainer:
+## Time left, for under a title. place: its label (Glossary.places()).
+func timer(left: Callable, place: String) -> HBoxContainer:
 	var h: HBoxContainer = m._stat_box("timer", 26, 34)
+	h.set_meta("hint", place)
 	var tick := func(): h.get_child(1).text = m._days_clock(left.call())
 	tick.call()
 	# only once it is in the pop-up: opening one clears the list of the pop-up before it
@@ -377,7 +378,7 @@ func sale_tag(now_usd: float, full_usd: float, fs := 24) -> PanelContainer:
 	return p
 
 
-## What you get, as tiles: [[icon, text], ...].
+## What you get, as tiles: [[icon, text, its own label [name, meaning] (can be left out)], ...].
 func tiles(v: VBoxContainer, items: Array) -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
@@ -396,7 +397,7 @@ func tiles(v: VBoxContainer, items: Array) -> void:
 		i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		tv.add_child(i)
 		tv.add_child(number(e[1], 32))
-		m._hint_on(p, e[0])
+		m._hint_on(p, e[0], e[2] if e.size() > 2 else [])
 		h.add_child(p)
 
 
@@ -453,7 +454,7 @@ func grid(list: VBoxContainer, cols: int) -> GridContainer:
 	return g
 
 
-## Amounts on dark plates in one line: [[icon, text], ...].
+## Amounts on dark plates in one line: the same items.
 func chips(items: Array, fs := 22) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -474,7 +475,7 @@ func chips(items: Array, fs := 22) -> HBoxContainer:
 		l.remove_theme_font_override("font")
 		c.add_child(l)
 		p.add_child(c)
-		m._hint_on(p, e[0])
+		m._hint_on(p, e[0], e[2] if e.size() > 2 else [])
 		h.add_child(p)
 	return h
 
@@ -506,7 +507,7 @@ func pic(color: Color, icon_id: String, unit := "") -> Panel:
 
 
 ## One offer of a shop: picture, name, a line of text, what it gives and the button.
-## o: badge (icon after the name), rim (border colour), left (Callable, seconds left),
+## o: badge (icon after the name), rim (border colour), left (Callable, seconds left), left_place (its label),
 ## tag (control after the name), under (control below the text), was (full price of a promotion).
 func card(color: Color, picture: Control, name: String, text: String, items: Array, b: Button, o := {}) -> PanelContainer:
 	var p := PanelContainer.new()
@@ -535,6 +536,7 @@ func card(color: Color, picture: Control, name: String, text: String, items: Arr
 		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if o.has("left"):
 		var time: HBoxContainer = m._stat_box("timer", 22, 28)
+		time.set_meta("hint", o.left_place)
 		th.add_child(time)
 		var tick := func(): time.get_child(1).text = m._days_clock(o.left.call())
 		tick.call()
@@ -566,6 +568,7 @@ func tile(g: GridContainer, icon_id: String, px: float, name: String, line_icon:
 	p.add_theme_stylebox_override("panel", m._box(m.CARD, 12))
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.custom_minimum_size.x = 1
+	m._hint_on(p, icon_id)
 	g.add_child(p)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
@@ -589,6 +592,8 @@ func tile(g: GridContainer, icon_id: String, px: float, name: String, line_icon:
 	else:
 		var s: HBoxContainer = m._stat_box(line_icon, fs, 36)
 		s.alignment = BoxContainer.ALIGNMENT_CENTER
+		s.mouse_filter = Control.MOUSE_FILTER_IGNORE   # a tap is for the card's own label
+		s.remove_meta("hint")
 		l = s.get_child(1)
 		l.text = line
 		v.add_child(s)

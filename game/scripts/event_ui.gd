@@ -216,6 +216,7 @@ func _build_stage() -> void:
 	tv.add_child(title_lbl)
 	var tm: HBoxContainer = m._stat_box("timer", 22, 28)
 	tm.alignment = BoxContainer.ALIGNMENT_CENTER
+	tm.set_meta("hint", "ends_event")
 	time_lbl = m._outlined(tm.get_child(1))
 	tv.add_child(tm)
 	# back to the main game: a red square where the main game has its castle button
@@ -237,6 +238,8 @@ func _build_stage() -> void:
 	var cy := y + 12.0
 	for c in [["gold", gold_lbl], ["diamond", gem_lbl], ["coin", ks_lbl]]:
 		var chip: PanelContainer = m._chip(c[0], c[1])
+		if c[0] == "gold":
+			chip.set_meta("hint", "ev_gold")
 		chip.position = Vector2(16, cy)
 		cy += 66.0
 		stage.add_child(chip)
@@ -244,6 +247,7 @@ func _build_stage() -> void:
 
 	plate = m._plate(stage, y + 12.0, ["level"])
 	lvl_lbl = plate.get_meta("level")
+	lvl_lbl.get_parent().set_meta("hint", "ev_level")
 	orcs_lbl = plate.get_meta("orcs")
 	_build_hunt_stage()
 	acts_btn = m._button("", 20)
@@ -270,6 +274,7 @@ func _build_panel() -> void:
 	gate_bar.custom_minimum_size = Vector2(0, 34)
 	pv.add_child(gate_bar)
 	gate_lbl = m._bar_text(gate_bar, "base")
+	gate_lbl.get_parent().set_meta("hint", "gate")
 	hunt_lbl = m._bar_text(gate_bar, "hunt_boss")
 	hunt_bar = hunt_lbl.get_parent()
 
@@ -449,7 +454,7 @@ func _bar_icon(id: String) -> void:
 	if st.get_child(0).texture == Art.icon(id):
 		return
 	(st.get_child(0) as TextureRect).texture = Art.icon(id)
-	st.set_meta("hint", id)
+	st.set_meta("hint", "gate" if id == "base" else id)
 
 
 func _card(text: String, fs := 22) -> PanelContainer:
@@ -492,6 +497,7 @@ func _build_units(kind: String) -> void:
 	var ids: Array = st.pads if kind == "tower" else st.heroes
 	var total: int = Events.cfg().castle.pad_costs.size() if kind == "tower" else Events.cfg().castle.hero_costs.size()
 	var n: HBoxContainer = m._stat_box("towers" if kind == "tower" else "heroes", 28, 42)
+	n.set_meta("hint", "towers_on" if kind == "tower" else "heroes_on")
 	n.get_child(1).text = "%d / %d" % [ids.size(), total]
 	head_box.visible = true
 	head_box.add_child(n)
@@ -629,6 +635,7 @@ func _build_hunt_stage() -> void:
 	hunt_clock.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	hunt_clock.offset_top = view.top + 2.0
 	var st: HBoxContainer = m._stat_box("timer", 34, 36)
+	st.set_meta("hint", "hunt_clock")
 	hunt_time = st.get_child(1)
 	hunt_time.custom_minimum_size.x = 66
 	hunt_clock.add_child(st)
@@ -710,7 +717,7 @@ func _build_hunt_ups() -> void:
 		var icon_id: String = "timer" if uid == "time" else "hunt_" + uid
 		var icon: TextureRect = m._icon(icon_id, 60)
 		h.add_child(icon)
-		m._hint_on(h, icon_id)
+		m._hint_on(p, "hunt_more_time" if uid == "time" else icon_id)
 		var lv: Label = _up_level(icon)
 		var tv := VBoxContainer.new()
 		tv.add_theme_constant_override("separation", -2)
@@ -780,7 +787,7 @@ func _build_fire_ups() -> void:
 		iv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.add_child(iv)
 		iv.add_child(icon)
-		m._hint_on(h, icon_id)
+		m._hint_on(p, icon_id)
 		var lv: Label = m._outlined(m._label("", 19))
 		lv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -876,7 +883,7 @@ func _show_offer() -> void:
 		var after := func(): Events.pick_offer(oid)
 		if kind == "tower":
 			after = func(): _pad_popup(oid)
-		opts.append([d, kind == "tower", kind == "hero", _stats(d, kind), after])
+		opts.append([d, kind == "tower", kind == "hero", _choice_stats(d, kind), after])
 	m._choice_cards(_offer_title(kind), tr("Pick one. It starts at Lv %d.") % (Events.head_start() + 1), opts)
 
 
@@ -945,7 +952,7 @@ func _unit_popup(d: Dictionary, kind: String) -> void:
 	var uid := str(d.id)
 	var lv_l: Label = m._label("", 30)
 	var v: VBoxContainer = m._unit_card(d, kind, m._tier_look(d), [lv_l])
-	var tiles := StatTiles.make(m, kind != "tower")
+	var tiles := StatTiles.make(m, d, kind != "tower")
 	v.add_child(tiles)
 	m._pop_dyn.append(func():
 		var lv := Events.level(uid)
@@ -965,29 +972,19 @@ func _unit_popup(d: Dictionary, kind: String) -> void:
 	m._update_dynamic()
 
 
-## Stats of an event tower or hero, for main.gd's _fill_stats.
-func _stats(d: Dictionary, kind: String) -> Array:
-	var c := Events.castle_cfg()
-	var lv := Events.level(str(d.id))
-	d = BattleSim.leveled(Game.B, d, lv, Events.is_hunt())
-	var mult := BattleSim.castle_mult(c, lv) * float(d.dmg_k)
-	var parts: Array = []
+## The three numbers of a choice card, per hit like in the lists (picture approved by Wesley, 2026-12-27):
+## tower = damage (or its help), attack speed, range; hero = damage, attack speed, life, or help, life, damage.
+func _choice_stats(d: Dictionary, kind: String) -> Array:
+	var by := {}
+	for it in _no_hunt_range(m._unit_items(_ld(d), _values(d, kind))):
+		by[it[0]] = it
+	var help := ["heal", "haste", "slow", "guard"].filter(func(k): return by.has(k)).slice(0, 1)
+	var want: Array
 	if kind == "tower":
-		mult *= float(c.tower_atk) * (1.0 + Events.up_value("walls") + Events.veteran_bonus())
+		want = (["damage"] if help.is_empty() else help) + ["attackspeed", "range"]
 	else:
-		mult *= 1.0 + Events.up_value("heroes") + Events.veteran_bonus()
-		parts.append(["life", Game.fmt(float(d.hp) * mult)])
-	if float(d.atk) > 0:
-		parts.insert(0, ["damage", Game.fmt(float(d.atk) * mult / float(d.cd))])
-	if d.has("heal"):
-		parts.append(["heal", ""])
-	if d.has("haste"):
-		parts.append(["haste", "+" + Game.pct(float(d.haste))])
-	if d.has("slow"):
-		parts.append(["slow", "-" + Game.pct(float(d.slow))])
-	if d.has("shield"):
-		parts.append(["guard", "-" + Game.pct(float(d.shield))])
-	return parts
+		want = ["damage", "attackspeed", "life"] if help.is_empty() else help + ["life", "damage"]
+	return want.filter(func(k): return by.has(k)).map(func(k): return by[k])
 
 
 ## The Prestige banner, then the Crest upgrades as cards, three in a row (picked by Wesley, 2026-12-24).
@@ -1007,7 +1004,7 @@ const UP_LOOK := {"walls": "gold", "heroes": "lux", "chest": "supreme", "gate": 
 
 ## One Crest upgrade: picture on light rays with its level, name, what it gives now and (green) the next step.
 func _up_card(g: GridContainer, id: String) -> void:
-	_dyn.append(UpCard.make(m, g, {"id": id, "look": UP_LOOK.get(id, "steel"), "name": _up_name(id), "pay": "coin",
+	_dyn.append(UpCard.make(m, g, {"id": id, "place": "ev_hunt" if id == "gate" and _is_hunt() else "ev_fire" if _is_camp_gate(id) else "ev_" + id, "look": UP_LOOK.get(id, "steel"), "name": _up_name(id), "pay": "coin",
 		"icon": "timer" if id == "away" else "up_hunt" if id == "gate" and _is_hunt() else "up_fire" if _is_camp_gate(id) else "up_" + id,
 		"stats": _up_stats.bind(id), "level": Events.up_level.bind(id), "top": int(Events.up_def(id).get("max", 0)),
 		"cost": Events.up_cost.bind(id), "money": func(): return int(Events.st.keystones), "buy": Events.buy_up.bind(id)}))
@@ -1194,9 +1191,12 @@ func _by_event(siege: String, hunt: String, horde: String) -> String:
 ## What an offer gives, most important first (Wesley, 2026-12-23): Sigils, Crests, gold, diamonds.
 func _offer_items(it: Dictionary, with_gems := true) -> Array:
 	var a: Array = []
-	for k in [["sigil", "sigil_x"], ["coin", "crest_x"], ["gold", "gold_x"]]:
+	for k in [["sigil", "sigil_x", tr("Hero Sigils"), tr("The Hero Sigils you win in this event count x%d.")],
+			["coin", "crest_x", I18n.coin_tr("Crests"), I18n.coin_tr("Each Prestige in this event gives x%d Crests.")],
+			["gold", "gold_x", tr("Event gold"), tr("All the gold of this event counts x%d.")]]:
 		if it.has(k[1]):
-			a.append([k[0], "x%d" % int(it[k[1]])])
+			var x := int(it[k[1]])
+			a.append([k[0], "x%d" % x, ["%s x%d" % [k[2], x], k[3] % x]])
 	if with_gems and int(it.get("diamonds", 0)) > 0:
 		a.append(["diamond", "+" + Game.grouped(int(it.diamonds))])
 	return a
@@ -1275,8 +1275,9 @@ func _shop_offer_row(it: Dictionary) -> void:
 	list.add_child(m.look.card(OFFER_LOOK[it.id][0], _offer_pic(it), _offer_name(it), _offer_text(str(it.id)), _offer_items(it), b, o))
 
 
-## A small shop card: big line (icon and text), a dim line under it, the button. Returns the dim line's label.
-func _shop_tile(grid: GridContainer, big: Array, small_icon: String, b: Button) -> Label:
+## A small shop card: big line (icon and text), a dim line under it, the button. words: its label
+## [name, meaning], for a tap anywhere but the button. Returns the dim line's label.
+func _shop_tile(grid: GridContainer, big: Array, small_icon: String, words: Array, b: Button) -> Label:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", m._box(m.CARD, 12))
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1292,8 +1293,10 @@ func _shop_tile(grid: GridContainer, big: Array, small_icon: String, b: Button) 
 	var t: Label = m._label(big[1], 32)
 	t.remove_theme_font_override("font")
 	h.add_child(t)
-	m._hint_on(h, big[0])
+	m._hint_on(p, big[0], words)
 	var s: HBoxContainer = m._stat_box(small_icon, 22, 28)
+	s.mouse_filter = Control.MOUSE_FILTER_IGNORE   # a tap is for the card's own label
+	s.remove_meta("hint")
 	s.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(s)
 	b.custom_minimum_size = Vector2(0, 68)
@@ -1334,7 +1337,8 @@ func _build_shop() -> void:
 		for it in items.filter(func(x): return x.has("skip_h")):
 			var h := int(it.skip_h)
 			var b: Button = m.look.money_button(float(it.usd), 25)
-			var gold := _shop_tile(g, ["timeskip", tr("%d h") % h if h < 48 else tr("%d d") % (h / 24)], "gold", b)
+			var long: String = tr("%d h") % h if h < 48 else tr("%d d") % (h / 24)
+			var gold := _shop_tile(g, ["timeskip", long], "gold", [tr("Skip %s") % long, tr("Get the gold of %s of the event at once.") % long], b)
 			b.pressed.connect(_bought_offer.bind(it))
 			_dyn.append(func(): gold.text = "+" + Game.fmt(Events.skip_gold(it)))
 	_dyn.append(func():
@@ -1360,7 +1364,9 @@ func _build_shop() -> void:
 			in_b.add_child(n)
 		var x := int(Events.cfg().drums_mult) if drums else int(it.boost_x)
 		var secs := int(it.drums_s if drums else it.boost_s)
-		var time := _shop_tile(bg_, ["attackspeed" if drums else "gold", "x%d" % x], "timer", b)
+		var time := _shop_tile(bg_, ["attackspeed" if drums else "gold", "x%d" % x], "timer",
+			[tr("Speed x%d") % x, tr("The event battle runs x%d as fast for the time shown.") % x] if drums
+			else ["%s x%d" % [tr("Event gold"), x], tr("All event gold counts x%d for the time shown.") % x], b)
 		b.pressed.connect(func():
 			if ad:
 				if Events.can_buy(it):
@@ -1680,7 +1686,8 @@ func _activities_popup() -> void:
 	var lv: HBoxContainer = m._stat_box("level", 25, 34)
 	lv.get_child(1).text = tr("Level %d") % level
 	line.add_child(lv)
-	line.add_child(m.look.timer(func(): return maxf(0.0, float(Events.st.get("play_end", 0)) - Events.now())))
+	lv.set_meta("hint", "ev_level")
+	line.add_child(m.look.timer(func(): return maxf(0.0, float(Events.st.get("play_end", 0)) - Events.now()), "ends_event"))
 	var v: VBoxContainer = m.look.popup(tr("Event activities"), "crest", "activities", {"under": [line]})
 	var ms: Array = Events.milestones()
 	var rows := VBoxContainer.new()

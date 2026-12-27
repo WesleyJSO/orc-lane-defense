@@ -276,9 +276,11 @@ func _ready() -> void:
 	await get_tree().process_frame
 	ok(main.popup != null, "glossary opens")
 	var icon_names := Glossary.new().by_id()
+	var places := Glossary.new().places()
+	ok(places.values().all(func(w): return w[0] != "" and w[1] != "") and places.keys().all(func(k): return not icon_names.has(k)), "places have their own label")
 	for t in main.find_children("*", "Control", true, false):
 		var hint := str(t.get_meta("hint", ""))
-		ok(hint == "" or icon_names.has(hint), "icon has a name: " + hint)
+		ok(hint == "" or icon_names.has(hint) or places.has(hint), "icon has a name: " + hint)
 	for k in icon_names:
 		ok(Art.meta().icons.ids.has(k) and icon_names[k][0] != "" and icon_names[k][1] != "", "glossary icon is drawn: " + k)
 	main._show_hint(main.level_lbl, "level")
@@ -517,6 +519,14 @@ func _ready() -> void:
 	main.event_ui._show_offer()
 	await get_tree().process_frame
 	ok(main.popup != null and _buttons(main.popup).size() >= Events.st.offer.ids.size(), "offer shows as cards with Choose buttons")
+	for d in Game.B.towers:   # damage or help, attack speed, range
+		var nums: Array = main.event_ui._choice_stats(d, "tower").map(func(s): return s[0])
+		var need := ["haste", "range"] if d.id == "drum" else ["slow" if d.id == "frost" else "damage", "attackspeed", "range"]
+		ok(nums == (need.filter(func(k): return k != "range") if Events.is_hunt() else need), "choice card of %s: %s" % [d.id, nums])
+	for d in Game.B.heroes:
+		var n: int = main.event_ui._choice_stats(d, "hero").size()
+		ok(n == 3, "choice card of %s: %d numbers" % [d.id, n])
+	ok(Game.B.towers.filter(func(d): return d.id == "lightning")[0].role == "r", "the Tesla coil is not a support tower")
 	main._close_popup()
 	# a real press on a unit's picture in the event's Heroes and Towers lists opens its card
 	for t in ["heroes", "towers"]:
@@ -896,6 +906,27 @@ func _ready() -> void:
 	var rate0: float = main.battle.sim.troop_rate(Game.B.troops[0].id)
 	var away0 := Game.compute_offline(1e9)
 	var lvs := Game.troop_levels.duplicate()
+	# a tap anywhere on a card shows its own label, a tap on its button only buys; icon beside the price
+	await get_tree().process_frame
+	var speed_btn: Button = ups.filter(func(b): return b.get_meta("up") == "speed")[0]
+	var speed_card: Control = speed_btn.get_parent()
+	while not speed_card.has_meta("hint"):
+		speed_card = speed_card.get_parent()
+	for k in [[speed_btn.get_global_rect().get_center(), false], [speed_card.get_global_rect().position + Vector2(20, 20), true]]:
+		if main.hint_box != null and is_instance_valid(main.hint_box):
+			main.hint_box.free()
+		main.hint_box = null
+		for down in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = down
+			e.global_position = k[0]
+			speed_card.gui_input.emit(e)
+		ok((main.hint_box != null) == k[1], "Game speed card: label %s" % ("on the card" if k[1] else "not on its button"))
+	ok(main.hint_box != null and main.hint_box.find_children("*", "Label", true, false)[0].text == tr("Game speed"), "Game speed card shows its own label")
+	var side: Rect2 = main.side_icon_rect(speed_btn)
+	var text_w := speed_btn.get_theme_font("font").get_string_size(speed_btn.text, HORIZONTAL_ALIGNMENT_LEFT, -1, speed_btn.get_theme_font_size("font_size")).x
+	ok(absf((side.position.x + side.end.x + 8.0 + text_w) / 2.0 - speed_btn.size.x / 2.0) < 2.0, "icon and price stand together in the middle of the button")
 	for b in ups:
 		ok(not b.disabled, "upgrade %s can be bought" % b.get_meta("up"))
 		b.pressed.emit()
