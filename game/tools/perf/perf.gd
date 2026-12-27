@@ -43,7 +43,6 @@ func _measure(n: int, only: bool, rank: int) -> void:
 		u.hp = 1e12
 		u.x = randf_range(3.0, s.W - 3.0)
 		u.y = 22.0 + (1.0 if u.team > 0 else -1.0) * (0.3 + 7.0 * randf())
-	s.hold = true
 	for k in 120:
 		s.step(1.0 / 30.0)
 	await get_tree().process_frame
