@@ -154,11 +154,11 @@ static func draw_tower(ci: CanvasItem, def: Dictionary, p: Vector2, sc: float, p
 
 
 ## Draw a sprite so that its picture (not its cell) fills the rect: icons in lists and cards.
-static func draw_fitted(ci: CanvasItem, id: String, rect: Rect2, tint := Color.WHITE) -> void:
+static func draw_fitted(ci: CanvasItem, id: String, rect: Rect2, tint := Color.WHITE, look := -1) -> void:
 	var u: Dictionary = meta().units
 	var e: Dictionary = u.ids.get(id, u.ids.militia)
 	var tex: Texture2D = UNITS
-	var stage := stage_of(id)
+	var stage := stage_of(id) if look < 0 or not meta().stages.has(id) else look
 	if stage > 0:
 		e = meta().stages[id].pics[stage - 1]
 		tex = _sheet(id)

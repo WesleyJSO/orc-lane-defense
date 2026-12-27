@@ -328,7 +328,7 @@ func _on_level_ended(won: bool, text: String, gold: float) -> void:
 	var icon: String = str(Events.st.get("type", "siege")) if won else "orcs"
 	var band := ResultBand.new(m, won, tr("VICTORY!") if won else tr("DEFEAT"), text, icon)
 	if won:
-		band.add_prize(m, gold)
+		band.add_prize(m, gold, 0, roundi(Events.offer_x("gold_x") * Events.boost_x()))
 	ResultBand.show_on(stage, band, 1.0 if won else 1.5)
 
 
@@ -384,7 +384,13 @@ func _update() -> void:
 	bg.offset_bottom = root.offset_bottom
 	stage.custom_minimum_size.y = view.top
 	var s := Events.sim
-	gold_lbl.text = Game.fmt(float(st.gold))
+	gold_lbl.text = Game.fmt(maxf(0.0, float(st.gold) - m.thanks.event_gold_lag))
+	if not m.thanks.hold_x:   # what is multiplied shines as long as the offer or the boost lasts
+		var sx := roundi(Events.offer_x("sigil_x"))
+		Glow.chip(m, chips[0], roundi(Events.offer_x("gold_x") * Events.boost_x()))
+		Glow.chip(m, chips[2], roundi(Events.offer_x("crest_x")))
+		Glow.lit(acts_btn, sx > 1)
+		Glow.corner(m, acts_btn, sx)
 	ks_lbl.text = str(int(st.keystones))
 	lvl_lbl.text = str(int(st.level) if s == null else s.map_index)
 	if Events.drums_left() > 0:
@@ -993,7 +999,7 @@ func _choice_stats(d: Dictionary, kind: String) -> Array:
 
 ## The Prestige banner, then the Crest upgrades as cards, three in a row (picked by Wesley, 2026-12-24).
 func _build_rebuild() -> void:
-	_dyn.append(UpCard.banner(m, list, {"icon": "coin_again", "pay": "coin", "gain": Events.rebuild_gain,
+	_dyn.append(UpCard.banner(m, list, {"icon": "coin_again", "pay": "coin", "gain": Events.rebuild_gain, "x": func(): return roundi(Events.offer_x("crest_x")),
 		"text": func(): return I18n.coin_tr("Start the event over and get Crests."),
 		"go": func(): m.prestige_ui.open_event(func():
 			_toast(tr("Prestige! Back to Level 1"))
@@ -1258,9 +1264,13 @@ func _discount_box(v: VBoxContainer, it: Dictionary, own: Dictionary) -> void:
 
 func _bought_offer(it: Dictionary) -> void:
 	m._close_popup()
+	var gold := Events.skip_gold(it) if it.has("skip_h") else 0.0
+	m.thanks.hold_x = it.has("gold_x")   # before buying: the counters redraw at once
 	if Events.buy(it):
-		_toast(tr("Bought"))
 		refresh()
+		m.thanks.event_item(self, it, gold)
+	else:
+		m.thanks.hold_x = false
 
 
 ## An offer on its own card, before paying. With a smaller offer already bought it shows what
@@ -1352,6 +1362,40 @@ func _shop_tile(grid: GridContainer, big: Array, small_icon: String, words: Arra
 	return s.get_child(1)
 
 
+## The offer the player has: a golden bar with its xN, in view until the event ends.
+func _own_offer(it: Dictionary) -> Control:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Glow.box(13, 10.0, 10))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	p.add_child(h)
+	h.add_child(m._icon(_offer_icon(it), 70))
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 0)
+	h.add_child(v)
+	for t in [[_offer_name(it), 28, Color.WHITE], [_offer_text(str(it.id)), 21, Color("e2cf9a")]]:
+		var l: Label = m._label(t[0], t[1])
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.modulate = t[2]
+		v.add_child(l)
+	h.add_child(Glow.x_label(m, int(it.gold_x), 56))
+	var tag := PanelContainer.new()
+	var sb: StyleBoxFlat = m._box(GREEN, 8)
+	sb.set_content_margin_all(4)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	tag.add_theme_stylebox_override("panel", sb)
+	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var tl: Label = m._label(tr("Active"), 22)
+	tl.add_theme_color_override("font_color", Color("14110a"))
+	tag.add_child(tl)
+	h.add_child(tag)
+	Glow.light(p, 13.0, -1.0, 0.35)
+	return p
+
+
 ## Shop: the multiplier offers, the time skips (from events.skip_level on), the diamond boosts.
 func _build_shop() -> void:
 	var items := Events.shop_items()
@@ -1363,16 +1407,7 @@ func _build_shop() -> void:
 	line.add_theme_constant_override("separation", 12)
 	list.add_child(line)
 	if not own.is_empty():
-		var tag := PanelContainer.new()
-		var sb: StyleBoxFlat = m._box(GREEN, 8)
-		sb.set_content_margin_all(4)
-		sb.content_margin_left = 10
-		sb.content_margin_right = 10
-		tag.add_theme_stylebox_override("panel", sb)
-		var tl: Label = m._label(tr("x%d active") % int(own.gold_x), 22)
-		tl.add_theme_color_override("font_color", Color("14110a"))
-		tag.add_child(tl)
-		line.add_child(tag)
+		list.add_child(_own_offer(own))
 	if not offers.is_empty():
 		line.add_child(m._label(tr("Not cumulative: only the highest one counts."), 22))
 	for it in offers:
@@ -1500,7 +1535,7 @@ func _build_ranking() -> void:
 				from[0].remove_child(gone)
 				gone.queue_free()
 			for k in b.size():
-				var key := str([b[k].n, b[k].s, b[k].me, b[k].get("crown", false)])
+				var key := str([b[k].n, b[k].s, b[k].me, b[k].get("crown", false), _own_x() if b[k].me else 1])
 				if k < shown.size() and shown[k] == key:
 					continue
 				var row := _rank_row(k, b[k])
@@ -1561,6 +1596,23 @@ func _mark_me(sb: StyleBoxFlat) -> void:
 	sb.border_color = ME
 	sb.shadow_color = Color(ME, 0.35)
 	sb.shadow_size = 5
+	if _own_x() > 1:   # golden while an offer of this event helps the player
+		sb.border_color = Glow.RIM
+		sb.shadow_color = Color(Glow.HALO, 0.45)
+		sb.shadow_size = 8
+
+
+## The multiplier of the player's own offer. Only they see it in the ranking; everyone sees the crown.
+func _own_x() -> int:
+	return int(Events.top_offer().get("gold_x", 1))
+
+
+## The golden xN and the passing light on the player's own row.
+func _bless(p: PanelContainer, line: HBoxContainer, px: int, radius: float) -> void:
+	p.set_meta("own_row", true)
+	if _own_x() > 1:
+		line.add_child(Glow.x_label(m, _own_x(), px))
+		Glow.light(p, radius, -1.0, 0.35)
 
 
 ## The green "You" on the player's own row.
@@ -1668,6 +1720,7 @@ func _top_card(k: int, e: Dictionary) -> Control:
 		line.add_child(_crown_plate(30.0 if big else 24.0))
 	if e.me:
 		line.add_child(_me_tag())
+		_bless(p, line, 38 if big else 30, 12.0)
 	v.add_child(_shade(_name_label(e, 32 if big else 23)))
 	if big:
 		var dark := PanelContainer.new()
@@ -1713,6 +1766,7 @@ func _plain_row(k: int, e: Dictionary) -> Control:
 		h.add_child(_crown_plate(36.0))
 	h.add_child(_name_label(e, 26))
 	if e.me:
+		_bless(p, h, 34, 12.0)
 		h.add_child(_me_tag())
 	h.add_child(_level_label(e, 22))
 	h.add_child(_level_bar(e))
@@ -1748,10 +1802,37 @@ func _activities_popup() -> void:
 			if Events.claim_milestone(i):
 				_toast(tr("Reward claimed"))
 				_activities_popup()
-		rows.add_child(m.look.task_row(prize[0], tr("Reach Level %d") % goal, mini(level, goal), goal, prize, Events.st.claimed.has(i), "", claim, 102.0))
+		var row: Control = m.look.task_row(prize[0], tr("Reach Level %d") % goal, mini(level, goal), goal, prize, Events.st.claimed.has(i), "", claim, 102.0)
+		rows.add_child(row)
+		if prize[0] == "sigil" and Events.offer_x("sigil_x") > 1.0:
+			_golden_claim(row, prize, roundi(Events.offer_x("sigil_x")))
 	var shut: Button = m._close_button()
 	shut.custom_minimum_size = Vector2(0, 84)
 	v.add_child(shut)
+
+
+## The button of an activity whose Hero Sigils are multiplied: golden, with the xN after the amount.
+func _golden_claim(row: Control, prize: Array, mult: int) -> void:
+	for b: Button in row.find_children("*", "Button", true, false):
+		b.icon = null
+		b.text = ""
+		b.custom_minimum_size.x = 150
+		var h: HBoxContainer = m._button_row(b)
+		h.add_theme_constant_override("separation", 5)
+		h.offset_bottom = 0
+		h.add_child(m._icon(prize[0], 34))
+		var n: Label = m.look.number(str(prize[1]), 27)
+		n.add_theme_color_override("font_color", Glow.NUMBER)
+		h.add_child(n)
+		h.add_child(Glow.x_label(m, mult, 29))
+		for s in ["normal", "hover", "pressed", "disabled"]:
+			var sb := Glow.box(10, 6.0, 8)
+			if s == "pressed":
+				sb.bg_color = Glow.FACE.darkened(0.3)
+			elif s != "disabled":
+				sb.bg_color = Color("7a5514")
+			b.add_theme_stylebox_override(s, sb)
+		Glow.light(b, 10.0)
 
 
 ## [icon, amount] of an activity's reward.
@@ -1920,7 +2001,10 @@ static func results_popup(main: Control, i: int) -> Control:
 	for it in [["diamond", int(rw.get("diamonds", 0))], ["glory", int(rw.get("glory", 0))], ["sigil", int(rw.get("sigils", 0))]]:
 		var box := PanelContainer.new()
 		box.custom_minimum_size = Vector2(150, 140)
-		box.add_theme_stylebox_override("panel", main._box(main.BG, 12))
+		var gold: bool = it[0] == "sigil" and int(it[1]) > 0 and float(r.get("sigil_x", 1.0)) > 1.0
+		box.add_theme_stylebox_override("panel", Glow.box(12, 6.0, 14) if gold else main._box(main.BG, 12))
+		if gold:
+			box.custom_minimum_size = Vector2(210, 156)
 		var bv := VBoxContainer.new()
 		bv.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_child(bv)
@@ -1929,8 +2013,27 @@ static func results_popup(main: Control, i: int) -> Control:
 		bv.add_child(ic)
 		var n: Label = main._label(str(it[1]), 32)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		bv.add_child(n)
 		row.add_child(box)
+		if not gold:
+			bv.add_child(n)
+			continue
+		# what the offer of that event gave: the amount is already multiplied
+		var x := roundi(float(r.sigil_x))
+		var nh := HBoxContainer.new()
+		nh.alignment = BoxContainer.ALIGNMENT_CENTER
+		nh.add_theme_constant_override("separation", 10)
+		bv.add_child(nh)
+		n.add_theme_color_override("font_color", Glow.NUMBER)
+		n.add_theme_font_size_override("font_size", 38)
+		nh.add_child(n)
+		nh.add_child(Glow.x_label(main, x, 46))
+		Glow.light(box, 12.0)
+		var names: Array = Events.cfg().shop.filter(func(e): return roundi(float(e.get("sigil_x", 0))) == x).map(func(e): return tr_.call(str(e.names[r.type])))
+		var more: Label = main._outlined(main._label(tr_.call("%s: +%d Hero Sigils") % [names[0] if not names.is_empty() else "x%d" % x, int(it[1]) - int(it[1]) / x], 26))
+		more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		more.add_theme_color_override("font_color", Glow.X_FACE)
+		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(more)
 	var b: Button = main._button(tr_.call("CLAIM"), 32)
 	b.custom_minimum_size = Vector2(0, 96)
 	main._paint(b, main.BTN_MONEY)

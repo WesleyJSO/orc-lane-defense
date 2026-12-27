@@ -45,6 +45,7 @@ static func make(d: Dictionary, px: float, is_tower := false, is_hero := false) 
 
 ## A new diamond rank or star can change the picture while it is on screen.
 var _stage := 0
+var hold := -1   # >= 0: keeps showing this look (a new star shows the next one at the right moment)
 
 
 func _ready() -> void:
@@ -60,9 +61,9 @@ func _draw() -> void:
 		return
 	var s: float = min(size.x, size.y)
 	var r := Rect2((size - Vector2(s, s)) / 2.0, Vector2(s, s))
-	_stage = 0 if tower else Art.stage_of(def.id)
+	_stage = 0 if tower else hold if hold >= 0 else Art.stage_of(def.id)
 	_frame(r, s)
-	Art.draw_fitted(self, def.id, r.grow(-s * 0.11))
+	Art.draw_fitted(self, def.id, r.grow(-s * 0.11), Color.WHITE, hold)
 	if _stage >= 4:
 		var gem: Color = _colors()[3]
 		_gem(Vector2(r.get_center().x, r.position.y + s * 0.045), s * 0.065, gem)

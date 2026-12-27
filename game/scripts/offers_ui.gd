@@ -119,12 +119,17 @@ func open() -> void:
 	m.look.note(v, _text())
 	var shown := o.key()
 	m.look.pay_buttons(v, m.tr("Not now"), float(it.usd), func():
-		var what := "✦ +%d" % int(it.sigils) if o.unit == "" else m.tr("%s is yours!") % m.tr(str(o.def().name))
+		var got := {"name": title(), "look": "lux" if o.unit == "" else m._tier_look(o.def()), "unit": o.unit, "kind": o.kind, "gets": _gets(), "sigils": int(it.get("sigils", 0))}
+		if o.unit != "":
+			got.name = m.tr(str(o.def().name))
 		var done: bool = o.key() == shown and o.buy()   # never sell the next offer on the old card
 		m._close_popup()
-		m._toast(what if done else m.tr("This offer has ended."))
 		update()
-		m._refresh())
+		m._refresh()
+		if done:
+			m.thanks.pack(got)
+		else:
+			m._toast(m.tr("This offer has ended.")))
 
 
 ## First row of the Shop: the offer of the moment. Opens the same card. Call it only while active().

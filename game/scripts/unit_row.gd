@@ -135,6 +135,11 @@ func gains() -> Array:
 	return _chips.get_children().map(func(c): return c.get_child(0).get_child(1).get_child(1).text)
 
 
+## The short shine of a level bought with Glory (glow.gd).
+func shine() -> void:
+	Glow.shine(self, [icon, _lv] + _chips.get_children().map(func(c): return c.get_child(0).get_child(1).get_child(0)), 12.0)
+
+
 ## In battle: green edge and a check.
 func show_on(on: bool) -> void:
 	if on != _on:

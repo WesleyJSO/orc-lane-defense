@@ -30,7 +30,8 @@ static func plate(main: Control, gold: float, mult: int, gems: int) -> Control:
 		row.add_child(main._icon("gold", 54))
 		row.add_child(_number(main, "+" + Game.fmt(gold), 50, Color("ffe9b8")))
 		if mult > 1:
-			row.add_child(_number(main, "x%d" % mult, 46, Color("ffd84a")))
+			row.add_child(Glow.x_label(main, mult, 46))
+			Glow.light(p, 20.0, -1.0, 0.4)
 	if gems > 0:
 		if gold >= 1.0:
 			var line := ColorRect.new()

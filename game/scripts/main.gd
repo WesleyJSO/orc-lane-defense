@@ -83,6 +83,7 @@ var prestige_dot: Panel
 var _glory_seen := -1             # Glory when the Prestige tab was last open: the dot waits for more
 var choice_ui := ChoiceUI.new(self)
 var look := ShopLook.new(self)
+var thanks := Thanks.new(self)   # card and reaction of the screen after a real-money purchase
 var saver := BatterySaver.new(self)   # dims the screen after minutes without a touch
 var pass_lbl: Label
 var pass_dot: Control
@@ -395,9 +396,9 @@ func _process(delta: float) -> void:
 		_ads_offer_due = false
 		_no_ads_offer()
 	gold_lbl.text = Game.fmt(Game.gold)
-	gem_lbl.text = Game.grouped(Game.diamonds)
+	gem_lbl.text = Game.grouped(Game.diamonds - thanks.gem_lag)
 	glory_lbl.text = Game.grouped(Game.points)
-	sigil_lbl.text = Game.grouped(Game.sigils)
+	sigil_lbl.text = Game.grouped(Game.sigils - thanks.sigil_lag)
 	level_lbl.text = str(Game.level())
 	map_lbl.text = str(Game.map)
 	orcs_lbl.text = "%d / %d" % [s.kills, s.kill_target]
@@ -409,7 +410,7 @@ func _process(delta: float) -> void:
 	# offer for a minute after opening/returning to the app; always while a boost runs
 	boost_btn.visible = left > 0 or _now() < _boost_offer_until
 	daily_dot.visible = Game.daily_ready()
-	banner.visible = not Game.no_ads()
+	banner.visible = not Game.no_ads() or thanks.hold_banner
 	_process_hold(delta)
 	_pulse_event_btn()
 	_refresh_t += delta
@@ -428,6 +429,8 @@ func _process(delta: float) -> void:
 			Game.hero_pass.rolled = false
 			_toast(tr("New season! The rewards you had not claimed were added."))
 		pass_dot.visible = Game.hero_pass.any_ready()
+		Glow.lit(pass_dot.get_parent(), Game.hero_pass.bought)   # the pass is on until the season ends
+		Glow.chip(self, gold_lbl.get_parent().get_parent(), roundi(Game.gold_mult()))
 		if tab == "prestige" or Game.points < _glory_seen:
 			_glory_seen = Game.points
 		prestige_dot.visible = Game.points > _glory_seen and Game.can_buy_glory_up()
@@ -530,6 +533,7 @@ static func _clock(sec: float) -> String:
 
 func _on_tab(t: String) -> void:
 	tab = t
+	thanks.seen(t)
 	Game.ui_tab = t
 	Analytics.event("tab_open", {"tab": t, "map": Game.map})
 	Analytics.crash_log("tab " + t)
@@ -900,7 +904,9 @@ func _troop_popup(t: Dictionary) -> void:
 			Game.setup_sim(battle.sim)
 			if Art.stage_of(t.id) != stage:
 				_troop_popup(t)   # a new look: the head takes its colour
-			_update_dynamic())
+				tiles = popup.find_children("*", "StatTiles", true, false)[0]
+			_update_dynamic()
+			_shine_card(tiles))
 	_pop_dyn.append(func():
 		var r := Game.troop_rank(t.id)
 		var c := Game.rank_cost(t.id)
@@ -930,7 +936,14 @@ func _unit_card(d: Dictionary, kind: String, colour: String, under: Array) -> VB
 	var v := look.popup(tr(d.name), colour, "card", {"pic": pic, "left": 214.0, "h": 206.0, "under": under})
 	_role_hint(pic)
 	v.set_meta("pic", pic)
+	popup.set_meta("shine_head", v.get_parent().get_parent().get_child(0))   # the coloured head
 	return v
+
+
+## The short shine of a card whose unit went up with Glory or diamonds: its head and its numbers.
+func _shine_card(tiles: StatTiles) -> void:
+	if popup != null and popup.has_meta("shine_head") and is_instance_valid(tiles):
+		Glow.shine(popup.get_meta("shine_head"), tiles.get_children().map(func(p): return p.get_meta("text")) + tiles.get_children())
 
 
 ## Colour of the card's head by rarity.
@@ -1036,7 +1049,9 @@ func _squad_row(d: Dictionary) -> Control:
 	row.icon.locked = not owned
 	if owned:
 		_paint(b, BTN_GLORY)
-		b.pressed.connect(func(): Game.level_squad(d))
+		b.pressed.connect(func():
+			if Game.level_squad(d):
+				row.shine())
 	else:
 		_paint(b, BTN_GEM)
 		b.pressed.connect(_squad_popup.bind(d))
@@ -1144,6 +1159,7 @@ func _squad_popup(d: Dictionary) -> void:
 	if hero:
 		if owned:
 			var ob := _label(tr("Owned bonus +%d%%") % int(round(HeroPowers.owned_bonus(Game.B, Game.stars(d)) * 100.0)), 20)
+			ob.name = "owned_bonus"
 			ob.add_theme_color_override("font_color", GREEN)
 			ob.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(ob)
@@ -1156,7 +1172,9 @@ func _squad_popup(d: Dictionary) -> void:
 		return
 	var up := _button("", 32)
 	_paint(up, BTN_GLORY)
-	up.pressed.connect(func(): Game.level_squad(d))
+	up.pressed.connect(func():
+		if Game.level_squad(d):
+			_shine_card(tiles))
 	var why := look.note(v, "")
 	why.add_theme_font_size_override("font_size", 20)
 	_pop_dyn.append(func():
@@ -1261,13 +1279,33 @@ func _stars_box(d: Dictionary) -> PanelContainer:
 		_paint(up, BTN_GEM)
 		_side_icon(up, "sigil", 36)
 		up.disabled = Game.sigils < cost
-		up.pressed.connect(func():
-			if Game.star_up(d):
-				_toast(tr("%s reached star %d") % [tr(d.name), Game.stars(d)])
-				_refresh()
-				_squad_popup(d))
+		up.pressed.connect(func(): _star_up(d, up))
 		foot.add_child(up)
 	return p
+
+
+## Buys the next star of a hero and celebrates it over the whole screen (star_party.gd). The card behind
+## keeps the old look until the screen is dark.
+func _star_up(d: Dictionary, b: Control) -> StarParty:
+	var pic: UnitIcon = popup.find_children("*", "UnitIcon", true, false)[0]
+	var line: Array = popup.find_children("*", "HeroStar", true, false)
+	pic.hold = Game.stars(d)
+	if not Game.star_up(d):
+		pic.hold = -1
+		return null
+	var party := StarParty.new(self, d, Game.stars(d))
+	party.from = b.get_global_rect().get_center() - global_position
+	party.slot = (line[Game.stars(d) - 1] as Control).get_global_rect().get_center() - global_position
+	party.behind = func():
+		_refresh()
+		_squad_popup(d)
+		move_child(party, -1)
+	party.done = func():
+		if popup != null and popup.has_meta("shine_head"):
+			Glow.shine(popup.get_meta("shine_head"), popup.find_children("owned_bonus", "Label", true, false))
+	add_child(party)
+	party.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return party
 
 
 func _cost_button(what: String, icon_id: String, cost: int, face: Color, off: bool, fs := 26) -> Button:
@@ -1480,8 +1518,8 @@ func _build_shop() -> void:
 func _buy_item(item: Dictionary) -> void:
 	_close_popup()
 	if Game.shop_buy(item):
-		_toast(tr("Name change ticket added") if item.has("name_tickets") else tr("Thank you! Diamonds added"))
 		_refresh()
+		thanks.item(item)
 
 
 ## What a real-money item gives, diamonds last (Wesley, 2026-12-23).
@@ -1679,7 +1717,7 @@ func _on_map_ended(cleared: bool) -> void:
 		var up := Game.level() > level
 		var band := ResultBand.new(self, true, tr("LEVEL %d!") % Game.level() if up else tr("VICTORY!"),
 			tr("Map %d cleared") % done, "level" if up else "army")
-		band.add_prize(self, battle.won_gold, Game.diamonds - gems)
+		band.add_prize(self, battle.won_gold, Game.diamonds - gems, roundi(Game.gold_mult()))
 		ResultBand.show_on(battle, band, 1.5)
 		await get_tree().create_timer(1.2).timeout
 		battle.start()
