@@ -4,6 +4,8 @@ extends SceneTree
 ## spend: the event offer (gold and Crests per Prestige times 1 = free, 2, 3 or 5).
 ## EV_SKIP = hours of time skips used in all: a third at 1/4, 1/2 and 3/4 of the time.
 ## EV_SEED = another set of random picks and battles (7 by default); one seed says little, use 6 or more.
+## EV_STARS = stars of every hero and tower (0 by default). EV_POWER = damage of every tower and hero (and
+## life of the heroes) times this, to compare: a full 5-star team must stay at 1.35 or less.
 ## EV_PICKS = heroes and towers to take, by id with commas (the others of their tier stay out).
 ## Never a healer as the first hero: the game offers 1 of 3 and a castle with only the Chaplain stays
 ## near level 13 (6 of 6 seeds, 2026-12-27).
@@ -98,6 +100,11 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 	var sd := int(OS.get_environment("EV_SEED")) if OS.get_environment("EV_SEED") != "" else 7
 	rng.seed = sd
 	var s := BattleSim.new(B, sd * 6)
+	var star_n := int(OS.get_environment("EV_STARS"))
+	var power := float(OS.get_environment("EV_POWER")) if OS.get_environment("EV_POWER") != "" else 1.0
+	var stars := {}
+	for d in B.heroes + B.towers:
+		stars[d.id] = star_n
 	var setup := func(level: int, restart: bool) -> void:
 		var cc := C.duplicate()
 		cc["gate_bonus"] = 0.2 * int(ups.get("gate", 0))
@@ -111,8 +118,11 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		s.heroes = heroes.map(func(id): return _def(B.heroes, id))
 		s.tower_levels = levels
 		s.hero_levels = levels
-		s.tower_bonus = 0.1 * int(ups.get("walls", 0))
-		s.hero_bonus = 0.1 * int(ups.get("heroes", 0))
+		s.tower_bonus = (1.0 + 0.1 * int(ups.get("walls", 0))) * power - 1.0
+		s.hero_bonus = (1.0 + 0.1 * int(ups.get("heroes", 0))) * power - 1.0
+		if star_n > 0:
+			s.hero_stars = stars
+			s.set("tower_stars", stars)
 		s.gold_mult = gmult * (1.0 + 0.15 * int(ups.get("chest", 0)))
 		if restart:
 			s.start_castle(cc, level)
