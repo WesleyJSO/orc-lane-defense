@@ -1,0 +1,85 @@
+# What-if for the gold on the victory band (proposal only, no game change): WIN = bonus as a share of
+# the level's gold, REST = 1 also pays the orcs of the map that were not killed. The sims are patched
+# here, in the runner. Results: notices of each job. Runs only when this file changes.
+name: win-gold-sim
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [.github/workflows/win-gold-sim.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [main 42, main 7, main 11, siege 7, hunt 7, horde 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/godot-editor
+          key: godot-editor-4.8-stable
+      - name: Sim
+        run: |
+          G=~/godot-editor/godot
+          set -- ${{ matrix.what }}
+          cd game
+          python3 - <<'P'
+          def patch(p, reps):
+              s = open(p).read()
+              for a, b, n in reps:
+                  assert s.count(a) == n, (a, s.count(a))
+                  s = s.replace(a, b)
+              open(p, "w").write(s)
+          patch("tools/sim.gd", [
+              ("\t\tvar t := 0.0\n", "\t\tvar t := 0.0\n\t\tvar mg := 0.0\n", 1),
+              ("gold += s.take_gold() * (1.0 + _up(\"gold\"))", "mg += s.gold_earned; gold += s.take_gold() * (1.0 + _up(\"gold\"))", 2),
+              ("\t\tif s.state == \"cleared\":\n", """\t\tif s.state == "cleared":
+          \t\t\tvar cg: float = float(B.map_clear_gold) * s.orc_gold_mult(m) * s.crowd(m)
+          \t\t\tvar kg := maxf(0.0, mg - cg)
+          \t\t\tvar rest := kg / maxf(1.0, s.kills) * maxi(0, s.kill_target - s.kills)
+          \t\t\tgold += (rest * float(OS.get_environment("REST")) + (kg + rest) * float(OS.get_environment("WIN"))) * (1.0 + _up("gold"))
+          \t\t\tprint("WINGOLD %d %s kills %d of %d killgold %.0f rest %.0f clear %.0f" % [m, s.end_reason, s.kills, s.kill_target, kg, rest, cg])
+          """, 1)])
+          patch("tools/event_sim.gd", [
+              ("\tvar t := 0.0\n", "\tvar t := 0.0\n\tvar lg := 0.0\n\tvar lv0 := 1\n", 1),
+              ("\t\tgold += got\n", """\t\tlg += got
+          \t\tif s.map_index > lv0:
+          \t\t\tgold += lg * float(OS.get_environment("WIN"))
+          \t\t\tgold_total += lg * float(OS.get_environment("WIN"))
+          \t\tif s.map_index != lv0 or s.state == "failed":
+          \t\t\tlg = 0.0
+          \t\t\tlv0 = s.map_index
+          \t\tgold += got
+          """, 1)])
+          P
+          ($G --headless --import > /dev/null 2>&1 || true)
+          export G
+          if [ "$1" = main ]; then
+            export SEED=$2
+            printf '%s\n' "0 0" "0 1" "0.05 1" "0.1 1" "0.15 1" "0.25 1" | xargs -P 4 -L 1 sh -c 'WIN=$0 REST=$1 timeout 3000 $G --headless --script res://tools/sim.gd -- 200 hours=3 free_gems=25 seed=$SEED > /tmp/m_$0_$1.log 2>&1' || true
+            for f in /tmp/m_*.log; do echo "$(basename $f) $(grep -E 'SUMMARY|SCRIPT ERROR|Parse Error' $f | head -3 | cut -c1-420)"; done > /tmp/sim.log
+            python3 - >> /tmp/sim.log <<'P'
+          import re, collections
+          d = collections.defaultdict(list)
+          for l in open("/tmp/m_0_0.log"):
+              m = re.match(r"WINGOLD (\d+) (\w+) kills (\d+) of (\d+) killgold (\d+) rest (\d+) clear (\d+)", l)
+              if m:
+                  n, why, k, t, kg, r, c = m.groups()
+                  d[(int(n) - 1) // 10 * 10 + 1, why].append((int(k) / int(t), int(r) / max(1, int(kg) + int(r)), int(c) / max(1, int(kg) + int(r)), int(kg) + int(r)))
+          for k in sorted(d):
+              v = d[k]
+              print("maps %d+ %s n=%d killed %.2f rest share %.2f clear share %.2f map gold %.0f" % (*k, len(v), *[sum(x[i] for x in v) / len(v) for i in range(4)]))
+          P
+          else
+            export TYPE=$1
+            printf '%s\n' "0 7" "0.05 7" "0.1 7" "0.2 7" "0 11" "0.05 11" "0.1 11" "0.2 11" > /tmp/jobs
+            for s in 7 11; do sed "s/rng.seed = 7/rng.seed = $s/" tools/event_sim.gd > tools/event_sim_$s.gd; done
+            xargs -P 4 -L 1 sh -c 'WIN=$0 timeout 3000 $G --headless --script res://tools/event_sim_$1.gd -- $TYPE 180 1 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error" | cut -c1-260 | sed "s/^/win $0 seed $1 /"' < /tmp/jobs > /tmp/sim.log || true
+          fi
+          cat /tmp/sim.log
+          echo "::notice::${{ matrix.what }} $(sed 's/%/pct/g' /tmp/sim.log | tr '\n' ';' | cut -c1-3900)"
