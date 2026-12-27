@@ -464,7 +464,11 @@ func buy_up(id: String) -> bool:
 	if not playing() or c < 0 or int(st.keystones) < c:
 		return false
 	st.keystones = int(st.keystones) - c
+	var gain := int(up_next(id))
 	st.ups[id] = up_level(id) + 1
+	if id == "start":   # Head start works at once, on top of the levels already bought (Wesley, 2026-12-25)
+		for u in st.pads + st.heroes:
+			st.levels[u] = level(u) + gain
 	_refresh_sim()
 	save()
 	changed.emit()
@@ -472,7 +476,12 @@ func buy_up(id: String) -> bool:
 
 
 func up_value(id: String) -> float:
-	return float(up_def(id).step) * up_level(id)
+	return Game.up_total(up_def(id), up_level(id))
+
+
+## What the next level of an upgrade adds.
+func up_next(id: String) -> float:
+	return Game.up_total(up_def(id), up_level(id) + 1) - up_value(id)
 
 
 ## Hours of event gold kept while away: offline_cap_h plus the Offline time upgrade.
@@ -480,7 +489,7 @@ func away_cap_h() -> float:
 	return float(cfg().offline_cap_h) + up_value("away")
 
 
-## Levels every tower and hero starts with after a Rebuild (Head start upgrade).
+## Levels of the Head start upgrade: every tower and hero gets them when it is bought, when built and after a Rebuild.
 func head_start() -> int:
 	return int(up_value("start"))
 

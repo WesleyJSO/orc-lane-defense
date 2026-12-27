@@ -1057,7 +1057,7 @@ func _up_name(id: String) -> String:
 
 ## What an upgrade gives at its level now, and the next step: [[stat icon, text]].
 func _up_stats(id: String) -> Array:
-	var step := float(Events.up_def(id).step)
+	var step := Events.up_next(id)
 	var now := Events.up_value(id)
 	if id == "start":
 		return [["levelup", "+%d  (+%d)" % [int(now), int(step)]]]

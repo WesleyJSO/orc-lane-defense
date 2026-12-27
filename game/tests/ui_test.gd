@@ -556,9 +556,12 @@ func _ready() -> void:
 		main.event_ui._prizes_popup()
 		ok(main.popup != null, "prizes popup opens")
 		main._close_popup()
-	for i in 5:
+	var lv0: int = Events.level(t0)
+	ok(Events.buy_up("start") and Events.head_start() == 4 and Events.level(t0) == lv0 + 4, "Head start: +4 levels at once")
+	ok(Events.up_next("start") == 5.0 and Events.buy_up("start") and Events.level(t0) == lv0 + 9, "Head start: then +5 levels at once")
+	for i in 3:
 		Events.buy_up("start")
-	ok(Events.head_start() == 5 * int(Events.up_def("start").step), "Head start bought")
+	ok(Events.head_start() == 24 and Events.level(t0) == lv0 + 24, "Head start bought")
 	var cap0: float = Events.away_cap_h()
 	Events.st.keystones = int(Events.st.keystones) + 100
 	ok(Events.buy_up("away") and Events.away_cap_h() == cap0 + float(Events.up_def("away").step), "Offline time adds hours of gold while away")
@@ -835,10 +838,14 @@ func _ready() -> void:
 	var dmg0: float = main._troop_dmg(Game.B.troops[0])
 	var rate0: float = main.battle.sim.troop_rate(Game.B.troops[0].id)
 	var away0 := Game.compute_offline(1e9)
+	var lvs := Game.troop_levels.duplicate()
 	for b in ups:
 		ok(not b.disabled, "upgrade %s can be bought" % b.get_meta("up"))
 		b.pressed.emit()
 		ok(Game.glory_up_level(b.get_meta("up")) == 1, "upgrade %s bought" % b.get_meta("up"))
+	ok(Game.B.troops.all(func(t): return Game.troop_level(t.id) == int(lvs.get(t.id, 0)) + 4), "Head start: +4 levels at once for every troop")
+	Game.troop_levels = lvs   # the checks below look at the other upgrades alone
+	Game.setup_sim(main.battle.sim)
 	ok(Game.points == 10000 - 36, "first levels cost 5x2 + 4 + 10 + 6 + 6 Glory (%d left)" % Game.points)
 	ok(is_equal_approx(main._troop_dmg(Game.B.troops[0]), dmg0 * 1.1), "Sharp weapons: +10%% damage on the card")
 	ok(is_equal_approx(main.battle.sim.troop_rate(Game.B.troops[0].id), rate0 * 1.05), "Reinforcements: +5%% troops per second at once")
@@ -852,7 +859,11 @@ func _ready() -> void:
 	ok(int(Game.glory_ups.get("speed", 0)) == 10 and Game.glory_ups.size() == ups_kept.size(), "Glory upgrades are saved")
 	Game.map = 21
 	Game.troop_levels = {}
-	ok(Game._head_start().values().all(func(l): return l == 5) and Game._head_start().size() == Game.B.troops.size(), "Head start: every troop type starts 5 levels up")
+	ok(Game._head_start().values().all(func(l): return l == 4) and Game._head_start().size() == Game.B.troops.size(), "Head start: every troop type starts 4 levels up")
+	Game.points = 1000
+	Game.troop_levels = {Game.B.troops[0].id: 12}
+	ok(Game.buy_glory_up("start") and Game.troop_level(Game.B.troops[0].id) == 17 and Game.troop_level(Game.B.troops[1].id) == 5 and Game.glory_up_value("start") == 9.0, "Head start: +5 levels at once, on top of the bought ones")
+	Game.troop_levels = {}
 	Game.glory_ups = {}
 	Game.points = glory_was
 	Game.map = map_was

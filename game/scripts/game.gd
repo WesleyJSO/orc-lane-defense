@@ -542,7 +542,20 @@ func glory_up_level(id: String) -> int:
 
 ## What the levels bought give together (0.3 = +30%, hours or troop levels).
 func glory_up_value(id: String) -> float:
-	return float(glory_up_def(id).get("step", 0.0)) * glory_up_level(id)
+	return up_total(glory_up_def(id), glory_up_level(id))
+
+
+## What the next level adds.
+func glory_up_next(id: String) -> float:
+	return up_total(glory_up_def(id), glory_up_level(id) + 1) - glory_up_value(id)
+
+
+## Total of an upgrade at level n, here and in the events: `first` (default step) for level 1, then `step` each.
+func up_total(u: Dictionary, n: int) -> float:
+	if n <= 0:
+		return 0.0
+	var step := float(u.get("step", 0.0))
+	return float(u.get("first", step)) + step * (n - 1)
 
 
 ## Glory for the next level, -1 at the top.
@@ -559,7 +572,11 @@ func buy_glory_up(id: String) -> bool:
 	if c < 0 or points < c:
 		return false
 	points -= c
+	var gain := int(glory_up_next(id))
 	glory_ups[id] = glory_up_level(id) + 1
+	if id == "start":   # Head start works at once, on top of the levels already bought (Wesley, 2026-12-25)
+		for t in B.troops:
+			troop_levels[t.id] = troop_level(t.id) + gain
 	Analytics.event("glory_up", {"id": id, "level": glory_up_level(id)})
 	save_game()
 	changed.emit()
