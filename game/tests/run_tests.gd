@@ -632,7 +632,7 @@ func test_orc_zones(B: Dictionary) -> void:
 	for k in 3:
 		s.units.append(s._make_unit(s._troop_def("militia"), 1, s.W / 2.0, 2.0, 1.0))
 	ok(is_equal_approx(s._zone_bonus(), 0.6), "zones: three units at the gates = zone 4")
-	s.units[0].y = 30.0
+	s.units[0].y = 40.0
 	ok(is_equal_approx(s._zone_bonus(), 0.0), "zones: one falls back, so does the pace")
 	# events: the same battle with and without the zones, orc by orc
 	for type in ["siege", "horde"]:
