@@ -323,8 +323,9 @@ func buy_fire(id: String) -> bool:
 
 
 ## A unit that really fights: not a healer and not an aura tower (Chaplain, Oracle, War Drum
-## only help, and the Ice Tower's shards are too weak to hold a gate alone). The first picks are always fighters, so a castle can never get stuck
-## with nothing that kills orcs (Wesley, 2026-12-23).
+## only help, and the Ice Tower's shards are too weak to hold a gate alone).
+## The first picks are always fighters, so a castle can never get stuck with nothing that kills
+## orcs (Wesley, 2026-12-23).
 static func fighter(d: Dictionary) -> bool:
 	return str(d.get("role", "")) != "s" or (float(d.get("atk", 0.0)) > 0.0 and not d.has("heal") and not d.has("slow"))
 

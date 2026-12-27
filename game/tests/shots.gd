@@ -541,6 +541,16 @@ func _hunt_shots() -> void:
 		s.hunt.focus = "weapon"
 		await _hunt_until(func(): return false, 1.0)
 		await _shot("hunt_fury_%d" % kind)
+	# the Ice Tower: its three shards fly to the boss
+	if not Events.st.pads.has("frost"):
+		Events.st.pads[2] = "frost"
+	Events.st.levels["frost"] = 14
+	Events._refresh_sim()
+	s.start_castle(s.cc, 46)
+	await _hunt_until(func(): return int(s.hunt.phase) == HuntBattle.FIGHT, 5.0)
+	for i in 4:
+		await _hunt_until(func(): return false, 0.36)
+		await _shot("hunt_ice_%d" % i)
 	s.start_castle(s.cc, 52)
 	await _hunt_until(func(): return int(s.hunt.phase) == HuntBattle.FIGHT, 5.0)
 	s.hunt.parts.helm.hp = 0.01
