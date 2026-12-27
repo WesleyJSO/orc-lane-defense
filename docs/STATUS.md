@@ -1,4 +1,5 @@
 # Status
+- v0.19.36 (code 67, ccwnn8): events fixes (only the upgraded tower fires, `castle_refresh(fresh)`; offline 2 h +1 h; away pill `event_ui._away_pill`) + Hunt Lv 0, derrotado, gold chest record, Head start at once, slowdown (`BattleSim.advance`), battery saver. Sims: Siege x1 first Prestige later, being checked with seeds.
 - Battery saver (sh4qgc, for 0.19.36): `scripts/battery_saver.gd` (`main.saver`): no touch for `battery.dim_s` = dimmed, `battery.black_s` = black (main hidden), `Engine.max_fps` = `battery.fps` meanwhile; first touch only wakes; switch in Settings (`battery_saver` in settings.json). Screenshot runs set `saver.hold`.
 - Hunt and bonfire upgrades show their level from 0 (xja2k6, for 0.19.36; Wesley 2026-12-25): display only, towers and heroes still start at Lv 1. Prestige pop-up too.
 - Gold chests only rise (by3ue3, for 0.19.36; approved by Wesley 2026-12-27): `Game.chest_rate` = record of the income averaged over `gold_chest.avg_minutes`, back to 0 at Prestige; offline gold still uses `gold_rate`.
