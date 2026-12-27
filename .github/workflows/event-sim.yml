@@ -1,5 +1,5 @@
-# Event balance: a base commit (old) against this one, free player, the same 6 seeds, without (new) and
-# with an ad on every win (ad). Runs on a push that changes this file, or by hand.
+# Event balance: a base commit (old) against this one (new), free player, the same 6 seeds.
+# Runs on a push that changes this file.
 # Results: notices of each job (GET check-runs/{id}/annotations).
 name: event-sim
 on:
@@ -14,10 +14,10 @@ concurrency:
   cancel-in-progress: true
 env:
   BASE: ""            # commit to compare with; "" = only this commit
-  # versions to run per event: old new ad, or a what-if as g1.2 (strength_growth) or g1.2_h0.4 (hp_mult too)
-  siege: "new ad"
-  horde: "new ad"
-  hunt: "new ad"
+  # versions to run per event: old new, or a what-if as g1.2 (strength_growth) or g1.2_h0.4 (hp_mult too)
+  siege: "new"
+  horde: "new"
+  hunt: "new"
 jobs:
   sim:
     runs-on: ubuntu-latest
@@ -27,7 +27,6 @@ jobs:
       matrix:
         type: [siege, horde, hunt]
         seed: [7, 11, 23, 31, 47, 59]
-        exclude: [{type: siege}, {type: hunt}]
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
@@ -49,9 +48,8 @@ jobs:
           fi
           for v in $VERSIONS; do
             d=game; [ $v = old ] && d=../old/game
-            ad=0; [ $v = ad ] && ad=1
             cfg=""; case $v in g*) w=${v#g}; cfg="{\"strength_growth\": ${w%_h*}"; [ $w != ${w%_h*} ] && cfg="$cfg, \"hp_mult\": ${w#*_h}"; cfg="$cfg}";; esac
-            (cd $d && EV_CFG=$cfg EV_AD_WIN=$ad timeout 3000 $G --headless --script res://tools/event_sim.gd -- $TYPE 180 1 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error" | sed "s/^EVENT/$v $EV_SEED/; s/, speed.*picks/, picks/" > /tmp/$v.log) &
+            (cd $d && EV_CFG=$cfg timeout 3000 $G --headless --script res://tools/event_sim.gd -- $TYPE 180 1 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error" | sed "s/^EVENT/$v $EV_SEED/; s/, speed.*picks/, picks/" > /tmp/$v.log) &
           done
           wait
           for v in $VERSIONS; do echo "::notice::$(tr '\n' ';' < /tmp/$v.log | cut -c1-900)"; done
