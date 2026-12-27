@@ -248,4 +248,4 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		if changed:
 			setup.call(s.map_index, false)
 	marks.append("end:L%d" % (best / 100))
-	return {"best": best, "marks": " ".join(marks), "rebuilds": rebuilds, "first": first_reb, "falls": "%d (%d heroes fell)" % [falls, fell] if C.has("hunt") else str(falls), "hups": hups, "picks": ",".join(pads + heroes), "ks_total": ks_total, "pads": pads.size(), "heroes": heroes.size(), "pay": " ".join(pay), "gold_h": gold_total / (minutes / 60.0)}
+	return {"best": best, "marks": " ".join(marks), "rebuilds": rebuilds, "first": first_reb, "falls": "%d (%d heroes fell)" % [falls, fell] if C.has("hunt") else str(falls), "hups": hups, "picks": ",".join((pads + heroes).map(func(id): return "%s %d" % [id, int(levels.get(id, 0))])), "ks_total": ks_total, "pads": pads.size(), "heroes": heroes.size(), "pay": " ".join(pay), "gold_h": gold_total / (minutes / 60.0)}
