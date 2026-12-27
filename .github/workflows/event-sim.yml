@@ -14,7 +14,10 @@ concurrency:
   cancel-in-progress: true
 env:
   BASE: ""            # commit to compare with; "" = only this commit
-  VERSIONS: "new ad"  # old new ad
+  # versions to run per event: old new ad, or a what-if of strength_growth as g1.2
+  siege: "g1.19 g1.21 g1.23 g1.25"
+  horde: "g1.10 g1.12 g1.14 g1.16"
+  hunt: ""
 jobs:
   sim:
     runs-on: ubuntu-latest
@@ -37,6 +40,7 @@ jobs:
           EV_SEED: ${{ matrix.seed }}
         run: |
           G=~/godot-editor/godot
+          VERSIONS=${!TYPE}
           (cd game && ($G --headless --import > /dev/null 2>&1 || true))
           if [ -n "$BASE" ]; then
             git worktree add -q ../old $BASE
@@ -45,8 +49,8 @@ jobs:
           for v in $VERSIONS; do
             d=game; [ $v = old ] && d=../old/game
             ad=0; [ $v = ad ] && ad=1
-            (cd $d && EV_AD_WIN=$ad timeout 3000 $G --headless --script res://tools/event_sim.gd -- $TYPE 180 1 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error" | sed "s/^EVENT/$v $EV_SEED/; s/, speed.*picks/, picks/" > /tmp/$v.log) &
+            cfg=""; case $v in g*) cfg="{\"strength_growth\": ${v#g}}";; esac
+            (cd $d && EV_CFG=$cfg EV_AD_WIN=$ad timeout 3000 $G --headless --script res://tools/event_sim.gd -- $TYPE 180 1 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error" | sed "s/^EVENT/$v $EV_SEED/; s/, speed.*picks/, picks/" > /tmp/$v.log) &
           done
           wait
           for v in $VERSIONS; do echo "::notice::$(tr '\n' ';' < /tmp/$v.log | cut -c1-900)"; done
-# run: Horde + Siege spots merged (4302a32)
