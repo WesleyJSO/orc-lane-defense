@@ -1,7 +1,7 @@
 # name|parts|env|script args
-main-A-42|troops towers frost sharpshooter orcsA||res://tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=42
-main-A-7|troops towers frost sharpshooter orcsA||res://tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=7
-main-A-3|troops towers frost sharpshooter orcsA||res://tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=3
-main-B-42|troops towers frost sharpshooter orcsB||res://tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=42
-main-B-7|troops towers frost sharpshooter orcsB||res://tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=7
-main-B-3|troops towers frost sharpshooter orcsB||res://tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=3
+horde-sharp2|sharpshooter|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- horde 120 1
+horde-both|sharpshooter towers|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- horde 120 1
+siege-sharp2|sharpshooter|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- siege 120 1
+siege-both|sharpshooter towers|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- siege 120 1
+hunt-sharp2|sharpshooter|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- hunt 120 1
+hunt-both|sharpshooter towers|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- hunt 120 1

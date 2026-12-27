@@ -151,6 +151,14 @@
      "atk": 117
     }
    }
+  },
+  "level_gains": {
+   "sharpshooter": {
+    "atk_speed": {
+     "per": 0.01,
+     "max": 0.3
+    }
+   }
   }
  },
  "orcsA": {
