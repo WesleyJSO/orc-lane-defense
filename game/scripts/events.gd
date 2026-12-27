@@ -360,6 +360,9 @@ func build(kind: String) -> bool:
 	# it has fewer than 3 left (Wesley, 2026-12-23)
 	var by_tier := {}
 	var need_fighter := not has_fighter()
+	# the first hero always fights too, even after a tower that fights (switch first_hero_fights)
+	if kind == "hero" and st.heroes.is_empty() and bool(c.get("first_hero_fights", false)):
+		need_fighter = true
 	for d in (Game.B.towers if kind == "tower" else Game.B.heroes):
 		if need_fighter and not fighter(d):
 			continue
