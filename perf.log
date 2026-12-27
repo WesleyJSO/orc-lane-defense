@@ -1,0 +1,60 @@
++ '[' '!' -f /home/runner/godot-editor/godot ']'
++ sudo apt-get update -qq
++ sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
++ G=/home/runner/godot-editor/godot
++ /home/runner/godot-editor/godot --headless --path game --import
++ head -40
++ grep -iE 'error|warn'
+SCRIPT ERROR: Parse Error: Preload file "res://fonts/BarlowSemiCondensed_600SemiBold.ttf" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Cannot infer the type of "TEXT_FONT" constant because the value doesn't have a set type.
+SCRIPT ERROR: Parse Error: Preload file "res://fonts/Grenze_700Bold.ttf" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Cannot infer the type of "TITLE_FONT" constant because the value doesn't have a set type.
+ERROR: Failed to load script "res://scripts/i18n.gd" with error "Parse error".
+ERROR: Failed to create an autoload, script 'res://scripts/i18n.gd' is not compiling.
+WARNING: Addon 'res://addons/godotx_firebase/plugin.cfg' failed to load. No directory found. Removing from enabled plugins.
+++ echo draw
+++ sed -n 's/^map//p'
++ M=
++ '[' -n '' ']'
++ timeout 500 xvfb-run -a -s '-screen 0 400x800x24' /home/runner/godot-editor/godot --path game --audio-driver Dummy --resolution 360x780 res://tools/perf/perf.tscn
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+[analytics] session_start {  }
+PERF processor: AMD EPYC 9V45 96-Core Processor  llvmpipe (LLVM 22.1.2, 256 bits)
+[analytics] level_start { "map": 60 }
+PERF now             units  57  sim   1.16 ms (worst  1.55)  draw  1.03 ms  render cpu  0.13 ms  draw calls   48
+PERF    sim:  act (targets, walking) 0.36, separate (crowd pushing) 0.25, auras 0.18, clamp (walls) 0.10, heroes 0.07, grid 0.07, sums 0.06, towers 0.04, cleanup 0.04, spawn 0.01
+PERF    draw: units 0.45, rings 0.19, effects 0.16, sync 0.15, life bars 0.06, sort 0.02
+[analytics] level_start { "map": 60 }
+PERF now             units 117  sim   2.39 ms (worst  3.48)  draw  1.59 ms  render cpu  0.11 ms  draw calls   50
+PERF    sim:  act (targets, walking) 0.88, separate (crowd pushing) 0.52, auras 0.33, clamp (walls) 0.19, heroes 0.11, grid 0.11, sums 0.10, cleanup 0.07, towers 0.05, spawn 0.03
+PERF    draw: units 0.75, rings 0.37, effects 0.19, sync 0.15, life bars 0.10, sort 0.03
+[analytics] level_start { "map": 60 }
+PERF now             units 197  sim   4.90 ms (worst  6.59)  draw  2.69 ms  render cpu  0.14 ms  draw calls   51
+PERF    sim:  act (targets, walking) 1.95, separate (crowd pushing) 1.04, auras 0.83, clamp (walls) 0.33, grid 0.18, heroes 0.17, sums 0.17, cleanup 0.11, towers 0.07, spawn 0.04
+PERF    draw: units 1.22, rings 0.75, life bars 0.27, effects 0.23, sync 0.18, sort 0.05
+[analytics] level_start { "map": 60 }
+PERF now             units 327  sim   9.44 ms (worst 12.57)  draw  4.25 ms  render cpu  0.17 ms  draw calls   65
+PERF    sim:  act (targets, walking) 3.99, separate (crowd pushing) 2.12, auras 1.58, clamp (walls) 0.53, sums 0.30, grid 0.28, heroes 0.27, cleanup 0.18, towers 0.11, spawn 0.08
+PERF    draw: units 1.92, rings 1.23, life bars 0.44, effects 0.36, sync 0.21, sort 0.09
+[analytics] level_start { "map": 60 }
+PERF evolved troops  units 327  sim   9.22 ms (worst 11.49)  draw  4.18 ms  render cpu  0.19 ms  draw calls  206
+PERF    sim:  act (targets, walking) 3.93, separate (crowd pushing) 2.07, auras 1.53, clamp (walls) 0.53, sums 0.28, grid 0.27, heroes 0.25, cleanup 0.17, towers 0.10, spawn 0.08
+PERF    draw: units 1.90, rings 1.20, life bars 0.43, effects 0.35, sync 0.21, sort 0.08
+[analytics] level_start { "map": 27 }
+[analytics] ad_banner_shown {  }
+PERF main screen without the battle: 0.196 ms per frame
