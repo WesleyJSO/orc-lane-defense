@@ -126,7 +126,7 @@ func landed() -> Array:
 ## Shots at the Hunt's giant hit him on the side they come from, not all in his middle.
 static func _boss_edge(b: Dictionary, from: Vector2) -> Vector2:
 	var way := (from - Vector2(b.x, b.y)).normalized()
-	return way * float(b.r) * randf_range(0.45, 0.75) + way.orthogonal() * randf_range(-0.7, 0.7)
+	return way * float(b.r) * randf_range(0.7, 1.1) + way.orthogonal() * randf_range(-1.1, 1.1)
 
 
 ## Seconds until the shot fired this frame at u (or beside it, with splash) lands. 0 = hit by hand.

@@ -52,8 +52,9 @@ const HOT := Color("ffb347")
 const BITS_S := 0.8          # s a broken piece flies
 const POP_S := 0.9           # s a number or "Dodged!" stays
 const NUMBER_EVERY := 0.6    # s of damage added up in one number, for what no weapon did
-const HIT_S := 1.0           # s the number of a blow stays
-const MAX_HITS := 28
+const HIT_S := 0.85          # s the number of a blow stays
+const MAX_HITS := 20
+const HIT_BOX := Vector2(2.7, 0.8)   # room a number takes, in S
 const POWERS := ["captain", "ranger", "warlord", "stormcaller", "champion", "burst"]   # abilities that hurt
 ## The small picture beside a number: what hit him. Others show their projectile (BattleFx.SHOTS).
 const WEAPON := {"captain": "ic_sword", "champion": "ic_sword", "warlord": "ic_axe", "stormcaller": "ic_bolt", "lightning": "ic_bolt",
@@ -233,10 +234,30 @@ func land(fx: BattleFx, delta: float) -> void:
 		if h.power and id == "captain":
 			prop = "ic_shield"
 		var big: bool = h.power or String(style[4]) in ["boom", "blast", "fire"]
-		_hits.append({"at": h.at, "text": "-" + Game.fmt(h.lost), "t": 0.0, "prop": prop, "fs": 1.0 if big else 0.82,
+		_hits.append({"at": _free_spot(h.at), "text": "-" + Game.fmt(h.lost), "t": 0.0, "prop": prop, "fs": 1.0 if big else 0.82,
 			"col": Color("ffd34d") if h.power or prop in ["ic_sword", "ic_axe"] else Color("fff3d6")})
 	while _hits.size() > MAX_HITS:
 		_hits.pop_front()
+
+
+## The spot of the blow, or the closest one beside it where no other number is.
+func _free_spot(at: Vector2) -> Vector2:
+	var best := at
+	var least := INF
+	for i in 13:   # the spot itself, then two rings around it
+		var p := at + (Vector2.ZERO if i == 0 else Vector2.from_angle(i * TAU / 6.0 + 0.5 * (i / 7)) * Vector2(1.7, 0.9) * (1.0 if i < 7 else 1.8))
+		var cost := 0.12 * p.distance_to(at)
+		for h in _hits:
+			var d := (p - (h.at - Vector2(0, _risen(h)))).abs() / HIT_BOX
+			cost += maxf(0.0, 1.0 - d.x) * maxf(0.0, 1.0 - d.y) * (1.0 - float(h.t) / HIT_S)
+		if cost < least:
+			least = cost
+			best = p
+	return best
+
+
+static func _risen(h: Dictionary) -> float:
+	return 1.1 * (1.0 - pow(1.0 - float(h.t) / HIT_S, 3.0))
 
 
 ## They rise from the spot of the blow, a bit bigger at first, with the weapon on their left.
@@ -246,7 +267,7 @@ func _draw_hits(v: EventView) -> void:
 		var fs := int(maxf(15.0, float(h.fs) * v.sc * (1.0 + 0.35 * maxf(0.0, 1.0 - float(h.t) / 0.12))))
 		var w := font.get_string_size(h.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var side := fs * 1.05
-		var at := v.to_screen(h.at.x, h.at.y - 0.55 - 1.5 * (1.0 - pow(1.0 - float(h.t) / HIT_S, 3.0))) - Vector2((w + side) / 2.0, 0)
+		var at := v.to_screen(h.at.x, h.at.y - 0.3 - _risen(h)) - Vector2((w + side) / 2.0, 0)
 		at.x = clampf(at.x, 6.0, maxf(6.0, v.size.x - w - side - 6.0))
 		var a := clampf((1.0 - float(h.t) / HIT_S) * 4.0, 0.0, 1.0)
 		v.draw_set_transform(at + Vector2(side * 0.36, -fs * 0.34), PI / 4.0)
