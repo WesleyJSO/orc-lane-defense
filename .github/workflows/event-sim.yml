@@ -16,7 +16,7 @@ env:
   BASE: ""            # commit to compare with; "" = only this commit
   # versions to run per event: old new ad, or a what-if as g1.2 (strength_growth) or g1.2_h0.4 (hp_mult too)
   siege: "new ad"
-  horde: "g1.15 g1.17_h0.4 g1.18_h0.4 g1.18_h0.3"
+  horde: "new ad"
   hunt: "new ad"
 jobs:
   sim:
@@ -27,6 +27,7 @@ jobs:
       matrix:
         type: [siege, horde, hunt]
         seed: [7, 11, 23, 31, 47, 59]
+        exclude: [{type: siege}, {type: hunt}]
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
