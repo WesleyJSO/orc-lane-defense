@@ -20,9 +20,7 @@ jobs:
         seed: [42, 7]
         args:
           - "up=all"
-          - "up=all prestige.points_pow=1.6 prestige.points_div=5"
-          - "up=all prestige.points_pow=1.6 prestige.points_div=5 up_growth=1.55"
-          - "up=all prestige.points_pow=1.6 prestige.points_div=5 up_growth=1.6"
+          - "up=none scaling.late_strength=1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
