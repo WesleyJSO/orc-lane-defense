@@ -52,6 +52,19 @@ const flame=(p,s)=>{p.circ(0,.35,.55,'iron',{flat:1});p.sh(g=>{g.moveTo(0,-1*s);
 const crack=seed=>p=>{const R=rng(seed),q=[];let x=-.2+R()*.4,y=-1;for(let i=0;i<6;i++){q.push([x,y]);x=Math.max(-.9,Math.min(.9,x+(R()-.5)*1.1));y+=.4}for(const[c,w]of[['#7a2410',.2],['#ff8a2c',.075]]){p.g.strokeStyle=c;p.g.lineWidth=w;p.g.lineJoin=p.g.lineCap='round';p.g.beginPath();q.forEach((z,i)=>p.g[i?'lineTo':'moveTo'](z[0],z[1]));p.g.stroke()}};
 const blaze=(p,s)=>{const b=(k,c,o)=>p.sh(g=>{const q=s*k;g.moveTo(0,-q);g.bezierCurveTo(.15*q,-.58*q,.65*q,-.35*q,.58*q,.2*q);g.bezierCurveTo(.54*q,.62*q,-.54*q,.62*q,-.58*q,.2*q);g.bezierCurveTo(-.62*q,-.12*q,-.38*q,-.27*q,-.35*q,-.62*q);g.bezierCurveTo(-.2*q,-.5*q,-.08*q,-.65*q,0,-q)},c,o);b(1,'#ff9a2e',{flat:1,lw:.13});b(.66,'#ffc63f',{flat:1,lw:.01});b(.34,'#fff0a8',{flat:1,lw:.01})};
 const tent=(a,b)=>p=>{shadow(p,1.15,.85);p.poly([[-1.15,-.8],[1.15,-.8],[1.15,0],[-1.15,0]],a,{lw:.13});p.poly([[-1.15,0],[1.15,0],[1.15,.8],[-1.15,.8]],b,{lw:.13});p.bar(-1.25,0,1.25,0,.1,'wood')};
+const hexs=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),blend=(a,b,t)=>{const p=hexs(a),q=hexs(b);return`rgb(${p.map((v,i)=>Math.round(v+(q[i]-v)*t))})`};
+const campspot=seed=>p=>{const g=p.g,R=rng(seed*7919+13),rr=(a,b)=>a+R()*(b-a);g.save();g.scale(.93,.93);
+ g.fillStyle='rgba(20,12,8,.3)';g.beginPath();for(let i=0;i<=26;i++){const a=i/26*6.283;g.lineTo(1.28*Math.cos(a)*(1+.05*Math.sin(4*a+seed)),1.24*Math.sin(a)*(1+.06*Math.sin(3*a+seed)))}g.fill();
+ const st=[[0,0,.5]];for(let i=0;i<6;i++){const a=i/6*6.283+rr(-.2,.2),q=rr(.82,.95);st.push([q*Math.cos(a),q*Math.sin(a),rr(.38,.54)])}for(let i=0;i<4;i++){const a=rr(0,6.28);st.push([1.28*Math.cos(a),1.28*Math.sin(a),rr(.09,.15)])}
+ for(const[a,b,r]of st){const m=6,o=rr(0,6),pt=[];for(let i=0;i<m;i++){const t=o+i/m*6.283,q=r*rr(.88,1.28);pt.push([a+q*Math.cos(t),b+q*Math.sin(t)])}
+  const path=(dx,dy,k)=>{const P=i=>[a+(pt[i%m][0]-a)*k+dx,b+(pt[i%m][1]-b)*k+dy],M=i=>[(P(i)[0]+P(i+1)[0])/2,(P(i)[1]+P(i+1)[1])/2];g.beginPath();g.moveTo(...M(0));for(let i=1;i<=m;i++)g.quadraticCurveTo(...P(i),...M(i));g.closePath()},c=R();
+  path(0,0,1.1);g.fillStyle='rgba(24,18,15,.75)';g.fill();path(0,0,1);g.fillStyle=blend('#6a635c','#7f776e',c);g.fill();path(-.015,-.03,.84);g.fillStyle=blend('#7a736b','#90877d',c);g.fill()}g.restore()};
+const wallspot=seed=>p=>{const g=p.g,R=rng(seed*7919+13),rr=(a,b)=>a+R()*(b-a),n=9;g.save();g.lineJoin='round';
+ g.fillStyle='rgba(13,15,18,.3)';g.beginPath();g.arc(.05,.09,1.24,0,7);g.fill();
+ for(let i=0;i<n;i++){const a=i/n*6.283+.1,b=(i+1)/n*6.283+.04,ro=rr(1.1,1.18);g.beginPath();g.arc(0,0,ro,a,b);g.arc(0,0,.7,b,a,true);g.closePath();g.lineWidth=.11;g.strokeStyle=INK;g.stroke();g.fillStyle=blend('#8d9196','#a9adb1',R());g.fill()}
+ g.beginPath();g.arc(0,0,.66,0,7);g.fillStyle='#6f747a';g.fill();g.lineWidth=.07;g.strokeStyle=INK;g.stroke();
+ g.save();g.beginPath();g.arc(0,0,.62,0,7);g.clip();g.strokeStyle='rgba(13,15,18,.45)';g.lineWidth=.06;for(const l of[[-.7,-.2,.7,-.2],[-.7,.22,.7,.22],[-.15,-.7,-.15,-.2],[.2,-.2,.2,.22],[-.2,.22,-.2,.7]]){g.beginPath();g.moveTo(l[0],l[1]);g.lineTo(l[2],l[3]);g.stroke()}g.restore();
+ g.strokeStyle='#6f8a55';g.lineWidth=.07;g.lineCap='round';for(let i=0;i<2;i++){const a=rr(0,6.28);for(const d of[-.12,0,.12]){g.beginPath();g.moveTo(1.12*Math.cos(a)+d,1.12*Math.sin(a));g.lineTo(1.12*Math.cos(a)+d*1.8,1.12*Math.sin(a)-.24);g.stroke()}}g.restore()};
 const SHARED={
  skull:p=>{p.circ(0,0,.5,'bone');for(const d of[-1,1])p.circ(d*.2,.05,.12,'dark',{flat:1,lw:.02})},
  crack0:crack(4),crack1:crack(9),crack2:crack(17),
@@ -63,6 +76,8 @@ const SHARED={
  star:p=>star(p,16,.38,1.1,'bolt',0,0,.12),
  pad:p=>{p.g.fillStyle='rgba(13,15,18,.55)';p.g.beginPath();p.g.arc(0,.1,1.2,0,7);p.g.fill()},
  emptypad:p=>{p.sh(g=>g.rect(-1,-1,2,2),'stoneD',{flat:1,lw:.12});p.sh(g=>g.rect(-.68,-.68,1.36,1.36),'iron',{flat:1,lw:.08})},
+ // tower spots of the events (two looks of each): flat field stones (camp), the round stone foot of a turret (castle)
+ campspot0:campspot(3),campspot1:campspot(4),wallspot0:wallspot(2),wallspot1:wallspot(5),
  glow:p=>{const q=p.g.createRadialGradient(0,0,0,0,0,1.35);for(let i=0;i<=8;i++){const t=i/8;q.addColorStop(t,`rgba(255,255,255,${(1-t)**2})`)}p.g.fillStyle=q;p.g.fillRect(-1.4,-1.4,2.8,2.8)},
  // projectiles (they fly up) and the smoke puff
  arrow:p=>{p.bar(0,1,0,-.75,.15,'wood');p.poly([[-.3,-.6],[0,-1.2],[.3,-.6]],'steel',{lw:.12});p.poly([[0,.55],[-.36,.85],[-.36,1.2],[0,.95],[.36,1.2],[.36,.85]],'cloth',{lw:.1})},

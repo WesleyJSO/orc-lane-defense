@@ -315,7 +315,7 @@ func _ready() -> void:
 					Events.buy_level(id)
 			for i in 8:
 				Events.buy_fire("fire_reach")
-			for i in 2:
+			for i in 12:
 				Events.buy_fire("fire_torches")
 			Events._start_sim()
 			if Events.build("tower"):  # the free spots around the bonfire (SpotPicker)

@@ -907,6 +907,13 @@ func _spawn_hero(def: Dictionary) -> void:
 		hu.share = 0.0
 		hu.cd /= _shot_haste(def)
 		hu.home_x = hu.x
+		if not camp.is_empty():
+			for i in heroes.size():
+				if str(heroes[i].id) == str(def.id):
+					hu.home_i = i
+			var at := Camp.home(self, int(hu.get("home_i", 0)))
+			hu.x = at.x
+			hu.y = at.y
 		units.append(hu)
 		return
 	var u := _make_unit(leveled(B, def, int(lv)), 1, W / 2 + _rng.randf_range(-2, 2), spawn_row() + 0.5, hero_mult(B, int(lv)))
@@ -1251,7 +1258,7 @@ func _near(x: float, y: float, rad: float) -> Array:
 	return out
 
 
-## Horde Night: an orc no light falls on can't be hit.
+## Horde Night: an orc no light falls on can't be hit: no shot, area, chain, carried damage or slow.
 func _in_dark(o: Dictionary) -> bool:
 	return o.team < 0 and not camp.is_empty() and not o.get("lit", false)
 
@@ -1627,7 +1634,7 @@ func _auras() -> void:
 				else:
 					o.haste = max(o.haste, float(def.get("haste", 0.0)))
 				o.shield = max(o.shield, float(def.get("shield", 0.0)))
-			else:
+			elif not _in_dark(o):
 				o.slow = max(o.slow, float(def.get("slow", 0.0)))
 
 
@@ -1753,6 +1760,8 @@ func _log_shot(src: Dictionary, team: int, tg: Dictionary) -> void:
 
 
 func _hit(tg: Dictionary, dmg: float, splash: float, team: int, chain: int = 0, shot := false) -> void:
+	if _in_dark(tg) and splash <= 0:
+		return
 	if splash <= 0:
 		var k: float = (1.0 - tg.shield) * (1.0 - (float(tg.def.get("guard", 0.0)) if shot else 0.0))
 		var before: float = tg.hp
@@ -1762,7 +1771,7 @@ func _hit(tg: Dictionary, dmg: float, splash: float, team: int, chain: int = 0, 
 			_carry(tg, dmg - before / maxf(k, 0.05), team)
 	else:
 		for o in _near(tg.x, tg.y, splash):
-			if o.team != team and Vector2(o.x - tg.x, o.y - tg.y).length() <= splash + o.r:
+			if o.team != team and not _in_dark(o) and Vector2(o.x - tg.x, o.y - tg.y).length() <= splash + o.r:
 				o.hp -= dmg * (1.0 - o.shield)
 	# chain: jump to the nearest other enemies within 2.5 S
 	var hit := {tg.id: true}
@@ -1771,7 +1780,7 @@ func _hit(tg: Dictionary, dmg: float, splash: float, team: int, chain: int = 0, 
 		var best: Variant = null
 		var bd := 2.5
 		for o in _near(cur.x, cur.y, 2.5):
-			if o.team == team or hit.has(o.id) or o.hp <= 0:
+			if o.team == team or hit.has(o.id) or o.hp <= 0 or _in_dark(o):
 				continue
 			var d := Vector2(o.x - cur.x, o.y - cur.y).length()
 			if d < bd:
@@ -1797,7 +1806,7 @@ func _carry(tg: Dictionary, left: float, team: int) -> void:
 		var best: Variant = null
 		var bd := 1.6
 		for o in _near(tg.x, tg.y, 1.6):
-			if o.team == team or o.hp <= 0 or done.has(o.id):
+			if o.team == team or o.hp <= 0 or done.has(o.id) or _in_dark(o):
 				continue
 			var d := Vector2(o.x - tg.x, o.y - tg.y).length() - float(o.r)
 			if d < bd:

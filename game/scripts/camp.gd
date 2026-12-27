@@ -2,14 +2,16 @@ class_name Camp
 extends RefCounted
 ## Horde Night (balance events.horde.camp): an open field at night with a bonfire in the middle.
 ## Orcs come from every side. The bonfire is what you defend (BattleSim.gate_hp) and also the light:
-## towers and heroes only hit orcs that are lit. Orcs at the fire shrink the light; after a few
+## only orcs that are lit can be hit, by anything; a hero in the dark walks back to the light. Orcs at the fire shrink the light; after a few
 ## seconds without a hit it grows back to its full reach. Torches are thrown by themselves where most
-## orcs stand in the dark, and kills charge the Great Flame, a ring of fire that goes off by itself.
+## orcs stand in the dark; who gets into their light burns for a while, also after going back into the dark
+## (the only harm there). Kills charge the Great Flame, a ring of fire that goes off by itself.
 ## A night ends when all of its orcs are dead. Nothing here needs a tap: the player buys upgrades
 ## (cc.camp.ups) with event gold. The rules are pure, like BattleSim; EventView and Ground draw them.
 
 const LOOK := 0.4          # s between two looks for somebody to go for
 const TRIES := 20          # spots compared for each torch
+const BURN_EVERY := 0.5    # s between two bites of a burn
 
 
 ## State of a fresh camp, kept in BattleSim.camp ({} = no camp).
@@ -32,13 +34,20 @@ static func up(cc: Dictionary, id: String) -> Dictionary:
 
 
 ## What an upgrade gives at level lv: reach (S), torches per throw, seconds between throws, damage.
+## "burn" is the other gift of fire_torches: damage per second in a torch's light.
 static func value(cc: Dictionary, id: String, lv: int) -> float:
 	var c: Dictionary = cc.camp
 	match id:
 		"fire_reach":
 			return minf(float(c.reach_max), float(c.reach) + float(c.reach_step) * lv)
 		"fire_torches":
-			return minf(float(c.torches_max), 1.0 + lv)
+			var n := 1
+			for at in c.torch_at:
+				if lv >= int(at):
+					n += 1
+			return n
+		"burn":
+			return float(c.burn) * BattleSim.castle_mult(cc, lv)
 		"fire_speed":
 			return maxf(float(c.torch_min), float(c.torch_every) / (1.0 + float(c.torch_step) * lv))
 		"fire_flame":
@@ -47,7 +56,7 @@ static func value(cc: Dictionary, id: String, lv: int) -> float:
 
 
 static func maxed(cc: Dictionary, id: String, lv: int) -> bool:
-	return is_equal_approx(value(cc, id, lv), value(cc, id, lv + 1))
+	return id != "fire_torches" and is_equal_approx(value(cc, id, lv), value(cc, id, lv + 1))
 
 
 static func cost(cc: Dictionary, id: String, lv: int) -> float:
@@ -56,7 +65,7 @@ static func cost(cc: Dictionary, id: String, lv: int) -> float:
 
 
 static func _now(s: BattleSim, id: String) -> float:
-	return value(s.cc, id, int(s.tower_levels.get(id, 0)))
+	return value(s.cc, id, int(s.tower_levels.get("fire_torches" if id == "burn" else id, 0)))
 
 
 # ---------- light ----------
@@ -69,6 +78,8 @@ static func light(s: BattleSim) -> float:
 	# after the Great Flame the camp stays bright for a while, so more orcs can be hit (Wesley, 2026-12-24);
 	# the last second fades back
 	var glow := float(s.camp.get("glow", 0.0))
+	if float(s.camp.ring) > 0.0:
+		r = maxf(r, float(s.camp.ring))
 	if glow > 0.0:
 		r = maxf(r, lerpf(r, float(c.flame_r), clampf(glow, 0.0, 1.0)))
 	return r
@@ -100,31 +111,49 @@ static func step(s: BattleSim, dt: float) -> void:
 			t.left -= dt
 	m.torches = m.torches.filter(func(t): return t.left > 0.0)
 	_mark(s)
+	_burn(s, dt)
 	m.torch_t -= dt
 	if m.torch_t <= 0.0:
 		m.torch_t = _now(s, "fire_speed") if _throw(s) else 0.5
 	_great_flame(s, dt)
 
 
-## Which orcs are lit: by the bonfire, a torch on the ground, a hero next to them, or because they
-## fight a hero.
-static func _mark(s: BattleSim) -> void:
-	var spots: Array = [[centre(s), float(s.camp.light)]]
+## Is p lit by the bonfire, the Great Flame's ring or a torch on the ground? Nothing else gives light
+## (Wesley, 2026-12-26). torch_only: by a torch.
+static func lit(s: BattleSim, p: Vector2, torch_only := false) -> bool:
+	if not torch_only and p.distance_squared_to(centre(s)) <= float(s.camp.light) * float(s.camp.light):
+		return true
+	var r := float(s.cc.camp.torch_r)
 	for t in s.camp.torches:
-		if t.air <= 0.0:
-			spots.append([Vector2(t.x, t.y), float(s.cc.camp.torch_r)])
-	for u in s.units:
-		if u.team > 0:
-			spots.append([Vector2(u.x, u.y), float(s.cc.camp.hero_light)])
+		if t.air <= 0.0 and p.distance_squared_to(Vector2(t.x, t.y)) <= r * r:
+			return true
+	return false
+
+
+## Which orcs are lit, and which ones a torch sets on fire (torches don't add up).
+static func _mark(s: BattleSim) -> void:
 	for o in s.units:
 		if o.team > 0:
 			continue
 		var p := Vector2(o.x, o.y)
-		o.lit = o.tg != null
-		for q in spots:
-			if o.lit:
-				break
-			o.lit = p.distance_squared_to(q[0]) <= q[1] * q[1]
+		if lit(s, p, true):
+			o.lit = true
+			o.burn = float(s.cc.camp.burn_s)
+		else:
+			o.lit = lit(s, p)
+
+
+## Burning orcs lose life every BURN_EVERY s, in the dark too, until burn_s after the torch's light.
+static func _burn(s: BattleSim, dt: float) -> void:
+	var dmg := _now(s, "burn") * (1.0 + s.tower_bonus) * BURN_EVERY
+	for o in s.units:
+		if o.team > 0 or float(o.get("burn", 0.0)) <= 0.0:
+			continue
+		o.burn = float(o.burn) - dt
+		o.burn_t = float(o.get("burn_t", BURN_EVERY)) - dt
+		if o.burn_t <= 0.0:
+			o.burn_t += BURN_EVERY
+			o.hp -= dmg * (1.0 - o.shield)
 
 
 ## Throws the torches of one round, each where it lights most orcs. False when no orc is in the dark.
@@ -252,8 +281,36 @@ static func _orc(s: BattleSim, u: Dictionary, dt: float) -> void:
 			u.hp = 0.0
 
 
-## Heroes go for the closest lit orc near the camp, and back to the fire when there is none.
+## Where hero number i waits: one side of the triangle around the fire. When the light is smaller
+## than that, closer to the fire, so nobody waits in the dark.
+static func home(s: BattleSim, i: int) -> Vector2:
+	var list: Array = s.cc.camp.homes
+	var h: Array = list[posmod(i, list.size())]
+	var mid := centre(s)
+	return mid + (Vector2(float(h[0]), float(h[1])) - mid).limit_length(maxf(float(s.camp.light) - 0.5, 0.0))
+
+
+## Can hero u walk to orc o, up to `reach` from it, without a step in the dark?
+static func _bright_way(s: BattleSim, u: Dictionary, o: Dictionary, reach: float) -> bool:
+	var from := Vector2(u.x, u.y)
+	var d := Vector2(o.x, o.y) - from
+	var go := maxf(0.0, d.length() - reach)
+	var n := int(ceil(go))
+	for k in n:
+		if not lit(s, from + d.normalized() * go * (k + 1) / n):
+			return false
+	return true
+
+
+## Heroes go for the closest lit orc near the camp that they can reach in the light, and back to their
+## place when there is none. In the dark a hero never fights: back to the light first (Wesley, 2026-12-26).
 static func _hero(s: BattleSim, u: Dictionary, dt: float) -> void:
+	var place := home(s, int(u.get("home_i", 0)))
+	if not lit(s, Vector2(u.x, u.y)):
+		u.tg = null
+		u.prey = null
+		s._walk_to(u, place.x, place.y, dt)
+		return
 	if u.def.role == "s":
 		s._support(u, dt)
 	else:
@@ -272,15 +329,16 @@ static func _hero(s: BattleSim, u: Dictionary, dt: float) -> void:
 		o = null
 		var mid := centre(s)
 		var bd := 1e9
+		var arm := float(u.range) * 0.7 if u.def.role == "s" else float(u.range) + float(u.r)
 		for e in s.units:
 			if e.team < 0 and e.hp > 0 and e.get("lit", false) and mid.distance_to(Vector2(e.x, e.y)) < float(s.cc.camp.hero_leash):
 				var d := Vector2(e.x - u.x, e.y - u.y).length_squared()
-				if d < bd:
+				if d < bd and _bright_way(s, u, e, arm):
 					bd = d
 					o = e
 		u.prey = o
 	if o == null:
-		s._walk_to(u, float(u.home_x), float(s.cc.hero_row), dt)
+		s._walk_to(u, place.x, place.y, dt)
 	elif u.def.role != "s" or Vector2(o.x - u.x, o.y - u.y).length() > float(u.range) * 0.7:
 		s._walk_to(u, o.x, o.y, dt)
 

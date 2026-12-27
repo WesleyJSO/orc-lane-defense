@@ -82,7 +82,7 @@ func _draw_over(now: float) -> void:
 			Art.draw_prop(self, "flame", at, (1.15 + 0.25 * sin(now * 11.0 + i * 2.0)) * sc, Color(1, 1, 1, a))
 
 
-## The big wooden gate and the empty tower pads on the wall.
+## The big wooden gate and the tower spots.
 func draw_wall_extra(l: Control) -> void:
 	var c: Dictionary = sim.cc
 	if not sim.camp.is_empty():
@@ -99,15 +99,18 @@ func draw_wall_extra(l: Control) -> void:
 
 
 func _draw_pads(l: Control, c: Dictionary) -> void:
-	# every wall spot without a tower (the player picks the spot, so built ones can be anywhere)
+	# every tower spot, also under the built ones: flat field stones at the camp, the round stone foot of
+	# a turret at the castle (Wesley, 2026-12-27)
 	var used := {}
 	for i in sim.towers.size():
 		used[int(sim.tower_pads[i]) if i < sim.tower_pads.size() else i] = true
 	for i in c.pads.size():
-		if used.has(i):
-			continue
 		var p: Array = c.pads[i]
-		Art.draw_prop(l, "emptypad", to_screen(float(p[0]), float(p[1])), 0.95 * sc)
+		var at := to_screen(float(p[0]), float(p[1]))
+		if sim.camp.is_empty():
+			Art.draw_prop(l, "wallspot%d" % (i % 2), at, 1.15 * sc)
+		else:
+			Art.draw_turned(l, "campspot%d" % (i % 2), at, (1.2 if used.has(i) else 1.1) * sc, i * 1.3)
 
 
 ## The Warlord Hunt has its own ground (HuntView): no road, trees, wall or darkness.

@@ -4494,12 +4494,12 @@
   "ko": "횃불 추가",
   "zh_TW": "更多火把"
  },
- "More torches in each throw.": {
-  "pt": "Mais tochas em cada jogada.",
-  "es": "Más antorchas en cada lanzamiento.",
-  "ja": "一度に投げるたいまつが増える。",
-  "ko": "한 번에 던지는 횃불이 늘어납니다.",
-  "zh_TW": "每次投出更多火把。"
+ "Torches burn orcs. More damage per level, and more torches at some levels.": {
+  "pt": "As tochas queimam os orcs. Mais dano a cada nível e mais tochas em alguns níveis.",
+  "es": "Las antorchas queman a los orcos. Más daño en cada nivel y más antorchas en algunos niveles.",
+  "ja": "たいまつがオークを燃やす。レベルごとにダメージが増え、一部のレベルでたいまつも増える。",
+  "ko": "횃불이 오크를 태웁니다. 레벨마다 피해가 늘고, 일부 레벨에서 횃불도 늘어납니다.",
+  "zh_TW": "火把會燒傷獸人。每級傷害提升，部分等級還會增加火把。"
  },
  "Faster torches": {
   "pt": "Tochas mais rápidas",
