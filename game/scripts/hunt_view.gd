@@ -38,6 +38,15 @@ const FISTS := 4
 const CHAIN_HAND := [Vector2(1.12, -0.72), Vector2(0.8, -0.6), Vector2(0.35, -0.45), Vector2(0.2, -1.0), Vector2(0.15, -1.25),
 	Vector2(1.4, -0.1), Vector2(1.2, -0.92), Vector2(0.5, -1.15), Vector2(1.7, -0.5)]
 const BALL := {REST: Vector2(1.95, -0.95), LIFT: Vector2(1.85, -0.2), BACK: Vector2(2.1, 0.35), SWING: Vector2(1.5, -1.45), HIT: Vector2(0.1, -2.05), BEATEN: Vector2(2.5, -1.35)}
+## His stomp (HuntBattle._stomp): the lava wave runs out from his feet and hardens on the towers it meets.
+const CROUCH_S := 0.5        # s he bends his knees before the jump
+const WAVE_FROM := 3.0       # S from his feet where the wave comes out from under the floor
+const WAVE_SPEED := 11.0     # S/s
+const LAVA_R := 8.25         # the lava ends here
+const CRUST_R := 1.32        # radius of a tower's base
+const CRACK_S := 0.45        # s the crust takes to break off
+const CRUST_COLS := [Color("ff7a22"), Color("8a3a1c"), Color("4a3432")]   # hot, cooling, cold
+const HOT := Color("ffb347")
 const BITS_S := 0.8          # s a broken piece flies
 const POP_S := 0.9           # s a number or "Dodged!" stays
 const NUMBER_EVERY := 0.6    # s of damage added up in one number
@@ -72,6 +81,12 @@ var _walk := 0.0             # steps while he turns
 var _amp := 0.0
 var _turn := 0.0
 var _face := 0.0
+var _stomped := -99.0        # when his feet last hit the ground
+var _wave := false           # that stomp threw up lava
+var _crust_on := false
+var _crusted := {}           # tower place -> when the lava reached it for the first time
+var _hot := {}               # tower place -> when the lava last reached it
+var _cracked := {}           # tower place -> when its crust broke
 var _boss_id: Variant = null # the hunt these belong to
 var _waited := false         # he stood in view before the first pick: no jump into the crater
 var _landed := false         # the thud of his jump was shown
@@ -95,6 +110,8 @@ func clear() -> void:
 	_rings.clear()
 	_marks.clear()
 	_ghosts.clear()
+	_crusted.clear()
+	_cracked.clear()
 	_boss_id = null
 	_shake = 0.0
 	_seen = -1.0
@@ -123,6 +140,8 @@ func sync(sim: BattleSim, delta: float) -> void:
 					"blow":
 						_struck = t
 						_blow_lands(sim)
+					"stomp":
+						_stomp_lands(sim)
 					"helm", "shoulder", "weapon":
 						_shatter(sim, str(e.part))
 	for l in [_bits, _pops, _dust, _rings, _marks]:
@@ -135,7 +154,7 @@ func sync(sim: BattleSim, delta: float) -> void:
 	_pops = _pops.filter(func(x): return x.t < POP_S)
 	_dust = _dust.filter(func(x): return x.t < DUST_S)
 	_rings = _rings.filter(func(x): return x.t < x.time)
-	_marks = _marks.filter(func(x): return x.t < MARK_S)
+	_marks = _marks.filter(func(x): return x.t < float(x.get("time", MARK_S)))
 	_ghosts = _ghosts.filter(func(x): return x.t < GHOST_S)
 	for g in _ghosts:
 		g.t += delta
@@ -149,6 +168,7 @@ func sync(sim: BattleSim, delta: float) -> void:
 			_leaps.erase(int(u.id))
 	_shake = maxf(0.0, _shake - delta * 1.1)
 	_move(sim, delta)
+	_sync_crust(sim)
 	# his lost life as numbers, added up so that fast towers do not fill the screen
 	var hp := float(b.hp)
 	if _seen >= 0.0 and hp < _seen and int(sim.hunt.phase) != HuntBattle.ENTER:
@@ -168,6 +188,7 @@ func _new_boss(sim: BattleSim) -> void:
 	_lean = 0.0
 	_amp = 0.0
 	_struck = -9.0
+	_stomped = -99.0
 	_face = float(sim.hunt.boss.face)
 	_ball = BALL[REST]
 	_waited = false
@@ -208,6 +229,8 @@ func _move(sim: BattleSim, delta: float) -> void:
 	elif not h.blow.is_empty():
 		var left := float(h.blow.t) + sim.lag
 		_pose = LIFT if float(h.blow.time) - left < 0.15 else (DOWN if left < 0.12 else RAISED)
+	elif _to_stomp(sim) < float(sim.cc.hunt.jump_s) + CROUCH_S:
+		_pose = LIFT
 	elif t - _struck < LAND_S:
 		_pose = LANDED
 	elif t - _struck < LAND_S + 0.15:
@@ -257,6 +280,56 @@ func _move_ball(sim: BattleSim, delta: float) -> void:
 			_ball = _ball.lerp(BALL.get(_pose, BALL[REST]), minf(1.0, delta * pace))
 
 
+## Seconds until his feet land; INF when he does not stomp.
+static func _to_stomp(sim: BattleSim) -> float:
+	var h: Dictionary = sim.hunt
+	if int(h.phase) != HuntBattle.FIGHT or float(h.stun) > 0.0 or not h.blow.is_empty() or float(h.land) > 0.0 or sim.towers.is_empty():
+		return INF
+	if not HuntBattle.jumping(sim) and not HuntBattle._heroes(sim).is_empty():
+		return INF
+	return float(h.stomp_t) + sim.lag
+
+
+## His feet come down: with nobody in front of him the lava jumps, too.
+func _stomp_lands(sim: BattleSim) -> void:
+	var b: Dictionary = sim.hunt.boss
+	var at := Vector2(b.x, b.y)
+	_stomped = t
+	_wave = float(sim.hunt.crust) > 0.0
+	_thud(at, 2.6, Color("ffd9a0"))
+	_shake = 0.4
+	_marks.append({"at": at, "from": 1.6, "r": 3.6, "t": 0.0, "hot": true, "time": 3.0})
+	if _wave:
+		_pop(at - Vector2(0, 2.6), TranslationServer.translate("STOMP!"), EMBER, 1.5, "", true)
+
+
+static func _tower_at(tw: Dictionary) -> Vector2:
+	return Vector2(tw.x, tw.y)
+
+
+## The crust starts when the wave gets to a tower and breaks off when its time is over.
+func _sync_crust(sim: BattleSim) -> void:
+	var on := float(sim.hunt.crust) > 0.0
+	var b: Dictionary = sim.hunt.boss
+	for tw in sim.towers:
+		var at := _tower_at(tw)
+		var hit := _stomped + 0.05 + maxf(0.0, at.distance_to(Vector2(b.x, b.y)) - WAVE_FROM) / WAVE_SPEED
+		if on and _wave and t >= hit and float(_hot.get(at, -99.0)) < hit:
+			_hot[at] = t
+			if not _crusted.has(at):
+				_crusted[at] = t
+				_cracked.erase(at)
+				_pop(at - Vector2(0, 1.7), TranslationServer.translate("Slower!"), HOT, 0.85)
+	if _crust_on and not on:
+		for at in _crusted:
+			_cracked[at] = t
+		_crusted.clear()
+	_crust_on = on
+	for at in _cracked.keys():
+		if t - float(_cracked[at]) >= CRACK_S:
+			_cracked.erase(at)
+
+
 ## Something heavy hits the ground.
 func _thud(at: Vector2, r: float, col := EMBER) -> void:
 	_shake = maxf(_shake, 0.3)
@@ -300,8 +373,8 @@ static func _stand_y(sim: BattleSim) -> float:
 	return HuntBattle.center(sim).y - float(sim.cc.hunt.up)
 
 
-func _pop(at: Vector2, text: String, col: Color, fs: float, icon := "") -> void:
-	_pops.append({"at": at, "text": text, "t": 0.0, "col": col, "fs": fs, "icon": icon})
+func _pop(at: Vector2, text: String, col: Color, fs: float, icon := "", title := false) -> void:
+	_pops.append({"at": at, "text": text, "t": 0.0, "col": col, "fs": fs, "icon": icon, "title": I18n.ui_font(true, true) if title else null})
 
 
 ## Where the pieces of a part are now, in S.
@@ -330,19 +403,16 @@ func draw_under(v: EventView) -> void:
 	v.draw_rect(Rect2(Vector2.ZERO, v.size), EDGE)
 	v.draw_texture_rect(CRATER_TEX, Rect2(v.to_screen(CRATER.position.x, CRATER.position.y), CRATER.size * v.sc), false)
 	_draw_bubbles(v, c)
+	_draw_wave(v, c)
 	var k := float(h.floor_r) / FLOOR_R
 	var side := FLOOR_S * k * v.sc
 	var glow := 0.5 + 0.5 * sin(t * 2.2)
 	if h.fury:   # the lava rises: its edge glows
 		v.draw_circle(v.to_screen(c.x, c.y), float(h.floor_r) * v.sc * 1.045, Color(1.0, 0.75, 0.3, 0.5 + 0.4 * glow))
 	v.draw_texture_rect(FLOOR_TEX, Rect2(v.to_screen(c.x, c.y) - Vector2(side, side) / 2.0, Vector2(side, side)), false)
-	# lava rocks still free for a tower
-	var used := {}
-	for i in sim.tower_pads:
-		used[int(i)] = true
-	for i in sim.cc.pads.size():
-		if not used.has(i):
-			Art.draw_prop(v, "emptypad", v.to_screen(float(sim.cc.pads[i][0]), float(sim.cc.pads[i][1])), 0.95 * v.sc)
+	for at in _crusted:   # hot light around the towers' feet
+		var a := clampf((t - float(_crusted[at])) * 5.0, 0.0, 1.0) * (0.8 + 0.2 * sin(t * 6.0))
+		Art.draw_prop(v, "glow", v.to_screen(at.x, at.y), CRUST_R * 1.9 * v.sc, Color(1.0, 0.42, 0.12, 0.8 * a))
 	_draw_marks(v, c, float(h.floor_r))
 	_draw_areas(v, h.blow, sim.lag)
 
@@ -357,11 +427,84 @@ func _draw_bubbles(v: EventView, c: Vector2) -> void:
 		v.draw_arc(v.to_screen(at.x, at.y), (0.1 + 0.4 * age) * v.sc, 0.0, TAU, 16, Color(1.0, 0.87, 0.5, 0.8 * (1.0 - age)), maxf(1.5, 0.1 * v.sc))
 
 
+## The wave of a stomp: rings on the lava, running out from his feet (the floor is drawn over it).
+func _draw_wave(v: EventView, c: Vector2) -> void:
+	var r := WAVE_FROM + (t - _stomped) * WAVE_SPEED
+	if not _wave or r > 15.0:
+		return
+	var from := Vector2(v.sim.hunt.boss.x, v.sim.hunt.boss.y)
+	var fade := clampf((15.0 - r) / 4.0, 0.0, 1.0)
+	for l in [[0.0, 0.95, Color("ff5a14"), 0.55], [-0.15, 0.5, HOT, 0.9], [-0.05, 0.2, Color("fff1b8"), 1.0]]:
+		var pts := PackedVector2Array()
+		for i in 73:
+			var p := from + Vector2.from_angle(i * TAU / 72.0) * (r + float(l[0]))
+			if p.distance_to(c) < LAVA_R - float(l[1]) * 0.5:
+				pts.append(v.to_screen(p.x, p.y))
+				continue
+			_line(v, pts, Color(l[2], float(l[3]) * fade), float(l[1]) * v.sc)
+			pts.clear()
+		_line(v, pts, Color(l[2], float(l[3]) * fade), float(l[1]) * v.sc)
+
+
+static func _line(v: EventView, pts: PackedVector2Array, col: Color, w: float) -> void:
+	if pts.size() > 1:
+		v.draw_polyline(pts, col, w)
+
+
+## Hardened lava on a tower's base: hot at first, then dark with glowing cracks. off 0..1 = breaking away.
+func _draw_crust(v: EventView, at: Vector2, since: float, heat: float, off: float) -> void:
+	var c := v.to_screen(at.x, at.y)
+	var seed_ := at.x * 3.1 + at.y * 1.7
+	var cool := clampf((heat - 0.5) / 2.2, 0.0, 1.0)
+	var col: Color = (CRUST_COLS[0] as Color).lerp(CRUST_COLS[1], minf(1.0, cool * 2.0)).lerp(CRUST_COLS[2], maxf(0.0, cool * 2.0 - 1.0))
+	var a := 1.0 - off
+	for j in 9:
+		var q := _noise(seed_ + j)
+		var ang := j * TAU / 9.0 + q * 0.4
+		var r := CRUST_R * (0.25 + 0.13 * _noise(seed_ + j * 3.0)) * clampf(since * 6.0 - j * 0.12, 0.0, 1.0) * (1.0 - 0.5 * off) * v.sc
+		if r < 1.0:
+			continue
+		var p := c + Vector2.from_angle(ang) * CRUST_R * (1.02 + 0.12 * q + off) * v.sc
+		var pts := PackedVector2Array()
+		for i in 9:
+			pts.append(p + Vector2.from_angle(i * TAU / 9.0 + j) * r * (1.0 + 0.16 * sin(i * 2.3 + j * 5.0)))
+		v.draw_colored_polygon(pts, Color(col, a))
+		pts.append(pts[0])
+		v.draw_polyline(pts, Color(Art.INK, a), maxf(2.0, 0.1 * v.sc))
+		var glow := Color(Color("fff1b8").lerp(EMBER, cool), a)
+		var w := maxf(1.5, 0.075 * v.sc)
+		v.draw_polyline(PackedVector2Array([p + Vector2(-0.5, -0.1) * r, p + Vector2(-0.05, 0.15) * r, p + Vector2(0.2, -0.35) * r]), glow, w)
+		v.draw_line(p + Vector2(-0.05, 0.15) * r, p + Vector2(0.3, 0.45) * r, glow, w)
+
+
+## A fixed 0..1 for a place, the same in every frame.
+static func _noise(n: float) -> float:
+	return fposmod(sin(n * 127.1) * 43758.5, 1.0)
+
+
+## Crust, sparks and the orange arc (time left) of every slowed tower.
+func _draw_crusts(v: EventView) -> void:
+	var left := clampf((float(v.sim.hunt.crust) + v.sim.lag) / float(v.sim.cc.hunt.crust_s), 0.0, 1.0)
+	for at in _crusted:
+		var heat := t - float(_hot[at])
+		_draw_crust(v, at, t - float(_crusted[at]), heat, 0.0)
+		var c := v.to_screen(at.x, at.y)
+		if heat < 0.5:
+			for j in 10:
+				var d := Vector2.from_angle(_noise(j + at.x) * TAU) * CRUST_R * (0.8 + heat * 3.0 * (0.5 + _noise(j * 7.0 + at.y)))
+				v.draw_circle(c + (d - Vector2(0, heat * 0.75)) * v.sc, 0.14 * v.sc, Color(Art.INK, 1.0 - heat / 0.5))
+				v.draw_circle(c + (d - Vector2(0, heat * 0.75)) * v.sc, 0.09 * v.sc, Color(HOT if j % 2 else Color("ff6a1f"), 1.0 - heat / 0.5))
+		for l in [[0.27, Art.INK], [0.14, HOT]]:
+			v.draw_arc(c, CRUST_R * 1.38 * v.sc, -PI / 2.0, -PI / 2.0 + TAU * left, 40, l[1], float(l[0]) * v.sc)
+	for at in _cracked:
+		_draw_crust(v, at, 9.0, 9.0, clampf((t - float(_cracked[at])) / CRACK_S, 0.0, 1.0))
+
+
 ## Cracks that a blow leaves in the floor for a moment.
 func _draw_marks(v: EventView, c: Vector2, floor_r: float) -> void:
 	for m in _marks:
 		var grow := clampf(float(m.t) / 0.2, 0.0, 1.0)
-		var a := 1.0 - pow(float(m.t) / MARK_S, 2.0)
+		var a := 1.0 - pow(float(m.t) / float(m.get("time", MARK_S)), 2.0)
 		for i in 11:
 			var ang := i * TAU / 11.0 + 0.2
 			var pts := PackedVector2Array()
@@ -518,8 +661,20 @@ func draw_boss(v: EventView, u: Dictionary) -> void:
 		breath += 0.02 * sin(t * 11.0)
 	if not h.blow.is_empty():   # he strains under the raised weapon
 		ang += 0.025 * sin(t * 40.0) * clampf(1.0 - float(h.blow.t) / float(h.blow.time), 0.0, 1.0)
+	var to_stomp := _to_stomp(v.sim)
+	var jump_s := float(v.sim.cc.hunt.jump_s)
+	if to_stomp < jump_s:   # both feet off the ground
+		var high := sin(PI * clampf(1.0 - to_stomp / jump_s, 0.0, 1.0))
+		size = 1.0 + 0.42 * high
+		shade = 1.0 - 0.4 * high
+	elif to_stomp < jump_s + CROUCH_S:
+		breath -= 0.13 * clampf((jump_s + CROUCH_S - to_stomp) / (CROUCH_S * 0.7), 0.0, 1.0)
+	elif t - _stomped < 0.8:
+		breath -= 0.2 * exp(-(t - _stomped) * 7.0) * cos((t - _stomped) * 16.0)
 	ang += 0.05 * _amp * sin(_walk)
 	Art.draw_prop(v, "dot", c + Vector2(0, 0.35 * v.sc), r * 1.75 * shade, Color(0, 0, 0, 0.4 * tint.a * shade), 0.85)
+	c.y -= maxf(0.0, size - 1.0) * 1.5 * v.sc if to_stomp < jump_s else 0.0
+	var wide := 0.18 if t - _stomped < 0.6 else 0.0   # his feet stay apart for a moment
 	var stunned: bool = float(h.stun) > 0.0 and phase == HuntBattle.FIGHT
 	if stunned:
 		ang += 0.16 * sin(t * 3.4)
@@ -529,7 +684,7 @@ func draw_boss(v: EventView, u: Dictionary) -> void:
 	var arms := "arms%d_%d_%d" % [kind, _pose, 1 if whole or kind == CHAIN else 0]
 	var top: bool = meta().top.has(float(_pose))
 	for side in [-1.0, 1.0]:
-		_layer(v, "foot", r, tint, body * Transform2D(0.0, Vector2(side * 0.52, -0.42 + side * 0.4 * _amp * sin(_walk)) * r))
+		_layer(v, "foot", r, tint, body * Transform2D(0.0, Vector2(side * (0.52 + wide), -0.42 + side * 0.4 * _amp * sin(_walk)) * r))
 	var sway := 0.05 * sin(t * 1.7) - 0.16 * _turn
 	_layer(v, "cape%d" % kind, r, tint, body * Transform2D(Vector2(1, 0), Vector2(sway, 1.0 + 0.03 * sin(t * 2.3)), Vector2.ZERO))
 	_layer(v, "body%d" % kind, r, tint, body)
@@ -602,6 +757,7 @@ func _draw_focus(v: EventView, part: String) -> void:
 # ---------- over the units ----------
 
 func draw_over(v: EventView) -> void:
+	_draw_crusts(v)
 	for x in _dust:
 		var k := float(x.t) / DUST_S
 		for i in 9:
@@ -628,8 +784,8 @@ func draw_over(v: EventView) -> void:
 		var x := fposmod(i * 0.3819, 1.0) * v.size.x + sin(t * 1.3 + i) * 0.5 * v.sc
 		var at := Vector2(x, v.size.y * (1.05 - 1.1 * age))
 		v.draw_circle(at, (0.06 + 0.05 * (i % 3)) * v.sc, Color(EMBER, 0.85 * sin(PI * age)))
-	var font := v.get_theme_font("font", "Label")
 	for p in _pops:
+		var font: Font = p.title if p.title != null else v.get_theme_font("font", "Label")
 		var k := float(p.t) / POP_S
 		var fs := int(maxf(16.0, float(p.fs) * v.sc))
 		var w := font.get_string_size(p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

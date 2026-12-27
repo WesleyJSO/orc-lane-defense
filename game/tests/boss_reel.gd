@@ -14,6 +14,7 @@ var kind := 0
 var frames: Array = []
 var hold := true        # the boss's life and armour stay as they are
 var wait_blow := true   # no big hit until asked
+var safe := true        # nobody falls
 
 
 func _ready() -> void:
@@ -33,12 +34,15 @@ func _ready() -> void:
 	s = Events.sim
 	s.fx_on = true
 	view = EventView.new()
+	view.theme = Theme.new()   # the font of the game
+	view.theme.default_font = I18n.ui_font()
 	view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(view)
 	await get_tree().process_frame
 	view.size = get_viewport().get_visible_rect().size
 	for k in 5:
 		await _boss(k)
+	await _stomp()
 	var f := FileAccess.open(out + "/reel.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(frames))
 	f.close()
@@ -81,6 +85,34 @@ func _boss(k: int) -> void:
 	while int(s.hunt.phase) != HuntBattle.FALL:
 		await _film("fury", DT)
 	await _film("fall", float(s.cc.hunt.fall_s) - 0.05)
+
+
+## The last hero falls: he stomps, lava slows the towers, until a hero is back. b5, in Portuguese.
+func _stomp() -> void:
+	kind = 5
+	n = 0
+	hold = true
+	wait_blow = true
+	TranslationServer.set_locale("pt")
+	Events.st.pads = ["ballista", "cannon", "lightning", "arrow"]
+	Events.st.slots = {"ballista": 0, "cannon": 1, "lightning": 3, "arrow": 4}
+	Events.st.heroes = ["captain"]
+	for id in Events.st.pads:
+		Events.st.levels[id] = 14
+	Events._refresh_sim()
+	s.state = "running"
+	s.start_castle(s.cc, 46)
+	await _film("enter", float(s.cc.hunt.enter_s) + 0.2)
+	await _film("hit", 2.5)
+	safe = false
+	for u in s.units:
+		if u.team > 0:
+			u.hp = 0.01
+	while s._hero_dead.is_empty():
+		await _film("hit", DT)
+	await _film("stomp", float(s.cc.hunt.respawn))
+	safe = true
+	await _film("back", 3.0)
 
 
 ## Leaves only these heroes (by place) on the floor; the others do not come back meanwhile.
@@ -142,7 +174,7 @@ func _film(label: String, secs: float) -> void:
 		s.step(DT)
 		s.state = "running"
 		for u in s.units:
-			if u.team > 0:
+			if u.team > 0 and safe:
 				u.hp = u.maxhp
 		if hold and int(s.hunt.phase) == HuntBattle.FIGHT:
 			b.hp = hp

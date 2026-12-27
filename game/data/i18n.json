@@ -4732,13 +4732,6 @@
   "ko": "시간 초과! 보스 %d에 다시 도전.",
   "zh_TW": "時間到! 再戰首領 %d。"
  },
- "The heroes fell! Boss %d again.": {
-  "pt": "Os heróis caíram! Chefe %d de novo.",
-  "es": "¡Los héroes cayeron! Jefe %d otra vez.",
-  "ja": "英雄が倒れた! ボス %d にもう一度。",
-  "ko": "영웅이 쓰러졌습니다! 보스 %d에 다시 도전.",
-  "zh_TW": "英雄倒下了! 再戰首領 %d。"
- },
  "%s defeated!": {
   "pt": "%s derrotado!",
   "es": "¡%s derrotado!",
@@ -4753,12 +4746,12 @@
   "ko": "바위 파괴자",
   "zh_TW": "碎岩者"
  },
- "Twin Blades": {
-  "pt": "Duas-Lâminas",
-  "es": "Dos Filos",
-  "ja": "双刃",
-  "ko": "쌍날",
-  "zh_TW": "雙刃"
+ "Butcher": {
+  "pt": "Carniceiro",
+  "es": "Carnicero",
+  "ja": "肉切り",
+  "ko": "도살자",
+  "zh_TW": "屠夫"
  },
  "Prestige: the hunt goes back to boss 1, towers and heroes to Lv %d, event gold and hunt upgrades to 0. Your best level stays for the ranking.": {
   "pt": "Prestígio: a caçada volta ao chefe 1, torres e heróis ao Nv %d, ouro do evento e melhorias da caçada a 0. Seu melhor nível continua valendo no ranking.",
@@ -5411,12 +5404,26 @@
   "ko": "테스트 이벤트: 이 휴대폰에만 있는 가상 플레이어, 보상 없음.",
   "zh_TW": "測試活動：僅此手機上的虛構玩家，沒有獎勵。"
  },
- "Chain Dragger": {
-  "pt": "Arrasta-Corrente",
-  "es": "Arrastracadenas",
-  "ja": "鎖引き",
-  "ko": "사슬 끌이",
-  "zh_TW": "拖鏈者"
+ "Jailer": {
+  "pt": "Carcereiro",
+  "es": "Carcelero",
+  "ja": "看守",
+  "ko": "간수",
+  "zh_TW": "獄卒"
+ },
+ "STOMP!": {
+  "pt": "PISÃO!",
+  "es": "¡PISOTÓN!",
+  "ja": "踏みつけ!",
+  "ko": "짓밟기!",
+  "zh_TW": "踐踏!"
+ },
+ "Slower!": {
+  "pt": "Mais lenta!",
+  "es": "¡Más lenta!",
+  "ja": "減速!",
+  "ko": "느려짐!",
+  "zh_TW": "變慢!"
  },
  "Lava Fist": {
   "pt": "Punho-de-Lava",

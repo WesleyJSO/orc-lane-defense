@@ -349,7 +349,7 @@ IC['Castle upgrades'].up_chest=['War chest',D2.war1,'More event gold.'];
 const bHorns=B('M9 20C2 19 0 11 2 3c4 6 7 7 12 8zM39 20c7-1 9-9 7-17-4 6-7 7-12 8z','bone',{li:1,sh:1.500}), bHelm=bHorns+B('M8 27C8 13 14 7 24 7s16 6 16 20v12l-9 5V31H17v13l-9-5z','iron')+L('M24 7v17','gold',3)+L('M9 27h30','ink',2.200);
 IC['Warlord Hunt']={
  hunt_boss:['Boss',bHorns+at(orc,2.400,6,.9),'The boss of this hunt and his life.'],
- hunt_break:['Break',bHelm+T('M25 9l-5 9 8 6-6 8 5 8','ember',3),'Breaks the armour of the boss faster.'],
+ hunt_break:['Break',bHorns+B('M8 27C8 13 14 7 24 7l-3 6 5 4-4 7 1 3zM8 27h15l-1 4h-5v13l-9-5z','iron')+'<g transform="translate(2.500 -1) rotate(7 32 26)">'+B('M27 7.300C36 8.500 40 15 40 27v12l-9 5V31h-5l1-4-1-3 4-7-5-4z','iron')+L('M28.500 27h11','ink',2.2)+'</g>','Breaks the armour of the boss faster.'],
  hunt_dodge:['Dodge',minis(boot,B('M4 17h20V6l21 18-21 18V31H4z','green'),.94,.6),'Chance to get out of the big blow.'],
  hunt_helm:['Boss helmet',bHelm,'Broken: the boss is stunned for a moment.'],
  hunt_shoulder:['Shoulder pads',B('M11 18L5 5l14 7zM21 11l3-9 6 9zM35 15l10-8-4 15z','bone',{li:1,sh:1.500})+B('M5 36C5 17 14 9 25 9s18 9 18 27l-9 4c0-9-4-13-10-13s-9 4-10 13z','iron')+F(O(24,18,2.600),'gold'),'Broken: every hit hurts the boss more.'],
