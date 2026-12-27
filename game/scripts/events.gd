@@ -737,7 +737,7 @@ func castle_step(delta: float) -> void:
 ## Words under VICTORY! and DEFEAT; an event with its own mechanic adds its own here.
 func _won_text(s: BattleSim, done: int) -> String:
 	if s.is_hunt():
-		return tr("%s fell!") % boss_name(s, done)
+		return tr("%s defeated!") % boss_name(s, done)
 	if not s.camp.is_empty():
 		return tr("Night %d cleared") % done
 	return tr("Level %d cleared") % done

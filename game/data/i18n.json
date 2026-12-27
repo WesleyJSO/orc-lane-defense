@@ -4739,12 +4739,12 @@
   "ko": "영웅이 쓰러졌습니다! 보스 %d에 다시 도전.",
   "zh_TW": "英雄倒下了! 再戰首領 %d。"
  },
- "%s fell!": {
-  "pt": "%s caiu!",
-  "es": "¡%s cayó!",
+ "%s defeated!": {
+  "pt": "%s derrotado!",
+  "es": "¡%s derrotado!",
   "ja": "%s を倒した!",
   "ko": "%s 처치!",
-  "zh_TW": "%s 倒下了!"
+  "zh_TW": "擊敗 %s!"
  },
  "Rock Breaker": {
   "pt": "Quebra-Rocha",
