@@ -1713,3 +1713,4 @@ func test_i18n() -> void:
 	ok(missing == 0, "every text translated in 5 languages")
 	for l in ["ja", "ko", "zh_TW"]:
 		ok(FileAccess.file_exists("res://fonts/cjk_%s.otf" % l), "CJK font for " + l)
+
