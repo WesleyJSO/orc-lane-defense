@@ -519,11 +519,11 @@ func _ready() -> void:
 	Events.st.levels = lv0
 	main.event_ui.close()
 	await get_tree().process_frame
-	Events.st.offer.ids[0] = "ballista"  # fixed picks: with a random weak pair the climb below can take longer
+	Events.st.offer.ids[0] = "ballista" if t0 != "ballista" else "arrow"  # never the first pick again; fixed picks: with a random weak pair the climb below can take longer
 	Events.pick_offer(Events.st.offer.ids[0])
 	ok(Events.st.pads.size() == 2 and Events.st.offer.is_empty() and Events.sim.towers.size() == 2, "tower built on pad 2")
 	ok(Events.build("hero") and Events.st.offer.kind == "hero", "new hero spot offers heroes")
-	Events.st.offer.ids[0] = "ranger"
+	Events.st.offer.ids[0] = "ranger" if not Events.st.heroes.has("ranger") else "captain"
 	Events.pick_offer(Events.st.offer.ids[0])
 	ok(Events.st.heroes.size() == 2, "hero hired")
 	for uid in Events.st.pads + Events.st.heroes:
