@@ -1,6 +1,6 @@
 extends SceneTree
 ## The speed-ups must not change how battles end: the same maps with and without them.
-##   godot --headless --path game --script res://tools/perf/battles.gd -- <map> <opts: none|all> <steps/s>
+##   godot --headless --path game --script res://tools/perf/battles.gd -- <map> <any name> <steps/s>
 
 const Sim := preload("res://tools/perf/perf_sim.gd")
 
@@ -17,7 +17,6 @@ func _init() -> void:
 	var us := {}   # units on the lane / 50 -> [microseconds, steps]
 	for sd in 4:
 		var s = Sim.new(B, 100 + sd)
-		s.opt = {"look": true, "near": true, "sep": true} if a[1] == "all" else {}
 		s.unlocked_troops = ["militia", "archer", "swordsman", "shield", "mage"]
 		for id in s.unlocked_troops:
 			s.troop_levels[id] = m

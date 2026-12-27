@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [today, "200", "330", map12, map24, map36]
+        part: [draw, map12, map24, map36]
     env:
       GH_TOKEN: ${{ github.token }}
       GODOT: 4.8
@@ -44,11 +44,11 @@ jobs:
           $G --headless --path game --import 2>&1 | grep -iE "error|warn" | head -40 || true
           M=$(echo "${{ matrix.part }}" | sed -n 's/^map//p')
           if [ -n "$M" ]; then
-            for o in "none 60" "none 30" "all 60" "all 30"; do echo "$M $o"; done |
+            for o in "new 60" "new 30"; do echo "$M $o"; done |
               xargs -P 2 -L 1 timeout 500 $G --headless --path game --script res://tools/perf/battles.gd --
           else
             # a small window: drawing calls and script time do not depend on its size
-            timeout 500 xvfb-run -a -s "-screen 0 400x800x24" $G --path game --audio-driver Dummy --resolution 360x780 res://tools/perf/perf.tscn -- ${{ matrix.part }}
+            timeout 500 xvfb-run -a -s "-screen 0 400x800x24" $G --path game --audio-driver Dummy --resolution 360x780 res://tools/perf/perf.tscn
           fi
       - name: Publish
         if: always()

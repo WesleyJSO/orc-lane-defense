@@ -223,7 +223,7 @@ static func _orc(s: BattleSim, u: Dictionary, dt: float) -> void:
 		if far > 3.0:
 			s._walk_to(u, mid.x, mid.y, pace)
 		return
-	var tg: Variant = s._find_target(u.x, u.y, u.team, u.r, u.range)
+	var tg: Variant = s._foe(u, dt)
 	u.tg = tg
 	if tg != null:
 		u.t -= dt * (1.0 + u.haste)

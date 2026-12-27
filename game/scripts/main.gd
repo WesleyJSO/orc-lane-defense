@@ -37,6 +37,7 @@ const TIPS := [
 ]
 
 var battle: BattleView
+var fps_lbl: Label         # test builds only, see _show_fps
 var title_font: Font
 var label_font: Font
 var gold_lbl: Label
@@ -303,6 +304,21 @@ func _build_hud() -> void:
 	tip_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	battle.add_child(tip_lbl)
 	_build_chat_bar()
+	if Game.DEV_TOOLS:
+		fps_lbl = _outlined(_label("", 17))
+		fps_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fps_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		fps_lbl.z_index = 60   # over the event screen too
+		add_child(fps_lbl)
+
+
+## Test builds only: frames per second, units on the field and ms per battle step, at the right end of
+## the life bar (of the main game or the event).
+func _show_fps() -> void:
+	var s: BattleSim = Events.sim if Events.viewing and Events.sim != null else battle.sim
+	fps_lbl.text = "%d fps · %d · %.1f ms" % [int(Engine.get_frames_per_second()), s.units.size(), s.step_ms]
+	fps_lbl.size = Vector2(300, 24)
+	fps_lbl.position = Vector2(size.x - 320.0, battle.get_global_rect().end.y - global_position.y + 13.0)
 
 
 ## Dark plate at the top right: icons with numbers (level, map) and the orcs under them. Its labels are metas.
@@ -394,6 +410,8 @@ func _process(delta: float) -> void:
 	_refresh_t += delta
 	if _refresh_t > 0.25:
 		_refresh_t = 0.0
+		if fps_lbl != null:
+			_show_fps()
 		if s.kills < _last_kills:
 			_last_kills = 0
 		if s.kills > _last_kills:

@@ -27,34 +27,21 @@ func _ready() -> void:
 	Game.tower_unlocked = ["ballista", "drum", "frost"]
 	Game.tower_selected = Game.tower_unlocked.duplicate()
 	print("PERF processor: ", OS.get_processor_name(), "  ", RenderingServer.get_video_adapter_name())
-	# argument: "today" = only the game as it is; a number = every speed-up with that many units
-	var part := OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else "330"
-	if part == "today":
-		for n in [60, 120, 200, 330]:
-			await _measure("today", n, {}, false, 0)
-		await _main_screen()
-		get_tree().quit()
-		return
-	for n in [int(part)]:
-		await _measure("today", n, {}, false, 0)
-		await _measure("evolved troops", n, {}, false, 30)
-		await _measure("look", n, {"look": true}, false, 0)
-		await _measure("near", n, {"near": true}, false, 0)
-		await _measure("sep", n, {"sep": true}, false, 0)
-		await _measure("draw", n, {}, true, 0)
-		await _measure("all", n, {"look": true, "near": true, "sep": true}, true, 0)
+	for n in [60, 120, 200, 330]:
+		await _measure("now", n, 0)
+	await _measure("evolved troops", 330, 30)
+	await _main_screen()
 	get_tree().quit()
 
 
 ## A real battle on map 60 with n units (half troops, half orcs) that never die.
-func _crowd(n: int, opt: Dictionary) -> void:
+func _crowd(n: int) -> void:
 	seed(5)
 	Game.map = 60
 	view.start()
 	var s = view.sim
 	s.force_layout = 3   # fork: two roads
 	s.start_map(60)
-	s.opt = {}
 	var B: Dictionary = Game.B
 	for i in n / 2 - 3:
 		s._spawn_troop(B.troops[i % B.troops.size()].id)
@@ -71,10 +58,9 @@ func _crowd(n: int, opt: Dictionary) -> void:
 	s.hold = true
 	for k in 240:
 		s.step(DT)
-	s.opt = opt
 
 
-func _measure(title: String, n: int, opt: Dictionary, fast: bool, rank: int) -> void:
+func _measure(title: String, n: int, rank: int) -> void:
 	Game.troop_ranks = {}
 	for id in Game.owned_troops:
 		if rank > 0:
@@ -82,8 +68,7 @@ func _measure(title: String, n: int, opt: Dictionary, fast: bool, rank: int) -> 
 	view = View.new()
 	view.size = Vector2(720, 900)
 	add_child(view)
-	_crowd(n, opt)
-	view.fast = fast
+	_crowd(n)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var s = view.sim
@@ -98,7 +83,7 @@ func _measure(title: String, n: int, opt: Dictionary, fast: bool, rank: int) -> 
 	var worst := 0.0
 	for f in FRAMES:
 		var t := Time.get_ticks_usec()
-		s.step(DT)
+		s.advance(DT)
 		worst = maxf(worst, (Time.get_ticks_usec() - t) / 1000.0)
 		view.frame(DT)
 		await get_tree().process_frame
