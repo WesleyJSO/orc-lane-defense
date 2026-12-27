@@ -694,7 +694,8 @@
   "max_alive": 70,
   "max_alive_top": 170,
   "min_alive": 0,
-  "_doc_zones": "Main game: the visible field in equal bands, first = the player's wall, last = the orc gates. Once zone_units troops or heroes are in a band, orcs come out this much faster; the total of the map stays the same (approved by Wesley, 2026-12-27).",
+  "_doc_zones": "Main game: the visible field in equal bands, first = the player's wall, last = the orc gates. Once zone_units troops or heroes are in a band, orcs come out this much faster; the total of the map stays the same (approved by Wesley, 2026-12-27). Starts on map zones_from, so that an army with no upgrades still wins map 1 (1 = every map).",
+  "zones_from": 2,
   "zones": [0, 0.1, 0.3, 0.6],
   "zone_units": 3
  },

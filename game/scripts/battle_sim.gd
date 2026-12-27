@@ -1134,10 +1134,10 @@ func _spawn_orcs(dt: float) -> void:
 
 ## How much faster orcs come out by how far the army is (map_orcs.zones): the visible field in equal
 ## bands from the player's wall up. The army is in the furthest band that zone_units of its units
-## reached; pushed back, the pace goes back too. Main game only.
+## reached; pushed back, the pace goes back too. Main game only, from map zones_from on.
 func _zone_bonus() -> float:
 	var zones: Array = B.map_orcs.get("zones", [])
-	if mode != "" or zones.is_empty():
+	if mode != "" or zones.is_empty() or map_index < int(B.map_orcs.get("zones_from", 1)):
 		return 0.0
 	var need := int(B.map_orcs.get("zone_units", 1))
 	var band := (H - float(field.get("hidden_rows", 0.0))) / zones.size()
