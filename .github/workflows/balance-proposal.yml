@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2]
+        part: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -28,7 +28,7 @@ jobs:
       - name: Sim
         run: |
           (cd game && ~/godot-editor/godot --headless --import > /dev/null 2>&1 || true)
-          grep -v '^#' tools/balance_proposal/jobs | awk "NR % 3 == ${{ matrix.part }}" > /tmp/jobs
+          grep -v '^#' tools/balance_proposal/jobs | awk "NR % 4 == ${{ matrix.part }}" > /tmp/jobs
           cat > /tmp/one.sh <<'J'
           IFS='|' read -r name parts envs args <<< "$1"
           d=/tmp/run-$name; cp -r game $d

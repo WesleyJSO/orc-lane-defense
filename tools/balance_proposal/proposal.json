@@ -1,16 +1,156 @@
 {
- "troops": {"troops": {
-  "spearman": {"cost": 14}, "slinger": {"cost": 14}, "swordsman": {"cost": 16}, "shield": {"cost": 18},
-  "crossbow": {"cost": 20}, "berserker": {"cost": 22}, "mage": {"cost": 25}, "knight": {"cost": 30}}},
- "towers": {"level_gains": {
-  "arrow": {"range": {"per": 0.04, "max": 1.6, "worth": 0.5}},
-  "spike": {"atk_speed": {"per": 0.03, "max": 1.2, "worth": 1.0}, "range": {"per": 0.03, "max": 1.2, "worth": 0.5}},
-  "ballista": {"atk_speed": {"per": 0.016, "max": 0.64, "worth": 1.0}},
-  "catapult": {"atk_speed": {"per": 0.022, "max": 0.88, "worth": 1.0}, "range": {"per": 0.06, "max": 2.4, "worth": 0.5}},
-  "cannon": {"atk_speed": {"per": 0.02, "max": 0.8, "worth": 1.0}, "range": {"per": 0.05, "max": 2.0, "worth": 0.5}},
-  "fire": {"atk_speed": {"per": 0.018, "max": 0.72, "worth": 1.0}, "range": {"per": 0.04, "max": 1.6, "worth": 0.5}},
-  "lightning": {"atk_speed": {"per": 0.024, "max": 0.96, "worth": 1.0}, "range": {"per": 0.05, "max": 2.0, "worth": 0.5}}}},
- "frost": {"towers": {"frost": {"atk": 4, "cd": 1.8, "spikes": 3, "share": 0.006}},
-  "level_gains": {"frost": {"atk_speed": {"per": 0.027, "max": 1.08, "worth": 1.0}}}},
- "sharpshooter": {"heroes": {"sharpshooter": {"cd": 1.5, "atk": 17.5, "share": 0.225, "castle": {"cd": 2.0, "atk": 117}}}}
+ "troops": {
+  "troops": {
+   "spearman": {
+    "cost": 14,
+    "hp": 16,
+    "atk": 3.5
+   },
+   "slinger": {
+    "cost": 14,
+    "hp": 9,
+    "atk": 2.6
+   },
+   "swordsman": {
+    "cost": 16,
+    "hp": 22,
+    "atk": 5
+   },
+   "shield": {
+    "cost": 18,
+    "hp": 67,
+    "atk": 3.4
+   },
+   "crossbow": {
+    "cost": 20,
+    "hp": 14,
+    "atk": 6.8
+   },
+   "berserker": {
+    "cost": 22,
+    "hp": 34,
+    "atk": 6.3
+   },
+   "mage": {
+    "cost": 25,
+    "hp": 8,
+    "atk": 3.3
+   },
+   "knight": {
+    "cost": 30,
+    "hp": 100,
+    "atk": 13.5
+   }
+  }
+ },
+ "towers": {
+  "level_gains": {
+   "arrow": {
+    "range": {
+     "per": 0.04,
+     "max": 1.6,
+     "worth": 0.5
+    }
+   },
+   "spike": {
+    "atk_speed": {
+     "per": 0.03,
+     "max": 1.2,
+     "worth": 1.0
+    },
+    "range": {
+     "per": 0.03,
+     "max": 1.2,
+     "worth": 0.5
+    }
+   },
+   "ballista": {
+    "atk_speed": {
+     "per": 0.016,
+     "max": 0.64,
+     "worth": 1.0
+    }
+   },
+   "catapult": {
+    "atk_speed": {
+     "per": 0.022,
+     "max": 0.88,
+     "worth": 1.0
+    },
+    "range": {
+     "per": 0.06,
+     "max": 2.4,
+     "worth": 0.5
+    }
+   },
+   "cannon": {
+    "atk_speed": {
+     "per": 0.02,
+     "max": 0.8,
+     "worth": 1.0
+    },
+    "range": {
+     "per": 0.05,
+     "max": 2.0,
+     "worth": 0.5
+    }
+   },
+   "fire": {
+    "atk_speed": {
+     "per": 0.018,
+     "max": 0.72,
+     "worth": 1.0
+    },
+    "range": {
+     "per": 0.04,
+     "max": 1.6,
+     "worth": 0.5
+    }
+   },
+   "lightning": {
+    "atk_speed": {
+     "per": 0.024,
+     "max": 0.96,
+     "worth": 1.0
+    },
+    "range": {
+     "per": 0.05,
+     "max": 2.0,
+     "worth": 0.5
+    }
+   }
+  }
+ },
+ "frost": {
+  "towers": {
+   "frost": {
+    "atk": 4,
+    "cd": 1.8,
+    "spikes": 3,
+    "share": 0.006
+   }
+  },
+  "level_gains": {
+   "frost": {
+    "atk_speed": {
+     "per": 0.027,
+     "max": 1.08,
+     "worth": 1.0
+    }
+   }
+  }
+ },
+ "sharpshooter": {
+  "heroes": {
+   "sharpshooter": {
+    "cd": 1.5,
+    "atk": 17.5,
+    "share": 0.225,
+    "castle": {
+     "cd": 2.0,
+     "atk": 117
+    }
+   }
+  }
+ }
 }

@@ -1,13 +1,28 @@
 # name|parts|env|script args
-horde-now|none|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- horde 120 1
-horde-sharp|sharpshooter|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- horde 120 1
-horde-towers|towers|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- horde 120 1
-horde-frost|towers frost|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,frost,cannon,lightning|res://tools/event_sim.gd -- horde 120 1
-siege-now|none|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- siege 120 1
-siege-sharp|sharpshooter|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- siege 120 1
-siege-towers|towers|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- siege 120 1
-siege-frost|towers frost|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,frost,cannon,lightning|res://tools/event_sim.gd -- siege 120 1
-hunt-now|none|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- hunt 120 1
-hunt-sharp|sharpshooter|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- hunt 120 1
-hunt-towers|towers|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- hunt 120 1
-hunt-frost|towers frost|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,frost,cannon,lightning|res://tools/event_sim.gd -- hunt 120 1
+main-now-42|none||res://tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=42
+main-troops-42|troops||res://tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=42
+main-all-42|troops towers frost sharpshooter||res://tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=42
+main-now-7|none||res://tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=7
+main-troops-7|troops||res://tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=7
+main-all-7|troops towers frost sharpshooter||res://tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=7
+main-now-3|none||res://tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=3
+main-troops-3|troops||res://tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=3
+main-all-3|troops towers frost sharpshooter||res://tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=3
+newsolo-militia|troops||res://tools/troop_value.gd -- militia solo 2
+newsolo-archer|troops||res://tools/troop_value.gd -- archer solo 2
+newsolo-spearman|troops||res://tools/troop_value.gd -- spearman solo 2
+newsolo-slinger|troops||res://tools/troop_value.gd -- slinger solo 2
+newsolo-swordsman|troops||res://tools/troop_value.gd -- swordsman solo 2
+newsolo-shield|troops||res://tools/troop_value.gd -- shield solo 2
+newsolo-crossbow|troops||res://tools/troop_value.gd -- crossbow solo 2
+newsolo-berserker|troops||res://tools/troop_value.gd -- berserker solo 2
+newsolo-mage|troops||res://tools/troop_value.gd -- mage solo 2
+newsolo-knight|troops||res://tools/troop_value.gd -- knight solo 2
+new-spearman|troops||res://tools/troop_value.gd -- spearman value 2
+new-slinger|troops||res://tools/troop_value.gd -- slinger value 2
+new-swordsman|troops||res://tools/troop_value.gd -- swordsman value 2
+new-shield|troops||res://tools/troop_value.gd -- shield value 2
+new-crossbow|troops||res://tools/troop_value.gd -- crossbow value 2
+new-berserker|troops||res://tools/troop_value.gd -- berserker value 2
+new-mage|troops||res://tools/troop_value.gd -- mage value 2
+new-knight|troops||res://tools/troop_value.gd -- knight value 2
