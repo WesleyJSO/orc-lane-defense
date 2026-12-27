@@ -34,13 +34,13 @@ jobs:
             (cd $d && $G --headless --import > /dev/null 2>&1 || true)
           done
           cat > /tmp/one.sh <<'J'
-          v=$1; k=$2; n=$3; d=game; [ $v = old ] && d=../old/game
+          v=$1; k=$2; n=$3; d=game; ad=0; [ $v = ad ] && ad=1; [ $v = old ] && d=../old/game
           cd $d
-          if [ $k = main ]; then s="tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=$n"; else s="tools/event_sim.gd -- $k 180 1"; fi
-          EV_SEED=$n timeout 4000 ~/godot-editor/godot --headless --script res://$s > /tmp/$v-$k-$n.log 2>&1
-          grep -E "^EVENT|RESET|SUMMARY|SCRIPT ERROR|Parse Error" /tmp/$v-$k-$n.log | sed "s/^/[$v $k $n] /" | cut -c1-330
+          if [ $k = main ]; then s="tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=$n"; [ $v = ad ] && s="$s ad_win=1"; else s="tools/event_sim.gd -- $k 180 1"; fi
+          EV_AD_WIN=$ad EV_SEED=$n timeout 4000 ~/godot-editor/godot --headless --script res://$s > /tmp/$v-$k-$n.log 2>&1
+          grep -E "^EVENT|RESET|SUMMARY|SCRIPT ERROR|Parse Error" /tmp/$v-$k-$n.log | sed "s/^/[$v $k $n] /" | sed "s/, gold.*picks/ picks/; s/, gold.*cfg//" | cut -c1-330
           J
-          for n in 7 11 23 31 47 59; do echo old $K $n; echo new $K $n; done | xargs -P 4 -L 1 bash /tmp/one.sh | tee /tmp/out
+          for n in 7 11 23 31 47 59; do echo old $K $n; echo new $K $n; echo ad $K $n; done | xargs -P 4 -L 1 bash /tmp/one.sh | tee /tmp/out
           sort /tmp/out | split -l 10 - /tmp/chunk; for f in /tmp/chunk*; do echo "::notice::$(sed 's/%/pct/g' $f | tr '\n' ';' | cut -c1-3900)"; done
         env:
           K: ${{ matrix.kind }}

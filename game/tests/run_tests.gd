@@ -818,7 +818,7 @@ func test_level_gains(B: Dictionary) -> void:
 		if d.id == "drum":
 			drum_t = d
 	var bh := BattleSim.leveled(B, balli, 20, true)
-	ok(float(bh.range) == float(balli.range) and is_equal_approx(float(bh.dmg_k), 1.0), "hunt: ballista keeps its range and full damage per level")
+	ok(float(bh.range) == float(balli.range) and is_equal_approx(float(bh.dmg_k), float(bh.cd) / float(balli.cd)), "hunt: ballista keeps its range and pays damage only for its speed")
 	ok(float(BattleSim.leveled(B, drum_t, 20, true).range) == float(drum_t.range) and BattleSim.leveled(B, drum_t, 50, true).maxed and not BattleSim.leveled(B, drum_t, 49, true).maxed, "hunt: drum grows only haste, Max at its cap")
 	ok(is_equal_approx(float(BattleSim.leveled(B, arrow, 500).cd), float(arrow.cd) / 2.0), "arrow attack speed stops at its cap")
 	ok(int(BattleSim.leveled(B, _def(B.towers, "spike"), 8).spikes) == int(_def(B.towers, "spike").spikes) + 2, "spike post gets more spikes")
@@ -946,8 +946,9 @@ func test_map_end(B: Dictionary) -> void:
 	var gu := BattleSim.new(B, 5)
 	var lf := int(B.scaling.late_from)
 	var k0 := gu.orc_strength(lf) * gu.crowd(lf)
-	ok(is_equal_approx(k0, pow(float(B.scaling.map_strength), lf - 1) * float(B.scaling.strength)), "orcs up to map %d as before" % lf)
-	ok(is_equal_approx(gu.orc_strength(lf + 10) * gu.crowd(lf + 10) / k0, pow(float(B.scaling.map_strength) * float(B.scaling.late_strength), 10)), "orcs grow faster after map %d" % lf)
+	var ramp := func(m: int) -> float: return pow(float(B.scaling.ramp), mini(m, int(B.scaling.ramp_to)) - 1)
+	ok(is_equal_approx(k0, pow(float(B.scaling.map_strength), lf - 1) * float(B.scaling.strength) * ramp.call(lf)), "orcs up to map %d: growth and ramp only" % lf)
+	ok(is_equal_approx(gu.orc_strength(lf + 10) * gu.crowd(lf + 10) / k0, pow(float(B.scaling.map_strength) * float(B.scaling.late_strength), 10) * ramp.call(lf + 10) / ramp.call(lf)), "orcs grow faster after map %d" % lf)
 	var gr := gu.troop_rate(B.troops[0].id)
 	gu.glory_up = {"rate": 0.5}
 	ok(is_equal_approx(gu.troop_rate(B.troops[0].id), gr * 1.5), "Reinforcements raise units per second")
