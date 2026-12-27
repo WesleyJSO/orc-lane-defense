@@ -218,10 +218,17 @@ func _ready() -> void:
 	# win bands; the map's end starts the next battle 1.2 s later, so wait before going on
 	for k in [["map_cleared", 27], ["level_up", 30]]:
 		Game.map = k[1]
-		Game.best_map = k[1]
+		Game.best_map = k[1] - (1 if k[1] == 27 else 0)
+		main.battle.won_gold = 3700.0
 		main._on_map_ended(true)
 		await get_tree().create_timer(0.5).timeout
 		await _shot(k[0])
+		if k[0] == "map_cleared":
+			for c in main.battle.get_children():
+				if c is WinGold:
+					c.face.emit_signal("pressed")
+			await get_tree().create_timer(2.4).timeout
+			await _shot("map_cleared_x2")
 		await get_tree().create_timer(2.0).timeout
 	Game.map = 27
 	Game.best_map = 27
@@ -346,7 +353,7 @@ func _ready() -> void:
 		await _frames(25)
 		await _shot("event_" + ty)
 		for won in [true, false]:
-			Events.level_ended.emit(won, Events._won_text(Events.sim, 12) if won else Events._lost_text(Events.sim))
+			Events.level_ended.emit(won, Events._won_text(Events.sim, 12) if won else Events._lost_text(Events.sim), 1240.0 if won else 0.0)
 			await get_tree().create_timer(0.4).timeout
 			await _shot("event_%s_%s" % [ty, "won" if won else "lost"])
 		await get_tree().create_timer(2.0).timeout

@@ -161,13 +161,13 @@ static func _wounds(s: BattleSim) -> void:
 			b.hp -= dealt * (float(h.shoulder_x) - 1.0)
 		var full := float(h.gold) * pow(float(s.cc.gold_growth), s.map_index - 1) * float(s.cc.get("gold_mult", 1.0)) * s.gold_mult
 		var share := (float(st.seen_hp) - maxf(0.0, float(b.hp))) / float(b.maxhp)
-		s.gold_earned += full * float(h.gold_damage) * share
+		_pay(s, full * float(h.gold_damage) * share)
 		if st.focus != "":
 			var p: Dictionary = st.parts[st.focus]
 			p.hp -= dealt * _up(s, "break")
 			if p.hp <= 0.0:
 				p.hp = 0.0
-				s.gold_earned += full * float(h.gold_part)
+				_pay(s, full * float(h.gold_part))
 				_note(s, {"k": "part", "part": st.focus, "x": b.x, "y": b.y, "r": b.r})
 				if st.focus == "helm":
 					st.stun = float(h.stun_s)
@@ -181,7 +181,7 @@ static func _wounds(s: BattleSim) -> void:
 		if b.hp <= 0.0:
 			b.hp = 0.0
 			s.kills = 1
-			s.gold_earned += full * (1.0 - float(h.gold_damage) - 3.0 * float(h.gold_part))
+			_pay(s, full * (1.0 - float(h.gold_damage) - 3.0 * float(h.gold_part)))
 			st.phase = FALL
 			st.t = float(h.fall_s)
 			_drop_blow(s)
@@ -193,6 +193,11 @@ static func _wounds(s: BattleSim) -> void:
 	if not st.fury and b.hp > 0.0 and b.hp < float(b.maxhp) * float(h.fury_at):
 		st.fury = true
 		_note(s, {"k": "part", "part": "fury", "x": b.x, "y": b.y, "r": b.r})
+
+
+static func _pay(s: BattleSim, gold: float) -> void:
+	s.gold_earned += gold
+	s.level_gold += gold
 
 
 ## For the pictures only (HuntView, BattleFx).
@@ -208,6 +213,7 @@ static func _drop_blow(s: BattleSim) -> void:
 
 
 static func _level_up(s: BattleSim) -> void:
+	s.won(0.0, 0.0)
 	s.map_index += 1
 	start(s)
 

@@ -316,9 +316,12 @@ func _leave() -> void:
 
 
 ## Level passed or lost. Short, because the event's battle goes on meanwhile.
-func _on_level_ended(won: bool, text: String) -> void:
+func _on_level_ended(won: bool, text: String, gold: float) -> void:
 	var icon: String = str(Events.st.get("type", "siege")) if won else "orcs"
-	ResultBand.show_on(stage, ResultBand.new(m, won, tr("VICTORY!") if won else tr("DEFEAT"), text, icon), 1.0 if won else 1.5)
+	if won:
+		WinGold.show_win(m, stage, func(): return ResultBand.new(m, true, tr("VICTORY!"), text, icon), gold, 0, 1.0, Events.add_win_gold)
+	else:
+		ResultBand.show_on(stage, ResultBand.new(m, false, tr("DEFEAT"), text, icon), 1.5)
 
 
 func _toast(text: String) -> void:

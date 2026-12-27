@@ -87,16 +87,14 @@ func open() -> void:
 	tw.tween_property(title, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## What was won, on a dark plate under the band.
-func add_prize(main: Control, icon: String, text: String) -> void:
+## What was won, on a plate that hangs from the band.
+func add_prize(plate: Control) -> void:
 	var c := CenterContainer.new()
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	c.offset_top = top + h + 14.0
-	c.offset_bottom = top + h + 74.0
-	var p: PanelContainer = main._chip(icon, main._label(text, 36))
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.add_child(p)
+	c.offset_top = top + h - 1.0
+	c.offset_bottom = c.offset_top + WinGold.PLATE_H
+	c.add_child(plate)
 	add_child(c)
 
 

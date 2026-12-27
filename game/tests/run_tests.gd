@@ -833,6 +833,28 @@ func test_map_end(B: Dictionary) -> void:
 	s.units.append(u)
 	s.step(0.01)
 	ok(s.state == "cleared" and s.end_reason == "top", "a troop reaching the top clears the map")
+	# victory gold: the share of the level's gold, and all the orcs that were not defeated
+	var share := float(B.win_bonus)
+	var clear := float(B.map_clear_gold)
+	var each := 0.0
+	for def in B.orcs:   # map 1 has one kind of orc
+		if def.weight > 0 and 1 >= def.from_map:
+			each = float(def.gold)
+	var w := s.take_win()
+	var all := s.kill_target * each
+	ok(absf(w[0] - all * (1.0 + share)) < 0.01 and absf(w[1] - w[0] - clear) < 0.01, "gates closed with every orc alive: all orcs pay, plus the bonus (%.1f of %.1f)" % [w[0], all])
+	ok(s.take_win() == [0.0, 0.0], "victory gold is paid once")
+	ok(absf(s.take_gold() - clear) < 0.01, "the bonus is not in the normal income")
+	for m in [10, 37]:   # gold does not depend on how the map ends: defeated or left alive
+		s.start_map(m)
+		s.kills = s.kill_target - 1
+		s.level_gold = 1000.0
+		s.state = "cleared"
+		s._map_won()
+		var last := float(s._orc_def("warboss").gold) * s.orc_gold_mult(m) if m == 10 else 0.0
+		w = s.take_win()
+		ok(w[0] > 1000.0 * share and (m != 10 or absf(w[0] - last - (1000.0 + last) * share) < 0.01), "map %d: the last orc still pays (%.1f)" % [m, w[0]])
+	s.take_gold()
 	# escaped orcs cost base hp and are replaced
 	s.start_map(1)
 	var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, s.W / 2.0, s.H - 0.5, 1.0)
@@ -1152,6 +1174,8 @@ func test_warlord_hunt(B: Dictionary) -> void:
 	ok(out == 0, "hunt: nobody leaves the crater floor (%d)" % out)
 	var g := s.take_gold()
 	ok(g > float(h.gold) * 6.0 * 0.98, "hunt: a beaten boss pays all its gold (%.0f)" % g)
+	var prize: float = s.take_win()[0]
+	ok(absf(prize - (g - s.level_gold) * float(B.win_bonus)) < g * 0.001, "hunt: each win adds the bonus (%.0f)" % prize)
 	# the clock: weak hunters lose the hunt, but the damage paid
 	var weak: BattleSim = make.call({}, 0, 25, 5)
 	t = 0.0

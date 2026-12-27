@@ -2,6 +2,7 @@ extends SceneTree
 ## Castle event balance sim: a greedy player in one event type, for some minutes of castle time.
 ##   godot --headless --script res://tools/event_sim.gd -- [type] [minutes] [spend ...]
 ## spend: the event offer (gold and Crests per Prestige times 1 = free, 2, 3 or 5).
+## EV_AD_WIN = share of the wins whose victory gold is doubled by an ad (1 = every win).
 ## EV_SKIP = hours of time skips used in all: a third at 1/4, 1/2 and 3/4 of the time.
 ## Every 5 s it builds the next pad / hero when that costs less than 4 levels, else buys the
 ## cheapest level; it Rebuilds when the run has not reached a new level for 8 minutes, and spends
@@ -120,8 +121,10 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 	while t < minutes * 60.0:
 		s.step(DT)
 		var got := s.take_gold()
-		gold += got
-		gold_total += got
+		var win := s.take_win()   # not in min_gold: time skips do not pay by it
+		var prize := float(win[0]) + float(win[1]) * float(OS.get_environment("EV_AD_WIN"))
+		gold += got + prize
+		gold_total += got + prize
 		min_gold += got
 		min_t += DT
 		if min_t >= 60.0:

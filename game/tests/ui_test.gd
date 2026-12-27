@@ -944,13 +944,37 @@ func _ready() -> void:
 	Game.map = map0
 	# map end by kill target
 	main.battle.sim.kills = main.battle.sim.kill_target
+	main.battle.sim.level_gold = 1e6
+	var gold1: float = Game.gold
 	for i in 5:
 		await get_tree().process_frame
 	ok(Game.map == 2, "map cleared by kill target")
+	ok(Game.gold >= gold1 + 1e5 and Game.gold_rate < 1e4 and Game.chest_rate < 1e4, "victory gold is paid and stays out of offline gold and chests (%.0f)" % Game.gold_rate)
 	var bands := func(c: Control) -> Array: return c.get_children().filter(func(n): return n is ResultBand and not n.is_queued_for_deletion())
 	ok(bands.call(main.battle).size() == 1 and bands.call(main.battle)[0].won, "green band when a map is cleared")
 	await get_tree().create_timer(2.5).timeout
 	ok(bands.call(main.battle).is_empty() and main.battle.sim.state == "running", "the band goes away by itself and the next map runs")
+	# the button that doubles the victory gold with an ad
+	var offers := func(c: Control) -> Array: return c.get_children().filter(func(n): return n is WinGold and not n.is_queued_for_deletion())
+	ok(offers.call(main.battle).size() == 1, "the x2 button stays while the next map runs")
+	gold1 = Game.gold
+	offers.call(main.battle)[0].face.emit_signal("pressed")
+	var fought: int = main.battle.sim.spawned
+	await get_tree().create_timer(1.0).timeout
+	ok(Ads.pausing and offers.call(main.battle).is_empty() and main.battle.sim.spawned == fought, "the battle waits for the ad")
+	await get_tree().create_timer(1.4).timeout
+	ok(not Ads.pausing and Game.gold >= gold1 + 1e5 and Game.gold_rate < 1e4, "the ad pays the victory gold once more")
+	ok(bands.call(main.battle).size() == 1, "and the band shows the double")
+	Game.bought_once.append("no_ads")
+	WinGold.show_win(main, main.battle, func(): return ResultBand.new(main, true, "x", "x", "army"), 100.0, 5, 0.1, func(_g): pass)
+	ok(offers.call(main.battle).is_empty(), "Remove ads: doubled at once, no button")
+	Game.bought_once.erase("no_ads")
+	var stay: float = Game.B.win_double_s
+	Game.B.win_double_s = 1.0
+	WinGold.show_win(main, main.battle, func(): return ResultBand.new(main, true, "x", "x", "army"), 100.0, 0, 0.1, func(_g): pass)
+	await get_tree().create_timer(1.6).timeout
+	Game.B.win_double_s = stay
+	ok(offers.call(main.battle).is_empty(), "the button goes away by itself")
 	# defeat: the red band with Retry and Revive
 	main.battle.sim.state = "failed"
 	main._on_map_ended(false)
@@ -1356,7 +1380,7 @@ func _hero_pass_test(main: Control) -> void:
 ## asking, the own score goes up over one kept connection, and it recovers from lost and refused lines.
 func _live_ranking_test(main) -> void:
 	for won in [true, false]:
-		Events.level_ended.emit(won, "x")
+		Events.level_ended.emit(won, "x", 50.0 if won else 0.0)
 	var shown: Array = main.event_ui.stage.get_children().filter(func(n): return n is ResultBand and not n.is_queued_for_deletion())
 	ok(shown.size() == 1 and not shown[0].won, "event: one band at a time, the newest")
 	var db = load("res://tests/fake_db.gd").new()

@@ -48,6 +48,9 @@ var field: Dictionary = {}     # w, h, base_row, hero_row, walk: balance.lane, o
 var state := "idle"          # idle, running, cleared, failed
 var gold_earned := 0.0       # gold produced since last take_gold()
 var kills := 0
+var level_gold := 0.0        # gold of the orcs defeated in this map or event level
+var win_gold := 0.0          # victory gold not in gold_earned (bonus, orcs left alive): see take_win()
+var win_shown := 0.0         # all the gold the win itself brings: the number on the win band
 
 # Provided by Game: troop levels, unlocked troop ids, heroes, attack multiplier.
 var troop_levels: Dictionary = {}
@@ -600,6 +603,7 @@ func start_map(m: int) -> void:
 	revived = false
 	reborn = ""
 	kills = 0
+	level_gold = 0.0
 	spawned = 0
 	escaped = 0
 	spawn_timer = 1.5
@@ -729,7 +733,9 @@ func _hero_base(id: String) -> Dictionary:
 
 
 func _castle_level_up() -> void:
-	gold_earned += float(B.map_clear_gold) * float(cc.level_gold) * orc_gold_mult(map_index) * gold_mult
+	var clear := float(B.map_clear_gold) * float(cc.level_gold) * orc_gold_mult(map_index) * gold_mult
+	gold_earned += clear
+	won(clear, 0.0)
 	map_index += 1
 	kills = 0
 	spawned = orcs_alive()  # orcs still on the road count toward the next level
@@ -1127,7 +1133,56 @@ func _spawn_orcs(dt: float) -> void:
 func _clear(reason: String) -> void:
 	state = "cleared"
 	end_reason = reason
-	gold_earned += B.map_clear_gold * orc_gold_mult(map_index) * crowd(map_index) * gold_mult
+
+
+## The gold of a won map: every orc of it pays as if defeated, the ones still alive and the ones
+## that had no time to come too (Wesley, 2026-12-26).
+func _map_won() -> void:
+	var clear: float = float(B.map_clear_gold) * orc_gold_mult(map_index) * crowd(map_index) * gold_mult
+	gold_earned += clear
+	won(clear, _gold_left() * gold_mult)
+
+
+## Victory gold: win_bonus of the level's gold (Wesley, 2026-12-27) and `left`, the gold of the orcs
+## not defeated. `clear` is already in gold_earned and is only shown.
+func won(clear: float, left: float) -> void:
+	var extra := left + (level_gold + left) * float(B.win_bonus)
+	win_gold += extra
+	win_shown += extra + clear
+	level_gold = 0.0
+
+
+## [gold to pay, gold to show] of the wins since the last call. It is a prize, not income: pay it
+## without time, so it does not raise the offline gold or the gold chests.
+func take_win() -> Array:
+	var w := [win_gold, win_shown]
+	win_gold = 0.0
+	win_shown = 0.0
+	return w
+
+
+## Gold (before gold_mult) of this map's orcs that were not defeated.
+func _gold_left() -> float:
+	var sum := 0.0
+	var n := kill_target - kills
+	for u in units:
+		if u.team < 0 and u.hp > 0 and n > 0:
+			sum += float(u.gold)
+			n -= 1
+	if n <= 0:
+		return sum
+	var gm := orc_gold_mult(map_index)
+	if map_index % 10 == 0:   # the boss comes last, so he is one of them
+		sum += float(_orc_def("warboss").gold) * gm
+		n -= 1
+	var total := 0.0
+	var gold := 0.0
+	for o in B.orcs:
+		if o.weight > 0 and map_index >= o.from_map:
+			var w := orc_weight(o, map_index)
+			total += w
+			gold += w * float(o.gold)
+	return sum + n * gm * gold / maxf(total, 0.001)
 
 
 ## A troop reached an orc gate: it closes. The map is won when every gate is closed.
@@ -1863,6 +1918,7 @@ func _cleanup() -> void:
 			if u.team < 0:
 				kills += 1
 				gold_earned += u.gold * gold_mult
+				level_gold += u.gold * gold_mult
 			elif u.hero:
 				_hero_dead[u.def.id] = float(u.def.respawn) if mode == "castle" else HeroPowers.respawn_time(self, u)
 			continue
@@ -1892,3 +1948,5 @@ func _cleanup() -> void:
 		state = "failed"
 	elif state == "running" and kills >= kill_target:
 		_clear("kills")
+	if state == "cleared":
+		_map_won()   # after the loop: orcs can still die in the step that closes the last gate

@@ -11,7 +11,7 @@ extends Node
 
 signal changed
 signal toast(text: String)
-signal level_ended(won: bool, text: String)  # while the event is on screen: the win or lose band (ResultBand)
+signal level_ended(won: bool, text: String, gold: float)  # while the event is on screen: the win or lose band (ResultBand)
 
 const STATE_PATH := "user://events.json"
 const DB_URL := "https://orc-lane-defense-default-rtdb.firebaseio.com"
@@ -698,13 +698,17 @@ func castle_step(delta: float) -> void:
 				away_gold.emit(got)
 			else:
 				away_pending += got
+	if Ads.pausing:
+		st.last = now()
+		return
 	var s := sim
 	s.gold_mult = gold_mult()
 	var k0 := s.kills
 	var l0 := s.map_index
 	s.advance(delta, speed_mult(), viewing)
 	var got := s.take_gold()
-	st.gold = float(st.gold) + got
+	var win := s.take_win()   # a prize: not in the income that offline gold and time skips pay by
+	st.gold = float(st.gold) + got + float(win[0]) + float(win[1]) * (Game.win_mult() - 1.0)
 	st.secs = float(st.secs) + delta
 	st.last = now()
 	_rate_acc += got / gold_mult()
@@ -724,11 +728,11 @@ func castle_step(delta: float) -> void:
 	if s.state == "failed":
 		st.falls = int(st.falls) + 1
 		if viewing:
-			level_ended.emit(false, _lost_text(s))
+			level_ended.emit(false, _lost_text(s), 0.0)
 		Analytics.event("event_gate_fell", {"event": str(st.type), "level": s.map_index})
 		s.start_castle(s.cc, s.map_index)
 	elif s.map_index > l0 and viewing:
-		level_ended.emit(true, _won_text(s, s.map_index - 1))
+		level_ended.emit(true, _won_text(s, s.map_index - 1), float(win[1]))
 	st.level = s.map_index
 	st.kills = s.kills
 	st.top = maxi(int(st.top), s.map_index)
@@ -738,6 +742,15 @@ func castle_step(delta: float) -> void:
 	if s.map_index != l0:
 		save()
 		changed.emit()
+
+
+## The double of a win's gold, after its ad.
+func add_win_gold(amount: float) -> void:
+	if not playing():
+		return
+	st.gold = float(st.gold) + amount
+	save()
+	changed.emit()
 
 
 ## Words under VICTORY! and DEFEAT; an event with its own mechanic adds its own here.
