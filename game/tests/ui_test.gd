@@ -1147,7 +1147,7 @@ func test_chat(main: Control) -> void:
 	Chat.mentions = 0
 	dock._sync()
 	ok(not dock.dot.visible, "bubble: no dot without news")
-	var plate_sb: StyleBoxFlat = main.gold_lbl.get_parent().get_parent().get_theme_stylebox("panel")
+	var plate_sb: StyleBoxFlat = main.gem_lbl.get_parent().get_parent().get_theme_stylebox("panel")
 	ok(plate_sb.bg_color.a <= 0.45, "top boxes are see-through")
 	Chat.set_minimized(false)
 	ok(dock.bar.visible and not dock.bubble.visible, "un-minimised shows the bar again")
@@ -1401,6 +1401,13 @@ func _xs(on: Node) -> Array:
 	return on.find_children("*", "Label", true, false).filter(func(l): return l.has_meta("glow_x") and not l.is_queued_for_deletion()).map(func(l): return l.text)
 
 
+## The visible xN of the event's counters. The victory band of a level won meanwhile has its own.
+func _hud_xs(ui: Control) -> Array:
+	var bands: Array = ui.stage.find_children("*", "ResultBand", true, false)
+	return ui.stage.find_children("*", "Label", true, false).filter(func(l):
+		return l.has_meta("glow_x") and l.visible and not l.is_queued_for_deletion() and not bands.any(func(b): return b.is_ancestor_of(l))).map(func(l): return l.text)
+
+
 ## Goes through the card of a purchase: its texts, then Continue; back when the card is gone.
 func _through_card(main: Control, what: String) -> Array:
 	await get_tree().process_frame
@@ -1563,21 +1570,21 @@ func _event_thanks_test(main: Control) -> void:
 	for k in 8:
 		Events.board.append({"n": "P%d" % k, "s": 900 - k * 50, "me": k == 5, "crown": false})
 	ui._update()
-	ok(_xs(ui.stage).is_empty(), "no xN without an offer")
+	ok(_hud_xs(ui).is_empty(), "no xN without an offer")
 	for id in ["ev_x2g", "ev_x2", "ev_x3", "ev_x5"]:
 		var it: Dictionary = Events.shop_items().filter(func(x): return x.id == id)[0]
-		var before := _xs(ui.stage)
+		var before := _hud_xs(ui)
 		var x := "x%d" % int(it.gold_x)
 		ui._bought_offer(it)
 		ui._update()
-		ok(_xs(ui.stage) == before, "%s: the counters wait for the xN to land" % id)
+		ok(_hud_xs(ui) == before, "%s: the counters wait for the xN to land" % id)
 		var texts: Array = await _through_card(main, id)
 		ok(texts.count(x) == (2 if id == "ev_x2g" else 4), "%s: the card shows %s on each gain" % [id, x])
 		for i in 8:
 			await get_tree().process_frame
 		await _end_fx(main)
 		ui._update()
-		var shown: Array = ui.stage.find_children("*", "Label", true, false).filter(func(l): return l.has_meta("glow_x") and l.visible and not l.is_queued_for_deletion()).map(func(l): return l.text)
+		var shown := _hud_xs(ui)
 		ok(shown == ([x] if id == "ev_x2g" else [x, x, x]), "%s: golden %s where it multiplies %s" % [id, x, shown])
 		ui.tab = "ranking"
 		ui.refresh()
@@ -1618,7 +1625,7 @@ func _event_thanks_test(main: Control) -> void:
 	Game.diamonds = gems
 	Game.sigils = sig
 	ui._update()
-	ok(_xs(ui.stage).is_empty(), "the gold goes when the offer is over")
+	ok(_hud_xs(ui).is_empty(), "the gold goes when the offer is over")
 
 
 func _hero_pass_test(main: Control) -> void:
