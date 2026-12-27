@@ -110,6 +110,7 @@ func _stomp() -> void:
 			u.hp = 0.01
 	while s._hero_dead.is_empty():
 		await _film("hit", DT)
+	s.hunt.boss.atk = 0.0   # the hero who comes back stays
 	await _film("stomp", float(s.cc.hunt.respawn))
 	safe = true
 	await _film("back", 3.0)
