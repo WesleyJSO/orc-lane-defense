@@ -1,0 +1,60 @@
++ '[' '!' -f /home/runner/godot-editor/godot ']'
++ sudo apt-get update -qq
++ sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
++ G=/home/runner/godot-editor/godot
++ grep -iE 'error|warn'
++ head -40
++ /home/runner/godot-editor/godot --headless --path game --import
+SCRIPT ERROR: Parse Error: Preload file "res://fonts/BarlowSemiCondensed_600SemiBold.ttf" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Cannot infer the type of "TEXT_FONT" constant because the value doesn't have a set type.
+SCRIPT ERROR: Parse Error: Preload file "res://fonts/Grenze_700Bold.ttf" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Cannot infer the type of "TITLE_FONT" constant because the value doesn't have a set type.
+ERROR: Failed to load script "res://scripts/i18n.gd" with error "Parse error".
+ERROR: Failed to create an autoload, script 'res://scripts/i18n.gd' is not compiling.
+WARNING: Addon 'res://addons/godotx_firebase/plugin.cfg' failed to load. No directory found. Removing from enabled plugins.
+++ echo map3
+++ sed -n 's/^map//p'
++ M=3
++ '[' -n 3 ']'
++ git worktree add -q ../old e2da8f2
++ mkdir -p ../old/game/tools/perf
++ cp game/tools/perf/battles.gd game/tools/perf/perf_sim.gd ../old/game/tools/perf/
++ sed -i 's#preload("res://tools/perf/perf_sim.gd")#preload("res://scripts/battle_sim.gd")#' game/tools/perf/battles.gd ../old/game/tools/perf/battles.gd
++ rm ../old/game/tools/perf/perf_sim.gd
++ /home/runner/godot-editor/godot --headless --path ../old/game --import
++ '[' 3 -lt 60 ']'
++ A=3
++ F=0
++ N=20
++ timeout 700 /home/runner/godot-editor/godot --headless --path game --script res://tools/perf/battles.gd -- 3 new 30 0 20
++ wait
++ timeout 700 /home/runner/godot-editor/godot --headless --path game --script res://tools/perf/battles.gd -- 3 new 60 0 20
++ timeout 700 /home/runner/godot-editor/godot --headless --path ../old/game --script res://tools/perf/battles.gd -- 3 old 60 0 20
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+
+
+PERF battles map 3 new   30 steps/s: won 20/20  mean time 87.6 s  kills 2640  most units 114
+PERF step map 3 new   30 steps/s: 0-49 units 1.10 ms (x16987), 50-99 units 2.36 ms (x24134), 100-149 units 3.26 ms (x11450)
+[analytics] session_start {  }
+PERF battles map 3 new   60 steps/s: won 20/20  mean time 96.1 s  kills 2640  most units 116
+PERF step map 3 new   60 steps/s: 0-49 units 0.75 ms (x36756), 50-99 units 1.56 ms (x53212), 100-149 units 2.27 ms (x25307)
+[analytics] session_start {  }
+PERF battles map 3 old   60 steps/s: won 20/20  mean time 89.7 s  kills 2640  most units 115
+PERF step map 3 old   60 steps/s: 0-49 units 1.24 ms (x35491), 50-99 units 2.98 ms (x48425), 100-149 units 4.23 ms (x23738)
+[analytics] session_start {  }
