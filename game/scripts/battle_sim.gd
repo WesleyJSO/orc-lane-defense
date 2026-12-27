@@ -1107,7 +1107,7 @@ func _spawn_orcs(dt: float) -> void:
 		return
 	var alive := orcs_alive()
 	# keep a wall of orcs: spawn in a fast burst while few are alive
-	spawn_timer = float(B.orc_burst_interval) if alive < int(B.map_orcs.min_alive) and mode == "" else spawn_interval_for(map_index)
+	spawn_timer = _wait(float(B.orc_burst_interval) if alive < int(B.map_orcs.min_alive) and mode == "" else spawn_interval_for(map_index), spawn_timer)
 	var cap := mini(int(B.map_orcs.max_alive_top), int(float(cc.max_alive) * _cc_crowd())) if mode == "castle" else mini(int(B.map_orcs.max_alive_top), int(float(B.map_orcs.max_alive) * crowd(map_index)))
 	if spawned - escaped < kill_target and alive < cap:
 		_spawn_orc()
@@ -1357,8 +1357,8 @@ func _strike(u: Dictionary, tg: Dictionary, dmg: float) -> void:
 		u.hp = 0.0
 
 
-## Time to the next attack. The part of the step after the wait was over counts (up to half a step),
-## or 30 steps a second would make everybody attack a little slower than 60.
+## Time to the next attack or orc. The part of the step after the wait was over counts (up to half a
+## step), or with 30 steps a second everybody would attack, and orcs come out, slower than with 60.
 static func _wait(cd: float, over: float) -> float:
 	return cd + clampf(over, -STEP / 2.0, 0.0)
 
