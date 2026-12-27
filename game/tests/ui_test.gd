@@ -120,6 +120,7 @@ func _ready() -> void:
 	main._process_hold(0.1)
 	ok(not main._holding, "finger up: the hold ends")
 	Game.gold = gold_hold
+	await _saver_test(main)
 	# maxed rank shows Max, never a negative price
 	Game.troop_ranks[Game.owned_troops[0]] = int(Game.B.gem_upgrade.max)
 	main._update_dynamic()
@@ -518,11 +519,11 @@ func _ready() -> void:
 	Events.st.levels = lv0
 	main.event_ui.close()
 	await get_tree().process_frame
-	Events.st.offer.ids[0] = "ballista"  # fixed picks: with a random weak pair the climb below can take longer
+	Events.st.offer.ids[0] = "ballista" if t0 != "ballista" else "arrow"  # never the first pick again; fixed picks: with a random weak pair the climb below can take longer
 	Events.pick_offer(Events.st.offer.ids[0])
 	ok(Events.st.pads.size() == 2 and Events.st.offer.is_empty() and Events.sim.towers.size() == 2, "tower built on pad 2")
 	ok(Events.build("hero") and Events.st.offer.kind == "hero", "new hero spot offers heroes")
-	Events.st.offer.ids[0] = "ranger"
+	Events.st.offer.ids[0] = "ranger" if not Events.st.heroes.has("ranger") else "captain"
 	Events.pick_offer(Events.st.offer.ids[0])
 	ok(Events.st.heroes.size() == 2, "hero hired")
 	for uid in Events.st.pads + Events.st.heroes:
@@ -556,9 +557,12 @@ func _ready() -> void:
 		main.event_ui._prizes_popup()
 		ok(main.popup != null, "prizes popup opens")
 		main._close_popup()
-	for i in 5:
+	var hs_lv0: int = Events.level(t0)
+	ok(Events.buy_up("start") and Events.head_start() == 4 and Events.level(t0) == hs_lv0 + 4, "Head start: +4 levels at once")
+	ok(Events.up_next("start") == 5.0 and Events.buy_up("start") and Events.level(t0) == hs_lv0 + 9, "Head start: then +5 levels at once")
+	for i in 3:
 		Events.buy_up("start")
-	ok(Events.head_start() == 5 * int(Events.up_def("start").step), "Head start bought")
+	ok(Events.head_start() == 24 and Events.level(t0) == hs_lv0 + 24, "Head start bought")
 	var cap0: float = Events.away_cap_h()
 	Events.st.keystones = int(Events.st.keystones) + 100
 	ok(Events.buy_up("away") and Events.away_cap_h() == cap0 + float(Events.up_def("away").step), "Offline time adds hours of gold while away")
@@ -672,11 +676,14 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var fire_btns: Array = main.event_ui.list.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("fire_up"))
 	ok(fire_btns.size() == Events.fire_ups().size(), "bonfire upgrades sit above the heroes, like the Hunt's")
+	ok(_ups_at(main.event_ui, 0) == Events.fire_ups().size(), "bonfire upgrades start at Lv 0 on the screen")
 	Events.st.gold = 1e6
 	for u in Events.fire_ups():
 		ok(Events.buy_fire(str(u.id)) and Events.level(str(u.id)) == 1, "bonfire upgrade bought: " + str(u.id))
 	ok(float(Events.st.gold) < 1e6, "bonfire upgrades cost event gold")
 	main.event_ui._update()
+	await get_tree().process_frame
+	ok(_ups_at(main.event_ui, 1) == Events.fire_ups().size(), "bonfire upgrades show Lv 1 after the first purchase")
 	Events.st.top = 40
 	ok(Events.rebuild() and Events.level("fire_reach") == 0, "Prestige starts the bonfire upgrades over")
 	main.event_ui.close()
@@ -707,7 +714,11 @@ func _ready() -> void:
 		hui.refresh()
 		await get_tree().process_frame
 		ok(_buttons(hui.list).filter(func(b): return b.has_meta("hunt_up")).size() == 3, "hunt: three upgrades on the %s tab" % ht)
+	ok(_ups_at(hui, 0) == 3, "hunt: the three upgrades start at Lv 0 on the screen")
 	_buttons(hui.list).filter(func(b): return b.get_meta("hunt_up", "") == "break")[0].pressed.emit()
+	hui._update()
+	await get_tree().process_frame
+	ok(_ups_at(hui, 0) == 2 and _ups_at(hui, 1) == 1, "hunt: Break shows Lv 1 after one purchase")
 	ok(Events.hunt_up_level("break") == 1 and float(Events.st.gold) < 1e6, "hunt: Break bought with event gold")
 	for i in 400:
 		Events.st.gold = 1e300
@@ -835,10 +846,14 @@ func _ready() -> void:
 	var dmg0: float = main._troop_dmg(Game.B.troops[0])
 	var rate0: float = main.battle.sim.troop_rate(Game.B.troops[0].id)
 	var away0 := Game.compute_offline(1e9)
+	var lvs := Game.troop_levels.duplicate()
 	for b in ups:
 		ok(not b.disabled, "upgrade %s can be bought" % b.get_meta("up"))
 		b.pressed.emit()
 		ok(Game.glory_up_level(b.get_meta("up")) == 1, "upgrade %s bought" % b.get_meta("up"))
+	ok(Game.B.troops.all(func(t): return Game.troop_level(t.id) == int(lvs.get(t.id, 0)) + 4), "Head start: +4 levels at once for every troop")
+	Game.troop_levels = lvs   # the checks below look at the other upgrades alone
+	Game.setup_sim(main.battle.sim)
 	ok(Game.points == 10000 - 36, "first levels cost 5x2 + 4 + 10 + 6 + 6 Glory (%d left)" % Game.points)
 	ok(is_equal_approx(main._troop_dmg(Game.B.troops[0]), dmg0 * 1.1), "Sharp weapons: +10%% damage on the card")
 	ok(is_equal_approx(main.battle.sim.troop_rate(Game.B.troops[0].id), rate0 * 1.05), "Reinforcements: +5%% troops per second at once")
@@ -852,18 +867,45 @@ func _ready() -> void:
 	ok(int(Game.glory_ups.get("speed", 0)) == 10 and Game.glory_ups.size() == ups_kept.size(), "Glory upgrades are saved")
 	Game.map = 21
 	Game.troop_levels = {}
-	ok(Game._head_start().values().all(func(l): return l == 5) and Game._head_start().size() == Game.B.troops.size(), "Head start: every troop type starts 5 levels up")
+	ok(Game._head_start().values().all(func(l): return l == 4) and Game._head_start().size() == Game.B.troops.size(), "Head start: every troop type starts 4 levels up")
+	Game.points = 1000
+	Game.troop_levels = {Game.B.troops[0].id: 12}
+	ok(Game.buy_glory_up("start") and Game.troop_level(Game.B.troops[0].id) == 17 and Game.troop_level(Game.B.troops[1].id) == 5 and Game.glory_up_value("start") == 9.0, "Head start: +5 levels at once, on top of the bought ones")
+	Game.troop_levels = {}
 	Game.glory_ups = {}
 	Game.points = glory_was
 	Game.map = map_was
 	Game.setup_sim(main.battle.sim)
 	main._on_tab("army")
 	await get_tree().process_frame
+	# gold chests: the record of the average income, so they only rise until a Prestige
+	var chest := {"gold_minutes": 60}
+	var gold_was := Game.gold
+	Game.gold_rate = 0.0
+	Game.income_avg = 0.0
+	Game.chest_rate = 0.0
+	ok(Game.gold_chest_amount(chest) == 500.0, "gold chest with no income yet pays the least amount")
+	var fell := false
+	var chest_last := 0.0
+	for i in 1200:   # 20 minutes of waves: 20 s of gold, 20 s without
+		Game.earn(200.0 * Game.gold_mult() if i % 40 < 20 else 0.0, 1.0)
+		fell = fell or Game.gold_chest_amount(chest) < chest_last
+		chest_last = Game.gold_chest_amount(chest)
+	ok(not fell and absf(chest_last / 360000.0 - 1.0) < 0.1, "gold chest rises to an hour of the average income (%d)" % chest_last)
+	for i in 600:
+		Game.earn(0.0, 1.0)
+	ok(Game.gold_chest_amount(chest) == chest_last and Game.gold_rate < 1.0, "gold chest stays when the income falls")
+	Game.save_game()
+	Game.chest_rate = 0.0
+	Game.load_game()
+	ok(absf(Game.gold_chest_amount(chest) - chest_last) < 1.0, "the gold chest record is saved")
+	Game.gold = gold_was
 	# reset
 	Game.map = 21
 	var pts := Game.points
 	var gain := Game.reset_gain()
 	ok(gain > 0 and Game.do_reset() and Game.map == 1 and Game.troop_levels.is_empty() and Game.points == pts + gain, "new campaign gives glory, map 1, troop levels 0")
+	ok(Game.gold_chest_amount(chest) == 500.0, "Prestige starts the gold chest over")
 	ok(Game.troop_rank(id) == 1 and Game.hero_owned.size() == 5 and Game.stars(Game.B.heroes[0]) == 1, "reset keeps ranks, heroes (4 + the Warden) and stars")
 	var slots := Game.troop_slots
 	ok(Game.owned_troops.is_empty() and Game.troop_offer.is_empty() and Game.empty_slots() == slots, "new campaign: army empty, no forced choice")
@@ -1032,6 +1074,12 @@ func test_chat(main: Control) -> void:
 	main._close_popup()
 	Chat.reset_for_tests()
 	Game.best_map = 1
+
+
+## How many upgrade cards of the Hunt or the bonfire show this level.
+func _ups_at(ui: EventUI, level: int) -> int:
+	return _buttons(ui.list).filter(func(b): return (b.has_meta("hunt_up") or b.has_meta("fire_up")) \
+		and b.get_parent().find_children("*", "Label", true, false).any(func(l): return l.text == tr("Lv %d") % level)).size()
 
 
 func _buttons(n: Node) -> Array:
@@ -1393,6 +1441,55 @@ func _live_ranking_test(main) -> void:
 	Chat.token_exp = chat0[1]
 	Chat.uid = chat0[2]
 	Chat.my_name = chat0[3]
+
+
+## Battery saver: dims, goes black, and the first touch only wakes the screen.
+func _saver_test(main: Control) -> void:
+	var sv: BatterySaver = main.saver
+	var b: Dictionary = Game.B.battery
+	var fps := Engine.max_fps
+	ok(sv.enabled() and sv.stage == BatterySaver.AWAKE, "battery saver is on by default and awake")
+	sv.idle = float(b.dim_s) - 60.0
+	await get_tree().process_frame
+	ok(sv.stage == BatterySaver.AWAKE, "a minute early: still bright")
+	sv.idle = float(b.dim_s)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ok(sv.stage == BatterySaver.DIM and main.visible and Engine.max_fps == int(b.fps), "dims, the battle in view, fewer frames")
+	Game.gold += 500.0
+	sv._update()
+	ok(sv._gold.text == "+" + Game.fmt(500.0), "gold earned since it dimmed (%s)" % sv._gold.text)
+	sv.idle = float(b.black_s)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ok(sv.stage == BatterySaver.BLACK and not main.visible, "goes black, the game is not drawn")
+	var pressed := [0]
+	var btn := Button.new()
+	btn.position = Vector2(300, 600)
+	btn.size = Vector2(200, 200)
+	btn.pressed.connect(func(): pressed[0] += 1)
+	main.add_child(btn)
+	for down in [true, false]:
+		var tap := InputEventScreenTouch.new()
+		tap.pressed = down
+		tap.position = Vector2(400, 700)
+		get_tree().root.push_input(tap, true)
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = Vector2(400, 700)
+		get_tree().root.push_input(click, true)
+		await get_tree().process_frame
+	ok(sv.stage == BatterySaver.AWAKE and main.visible and Engine.max_fps == fps, "a touch wakes the screen")
+	ok(pressed[0] == 0, "the waking touch presses nothing")
+	btn.queue_free()
+	Game.gold -= 500.0
+	sv.set_enabled(false)
+	sv.idle = float(b.black_s)
+	await get_tree().process_frame
+	ok(sv.stage == BatterySaver.AWAKE, "switched off: stays bright")
+	ok(I18n._read_settings().get("battery_saver") == false, "the switch is saved")
+	sv.set_enabled(true)
 
 
 ## Icon of what a support unit does (balance level_gains), "" for the ones that attack.

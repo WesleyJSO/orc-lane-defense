@@ -183,7 +183,7 @@ func shake() -> Vector2:
 
 ## Seconds since he started to come in (ENTER) or to fall (FALL).
 static func _since(sim: BattleSim, key: String) -> float:
-	return float(sim.cc.hunt[key]) - float(sim.hunt.t)
+	return float(sim.cc.hunt[key]) - float(sim.hunt.t) - sim.lag
 
 
 ## Pose of the arms, steps, lean and ball for this frame.
@@ -206,7 +206,7 @@ func _move(sim: BattleSim, delta: float) -> void:
 			_down = true
 			_thud(Vector2(b.x, b.y - 0.4), 2.4)
 	elif not h.blow.is_empty():
-		var left := float(h.blow.t)
+		var left := float(h.blow.t) + sim.lag
 		_pose = LIFT if float(h.blow.time) - left < 0.15 else (DOWN if left < 0.12 else RAISED)
 	elif t - _struck < LAND_S:
 		_pose = LANDED
@@ -344,7 +344,7 @@ func draw_under(v: EventView) -> void:
 		if not used.has(i):
 			Art.draw_prop(v, "emptypad", v.to_screen(float(sim.cc.pads[i][0]), float(sim.cc.pads[i][1])), 0.95 * v.sc)
 	_draw_marks(v, c, float(h.floor_r))
-	_draw_areas(v, h.blow)
+	_draw_areas(v, h.blow, sim.lag)
 
 
 ## Slow bubbles in the lava ring.
@@ -380,10 +380,10 @@ func _draw_marks(v: EventView, c: Vector2, floor_r: float) -> void:
 
 
 ## The red ground of a big blow: the outline shows all of it, the fill grows until it lands.
-func _draw_areas(v: EventView, blow: Dictionary) -> void:
+func _draw_areas(v: EventView, blow: Dictionary, lag: float) -> void:
 	if blow.is_empty():
 		return
-	var k := clampf(1.0 - float(blow.t) / float(blow.time), 0.0, 1.0)
+	var k := clampf(1.0 - (float(blow.t) + lag) / float(blow.time), 0.0, 1.0)
 	for a in blow.areas:
 		if a.k == "ring":
 			_draw_ring_area(v, a, k)

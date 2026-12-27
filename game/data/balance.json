@@ -8,6 +8,7 @@
   "walk": 1.33
  },
  "base_hp": 100,
+ "battery": {"dim_s": 180, "black_s": 600, "fps": 15},
  "route_switch": 1.5,
  "layouts": [
   {"id": "twin", "w": 34, "base": [10, 24], "gates": [[17, 12]], "routes": [{"gate": 0, "w": 6, "pts": [[17, 1.4], [17, 5.5], [7.8, 13.9], [7.8, 31.9], [17, 43], [17, 47]]}, {"gate": 0, "w": 6, "pts": [[17, 1.4], [17, 5.5], [26.2, 13.9], [26.2, 31.9], [17, 43], [17, 47]]}], "extra": []},
@@ -45,6 +46,10 @@
  },
  "map_clear_gold": 40,
  "tower_gap": 6.0,
+ "gold_chest": {
+  "_doc": "Gold chests pay gold_minutes of the best average income of this run (Game.chest_rate). avg_minutes = how long that average looks back.",
+  "avg_minutes": 5
+ },
  "offline": {
   "cap_hours": 4,
   "efficiency": 0.5,
@@ -907,7 +912,7 @@
   "cost_per_tier": 2,
   "army_per_level": 0.04,
   "level_pow": 1.5,
-  "_doc_upgrades": "Glory upgrades of the Prestige tab, kept forever: each level adds step, price = cost x growth^level (9 upgrades and growth 1.5 approved by Wesley, 2026-12-24). start = troop levels after a Prestige, away = hours, speed = the whole battle.",
+  "_doc_upgrades": "Glory upgrades of the Prestige tab, kept forever: each level adds step, price = cost x growth^level (9 upgrades and growth 1.5 approved by Wesley, 2026-12-24). start = troop levels at once and after each Prestige (first = what level 1 gives, then step), away = hours, speed = the whole battle.",
   "upgrades": [
    {"id": "atk", "step": 0.1, "cost": 2, "growth": 1.5},
    {"id": "hp", "step": 0.1, "cost": 2, "growth": 1.5},
@@ -915,7 +920,7 @@
    {"id": "heroes", "step": 0.1, "cost": 2, "growth": 1.5},
    {"id": "walls", "step": 0.1, "cost": 2, "growth": 1.5},
    {"id": "rate", "step": 0.05, "cost": 4, "growth": 1.5, "max": 10},
-   {"id": "start", "step": 5, "cost": 10, "growth": 1.5, "max": 5},
+   {"id": "start", "first": 4, "step": 5, "cost": 10, "growth": 1.5, "max": 5},
    {"id": "away", "step": 1, "cost": 6, "growth": 1.5, "max": 8},
    {"id": "speed", "step": 0.02, "cost": 6, "growth": 1.5, "max": 10}
   ]
@@ -1164,7 +1169,7 @@
   "offline_eff": 0.5,
   "away_x2_diamonds": 20,
   "offer_popup": {"_doc": "Event offer card: shown on entering the event and after idle_s without a tap; takes turns between the multiplier offers the player can still buy.", "items": ["ev_x2g", "ev_x2", "ev_x3", "ev_x5"], "idle_s": 300},
-  "offline_cap_h": 4,
+  "offline_cap_h": 2,
   "live_doc": "Ranking (Wesley, 2026-12-23): with the event open the database pushes every change of the room (live) and the phone sends its own score at most every upload_s; live_show_s = redraw at most this often. poll_s = asking instead when the live connection is refused; poll_bg_s = send and ask outside the event screen.",
   "upload_s": 15,
   "live_show_s": 1,
@@ -1350,6 +1355,7 @@
     },
     {
      "id": "start",
+     "first": 4,
      "step": 5,
      "cost": 25,
      "growth": 1.6,
@@ -1357,7 +1363,7 @@
     },
     {
      "id": "away",
-     "step": 2,
+     "step": 1,
      "cost": 10,
      "growth": 1.5,
      "max": 10

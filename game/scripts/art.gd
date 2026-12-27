@@ -84,22 +84,37 @@ static func _sprite(ci: CanvasItem, id: String, c: Vector2, r: float, ang := 0.0
 
 ## Draw a unit whose ground centre is c (screen px). team > 0 = player, < 0 = orc (turned around).
 static func draw_unit(ci: CanvasItem, def: Dictionary, team: int, c: Vector2, sc: float, turn := 0.0, tint := Color.WHITE, pose := STAND) -> void:
-	var m: Dictionary = meta().poses
-	var e: Dictionary = m.ids.get(def.id, m.ids.militia)
-	var tex: Texture2D = POSES
-	var k: float = float(e.k[pose])
-	var at: Array = e.at[pose]
-	var stage := stage_of(def.id) if team > 0 else 0
-	if stage > 0:
-		m = meta().stages[def.id]
-		tex = _sheet(def.id)
-		k = float(m.k[stage - 1][pose])
-		at = m.at[stage - 1][pose]
-	var cell := float(m.size)
-	var s := cell * body(def.id) * sc / k
+	var p: Array = _pictures(def.id, stage_of(def.id) if team > 0 else 0)
+	var half: float = p[2][pose] * sc
 	ci.draw_set_transform(c, turn + (PI if team < 0 else 0.0))
-	ci.draw_texture_rect_region(tex, Rect2(-Vector2(s, s) / 2.0, Vector2(s, s)), Rect2(float(at[0]), float(at[1]), cell, cell), tint)
+	ci.draw_texture_rect_region(p[0], Rect2(-half, -half, half * 2.0, half * 2.0), p[1][pose], tint)
 	ci.draw_set_transform(Vector2.ZERO)
+
+
+static var _pics: Dictionary = {}   # unit id -> per stage [sheet, region per pose, half size in S per pose]
+
+## Where a unit's pictures are, looked up in the atlas once: it is drawn hundreds of times a frame.
+static func _pictures(id: String, stage: int) -> Array:
+	if not _pics.has(id):
+		_pics[id] = [[], [], [], [], [], []]
+	var of_unit: Array = _pics[id]
+	if of_unit[stage].is_empty():
+		var m: Dictionary = meta().poses
+		var e: Dictionary = m.ids.get(id, m.ids.militia)
+		var ks: Array = e.k
+		var ats: Array = e.at
+		if stage > 0:
+			m = meta().stages[id]
+			ks = m.k[stage - 1]
+			ats = m.at[stage - 1]
+		var cell := float(m.size)
+		var regions: Array[Rect2] = []
+		var halves := PackedFloat32Array()
+		for i in ks.size():
+			regions.append(Rect2(float(ats[i][0]), float(ats[i][1]), cell, cell))
+			halves.append(cell * body(id) / float(ks[i]) / 2.0)
+		of_unit[stage] = [POSES if stage == 0 else _sheet(id), regions, halves]
+	return of_unit[stage]
 
 
 ## Draw a tower centred on p (screen px): the base stays put, its top has a pose and turns by ang.

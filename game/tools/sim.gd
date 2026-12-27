@@ -259,7 +259,9 @@ func _up_def(id: String) -> Dictionary:
 
 
 func _up(id: String) -> float:
-	return float(steps.get(id, _up_def(id).step)) * int(up_lv.get(id, 0))
+	var n := int(up_lv.get(id, 0))
+	var step := float(steps.get(id, _up_def(id).step))
+	return 0.0 if n == 0 else (step if steps.has(id) else float(_up_def(id).get("first", step))) + step * (n - 1)
 
 
 ## Glory for the next level of an upgrade, -1 at the top.
