@@ -15,7 +15,7 @@ func _init() -> void:
 	var kills := 0
 	var peak := 0
 	var us := {}   # units on the lane / 50 -> [microseconds, steps]
-	for sd in 4:
+	for sd in range(int(a[3]), int(a[3]) + 3):
 		var s = Sim.new(B, 100 + sd)
 		s.unlocked_troops = ["militia", "archer", "swordsman", "shield", "mage"]
 		for id in s.unlocked_troops:
@@ -36,7 +36,7 @@ func _init() -> void:
 		time += t
 		kills += s.kills
 		won += 1 if s.state == "cleared" else 0
-	print("PERF battles map %d %-5s %s steps/s: won %d/4  mean time %.1f s  kills %d  most units %d" % [m, a[1], a[2], won, time / 4.0, kills, peak])
+	print("PERF battles map %d %-5s %s steps/s: won %d/3  mean time %.1f s  kills %d  most units %d" % [m, a[1], a[2], won, time / 3.0, kills, peak])
 	var bs := us.keys()
 	bs.sort()
 	print("PERF step map %d %-5s %s steps/s: " % [m, a[1], a[2]], ", ".join(bs.map(func(b): return "%d-%d units %.2f ms (x%d)" % [b * 50, b * 50 + 49, us[b][0] / 1000.0 / us[b][1], us[b][1]])))

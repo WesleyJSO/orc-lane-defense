@@ -1357,6 +1357,12 @@ func _strike(u: Dictionary, tg: Dictionary, dmg: float) -> void:
 		u.hp = 0.0
 
 
+## Time to the next attack. The part of the step after the wait was over counts (up to half a step),
+## or 30 steps a second would make everybody attack a little slower than 60.
+static func _wait(cd: float, over: float) -> float:
+	return cd + clampf(over, -STEP / 2.0, 0.0)
+
+
 func _act(u: Dictionary, dt: float, army: float) -> void:
 	var def: Dictionary = u.def
 	if mode == "castle":
@@ -1376,7 +1382,7 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 	if tg != null:
 		u.t -= dt * (1.0 + u.haste)
 		if u.t <= 0:
-			u.t = u.cd
+			u.t = _wait(u.cd, u.t)
 			var dmg: float = u.atk * (1.0 + float(u.get("dmgb", 0.0)))
 			if u.hero:
 				dmg += u.share * army
@@ -1548,7 +1554,7 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 	if tg != null:
 		u.t -= dt * (1.0 + u.haste)
 		if u.t <= 0:
-			u.t = u.cd
+			u.t = _wait(u.cd, u.t)
 			_strike(u, tg, u.atk)
 		return
 	if u.team == 1:
@@ -1560,7 +1566,7 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 	if u.y >= float(cc.gate_y) - float(u.range):
 		u.t -= dt
 		if u.t <= 0:
-			u.t = u.cd
+			u.t = _wait(u.cd, u.t)
 			gate_hp -= u.atk
 			if def.get("explode", false):
 				u.hp = 0.0
@@ -1615,7 +1621,7 @@ func _support(u: Dictionary, dt: float) -> void:
 	if foe != null and float(u.atk) > 0.0:
 		u.bolt_t = float(u.get("bolt_t", 0.0)) - dt * (1.0 + u.haste)
 		if u.bolt_t <= 0.0:
-			u.bolt_t = u.cd
+			u.bolt_t = _wait(u.cd, u.bolt_t)
 			var dmg: float = u.atk * (1.0 + float(u.get("dmgb", 0.0)))
 			if u.hero and mode != "castle":
 				dmg += float(u.get("share", 0.0)) * _army_atk
@@ -1623,7 +1629,7 @@ func _support(u: Dictionary, dt: float) -> void:
 	u.t -= dt
 	if u.t > 0:
 		return
-	u.t = u.cd
+	u.t = _wait(u.cd, u.t)
 	if mode == "castle" and u.team == 1:
 		gate_hp = minf(gate_max, gate_hp + gate_max * float(u.def.get("heal", 0.0)) * float(cc.gate_heal_share))
 	for o in _near(u.x, u.y, u.range):
@@ -1714,7 +1720,7 @@ func _towers(dt: float, army: float) -> void:
 			continue
 		t.t -= dt
 		if t.t <= 0:
-			t.t = float(def.cd) / _shot_haste(def)
+			t.t = _wait(float(def.cd) / _shot_haste(def), t.t)
 			var lv := float(tower_levels.get(def.id, 0))
 			var dmg: float = def.atk * squad_mult(B, int(lv)) + def.share * (1.0 + float(B.prestige.share_per_level) * lv) * army
 			dmg *= 1.0 + float(glory_up.get("walls", 0.0))
