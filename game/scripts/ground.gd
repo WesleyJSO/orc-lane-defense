@@ -15,7 +15,8 @@ const TRAILS := [[[-1.0, 2.0], [6.0, 8.5]], [[29.0, 3.0], [21.5, 9.0]], [[-1.0, 
 const TENTS := [[6.6, 14.2, -0.5, "tent1"], [21.4, 14.0, 0.5, "tent2"], [7.0, 23.4, 0.45, "tent3"], [21.0, 23.6, -0.45, "tent1"]]
 const MASK_PX := 6        # mask pixels per S
 const DECO := 110         # trees, rocks and grass per map
-const FIRE := Color(1.0, 0.47, 0.18)
+const BANNERS := preload("res://art/banners.png")
+const BANNER_GAP := 2.2    # banners closer than this (S) share one spot
 const TORCH_TOP := 11.0    # first row (S) with road torches
 const TORCH_STEP := 8.0    # rows between them
 const TORCH_GAP := 9.0     # least distance between two
@@ -26,12 +27,17 @@ var _view                 # BattleView
 var _key := ""
 var _quad := Layer.new()
 var _props := Layer.new()
+var _cloth := Layer.new()   # waving banners
 var _dark := Layer.new()
+var _flames := Layer.new()  # fire of the torches, over the darkness
 var _glow := Layer.new()
 var _weather := Layer.new()
 var _deco: Array = []     # [sprite, x, y, size]
 var _torches: Array = []  # Vector2, torches along the road (night)
-var _lights: Array = []   # [x, y, radius, colour, strength]
+var _fires: Array = []    # [x, y, size] of every torch in S: along the road, at the gates, at the castle
+var _banners: Array = []  # [x, y, size, player's], on bright maps instead of the torches
+var _lights: Array = []   # [x, y, radius, colour, strength, is it a fire]
+var _beat := -1           # picture of the fires drawn last
 var _night_mat := ShaderMaterial.new()
 var _camp_mat := ShaderMaterial.new()
 
@@ -70,11 +76,14 @@ func _init(view) -> void:
 	_quad.draw_fn = func(l): l.draw_rect(Rect2(Vector2.ZERO, l.size), Color.WHITE)
 	_dark.draw_fn = func(l): l.draw_rect(Rect2(Vector2.ZERO, l.size), Color.WHITE)
 	_props.draw_fn = _draw_props
+	_cloth.draw_fn = _draw_banners
+	_flames.draw_fn = _draw_flames
 	_glow.draw_fn = _draw_glow
 	_weather.draw_fn = _draw_weather
 	add_child(_quad)
 	add_child(_props)
-	for l in [_dark, _glow, _weather]:
+	add_child(_cloth)
+	for l in [_dark, _flames, _glow, _weather]:
 		cover.add_child(l)
 
 
@@ -90,6 +99,14 @@ func sync(new_look: String) -> void:
 		_rebuild()
 	if not s.camp.is_empty():
 		_sync_camp(s)
+	elif _beat != Fire.beat():  # fires and banners have few pictures: no need to redraw them every frame
+		_beat = Fire.beat()
+		if not _banners.is_empty():
+			_cloth.queue_redraw()
+		if not _fires.is_empty():
+			_flames.queue_redraw()
+		if _lights.any(func(g): return g[5]):
+			_glow.queue_redraw()
 	if _weather.visible:
 		_weather.queue_redraw()
 
@@ -115,6 +132,12 @@ func _rebuild() -> void:
 		gm.set_shader_parameter("floor2", CAMP_EARTH[1])
 		gm.set_shader_parameter("cliff", CAMP_EARTH[1])
 	_torches = road_torches(s, _view.wall_row()) if lk.get("torches", false) and s.mode != "castle" else []
+	_fires.clear()
+	_banners.clear()
+	if lk.get("banners", false) and not camp:
+		_banners = banner_spots(_gates(s), s.W, _view.wall_row())
+	elif not camp:
+		_fires = _torch_spots(s)
 	_place_deco(s)
 	if camp:
 		_lights.clear()
@@ -128,7 +151,7 @@ func _rebuild() -> void:
 		nm.set_shader_parameter("dark", dark)
 		_light_map(s, nm)
 	_weather.visible = lk.has("weather") or lk.has("sun")
-	for l in [_quad, _props, _dark, _glow, _weather]:
+	for l in [_quad, _props, _cloth, _dark, _flames, _glow, _weather]:
 		l.queue_redraw()
 
 
@@ -191,10 +214,12 @@ func _sync_camp(s: BattleSim) -> void:
 ## Warm light around the fires, and the eyes of the orcs in the dark.
 func _draw_camp_glow(l: Control, s: BattleSim) -> void:
 	var sc: float = _view.sc
+	var now := Time.get_ticks_msec() / 1000.0
 	for g in _lights:
 		var c: Vector2 = _view.to_screen(g[0], g[1])
-		Art.draw_prop(l, "glow", c, float(g[2]) * 0.8 * sc, Color(1.0, 0.5, 0.18, 0.24))
-		Art.draw_prop(l, "glow", c, float(g[2]) * 0.4 * sc, Color(1.0, 0.6, 0.25, 0.12))
+		var f := Fire.flicker(now, g[0] * 0.13)
+		Art.draw_prop(l, "glow", c, float(g[2]) * 0.8 * sc, Color(1.0, 0.5, 0.18, 0.27 * f))
+		Art.draw_prop(l, "glow", c, float(g[2]) * 0.4 * f * sc, Color(1.0, 0.66, 0.28, 0.22 * f))
 	for u in s.units:
 		if u.team > 0 or _lights.any(func(g): return Vector2(u.x - g[0], u.y - g[1]).length() < g[2] * 0.85):
 			continue
@@ -241,7 +266,7 @@ func _place_deco(s: BattleSim) -> void:
 			continue
 		if s.towers.any(func(t): return Vector2(t.x, t.y).distance_to(p) < float(t.def.r) + 1.0):
 			continue
-		if _torches.any(func(t): return t.distance_to(p) < 1.6):
+		if _torches.any(func(t): return t.distance_to(p) < 1.6) or _banners.any(func(b): return Vector2(b[0], b[1]).distance_to(p) < 1.9):
 			continue
 		if _deco.any(func(d): return Vector2(d[1], d[2]).distance_to(p) < 1.1):
 			continue
@@ -313,24 +338,20 @@ func _gates(s: BattleSim) -> Array:
 
 func _place_lights(s: BattleSim, lk: Dictionary) -> void:
 	_lights.clear()
-	for g in _gates(s):
-		for d in [-1.0, 1.0]:
-			_lights.append([g[0] + d * (g[1] / 2.0 + 0.6), 3.4, 5.0, FIRE, 0.85])
-	for d in [-3.2, 3.2]:
-		_lights.append([s.W / 2.0 + d, _view.wall_row() + 0.2, 10.0, Color(1.0, 0.6, 0.25), 1.0])
-	for p in _torches:
-		_lights.append([p.x, p.y, 5.5, FIRE, 0.8])
+	for f in _fires:  # the ones at the castle are bigger
+		var big: bool = f[2] > 0.9
+		_lights.append([f[0], f[1], 10.0 if big else 5.5, Fire.WARM, 1.0 if big else 0.8, true])
 	for t in s.towers:
 		match str(t.def.id):
 			"fire":
-				_lights.append([t.x, t.y, 6.0, Color(1.0, 0.51, 0.16), 1.0])
+				_lights.append([t.x, t.y, 6.0, Fire.WARM, 1.0, true])
 			"frost":
-				_lights.append([t.x, t.y, 5.0, Color(0.47, 0.75, 1.0), 0.7])
+				_lights.append([t.x, t.y, 5.0, Color(0.47, 0.75, 1.0), 0.7, false])
 			"lightning":
-				_lights.append([t.x, t.y, 5.0, Color(1.0, 0.92, 0.47), 0.7])
+				_lights.append([t.x, t.y, 5.0, Color(1.0, 0.92, 0.47), 0.7, false])
 			_:
 				if lk.dark.a > 0.3:
-					_lights.append([t.x, t.y, 3.0, Color(1.0, 0.75, 0.43), 0.6])
+					_lights.append([t.x, t.y, 3.0, Color(1.0, 0.75, 0.43), 0.6, false])
 
 
 ## Small texture with how lit every spot is (0..1).
@@ -364,15 +385,12 @@ func _draw_props(l: Control) -> void:
 			Art.draw_turned(l, t[3], _view.to_screen(t[0], t[1]), 1.25 * sc, t[2])
 		_view.draw_wall_extra(l)
 		return
-	for p in _torches:
-		Art.draw_prop(l, "torch", _view.to_screen(p.x, p.y), 0.6 * sc)
-	# orc gates: stakes, a beam with a skull (a blue flag once taken), torches
+	# orc gates: stakes, a beam with a skull (a blue flag once taken)
 	for g in _gates(s):
 		var half: float = g[1] / 2.0
 		for d in [-1.0, 1.0]:
 			for i in 3:
 				Art.draw_prop(l, "stake", _view.to_screen(g[0] + d * (half + 0.15), 0.9 + i * 0.8), 0.55 * sc)
-			Art.draw_prop(l, "torch", _view.to_screen(g[0] + d * (half + 0.6), 3.4), 0.6 * sc)
 		var a: Vector2 = _view.to_screen(g[0] - half, 0.75)
 		var b: Vector2 = _view.to_screen(g[0] + half, 0.75)
 		l.draw_line(a, b, Art.INK, 0.8 * sc)
@@ -383,11 +401,72 @@ func _draw_props(l: Control) -> void:
 	var top: Vector2 = _view.to_screen(s.W / 2.0 - 20.0, wall - 0.8)
 	l.draw_rect(Rect2(Vector2(0, top.y + 5.0 * sc), Vector2(l.size.x, maxf(0.0, l.size.y - top.y))), Looks.ALL[look].base)
 	Art.draw_wall(l, look, Rect2(top, Vector2(40.0, 5.5) * sc))
-	for d in [-3.2, 3.2]:
-		Art.draw_prop(l, "torch", _view.to_screen(s.W / 2.0 + d, wall), 0.85 * sc)
+	for f in _fires:
+		Art.draw_prop(l, "torch", _view.to_screen(f[0], f[1]), f[2] * sc)
 	for x in ([] if s.mode == "castle" else [2.0, s.W - 2.0]):  # the castle has tower pads there
-		Art.draw_prop(l, "flag", _view.to_screen(x, wall + 2.1), 1.1 * sc)
+		# the player's side is blue where the orcs have red banners
+		Art.draw_prop(l, "flag" if _banners.is_empty() else "flagwon", _view.to_screen(x, wall + 2.1), 1.1 * sc)
 	_view.draw_wall_extra(l)
+
+
+## Every torch of a map as [x, y, size]: along the road, two at each orc gate, two at the castle.
+func _torch_spots(s: BattleSim) -> Array:
+	var out: Array = _torches.map(func(p): return [p.x, p.y, 0.85])
+	for g in _gates(s):
+		for d in [-1.0, 1.0]:
+			out.append([g[0] + d * (g[1] / 2.0 + 1.0), 3.4, 0.85])
+	for d in [-3.2, 3.2]:
+		out.append([s.W / 2.0 + d, _view.wall_row(), 0.95])
+	return out
+
+
+## Banners as [x, y, size, player's]: two at each gate ([centre x, width, taken]), the orcs' until it is
+## taken, and two of the player at the castle. Where two gates are close, banners of the same side
+## become one and those of different sides stand apart.
+static func banner_spots(gates: Array, w: float, wall: float) -> Array:
+	var out: Array = []
+	for g in gates:
+		for d in [-1.0, 1.0]:
+			out.append([g[0] + d * (g[1] / 2.0 + 1.1), 3.6, 1.05, bool(g[2])])
+	out.sort_custom(func(a, b): return a[0] < b[0])
+	var i := 1
+	while i < out.size():
+		var a: Array = out[i - 1]
+		var b: Array = out[i]
+		if b[0] - a[0] < BANNER_GAP:
+			var mid: float = (a[0] + b[0]) / 2.0
+			if a[3] == b[3]:
+				a[0] = mid
+				out.remove_at(i)
+				continue
+			a[0] = mid - BANNER_GAP / 2.0
+			b[0] = mid + BANNER_GAP / 2.0
+		i += 1
+	for d in [-3.8, 3.8]:
+		out.append([w / 2.0 + d, wall, 1.12, true])
+	return out
+
+
+func _draw_banners(l: Control) -> void:
+	if _view.sim == null or look == "":
+		return
+	var m: Dictionary = Art.meta().banners
+	var cell := float(m.size)
+	var n := int(m.frames)
+	var now := Time.get_ticks_msec() / 1000.0
+	for b in _banners:
+		var i := posmod(int(now * n / 2.3 + b[0] * 3.0), n) + (n if b[3] else 0)
+		var s: float = cell * b[2] * _view.sc / float(m.k)
+		l.draw_texture_rect_region(BANNERS, Rect2(_view.to_screen(b[0], b[1]) - Vector2(s, s) / 2.0, Vector2(s, s)),
+			Rect2((i % 8) * cell, (i / 8) * cell, cell, cell))
+
+
+func _draw_flames(l: Control) -> void:
+	if _view.sim == null or look == "":
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	for f in _fires:
+		Fire.draw(l, _view.to_screen(f[0], f[1]), f[2] * 0.9 * _view.sc, now, f[0] * 0.13 + f[1] * 0.07)
 
 
 func _draw_glow(l: Control) -> void:
@@ -397,7 +476,12 @@ func _draw_glow(l: Control) -> void:
 		_draw_camp_glow(l, _view.sim)
 		return
 	var fire: float = Looks.ALL[look].fire
+	var flame: float = Looks.ALL[look].get("flame", fire)
+	var now := Time.get_ticks_msec() / 1000.0
 	for g in _lights:
+		if g[5]:
+			Fire.light(l, _view.to_screen(g[0], g[1]), float(g[2]) * _view.sc, 0.85 * float(g[4]) * flame, now, g[0] * 0.13)
+			continue
 		var c: Color = g[3]
 		c.a = 0.42 * float(g[4]) * fire
 		Art.draw_prop(l, "glow", _view.to_screen(g[0], g[1]), float(g[2]) * 0.74 * _view.sc, c)

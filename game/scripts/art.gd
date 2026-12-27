@@ -130,6 +130,9 @@ static func draw_tower(ci: CanvasItem, def: Dictionary, p: Vector2, sc: float, p
 		ci.draw_set_transform(p, ang if i > 0 and int(e.turn) == 1 else 0.0)
 		ci.draw_texture_rect_region(TOWERS, box, Rect2(float(e.at[i][0]), float(e.at[i][1]), cell, cell))
 	ci.draw_set_transform(Vector2.ZERO)
+	if def.id == "fire" and pose != HIT:  # the fire in its bucket, gone with the shot (tools/art/units.js)
+		var bucket := Vector2(0, 0.8 if pose == WIND else 0.5).rotated(ang) * r
+		Fire.draw(ci, p + bucket, r * 0.55, Time.get_ticks_msec() / 1000.0, p.x * 0.01)
 
 
 ## Draw a sprite so that its picture (not its cell) fills the rect: icons in lists and cards.

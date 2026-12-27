@@ -234,6 +234,7 @@ func draw_bodies(v) -> void:
 
 
 func draw_shots(v) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
 	for s in shots:
 		var k: float = s.t / s.time
 		var g: Vector2 = s.from.lerp(s.to, k)
@@ -250,6 +251,12 @@ func draw_shots(v) -> void:
 			v.draw_line(tail, at, Color(1.0, 0.86, 0.5, 0.7), r * 0.9)
 			v.draw_circle(at, r * 0.75, Art.INK)
 			v.draw_circle(at, r * 0.45, Color("c9b27a"))
+			continue
+		if s.style[0] == "fireball":  # the fire itself flies, smaller ones follow it
+			for n in range(3, -1, -1):
+				var kn := maxf(0.0, k - n * 0.05)
+				var pn: Vector2 = s.from.lerp(s.to, kn) + lift * sin(PI * kn)
+				Fire.draw(v, v.to_screen(pn.x, pn.y), r * (0.8 - 0.16 * n), now, n * 0.23, Color(1, 1, 1, 1.0 - 0.25 * n))
 			continue
 		Art.draw_turned(v, s.style[0], v.to_screen(p.x, p.y), r, Vector2.UP.angle_to(way))
 	for j in jumps:
@@ -303,9 +310,7 @@ func _draw_impact(v, i: Dictionary) -> void:
 				Art.draw_turned(v, "ice", c + Vector2.from_angle(n * TAU / 4.0 + 0.5) * r * (0.7 + 1.2 * k), r * 0.4 * left, n * TAU / 4.0 + 0.5 + PI / 2.0)
 		"fire":
 			Art.draw_prop(v, "glow", c, r * 1.4, Color(FLAME, 0.9 * left))
-			for n in 5:
-				var d: Vector2 = Vector2.from_angle(n * TAU / 5.0 + 0.4) * r * 0.6 * ease(k, 0.5) + Vector2(0, -0.6 * k * v.sc)
-				Art.draw_prop(v, "dot", c + d, 0.2 * left * v.sc, FLAME if n % 2 == 0 else SPARK)
+			Fire.draw(v, c, r * (0.55 + 0.45 * ease(k, 0.4)), Time.get_ticks_msec() / 1000.0, i.at.x * 0.1, Color(1, 1, 1, minf(1.0, left * 1.6)))
 		"zap":
 			Art.draw_prop(v, "glow", c, r * 1.4, Color(SPARK, 0.9 * left))
 		"slam":
