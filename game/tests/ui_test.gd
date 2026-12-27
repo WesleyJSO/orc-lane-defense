@@ -557,12 +557,12 @@ func _ready() -> void:
 		main.event_ui._prizes_popup()
 		ok(main.popup != null, "prizes popup opens")
 		main._close_popup()
-	var lv_before: int = Events.level(t0)
-	ok(Events.buy_up("start") and Events.head_start() == 4 and Events.level(t0) == lv_before + 4, "Head start: +4 levels at once")
-	ok(Events.up_next("start") == 5.0 and Events.buy_up("start") and Events.level(t0) == lv_before + 9, "Head start: then +5 levels at once")
+	var hs_lv0: int = Events.level(t0)
+	ok(Events.buy_up("start") and Events.head_start() == 4 and Events.level(t0) == hs_lv0 + 4, "Head start: +4 levels at once")
+	ok(Events.up_next("start") == 5.0 and Events.buy_up("start") and Events.level(t0) == hs_lv0 + 9, "Head start: then +5 levels at once")
 	for i in 3:
 		Events.buy_up("start")
-	ok(Events.head_start() == 24 and Events.level(t0) == lv_before + 24, "Head start bought")
+	ok(Events.head_start() == 24 and Events.level(t0) == hs_lv0 + 24, "Head start bought")
 	var cap0: float = Events.away_cap_h()
 	Events.st.keystones = int(Events.st.keystones) + 100
 	ok(Events.buy_up("away") and Events.away_cap_h() == cap0 + float(Events.up_def("away").step), "Offline time adds hours of gold while away")
