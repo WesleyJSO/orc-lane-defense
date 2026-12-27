@@ -751,6 +751,31 @@ func _ready() -> void:
 	var dodge_b: Button = _buttons(hui.list).filter(func(b): return b.get_meta("hunt_up", "") == "dodge")[0]
 	ok(dodge_b.disabled and dodge_b.text == tr("Max") and Events.hunt_up_cost("break") > 0.0, "hunt: Dodge ends at Max, Break goes on")
 	ok(hui.hunt_clock.visible and hui.armour.visible and hui.hunt_lbl.text.begins_with(tr("Rock Breaker")) and not hui.orcs_lbl.get_parent().visible, "hunt: clock, armour and the boss's name on screen")
+	# one number per blow: together they are the life the boss lost
+	var hs: BattleSim = Events.sim
+	var hv := HuntView.new()
+	var bf := BattleFx.new()
+	hs.hunt.boss.maxhp = 1e9
+	hs.hunt.boss.hp = 1e9
+	hs.hunt.seen_hp = 1e9
+	hs.fx.clear()
+	hs.fx_on = true
+	hv.sync(hs, 0.0)
+	bf.sync(hs, 0.0)
+	var shown := 0.0
+	var blows := 0
+	for i in 900:
+		hs.hunt.clock = 30.0
+		hs.step(BattleSim.STEP)
+		hv.sync(hs, BattleSim.STEP)
+		bf.sync(hs, BattleSim.STEP)
+		for h in bf.landed():
+			shown += float(h.lost)
+			blows += 1
+	for h in bf.hits:
+		shown += float(h.lost)
+	var took := 1e9 - float(hs.hunt.boss.hp)
+	ok(blows > 5 and absf(shown - took) < took * 0.02, "hunt: %d numbers show %.1f of %.1f damage" % [blows, shown, took])
 	Events.st.run_level = 60
 	Events.sim.map_index = 60
 	Events.st.level = 60

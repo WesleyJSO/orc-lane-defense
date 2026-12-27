@@ -51,7 +51,13 @@ const PLATE_N := 13          # corners of the lava plate
 const HOT := Color("ffb347")
 const BITS_S := 0.8          # s a broken piece flies
 const POP_S := 0.9           # s a number or "Dodged!" stays
-const NUMBER_EVERY := 0.6    # s of damage added up in one number
+const NUMBER_EVERY := 0.6    # s of damage added up in one number, for what no weapon did
+const HIT_S := 1.0           # s the number of a blow stays
+const MAX_HITS := 28
+const POWERS := ["captain", "ranger", "warlord", "stormcaller", "champion", "burst"]   # abilities that hurt
+## The small picture beside a number: what hit him. Others show their projectile (BattleFx.SHOTS).
+const WEAPON := {"captain": "ic_sword", "champion": "ic_sword", "warlord": "ic_axe", "stormcaller": "ic_bolt", "lightning": "ic_bolt",
+	"sharpshooter": "ic_bullet", "spike": "spike", "frost": "ice", "fire": "sling_fire", "burst": "crystal"}
 ## Where each piece sits on the boss, in body radii (he faces up).
 const SPOTS := {
 	"helm": [Vector2(0, -0.25)], "shoulder": [Vector2(-1.05, 0), Vector2(1.05, 0)],
@@ -63,6 +69,7 @@ var t := 0.0
 var _struck := -9.0          # when he last hit
 var _bits: Array = []        # flying armour: {at, v, spin, t, col, r}
 var _pops: Array = []        # {at, text, t, col, fs}
+var _hits: Array = []        # numbers of single blows: {at, text, t, prop, col, fs}
 var _dealt := 0.0
 var _seen := -1.0            # his life in the last frame
 var _number_t := 0.0
@@ -108,6 +115,7 @@ static func meta() -> Dictionary:
 func clear() -> void:
 	_bits.clear()
 	_pops.clear()
+	_hits.clear()
 	_dust.clear()
 	_rings.clear()
 	_marks.clear()
@@ -171,10 +179,9 @@ func sync(sim: BattleSim, delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 1.1)
 	_move(sim, delta)
 	_sync_crust(sim)
-	# his lost life as numbers, added up so that fast towers do not fill the screen
 	var hp := float(b.hp)
 	if _seen >= 0.0 and hp < _seen and int(sim.hunt.phase) != HuntBattle.ENTER:
-		_dealt += _seen - hp
+		_dealt += _share(sim, _seen - hp)
 	_seen = hp
 	_number_t -= delta
 	if _dealt >= 0.5 and _number_t <= 0.0:
@@ -182,6 +189,72 @@ func sync(sim: BattleSim, delta: float) -> void:
 		_pop(Vector2(b.x + _side * 2.9, b.y - 0.6 - 0.5 * _side), "-" + Game.fmt(_dealt), Color("ffe7b0"), 0.9)
 		_dealt = 0.0
 		_number_t = NUMBER_EVERY
+
+
+## One number per blow (Wesley, 2026-12-26). The life he lost since the last frame goes to the blows that
+## took it: each event gets its part as "lost", and BattleFx gives it back when that shot lands (land()).
+## Returns what no blow explains.
+func _share(sim: BattleSim, lost: float) -> float:
+	var b: Dictionary = sim.hunt.boss
+	var blows: Array = []
+	var powers: Array = []
+	var sum := 0.0
+	for e in sim.fx:
+		if e.k == "shot" and int(e.team) > 0 and is_same(e.tg, b) and float(e.get("dmg", 0.0)) > 0.0:
+			blows.append(e)
+			sum += float(e.dmg)
+		elif e.k == "power" and e.has("hero") and String(e.hero) in POWERS:
+			powers.append(e)
+	var k := float(sim.cc.hunt.shoulder_x) if HuntBattle.broken(sim, "shoulder") else 1.0
+	if sum * k > lost or powers.is_empty() and sum * k > lost * 0.5:   # his last bit of life, or the shoulder broke just now
+		k = lost / sum
+	for e in blows:
+		e.lost = float(e.dmg) * k
+	var rest := maxf(0.0, lost - sum * k)
+	if powers.is_empty() or rest < lost * 0.02:
+		return rest
+	for e in powers:
+		e.lost = rest / powers.size()
+		e.boss = b
+	return 0.0
+
+
+## Shows the numbers of the blows that landed in this frame; call it after BattleFx.sync.
+func land(fx: BattleFx, delta: float) -> void:
+	for h in _hits:
+		h.t += delta
+	_hits = _hits.filter(func(h): return h.t < HIT_S)
+	for h in fx.landed():
+		if float(h.lost) < 0.5:
+			continue
+		var id := String(h.id)
+		var style: Array = BattleFx.SHOTS.get(id, BattleFx.ARROW)
+		var prop := String(WEAPON.get(id, style[0]))
+		if h.power and id == "captain":
+			prop = "ic_shield"
+		var big: bool = h.power or String(style[4]) in ["boom", "blast", "fire"]
+		_hits.append({"at": h.at, "text": "-" + Game.fmt(h.lost), "t": 0.0, "prop": prop, "fs": 1.0 if big else 0.82,
+			"col": Color("ffd34d") if h.power or prop in ["ic_sword", "ic_axe"] else Color("fff3d6")})
+	while _hits.size() > MAX_HITS:
+		_hits.pop_front()
+
+
+## They rise from the spot of the blow, a bit bigger at first, with the weapon on their left.
+func _draw_hits(v: EventView) -> void:
+	var font: Font = v.get_theme_font("font", "Label")
+	for h in _hits:
+		var fs := int(maxf(15.0, float(h.fs) * v.sc * (1.0 + 0.35 * maxf(0.0, 1.0 - float(h.t) / 0.12))))
+		var w := font.get_string_size(h.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var side := fs * 1.05
+		var at := v.to_screen(h.at.x, h.at.y - 0.55 - 1.5 * (1.0 - pow(1.0 - float(h.t) / HIT_S, 3.0))) - Vector2((w + side) / 2.0, 0)
+		at.x = clampf(at.x, 6.0, maxf(6.0, v.size.x - w - side - 6.0))
+		var a := clampf((1.0 - float(h.t) / HIT_S) * 4.0, 0.0, 1.0)
+		v.draw_set_transform(at + Vector2(side * 0.36, -fs * 0.34), PI / 4.0)
+		Art.draw_prop(v, h.prop, Vector2.ZERO, fs * 0.6, Color(1, 1, 1, a))
+		v.draw_set_transform(Vector2.ZERO)
+		at.x += side
+		v.draw_string_outline(font, at, h.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(5, fs / 4), Color(Art.INK, a))
+		v.draw_string(font, at, h.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(h.col, a))
 
 
 func _new_boss(sim: BattleSim) -> void:
@@ -805,6 +878,7 @@ func draw_over(v: EventView) -> void:
 		var x := fposmod(i * 0.3819, 1.0) * v.size.x + sin(t * 1.3 + i) * 0.5 * v.sc
 		var at := Vector2(x, v.size.y * (1.05 - 1.1 * age))
 		v.draw_circle(at, (0.06 + 0.05 * (i % 3)) * v.sc, Color(EMBER, 0.85 * sin(PI * age)))
+	_draw_hits(v)
 	for p in _pops:
 		var font: Font = p.title if p.title != null else v.get_theme_font("font", "Label")
 		var k := float(p.t) / POP_S

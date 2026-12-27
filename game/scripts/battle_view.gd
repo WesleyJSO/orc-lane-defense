@@ -293,11 +293,31 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	var tint: Color = COLD if u.slow > 0.0 or _frozen(u) else Color.WHITE  # slowed and frozen ones are icy
 	var at := to_screen(u.x, u.y)
 	var pose := _pose(u, walking)
+	var turn := 0.0    # the body turns and steps forward in a blow (Melee), the unit itself stays put
+	var step := 0.0
+	var blow := {}
+	if u.team > 0 and Melee.has(u.def):
+		blow = Melee.now(u, walking, sim.lag, now)
+		if not blow.is_empty():
+			pose = blow.pose
+			turn = blow.twist
+			step = blow.step
+		elif pose == Art.WIND or pose == Art.HIT:
+			pose = Art.STAND
+	elif u.has("jolt"):
+		at += Melee.jolted(u, now) * sc
 	if float(u.get("spin", 0.0)) > 0.0:  # the Champion's whirlwind
 		u.ang = fx.heroes.spin_angle(u)
 		pose = Art.STAND
-	elif u.hero and fx.heroes.casting(u):
+		blow = {}
+	elif u.hero and u.def.id == "captain" and fx.heroes.bash_pose(u) >= 0:
+		pose = fx.heroes.bash_pose(u)
+		step = fx.heroes.bash_step(u)
+		turn = 0.0
+		blow = {}
+	elif u.hero and u.def.id != "captain" and fx.heroes.casting(u):
 		pose = Art.HIT
+		blow = {}
 	var jump: Array = fx.heroes.leap(u) if u.hero else []
 	if not jump.is_empty():
 		var high: float = jump[1]
@@ -306,7 +326,14 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 		at.y -= high * sc
 		grow *= 1.0 + 0.5 * high / HeroFx.LEAP_HIGH
 		pose = Art.WIND
-	Art.draw_unit(self, u.def, u.team, at, sc * grow, u.ang, tint, pose)
+		blow = {}
+	if blow.is_empty() and step == 0.0:
+		Art.draw_unit(self, u.def, u.team, at, sc * grow, u.ang, tint, pose)
+	else:
+		var there := at + Vector2.UP.rotated(u.ang) * step * sc
+		Art.draw_unit(self, u.def, u.team, there, sc * grow, u.ang + turn, tint, pose, blow.get("flip", false))
+		if not blow.is_empty():
+			Melee.draw(self, u, blow, there, at, Art.body_of(u, sim.mode == "castle"), sc)
 	if float(u.hp) < float(u.get("seen_hp", u.hp)) - 0.01:
 		u.hurt_at = now
 		if now - float(u.get("hit_at", -9.0)) > HIT_TIME:

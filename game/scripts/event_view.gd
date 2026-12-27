@@ -28,6 +28,8 @@ func _process(delta: float) -> void:
 		if sim.is_hunt():
 			hunt.sync(sim, delta)   # before fx.sync, which empties the list
 		fx.sync(sim, delta)
+		if sim.is_hunt():
+			hunt.land(fx, delta)   # numbers of the blows that land now
 	queue_redraw()
 
 

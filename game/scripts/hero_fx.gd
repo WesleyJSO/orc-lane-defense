@@ -122,6 +122,19 @@ func casting(u: Dictionary) -> bool:
 	return t - float(u.get("cast_t", -9.0)) < 0.45
 
 
+## The Captain's ability: he steps forward and bashes with the shield on his arm. -1 = he does not.
+func bash_pose(u: Dictionary) -> int:
+	var age := t - float(u.get("cast_t", -9.0))
+	if age >= 0.55:
+		return -1
+	return Melee.BASH + (0 if age < 0.05 else 1 if age < 0.42 else 2)
+
+
+func bash_step(u: Dictionary) -> float:
+	var age := t - float(u.get("cast_t", -9.0))
+	return 0.45 * (smoothstep(0.0, 0.08, age) - smoothstep(0.38, 0.6, age))
+
+
 ## Where a leaping Warlord is: [spot on the ground, height]; empty when he walks.
 func leap(u: Dictionary) -> Array:
 	if String(u.def.id) != "warlord" or not u.hero:
@@ -236,7 +249,7 @@ func draw_over(view: Dictionary) -> void:
 				_cell(FACETS, _px(c.at.x, c.at.y), float(c.r) * (1.0 + 0.5 * k) * sc, 0.0, Color(1, 1, 1, 0.8 * (1.0 - k)))
 
 
-# ---- Captain: a golden shield bashes forward (star 3: a wide arc)
+# ---- Captain: waves of light leave the shield he bashes with (star 3: a wide arc)
 
 func _bash(c: Dictionary) -> void:
 	var k: float = c.t / LIFE.captain
@@ -244,19 +257,18 @@ func _bash(c: Dictionary) -> void:
 	var wide: float = float(c.r) / 1.5
 	var o: Vector2 = _px(c.at.x, c.at.y)
 	var half := PI * (0.32 if wide < 1.5 else 0.45)
+	var way: float = float(c.u.get("ang", 0.0)) - PI / 2.0
 	for q in 2:
 		var z := _out(clampf(k * 1.25 - 0.22 * q, 0.0, 1.0))
 		if z > 0.0:
-			_arc(o, z * (1.0 + wide) * 1.2 * sc, -PI / 2.0 - half, -PI / 2.0 + half, CREAM if q == 1 else GOLD, 0.2 * (1.0 - 0.6 * z), minf(1.0, (1.0 - z) * 1.6))
-	_dust(o, 2.2 * minf(wide, 1.6), k, 7, 0.32, -PI / 2.0 - half, 2.0 * half)
-	var s := lerpf(0.75, 1.25, _out(k)) * lerpf(1.0, wide, 0.45)
-	var p := o - Vector2(0, lerpf(0.7, 1.9, _out(k)) * sc)
-	_glow(p, s * 1.9, Color(GOLD, 0.5 * a))
-	_cell(SHIELD, p, s * sc, 0.0, Color(1, 1, 1, a))
-	_cell(FLASH, p - Vector2(0, s * 0.9 * sc), 0.55 * sc * (1.0 - k), k * 1.5, Color(1, 1, 1, a))
+			_arc(o, z * (1.0 + wide) * 1.2 * sc, way - half, way + half, CREAM if q == 1 else GOLD, 0.2 * (1.0 - 0.6 * z), minf(1.0, (1.0 - z) * 1.6))
+	_dust(o, 2.2 * minf(wide, 1.6), k, 7, 0.32, way - half, 2.0 * half)
+	var p := o + Vector2.from_angle(way) * (1.9 * Art.body_of(c.u, false) + 0.3) * sc
+	_glow(p, 1.6, Color(GOLD, 0.6 * (1.0 - k)))
+	_cell(FLASH, p, 0.65 * sc * (1.0 - k), k * 1.5, Color(1, 1, 1, a))
 
 
-# ---- Ranger: arrows go up, rain on the group and stay stuck in the ground (star 3: they burn, star 5: two groups)
+# ---- Ranger: four arrows fly up, towards the eye (Wesley's pick, 2026-12-27), rain on the group and stay stuck in the ground (star 3: they burn, star 5: two groups)
 
 func _count(c: Dictionary) -> int:
 	return 18 if c.st < 3 else 28
@@ -294,12 +306,8 @@ func _rain_ground(c: Dictionary) -> void:
 
 
 func _rain(c: Dictionary) -> void:
-	if c.t < 0.45:
-		var o: Vector2 = _px(c.at.x, c.at.y)
-		for i in 4:
-			var k: float = _in(c.t, i * 0.05, 0.3 + i * 0.05)
-			if k > 0.0 and k < 1.0:
-				_arrow(o + Vector2((i - 1.5) * 0.5 * (1.0 + k), -1.0 - 14.0 * k) * sc, 0.5 + 0.35 * k, (i - 1.5) * 0.05)
+	if c.t < 0.75:
+		_launch(c)
 	for g in c.pts.size():
 		for n in _count(c):
 			var w := _arrow_of(c, g, n)
@@ -315,6 +323,29 @@ func _rain(c: Dictionary) -> void:
 			var j: float = (c.t - w[2]) / 0.22
 			if j > 0.0 and j < 1.0:
 				_cell(FLASH, p, 0.42 * sc * (1.0 - 0.6 * j), n, Color(1, 1, 1, 1.0 - j))
+
+
+## The arrows leave the bow upwards: they grow and fade, their shadows shrink under them.
+func _launch(c: Dictionary) -> void:
+	var o: Vector2 = _px(c.at.x, c.at.y)
+	var r := Art.body_of(c.u, false)
+	for i in 4:
+		var k := _in(c.t, i * 0.09, 0.62 + i * 0.09)
+		if k > 0.0 and k < 1.0:
+			var small := 1.0 - 0.6 * k
+			Art.draw_prop(ci, "dot", o + Vector2((i - 1.5) * 0.4, -0.9 - k) * sc, 0.25 * small * sc, Color(0, 0, 0, 0.3 * (1.0 - k)), 0.5)
+	var d := _in(c.t, 0.0, 0.52)
+	_dust(o + Vector2(0, 0.2 * sc), 1.5, d, 8, 0.24)
+	if d < 1.0:
+		_arc(o, 1.7 * _out(d) * sc, 0.0, TAU, CREAM, 0.12 * (1.0 - d) + 0.04, 1.0 - d)
+	for i in 4:
+		var k := _in(c.t, i * 0.05, 0.54 + i * 0.05)
+		if k <= 0.0 or k >= 1.0:
+			continue
+		var z := 0.7 + 2.0 * k * k
+		ci.draw_set_transform(o + Vector2((i - 1.5) * 1.15 * k, -0.9 * r - 1.3 * k) * sc, (i - 1.5) * 0.16, Vector2(1.0, 0.75 - 0.35 * k))
+		Art.draw_prop(ci, "arrow", Vector2.ZERO, z * sc, Color(1, 1, 1, 1.0 - _in(k, 0.6, 1.0)))
+		ci.draw_set_transform(Vector2.ZERO)
 
 
 # ---- Chaplain: light from the sky, a green wave, plus signs rise from the healed

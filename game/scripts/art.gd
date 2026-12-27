@@ -5,7 +5,7 @@ extends RefCounted
 ## Unit sprites face up (troops); orcs are drawn turned around.
 
 const UNITS := preload("res://art/units.png")
-const POSES := preload("res://art/poses.png")  # every unit: standing, two steps, pull back, strike, fall, lie
+const POSES := preload("res://art/poses.png")  # every unit: standing, two steps, pull back, strike, fall, lie; then melee.gd's
 const TOWERS := preload("res://art/towers.png")  # every tower: base, then the top in each pose up to HIT
 enum { STAND, STEP_A, STEP_B, WIND, HIT, FALL, DEAD }
 const PROPS := preload("res://art/props.png")
@@ -83,10 +83,11 @@ static func _sprite(ci: CanvasItem, id: String, c: Vector2, r: float, ang := 0.0
 
 
 ## Draw a unit whose ground centre is c (screen px). team > 0 = player, < 0 = orc (turned around).
-static func draw_unit(ci: CanvasItem, def: Dictionary, team: int, c: Vector2, sc: float, turn := 0.0, tint := Color.WHITE, pose := STAND) -> void:
+## flip = mirrored (a blow with the left hand).
+static func draw_unit(ci: CanvasItem, def: Dictionary, team: int, c: Vector2, sc: float, turn := 0.0, tint := Color.WHITE, pose := STAND, flip := false) -> void:
 	var p: Array = _pictures(def.id, stage_of(def.id) if team > 0 else 0)
 	var half: float = p[2][pose] * sc
-	ci.draw_set_transform(c, turn + (PI if team < 0 else 0.0))
+	ci.draw_set_transform(c, turn + (PI if team < 0 else 0.0), Vector2(-1.0 if flip else 1.0, 1.0))
 	ci.draw_texture_rect_region(p[0], Rect2(-half, -half, half * 2.0, half * 2.0), p[1][pose], tint)
 	ci.draw_set_transform(Vector2.ZERO)
 

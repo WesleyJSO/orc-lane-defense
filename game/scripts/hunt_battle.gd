@@ -525,9 +525,9 @@ static func _towers(s: BattleSim, dt: float) -> void:
 		if def.has("spikes"):
 			dmg *= float(def.spikes)
 			if s.fx_on:
-				s._log({"k": "shot", "def": def, "team": 1, "x": t.x, "y": t.y, "tg": b, "splash": 0.0, "hits": [b, b, b] if def.role == "s" else [b]})   # a frost tower throws all its ice at him
+				s._log({"k": "shot", "def": def, "team": 1, "x": t.x, "y": t.y, "tg": b, "dmg": dmg, "splash": 0.0, "hits": [b, b, b] if def.role == "s" else [b]})   # a frost tower throws all its ice at him
 		else:
-			s._log_shot(t, 1, b)
+			s._log_shot(t, 1, b, dmg)
 		s._hit(b, dmg, float(def.get("splash", 0.0)), 1, int(def.get("chain", 0)), true)
 
 

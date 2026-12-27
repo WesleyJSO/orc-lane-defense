@@ -28,6 +28,7 @@ func _init() -> void:
 	test_banner_spots()
 	test_looks(B)
 	test_stages(B)
+	test_melee(B)
 	test_unlocks(B)
 	test_events(B)
 	test_warlord_hunt(B)
@@ -1051,14 +1052,46 @@ func test_looks(B: Dictionary) -> void:
 			ok(Art.has_unit(d.id), "sprite for " + d.id)
 			ok(k != "towers" or Art.meta().towers.ids[d.id].at.size() == Art.HIT + 2, "moves of " + d.id)
 			ok(k == "towers" or Art.body(d.id) > 0.3, "size of " + d.id)
-			ok(k == "towers" or (Art.meta().poses.ids.has(d.id) and Art.meta().poses.ids[d.id].at.size() == 7), "poses of " + d.id)
+			ok(k == "towers" or (Art.meta().poses.ids.has(d.id) and Art.meta().poses.ids[d.id].at.size() == _pictures(d.id)), "poses of " + d.id)
+
+
+## Seven poses, then four for each of its own attack moves (and three for the Captain's ability).
+func _pictures(id: String) -> int:
+	if not Melee.UNITS.has(id):
+		return 7
+	var last := 0
+	for s in Melee.UNITS[id]:
+		last = maxi(last, int(s[1]) + 4)
+	return Melee.FIRST + last + (3 if id == "captain" else 0)
+
+
+## The picture of the blow itself is on the screen when the clock says hit, and moves take turns.
+func test_melee(B: Dictionary) -> void:
+	for d in B.troops + B.heroes:
+		ok(Melee.has(d) == (d.role == "m"), "attack move of " + d.id)
+	var foe := {"x": 0.0, "y": -1.0, "r": 0.5}
+	var cap := _def(B.heroes, "captain")
+	var u := {"def": cap, "cd": 0.8, "t": 0.05, "x": 0.0, "y": 0.0, "tg": foe}
+	var a := Melee.now(u, false, 0.0, 1.0)
+	ok(a.pose == Melee.FIRST + 1 and a.fx == "trail", "the sword comes forward before the hit")
+	u.t = 0.8
+	a = Melee.now(u, false, 0.0, 1.05)
+	ok(a.pose == Melee.FIRST + 2 and a.step > 0.0, "the hit is seen at the hit")
+	u.t = 0.4
+	Melee.now(u, false, 0.0, 1.45)
+	u.t = 0.01
+	a = Melee.now(u, false, 0.0, 1.84)
+	ok(a.pose == Melee.FIRST + 6 and a.fx == "poke", "the second blow is a thrust")
+	ok(Melee.now(u, true, 0.0, 1.85).is_empty(), "nobody starts a blow while walking")
+	for id in BattleFx.EVOLVED:
+		ok(BattleFx.EVOLVED[id].size() == 6 and BattleFx.EVOLVED[id].all(func(p): return Art.meta().props.ids.has(p)), "evolved shots of " + id)
 
 
 ## Stages 1-5 of every troop and hero: a sheet with seven poses and a card picture each.
 func test_stages(B: Dictionary) -> void:
 	for d in B.troops + B.heroes + [B.stars.warden]:
 		var m: Dictionary = Art.meta().stages.get(d.id, {})
-		ok(not m.is_empty() and m.at.size() == 5 and m.pics.size() == 5 and m.at.all(func(a): return a.size() == 7), "stages of " + d.id)
+		ok(not m.is_empty() and m.at.size() == 5 and m.pics.size() == 5 and m.at.all(func(a): return a.size() == _pictures(d.id)), "stages of " + d.id)
 		ok(ResourceLoader.exists("res://art/stages/%s.png" % d.id), "stage sheet of " + d.id)
 	var old := Art.stage_fn
 	Art.stage_fn = Callable()

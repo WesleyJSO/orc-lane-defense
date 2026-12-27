@@ -1453,7 +1453,7 @@ func _strike(u: Dictionary, tg: Dictionary, dmg: float) -> void:
 	if def.has("charge") and not u.get("charged", false):
 		u.charged = true
 		dmg *= float(def.charge)
-	_log_shot(u, u.team, tg)
+	_log_shot(u, u.team, tg, dmg)
 	_hit(tg, dmg, maxf(float(def.get("splash", 0.0)), float(u.get("area", 0.0))), u.team, int(def.get("chain", 0)) + int(u.get("chain_x", 0)), def.role == "r")
 	if def.get("explode", false):
 		u.hp = 0.0
@@ -1752,10 +1752,10 @@ func _log(e: Dictionary) -> void:
 		fx.append(e)
 
 
-## Call it before the damage: tg is the target (its id is -1 for the castle gate).
-func _log_shot(src: Dictionary, team: int, tg: Dictionary) -> void:
+## Call it before the damage: tg is the target (its id is -1 for the castle gate), dmg = for the Hunt's numbers.
+func _log_shot(src: Dictionary, team: int, tg: Dictionary, dmg := 0.0) -> void:
 	if fx_on:
-		_log({"k": "shot", "def": src.def, "team": team, "x": src.x, "y": src.y, "tg": tg, "hero": src.get("hero", false), "castle": mode == "castle",
+		_log({"k": "shot", "def": src.def, "team": team, "x": src.x, "y": src.y, "tg": tg, "hero": src.get("hero", false), "castle": mode == "castle", "dmg": dmg,
 			"splash": maxf(float(src.def.get("splash", 0.0)), float(src.get("area", 0.0)))})
 
 
@@ -1842,7 +1842,7 @@ func _towers(dt: float, army: float) -> void:
 			if def.has("spikes"):
 				_burst(t, dmg)
 				continue
-			_log_shot(t, 1, tg)
+			_log_shot(t, 1, tg, dmg)
 			_hit(tg, dmg, float(def.get("splash", 0.0)), 1, int(def.get("chain", 0)), true)
 
 

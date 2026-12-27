@@ -42,10 +42,14 @@ const axeHead=(p,x,y,d,s,f='steel',e='#eef3f8')=>{p.sh(g=>{g.moveTo(x,y-.17);g.q
 const axeBack=(p,x,y,d)=>p.poly([[x,y-.15],[x+d*.26,y-.12],[x+d*.26,y+.14],[x,y+.17]],'iron',{lw:.11});
 const axeAt=(p,x,y,l,s,o={})=>{const g=p.g,d=x<0?-1:1,h=y-l+.24;g.save();g.translate(x,y);g.rotate(d*.8);g.translate(-x,-y);p.bar(x,y+.35,x,y-l-.12,.14,o.w||'wood');if(o.glow)p.glow(x-d*s*.5,h,1,o.glow,1);
  if(o.two)axeHead(p,x,h,d,s*.5,o.f,o.e);else axeBack(p,x,h,d);axeHead(p,x,h,-d,s*1.08,o.f,o.e);g.restore()};
+// THE arrow (Wesley, 2026-12-25): the same drawing on every bow and in the air. Points up, from y = -1.12 to 1.02.
+// t = look of the archer: green glowing head from 4 on. arrowOn puts it on a bow, with its head at y0 and its tail at y1.
+const arrowSh=(p,t=0)=>{if(t>=4)p.glow(0,-.9,.8,'#8dff7a',1);p.bar(0,.85,0,-.7,.1,'wood');for(const d of[-1,1])p.poly([[0,.5],[d*.2,.68],[d*.2,1.02],[0,.86]],'white',{lw:.08});p.poly([[-.2,-.62],[0,-1.12],[.2,-.62]],t==5?'white':t==4?'#8dff7a':'steel',{lw:.12})};
+const arrowOn=(p,x,y0,y1,t=0)=>{const k=(y1-y0)/2.14;p.g.save();p.g.translate(x,y0+1.12*k);p.g.scale(k,k);arrowSh(p,t);p.g.restore()};
 const W={
  sword(p,x,y,l,w=.2,f='steel'){p.poly([[x-w*.7,y],[x-w*.7,y-l+.25],[x,y-l],[x+w*.7,y-l+.25],[x+w*.7,y]],f);p.ln(x,y-.15,x,y-l+.35,.05);p.bar(x-.3,y,x+.3,y,.13,'gold')},
  spear(p,x,y,l){p.bar(x,y+.9,x,y-l,.12,'wood');p.poly([[x-.2,y-l],[x,y-l-.6],[x+.2,y-l]],'steel')},
- bow(p,x,y,r){p.arc(x,y,r,Math.PI*1.12,Math.PI*1.88,.15,'wood');const a=Math.PI*.12;const d=NOW.pose=='wind'?.55:0,e=d*.6,shot=NOW.pose=='hit';p.ln(x-r*Math.cos(a),y-r*Math.sin(a),x,y+.12+d,.06);p.ln(x+r*Math.cos(a),y-r*Math.sin(a),x,y+.12+d,.06);if(!shot){p.bar(x,y+.2+d,x,y-r-.3+e,.07,'wood');p.poly([[x-.15,y-r-.2+e],[x,y-r-.6+e],[x+.15,y-r-.2+e]],'steel')}},
+ bow(p,x,y,r){p.arc(x,y,r,Math.PI*1.12,Math.PI*1.88,.15,'wood');const a=Math.PI*.12;const d=NOW.pose=='wind'?.55:0,e=d*.6,shot=NOW.pose=='hit';p.ln(x-r*Math.cos(a),y-r*Math.sin(a),x,y+.12+d,.06);p.ln(x+r*Math.cos(a),y-r*Math.sin(a),x,y+.12+d,.06);if(!shot)arrowOn(p,x,y-r-.62+e,y+.24+d)},
  axe(p,x,y,l,s,f){axeAt(p,x,y,l,s,{f})},
  club(p,x,y,l,w){p.bar(x,y+.2,x,y-l*.5,.16,'wood');p.bar(x,y-l*.55,x,y-l,w,'wood')},
  staff(p,x,y,l,c){p.bar(x,y+.9,x,y-l,.13,'wood');p.glow(x,y-l-.25,1.1,c);p.circ(x,y-l-.25,.3,c)},
@@ -58,9 +62,26 @@ const KIND={militia:[0,'swing'],archer:[0,0,'draw'],spearman:[0,'thrust'],slinge
  berserker:['swing','swing'],mage:[0,'raise'],knight:[0,'thrust'],captain:[0,'swing'],ranger:[0,0,'draw'],chaplain:[0,'raise'],warlord:[0,'swing'],sharpshooter:['kick','kick','kick'],
  sage:[0,'raise'],champion:[0,'swing'],stormcaller:[0,'raise'],oracle:['push','push','push'],warden:[0,'raise'],grunt:[0,'swing'],orc_archer:[0,0,'draw'],brute:[0,'swing'],warboss:[0,'swing'],
  goblin:[0,'thrust'],wolf_rider:[0,'thrust'],shield_orc:['push','push','push'],shaman:[0,'raise'],drummer:['beat','beat'],bomber:['push','push','push']};
+// Attack moves of everyone with a melee weapon (approved by Wesley, 2026-12-27): held pictures, the game turns and moves
+// the body in between (scripts/melee.gd, same order: MOVES there names them). A picture = [right, left, middle arm], each
+// [turn, dx, dy, size, length] or 0, and how far the feet are apart.
+const cut=d=>{const a=(q,s)=>d>0?[q,0,0,s]:[0,q,0,s];return[a([d*1.8,d*.05,.1],.3),a([d*.7,0,-.1,1.05],-.1),a([-d*.4,-d*.1,-.32,1.05],-.45),a([-d*1.35,-d*.3,-.2],-.4)]};
+const push3=(y,s)=>[[0,0,y],[0,0,y],[0,0,y,s]];
+const MOVES={slash:cut(1),
+ back:[[[-1.5,-.3,-.1],0,0,-.3],[[-.6,-.15,-.3,1.05],0,0,.1],[[.35,0,-.3,1.05],0,0,.4],[[1.4,.05,0],0,0,.35]],
+ chop:[[[.35,.1,.45,1.3,.6],0,0,.3],[[.1,-.05,-.1,1.35,.8],0,0,-.1],[[-.4,-.35,-.42,1.05,1],0,0,-.5],[[-.42,-.35,-.34],0,0,-.45]],
+ thrust:[[[.05,.12,.85],0,0,.35],[[-.05,-.05,-.3],0,0,-.2],[[-.12,-.2,-1.2],0,0,-.55],[[-.08,-.1,-.6],0,0,-.4]],
+ push:[[...push3(.3,.95),.3],[...push3(-.1,1.05),-.2],[...push3(-.42,1.12),-.55],[...push3(-.2),-.4]],
+ // the Captain's ability: he bashes with the shield on his arm
+ bash:[[0,[.2,.35,-.35,1.25],0,-.2],[[.5,.1,.25],[.12,.78,-.95,1.65],0,-.5],[0,[.05,.4,-.4,1.25],0,-.3]]};
+// The pictures of a unit in the atlas, after the seven poses. The game mirrors the Berserker's for his left axe.
+const MELEE={captain:['slash','thrust','bash'],warlord:['chop'],champion:['slash','back'],militia:['chop'],spearman:['thrust'],swordsman:['slash'],shield:['push'],berserker:['slash'],knight:['thrust']};
+const strikes=id=>(MELEE[id]||[]).flatMap(m=>MOVES[m].map((_,i)=>m+':'+i));
 const NOW={pose:'',id:''};
+const moveNow=()=>{const[m,i]=NOW.pose.split(':');return i&&MOVES[m][i]};
 // draw fn as part of the left (-1), right (1) arm or in front of the body (0)
-const arm=(p,side,fn)=>{const g=p.g,ps=NOW.pose;g.save();
+const arm=(p,side,fn)=>{const g=p.g,ps=NOW.pose,mv=moveNow();g.save();
+ if(mv){const q=mv[side>0?0:side<0?1:2];if(q){const[a,dx=0,dy=0,k=1,len=1]=q,x=side*.72;g.translate(x+dx,.05+dy);g.rotate(a);g.scale(k,k*len);g.translate(-x,-.05)}}
  if(ps=='a'||ps=='b')g.translate(0,(ps=='a'?1:-1)*side*.17);
  if(ps=='fall'){g.translate(side*.3,side?-.3:-.2);g.rotate(side*.55)}
  if(ps=='dead'){if(side){g.translate(side*.95,.55);g.rotate(side*1.25);g.translate(-side*.5,.25)}else{g.translate(-1.05,.1);g.rotate(-.7)}}
@@ -88,7 +109,7 @@ const feet=(p,id)=>{const ps=NOW.pose,boot=BARE.includes(id)?'orcD':'leather';
  if(ps=='dead'&&!MOUNT[id]){for(const s of[-1,1]){p.bar(s*.32,.5,s*(s>0?.62:.4),1.55,.3,boot);p.ell(s*(s>0?.68:.42),1.75,.24,.32,'dark',{flat:1})}return}
  const d=ps=='a'?1:ps=='b'?-1:0;
  if(MOUNT[id]){for(const s of[-1,1])for(const y of[-.6,1.2])ps=='dead'?p.bar(.3,y,1.05,y+s*.16+.1,.22,MOUNT[id]):p.ell(s*(ps=='fall'?.62:.46),y-d*s*(y>0?-1:1)*.34,.19,.36,MOUNT[id],{flat:1});return}
- const lunge=ps=='hit'?-.55:ps=='wind'?.3:0,trip=ps=='fall'?.75:0;for(const s of[-1,1])p.ell(s*.42,.1+(d?d*s*.72:s*lunge)+trip,.24,.34,boot,{flat:1})};
+ const mv=moveNow(),lunge=mv?mv[3]:ps=='hit'?-.55:ps=='wind'?.3:0,trip=ps=='fall'?.75:0;for(const s of[-1,1])p.ell(s*.42,.1+(d?d*s*.72:s*lunge)+trip,.24,.34,boot,{flat:1})};
 // the arm of a body on the ground, from the shoulder to where arm() puts the hand
 const limb=(p,x,y,f)=>{if(NOW.pose!='dead'||Math.abs(x)<.56)return;const s=x<0?-1:1,c=Math.cos(1.25),n=Math.sin(1.25),u=x*s-.5,v=y+.25;p.bar(s*.72,.0,s*(.95+u*c-v*n),.55+u*n+v*c,.24,f)};
 const hands=(p,f='skin',lx=-.82,ly=-.4,rx=.82,ry=-.4)=>{limb(p,lx,ly,f);limb(p,rx,ry,f);arm(p,Math.abs(lx)>.55?-1:0,()=>p.circ(lx,ly,.23,f,{flat:1}));arm(p,Math.abs(rx)>.55?1:0,()=>p.circ(rx,ry,.23,f,{flat:1}))};
@@ -116,7 +137,7 @@ const U={
  berserker(p){W.axe(p,.95,-.35,.95,.62);W.axe(p,-.95,-.35,.95,.62);chest(p,1.05,.6,'skin');p.ln(-.6,-.1,-.35,.4,.12,'red');p.ln(.6,-.1,.35,.4,.12,'red');hands(p,'skin',-.95,-.35,.95,-.35);head(p,()=>{p.sh(g=>{g.moveTo(-.46,-.1);g.arc(0,-.1,.46,Math.PI,0);g.lineTo(.3,.75);g.lineTo(0,.5);g.lineTo(-.3,.75);g.closePath()},'red',{b:.4})});},
  mage(p){W.staff(p,.95,-.3,1.05,'blue');p.circ(0,.15,.88,'blue');hands(p);head(p,()=>{p.circ(0,-.05,.72,'blue');p.sh(g=>{g.moveTo(-.36,-.1);g.arc(0,-.1,.36,Math.PI,0);g.quadraticCurveTo(.3,.4,.12,.85);g.quadraticCurveTo(-.2,.4,-.36,-.1)},'blue',{b:.4});p.circ(0,-.12,.1,'gold',{flat:1,lw:.07})});},
  knight(p){arm(p,1,()=>{p.bar(.62,.7,.62,-2.3,.15,'white');p.poly([[.45,-2.2],[.62,-2.7],[.79,-2.2]],'steel')});p.sh(g=>{g.moveTo(-.1,1.5);g.quadraticCurveTo(-.4,2,.1,2.2);g.quadraticCurveTo(.3,1.9,.1,1.5)},'hair',{flat:1});p.ell(0,.35,.62,1.25,'horse');p.sh(g=>{g.moveTo(-.3,-.8);g.quadraticCurveTo(-.36,-1.7,0,-1.85);g.quadraticCurveTo(.36,-1.7,.3,-.8);g.closePath()},'horse',{cy:-1.3,b:.4});p.ln(0,-1.5,0,-.75,.16,'hair');p.sh(g=>g.rect(-.74,.1,1.48,.95),'yellow',{cy:.4,b:.7});rider(p,()=>{chest(p,.78,.45,'steel',.2);hands(p,'steel',-.6,-.2,.62,-.2);head(p,()=>{helm(p,'steel',.44);plume(p,'red')})})},
- captain(p){cape(p,'red');W.sword(p,.95,-.4,1.7,.24);should(p,'steel');p.circ(-.85,.02,.32,'gold');p.circ(.85,.02,.32,'gold');hands(p,'steel');head(p,()=>{helm(p,'steel',.52);plume(p,'red')});},
+ captain(p){cape(p,'red');W.sword(p,.95,-.4,1.7,.24);should(p,'steel');p.circ(-.85,.02,.32,'gold');p.circ(.85,.02,.32,'gold');hands(p,'steel');shieldE(p,-.92,-.5,1.1,'red',0);head(p,()=>{helm(p,'steel',.52);plume(p,'red')});},
  ranger(p){cape(p,'green',1.05,1.55);W.bow(p,0,-.55,1.3);should(p,'leather',.95);hands(p,'skin',-.5,-.6,.3,-.4);head(p,()=>{hood(p,'green',.56);p.sh(g=>{g.moveTo(.2,.1);g.quadraticCurveTo(.7,.3,.8,.95);g.quadraticCurveTo(.4,.7,.2,.1)},'red',{flat:1})});},
  chaplain(p){cape(p,'white',1,1.3);arm(p,1,()=>{p.bar(.95,.6,.95,-1.3,.15,'gold');p.bar(.62,-.95,1.28,-.95,.15,'gold')});should(p,'white');hands(p);p.circ(-.85,-.5,.33,'rust',{flat:1});head(p,()=>{p.glow(0,-.05,1.3,'gold',.5);p.circ(0,-.05,.44,'hair');p.circ(0,-.05,.2,'skin',{flat:1,lw:.07});p.arc(0,-.05,.7,0,7,.12,'gold')});},
  warlord(p){cape(p,'leather',1.15,1.4);W.axe(p,1.0,-.35,1.35,.85);chest(p,1.15,.68,'steel');p.circ(-.9,.02,.42,'rust');p.circ(.9,.02,.42,'rust');hands(p,'leather',-.95,-.45,1.0,-.45);head(p,()=>{p.circ(0,-.08,.52,'iron');horns(p)});},

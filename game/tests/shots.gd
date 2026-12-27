@@ -86,6 +86,7 @@ func _ready() -> void:
 	await _held_shots(main.battle, "battle_held")
 	await _ring_shots()
 	await _power_shots()
+	await _melee_shots()
 	await _axe_shots()
 	main._on_tab("heroes")
 	await _shot("heroes_stages")
@@ -518,6 +519,8 @@ func _hunt_shots() -> void:
 		await _hunt_until(func(): return int(s.hunt.phase) == HuntBattle.FIGHT, 5.0)
 		await _hunt_until(func(): return false, 2.0)
 		await _shot("hunt_boss_%d" % kind)
+		await _hunt_until(func(): return false, 0.35)
+		await _shot("hunt_numbers_%d" % kind)
 		if kind == 1:
 			main.saver.show_stage(BatterySaver.DIM)
 			await _shot("saver_hunt")
@@ -683,7 +686,7 @@ func _power_shots() -> void:
 	var sim: BattleSim = view.sim
 	var stars: Dictionary = Game.hero_stars
 	view.set_process(false)
-	for h in [["captain", 0.15, 0.6], ["ranger", 0.75, 1.4], ["chaplain", 0.35, 0.8], ["warlord", 0.2, 0.55, 1.0], ["sharpshooter", 0.0, 0.12],
+	for h in [["captain", 0.15, 0.45], ["ranger", 0.3, 0.45, 1.4], ["chaplain", 0.35, 0.8], ["warlord", 0.2, 0.55, 1.0], ["sharpshooter", 0.0, 0.12],
 			["sage", 0.4, 1.3], ["champion", 0.6, 1.5], ["stormcaller", 0.5, 1.2], ["oracle", 0.3, 1.5, 5.15], ["warden", 0.2, 1.2]]:
 		for st in [1, 5]:
 			var id: String = h[0]
@@ -731,6 +734,61 @@ func _power_shots() -> void:
 				if h[i] > 0.0:
 					await _power_shot(view, "%s_%d_%d" % [id, st, i])
 	view.force_look = ""
+	Game.hero_stars = stars
+	view.set_process(true)
+	view.start()
+
+
+## Every melee fighter at the same moment of its blow: pulled back, forward, hit, follow-through; first and
+## second blow (Captain, Champion and Berserker have two), first and last look.
+func _melee_shots() -> void:
+	var view: BattleView = main.battle
+	var sim: BattleSim = view.sim
+	var ranks: Dictionary = Game.troop_ranks
+	var stars: Dictionary = Game.hero_stars
+	view.set_process(false)
+	view.force_look = "day"
+	var ids := ["militia", "spearman", "swordsman", "shield", "berserker", "knight", "captain", "warlord", "champion"]
+	for st in [0, 5]:
+		Game.troop_ranks = {}
+		Game.hero_stars = {}
+		for id in ids:
+			if Game.hero_def(id).is_empty():
+				Game.troop_ranks[id] = st * 10
+			else:
+				Game.hero_stars[id] = maxi(1, st)
+		view.fx.clear()
+		Game.setup_map(sim)
+		sim.heroes = []
+		sim.start_map(1)
+		sim.units.clear()
+		sim.lag = 0.0
+		for i in ids.size():
+			var hero: bool = i >= 6
+			var def: Dictionary = Game.hero_def(ids[i]) if hero else Game.troop_def(ids[i])
+			var at := Vector2(sim.W / 2.0 + (i % 3 - 1) * 5.0, sim.H * 0.4 + i / 3 * 6.0)
+			var o := sim._make_unit(sim._orc_def("brute" if hero else "grunt"), -1, at.x, at.y, 4000.0)
+			o.gold = 1.0
+			var u := sim._make_unit(def, 1, at.x, at.y + float(o.r) + float(def.r) + float(def.range) * 0.7, 4000.0)
+			u.hero = hero
+			u.tg = o
+			sim.units.append(u)
+			sim.units.append(o)
+		var k := 0
+		for turn in 2:
+			for x in [-0.12, -0.05, 0.02, 0.14]:
+				for u in sim.units:
+					if u.team > 0:
+						u.swing = turn if x < 0.0 else turn + 1
+						u.swung = Time.get_ticks_msec() / 1000.0
+						u.t = -x if x < 0.0 else float(u.cd) - x
+						u.last_t = u.t
+						u.vx = 0.0
+						u.vy = 0.0
+				await _power_shot(view, "melee_%d_%d" % [st, k])
+				k += 1
+	view.force_look = ""
+	Game.troop_ranks = ranks
 	Game.hero_stars = stars
 	view.set_process(true)
 	view.start()

@@ -19,19 +19,20 @@ window.units=()=>{const S=224,COL=6,ids=[...Object.keys(U),...Object.keys(T)],[c
  ids.forEach((id,i)=>{const x=i%COL*S,y=(i/COL|0)*S;let k=T[id]?78:64;for(;;){const[c2,g2]=cv(S*2,S*2);unit(g2,'ember',id,S,S,k,0,{k:1.1});const b=bbox(g2,0,0,S*2);if(b[0]>=S/2+2&&b[1]>=S/2+2&&b[0]+b[2]<=S*1.5-2&&b[1]+b[3]<=S*1.5-2){g.drawImage(c2,S/2,S/2,S,S,x,y,S,S);m.ids[id]={at:[x,y],k,box:[b[0]-S/2,b[1]-S/2,b[2],b[3]]};break}k-=1}});
  return[c.toDataURL(),m]};
 // poses: every unit standing, in two steps, pulling back, striking, falling and on the ground.
-// One scale k for the first five, so they don't jump; the two of the death have their own.
-window.poses=()=>{const S=112,COL=14,GR=[['','a','b','wind','hit'],['fall','dead']],ids=Object.keys(U),[c,g]=cv(S*COL,S*Math.ceil(ids.length*7/COL)),m={size:S,ids:{}};let n=0;
- for(const id of ids){const e=m.ids[id]={k:[],at:[]};for(const PO of GR){let k=33,all;for(;;k-=.5){all=PO.map(p=>{const[c2,g2]=cv(S*2,S*2);unit(g2,'ember',id,S,S,k,0,{k:1.1,pose:p});return[c2,bbox(g2,0,0,S*2)]});
+// then the held pictures of its melee attack (MELEE in units.js).
+// One scale k for the first five, so they don't jump; the two of the death and each of the attack have their own.
+window.poses=()=>{const S=112,COL=14,GR=[['','a','b','wind','hit'],['fall','dead']],ids=Object.keys(U),[c,g]=cv(S*COL,S*Math.ceil(ids.reduce((n,id)=>n+7+strikes(id).length,0)/COL)),m={size:S,ids:{}};let n=0;
+ for(const id of ids){const e=m.ids[id]={k:[],at:[]};for(const PO of[...GR,...strikes(id).map(s=>[s])]){let k=33,all;for(;;k-=.5){all=PO.map(p=>{const[c2,g2]=cv(S*2,S*2);unit(g2,'ember',id,S,S,k,0,{k:1.1,pose:p});return[c2,bbox(g2,0,0,S*2)]});
   if(all.every(([,b])=>b[0]>=S/2+1&&b[1]>=S/2+1&&b[0]+b[2]<=S*1.5-1&&b[1]+b[3]<=S*1.5-1))break}
   for(const[c2]of all){const x=n%COL*S,y=(n/COL|0)*S;n++;g.drawImage(c2,S/2,S/2,S,S,x,y,S,S);e.k.push(k);e.at.push([x,y])}}}
  return[c.toDataURL(),m]};
 // stages 1-5 of one unit in one sheet (the game loads only the ones it shows): rows = stages, columns =
-// the seven poses of `poses`; below them the five standing pictures for the cards.
+// the poses of `poses`; below them the five standing pictures for the cards.
 window.stageIds=()=>Object.keys(EV);
-window.stage=(id,S)=>{const P=224,W=Math.max(S*7,P*5),[c,g]=cv(W,S*5+P),m={size:S,pic:P,k:[],at:[],pics:[]};
+window.stage=(id,S)=>{const P=224,W=Math.max(S*(7+strikes(id).length),P*5),[c,g]=cv(W,S*5+P),m={size:S,pic:P,k:[],at:[],pics:[]};
  const fit=(S,PO,t,k)=>{CELL=S;for(;;k-=.5){const all=PO.map(p=>{const[c2,g2]=cv(S*2,S*2);unitAt(g2,'ember',id,t,S,S,k,0,{k:1.1,pose:p});return[c2,bbox(g2,0,0,S*2)]});
   if(all.every(([,b])=>b[0]>=S/2+1&&b[1]>=S/2+1&&b[0]+b[2]<=S*1.5-1&&b[1]+b[3]<=S*1.5-1)){CELL=0;return[all,k]}}};
- for(let t=1;t<6;t++){const ks=[],at=[];for(const PO of[['','a','b','wind','hit'],['fall','dead']]){const[all,k]=fit(S,PO,t,S*.295);for(const[c2]of all){const x=ks.length*S,y=(t-1)*S;g.drawImage(c2,S/2,S/2,S,S,x,y,S,S);ks.push(k);at.push([x,y])}}m.k.push(ks);m.at.push(at);
+ for(let t=1;t<6;t++){const ks=[],at=[];for(const PO of[['','a','b','wind','hit'],['fall','dead'],...strikes(id).map(s=>[s])]){const[all,k]=fit(S,PO,t,S*.295);for(const[c2]of all){const x=ks.length*S,y=(t-1)*S;g.drawImage(c2,S/2,S/2,S,S,x,y,S,S);ks.push(k);at.push([x,y])}}m.k.push(ks);m.at.push(at);
   const[[[c2,b]]]=fit(P,[''],t,64),x=(t-1)*P;g.drawImage(c2,P/2,P/2,P,P,x,S*5,P,P);m.pics.push({at:[x,S*5],box:[b[0]-P/2,b[1]-P/2,b[2],b[3]]})}
  return[c.toDataURL(),m]};
 // towers in layers: the base, then the top at rest, two idle moves, loading and firing. One scale per tower.
@@ -42,6 +43,9 @@ window.towers=()=>{LIVE=true;const S=200,ids=Object.keys(TT),L=['base','','a','b
  return[c.toDataURL(),m]};
 const star=(p,n,a,b,c,ox=0,oy=0,lw=.13)=>p.sh(g=>{for(let i=0;i<n;i++){const A=i/n*6.283,r=i%2?a:b;g[i?'lineTo':'moveTo'](Math.cos(A)*r+ox,Math.sin(A)*r+oy)}g.closePath()},c,{flat:1,lw});
 const shadow=(p,a=1,b=.8)=>{p.g.fillStyle='rgba(0,0,0,.3)';p.g.beginPath();p.g.ellipse(.2,.35,a,b,0,0,7);p.g.fill()};
+const orb=c=>p=>{p.glow(0,0,1.36,c,1);p.circ(0,0,.66,c,{lw:.13});p.circ(-.12,-.14,.26,'white',{flat:1,lw:.01})};
+const bolt=c=>p=>{p.bar(0,.62,0,-.5,.17,'wood');for(const d of[-1,1])p.poly([[d*.06,.3],[d*.28,.52],[d*.28,.82],[d*.06,.66]],'purple',{lw:.09});p.poly([[-.26,-.42],[0,-1.05],[.26,-.42]],c,{lw:.13})};
+const star4=(p,a,b,f)=>star(p,8,a,b,f,0,0,.1);
 const P={
  tree(p,t){shadow(p);if(t.bare){for(let i=0;i<5;i++){const A=i*1.257+.3;p.bar(0,0,Math.cos(A)*.85,Math.sin(A)*.85,.16,t.tree)}return p.circ(0,0,.28,'#6b4a3c',{flat:1})}
   if(t.cactus){p.bar(0,.7,0,-.8,.42,t.tree);p.bar(0,.1,.65,-.3,.26,t.tree);p.bar(0,.3,-.6,0,.26,t.tree);return p.ln(0,.5,0,-.7,.08,t.tree2)}
@@ -79,12 +83,22 @@ const SHARED={
  campspot0:campspot(3),campspot1:campspot(4),wallspot0:wallspot(2),wallspot1:wallspot(5),
  glow:p=>{const q=p.g.createRadialGradient(0,0,0,0,0,1.35);for(let i=0;i<=8;i++){const t=i/8;q.addColorStop(t,`rgba(255,255,255,${(1-t)**2})`)}p.g.fillStyle=q;p.g.fillRect(-1.4,-1.4,2.8,2.8)},
  // projectiles (they fly up) and the smoke puff
- arrow:p=>{p.bar(0,1,0,-.75,.15,'wood');p.poly([[-.3,-.6],[0,-1.2],[.3,-.6]],'steel',{lw:.12});p.poly([[0,.55],[-.36,.85],[-.36,1.2],[0,.95],[.36,1.2],[.36,.85]],'cloth',{lw:.1})},
- bolt:p=>{p.bar(0,.85,0,-.5,.26,'iron');p.poly([[-.44,-.4],[0,-1.22],[.44,-.4]],'steel',{lw:.14});p.poly([[-.12,.5],[-.42,1.1],[.42,1.1],[.12,.5]],'red',{lw:.1})},
+ // and are the very ones on the weapons (Wesley, 2026-12-25); _glow and _light = the evolved looks
+ arrow:p=>arrowSh(p),arrow_glow:p=>arrowSh(p,4),arrow_light:p=>arrowSh(p,5),
+ bolt:bolt('steel'),bolt_light:bolt('#d49bff'),
+ spear:p=>{p.bar(0,.95,0,-.6,.17,'iron');for(const d of[-1,1])p.poly([[d*.07,.55],[d*.3,.78],[d*.3,1.12],[d*.07,.98]],'steel',{lw:.1});p.poly([[-.3,-.5],[0,-1.2],[.3,-.5]],'steel',{lw:.14})},
  stone:p=>p.circ(0,0,1,'stone',{lw:.26}),
- boulder:p=>{p.poly([[-1,.2],[-.75,-.65],[0,-1],[.8,-.7],[1.05,.1],[.6,.85],[-.4,.95]],'stoneD',{lw:.2});p.ln(-.5,-.3,.1,-.1,.1);p.ln(.1,-.1,.3,.45,.1)},
+ sling_fire:orb('fire'),sling_light:orb('bolt'),
  ball:p=>p.circ(0,0,1,'dark',{lw:.2}),
- orb:p=>{p.glow(0,0,1.36,'purple',1);p.circ(0,0,.66,'purple',{lw:.13});p.circ(-.12,-.14,.26,'white',{flat:1,lw:.01})},
+ orb:orb('purple'),orb_blue:orb('#7fa9e6'),
+ holy:p=>{p.glow(0,0,1.36,'gold',1);star4(p,.26,.98,'gold');star4(p,.12,.5,'white')},
+ crystal:p=>{p.glow(0,0,1.36,'teal',1);p.poly([[0,-1.05],[.42,-.1],[0,.85],[-.42,-.1]],'#bdf3ef',{lw:.15});p.ln(0,-.85,0,.6,.08,'#7ff0e4')},
+ // small pictures beside the damage numbers of the Hunt, for what is no flying sprite
+ ic_sword:p=>{p.poly([[-.2,.35],[-.2,-.8],[0,-1.1],[.2,-.8],[.2,.35]],'steel',{lw:.14});p.bar(-.42,.4,.42,.4,.16,'gold');p.bar(0,.45,0,.95,.16,'leather')},
+ ic_axe:p=>{p.bar(-.15,1.05,-.15,-.85,.18,'wood');axeHead(p,-.15,-.4,1,.85)},
+ ic_shield:p=>{p.sh(g=>{g.moveTo(-.8,-.8);g.lineTo(.8,-.8);g.quadraticCurveTo(.8,.45,0,1);g.quadraticCurveTo(-.8,.45,-.8,-.8)},'red',{flat:1,lw:.16});p.circ(0,-.15,.27,'gold',{flat:1,lw:.12})},
+ ic_bolt:p=>p.poly([[.25,-1.15],[-.6,.15],[-.08,.12],[-.28,1.15],[.62,-.2],[.1,-.18]],'bolt',{lw:.18}),
+ ic_bullet:p=>p.sh(g=>{g.moveTo(-.38,.8);g.lineTo(-.38,-.2);g.quadraticCurveTo(-.3,-.85,0,-1);g.quadraticCurveTo(.3,-.85,.38,-.2);g.lineTo(.38,.8);g.closePath()},'#c9b27a',{flat:1,lw:.18}),
  ice:p=>{p.glow(0,0,1.36,'ice',.7);p.poly([[0,-1.25],[.42,-.1],[0,1.05],[-.42,-.1]],'ice',{lw:.16});p.ln(0,-1,0,.8,.09)},
  spike:p=>p.poly([[0,-1.2],[.42,.7],[-.42,.7]],'steel',{lw:.2}),
  puff:p=>{const q=[[-.5,.2,.5],[.45,.25,.52],[0,-.3,.62]];for(const[x,y,r]of q)p.circ(x,y,r,'#ffffff',{flat:1,lw:.22});for(const[x,y,r]of q){p.g.fillStyle='#fff';p.g.beginPath();p.g.arc(x,y,r-.08,0,7);p.g.fill()}},
@@ -121,6 +135,22 @@ const banner=(g,orc,ph)=>{const wave=d=>Math.sin(6.2832*(ph+d));g.lineJoin=g.lin
  else{g.fillStyle='#dfe1e2';for(const p of[[-.27,.27],[-.27,-.27],[-.1,-.27],[-.1,-.12],[.1,-.12],[.1,-.27],[.27,-.27],[.27,.27]])g.lineTo(x+p[0],y+p[1]);g.closePath();g.stroke();g.fill()}};
 // 24 frames of each: the orcs' in rows 1-3, the player's in rows 4-6
 window.banners=()=>{const S=128,k=40,[c,g]=cv(S*8,S*6);for(let i=0;i<48;i++){g.save();g.translate((i%8+.5)*S,((i>>3)+.5)*S);g.scale(k,k);banner(g,i<24,i%24/24);g.restore()}return[c.toDataURL(),{size:S,k,frames:24}]};
+// The light of the melee attacks (scripts/melee.gd): 32 held pictures in 8 columns, facing up around the fighter, k = px per
+// radius. 0-5 gold trail and 6-11 cream trail (radius = reach of the blade), 12-15 thrust (radius 1.3 S), 16-20 shield wave
+// (1.65 S), 21-25 dust of a club (1.1 S, around the spot it hits), 26-31 cracks and dust of the Warlord's axe (1.8 S).
+window.melee=()=>{const S=160,k=74,[c,g]=cv(S*8,S*4),cl=x=>Math.max(0,Math.min(1,x)),E=(t,a,b)=>cl((t-a)/(b-a)),out=x=>1-(1-x)**3,mix=(a,b,t)=>a+(b-a)*t,sm=x=>x*x*(3-2*x),GOLD='#ffd34d',CREAM='#f4ead2';let n=0;
+ const cell=(q,f)=>{g.save();g.beginPath();g.rect(n%8*S,(n>>3)*S,S,S);g.clip();g.translate((n%8+.5)*S,((n>>3)+.5)*S);g.scale(k/q,k/q);g.lineCap=g.lineJoin='round';f();g.restore();n++};
+ const shape=(P,f,lw)=>{g.beginPath();P.forEach(q=>g.lineTo(...q));g.closePath();if(lw){g.strokeStyle=INK;g.lineWidth=lw;g.stroke()}g.fillStyle=f;g.fill()};
+ const trail=(col,w,u)=>{const head=mix(1.7,-1.5,sm(E(u,-.1,.07))),tail=mix(1.7,-1.5,sm(E(u,-.02,.18))),P=[],Q=[],Z=[];g.globalAlpha=1-E(u,.06,.19);
+  for(let i=0;i<=24;i++){const t=i/24,b=mix(tail,head,t)-PI/2,ww=w*Math.sin(PI*Math.min(1,t*.55+.02))*(t>.97?.6:1),p=[Math.cos(b),Math.sin(b)];P.push(p);Q.unshift(p.map(v=>v*(1-ww)));Z.unshift(p.map(v=>v*(1-ww*.38)))}
+  shape([...P,...Q],col,.05);shape([...P,...Z],'#fffdf0')};
+ const dust=(r,t,m,z)=>{g.globalAlpha=.85*(1-t);for(let i=0;i<m;i++){const a=6.2832*(i+.5)/m,d=r*(.35+.65*out(t));g.beginPath();g.arc(Math.cos(a)*d,Math.sin(a)*d,z*(1-.6*t),0,7);g.strokeStyle=INK;g.lineWidth=.09;g.stroke();g.fillStyle='#d8d4cb';g.fill()}};
+ for(const[col,w]of[[GOLD,.22],[CREAM,.3]])for(let i=0;i<6;i++)cell(1,()=>trail(col,w,-.07+i*.045));
+ for(let i=0;i<4;i++)cell(1.3,()=>{const u=-.03+i*.045;g.globalAlpha=1-E(u,.04,.14);for(const[d,l]of[[-.24,.7],[0,1],[.24,.7]])for(const[f,w]of[[INK,.13],['#fff',.065]]){g.strokeStyle=f;g.lineWidth=w;g.beginPath();g.moveTo(.16+d*.9,-.35);g.lineTo(.16+d*.9,-.35-l*.75*out(E(u,-.05,.03)));g.stroke()}});
+ for(let i=0;i<5;i++)cell(1.65,()=>{const t=.1+i*.2;for(const o of[0,.25]){const s=cl(t*1.3-o);if(s>0&&s<1)for(const[f,w]of[[INK,.13*(1-s)+.12],[o?CREAM:'#9cc4ec',.13*(1-s)+.03]]){g.globalAlpha=1-s;g.strokeStyle=f;g.lineWidth=w;g.beginPath();g.arc(0,0,.8+.75*out(s),-PI*.8,-PI*.2);g.stroke()}}});
+ for(let i=0;i<5;i++)cell(1.1,()=>dust(.875,.35+i*.14,4,.15));
+ for(let i=0;i<6;i++)cell(1.8,()=>{const t=.08+i*.17;for(const[f,w]of[[INK,.13],['#ff9b2f',.05]])for(let j=0;j<7;j++){g.globalAlpha=1-t*t;const b=j*6.2832/7+.3,l=(.75+.25*Math.sin(j*5))*out(cl(t*4));g.strokeStyle=f;g.lineWidth=w;g.beginPath();g.moveTo(Math.cos(b)*.35,Math.sin(b)*.35);g.lineTo(Math.cos(b+.15)*l*.65,Math.sin(b+.15)*l*.65);g.lineTo(Math.cos(b)*l,Math.sin(b)*l);g.stroke()}dust(1.5,.3+t*.65,7,.2)});
+ return[c.toDataURL(),{size:S,k}]};
 // button face (9-slice, tinted by the game): ink outline, white face, grey lower edge
 window.button=down=>{const S=48,[c,g]=cv(S,S);g.fillStyle=INK;g.beginPath();g.roundRect(0,0,S,S,11);g.fill();g.fillStyle='#9d9d9d';g.beginPath();g.roundRect(3,3,S-6,S-6,8);g.fill();g.fillStyle='#fff';g.beginPath();g.roundRect(3,3,S-6,S-6-(down?2:6),8);g.fill();return c.toDataURL()};
 window.icons=async list=>{const S=96,COL=10,n=list.length,[c,g]=cv(S*COL,S*Math.ceil(n/COL)),m={size:S,ids:{}};for(let i=0;i<n;i++){const[k,svg]=list[i],im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();const x=i%COL*S,y=(i/COL|0)*S;g.drawImage(im,x+4,y+4,S-8,S-8);m.ids[k]=[x,y]}return[c.toDataURL(),m]};
