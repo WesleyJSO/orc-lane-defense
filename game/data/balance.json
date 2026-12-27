@@ -1293,6 +1293,7 @@
     300000,
     5000000
    ],
+   "first_hero_fights": true,
    "pad_tiers": [
     1,
     1,

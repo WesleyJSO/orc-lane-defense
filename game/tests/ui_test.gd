@@ -430,6 +430,24 @@ func _ready() -> void:
 			fight_ok = fight_ok and Events.st.offer.ids.all(func(id): return Events.fighter(Events.def_of(id)))
 		Events.st.offer = keep_offer
 	ok(fight_ok, "every first tower and hero choice fights (30 tries)")
+	# with a tower that fights already built, the first hero still fights (first_hero_fights)
+	var hero_fights := true
+	var keep_heroes: Array = Events.st.heroes
+	var keep_pads: Array = Events.st.pads
+	var keep_off: Dictionary = Events.st.offer
+	var keep_gold: float = float(Events.st.gold)
+	Events.st.pads = ["arrow"]
+	Events.st.heroes = []
+	for i in 20:
+		Events.st.gold = 1e9
+		Events.st.offer = {}
+		Events.build("hero")
+		hero_fights = hero_fights and Events.st.offer.ids.all(func(id): return Events.fighter(Events.def_of(id)))
+	Events.st.pads = keep_pads
+	Events.st.heroes = keep_heroes
+	Events.st.offer = keep_off
+	Events.st.gold = keep_gold
+	ok(hero_fights, "first hero always fights, also after a tower (20 tries)")
 	main.open_events()
 	await get_tree().process_frame
 	# the free spots glow on the field; Back keeps the choice and the gold; a tap near a spot places it
