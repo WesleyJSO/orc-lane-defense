@@ -76,11 +76,9 @@ func _process(delta: float) -> void:
 	# the War chest upgrade counts for offline gold too (it stays in gold_rate); a boost does not
 	sim.gold_mult = Game.gold_mult() * (1.0 + Game.glory_up_value("gold"))
 	var fast := Game.battle_speed()
+	var hidden := is_covered()
 	if not paused and sim.state == "running":
-		# fixed sub-steps keep collisions stable on slow frames
-		var steps := clampi(int(ceil(delta * fast / 0.034)), 1, 4)
-		for i in steps:
-			sim.step(min(delta, 0.1) * fast / steps)
+		sim.advance(delta, fast, not hidden)
 		Game.earn(sim.take_gold(), delta)
 		if sim.state == "cleared":
 			Game.earn(sim.take_gold(), 0.0)
@@ -89,9 +87,26 @@ func _process(delta: float) -> void:
 		elif sim.state == "failed":
 			Analytics.event("level_fail", {"map": Game.map, "kills": sim.kills})
 			map_ended.emit(false)
+	if hidden:
+		rest()
+		return
 	_sync_ground()
 	fx.sync(sim, delta * fast)
 	queue_redraw()
+
+
+## Nobody sees this battle (the event is open over it, or the screen is black to save battery): it
+## goes on, but nothing is drawn.
+func is_covered() -> bool:
+	return not is_visible_in_tree() or (paused and Events.viewing)
+
+
+## No shots, effects or flashes are kept while nobody looks.
+func rest() -> void:
+	if sim != null and sim.fx_on:
+		sim.fx_on = false
+		sim.fx.clear()
+		fx.clear()
 
 
 func _exit_tree() -> void:
@@ -122,10 +137,7 @@ func _draw() -> void:
 		return
 	_layout()
 	# depth-sorted units and towers
-	var items: Array = sim.units.duplicate()
-	for t in sim.towers:
-		items.append(t)
-	items.sort_custom(func(a, b): return a.y < b.y)
+	var items := _by_depth()
 	var now := Time.get_ticks_msec() / 1000.0
 	_draw_under(now)
 	fx.heroes.draw_under(fx_look(self))
@@ -136,7 +148,7 @@ func _draw() -> void:
 	var in_air: Array = []  # a leaping Warlord: above everyone
 	for u in items:
 		if u.has("team"):
-			if u.team > 0 and not fx.heroes.leap(u).is_empty():
+			if u.hero and u.team > 0 and not fx.heroes.leap(u).is_empty():
 				in_air.append(u)
 				continue
 			_draw_unit(u, now)
@@ -151,6 +163,23 @@ func _draw() -> void:
 	_draw_marks(now)
 	if Game.debug_lines:
 		_draw_debug()
+
+
+## Units and towers from the top of the screen to the bottom. Sorted by plain numbers (row and place
+## in the list): much faster than comparing hundreds of units with a function.
+func _by_depth() -> Array:
+	var all: Array = sim.units.duplicate()
+	all.append_array(sim.towers)
+	var keys := PackedInt64Array()
+	keys.resize(all.size())
+	for i in all.size():
+		keys[i] = (int((float(all[i].y) + 100.0) * 256.0) << 16) | i
+	keys.sort()
+	var out: Array = []
+	out.resize(all.size())
+	for i in keys.size():
+		out[i] = all[keys[i] & 0xffff]
+	return out
 
 
 ## More of an event's own drawing, under and over the units (EventView).
@@ -190,13 +219,18 @@ func _draw_rings(u: Dictionary, now: float) -> void:
 		u.heal_at = now
 		u.heal_part = float(u.healed) / float(u.maxhp)
 		u.healed = 0.0
-	if u.has("boss") or u.hp <= 0.0 or not fx.heroes.leap(u).is_empty():
+	var berserk: bool = u.team < 0 and sim.mode == "castle" and not sim.cc.get("drummers", []).is_empty()
+	# most units have nothing to show
+	if not berserk and u.haste <= 0.0 and u.slow <= 0.0 and u.shield <= 0.0 and u.hp <= u.maxhp * 1.001 \
+			and float(u.get("stun", 0.0)) <= 0.0 and float(u.get("dmgb", 0.0)) <= 0.0 and now - float(u.get("heal_at", -9.0)) >= HEAL_TIME + 0.3:
+		return
+	if u.has("boss") or u.hp <= 0.0 or (u.hero and not fx.heroes.leap(u).is_empty()):
 		return
 	var at := to_screen(u.x, u.y)
 	var r := Art.body_of(u, sim.mode == "castle") * sc * RING_R
 	var spin := now + float(u.id) * 0.7
 	# Castle Siege: the orc drummers make every orc faster (balance events.siege orc_speed) = berserk
-	if u.team < 0 and sim.mode == "castle" and not sim.cc.get("drummers", []).is_empty():
+	if berserk:
 		_ring(8, at, r * 0.92, spin * 0.6)
 		r *= 1.2
 	if float(u.get("stun", 0.0)) > 0.0:

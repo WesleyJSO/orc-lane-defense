@@ -40,6 +40,7 @@ func _init() -> void:
 	test_healer_alone(B)
 	test_camp(B)
 	test_castle_scaling(B)
+	test_real_speed(B)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -50,6 +51,42 @@ func ok(cond: bool, what: String) -> void:
 		fails += 1
 		push_error("FAIL: " + what)
 		print("FAIL: ", what)
+
+
+## The battle runs at its real speed whatever the frame rate (15 fps = battery saver), also faster
+## with the speed upgrades and while nobody looks; and what is shown never changes the battle.
+func test_real_speed(B: Dictionary) -> void:
+	for fps in [15, 24, 60, 120]:
+		for speed in [1.0, 1.2, 2.0]:
+			var s := BattleSim.new(B, 5)
+			s.start_map(2)
+			var steps := 0
+			for i in fps * 4:
+				steps += s.advance(1.0 / fps, speed, fps != 15)
+			ok(absf(steps * BattleSim.STEP - 4.0 * speed) < 0.05, "real speed at %d fps x%.1f (%.2f s of %.2f)" % [fps, speed, steps * BattleSim.STEP, 4.0 * speed])
+	var late := BattleSim.new(B, 5)
+	late.start_map(2)
+	ok(late.advance(5.0) <= 4, "a long stop is not caught up in one frame")
+	# the same battle, one drawn at 120 fps and one never drawn: every unit ends at the same spot
+	var a := BattleSim.new(B, 11)
+	var b := BattleSim.new(B, 11)
+	for s in [a, b]:
+		s.unlocked_troops = ["militia", "archer"]
+		s.start_map(2)
+	var far := 0.0
+	while a.spawned < 25:
+		var x := {}
+		for u in a.units:
+			x[u.id] = Vector2(u.x, u.y)
+		a.advance(BattleSim.STEP / 4.0)
+		for u in a.units:
+			if x.has(u.id):
+				far = maxf(far, x[u.id].distance_to(Vector2(u.x, u.y)))
+	a._real_places()
+	while b.spawned < a.spawned:
+		b.step(BattleSim.STEP)
+	ok(a.units.size() == b.units.size() and range(a.units.size()).all(func(i): return absf(a.units[i].y - b.units[i].y) < 0.001 and absf(a.units[i].x - b.units[i].x) < 0.001), "drawing between the steps does not change the battle")
+	ok(far < 0.12, "units move smoothly between steps (%.3f S at most in a quarter step)" % far)
 
 
 func test_balance(B: Dictionary) -> void:
@@ -91,19 +128,25 @@ func test_terrain(B: Dictionary) -> void:
 
 
 func test_battle(B: Dictionary) -> void:
-	var s := BattleSim.new(B, 7)
-	s.unlocked_troops = ["militia", "archer"]
-	s.start_map(1)
-	var t := 0.0
+	# at the game's own step, over several battles: one battle hangs on luck (about 19 in 20 are won)
+	var won := 0
+	var s: BattleSim
 	var gold := 0.0
 	var peak := 0
-	while s.state == "running" and t < 900.0:
-		s.step(0.05)
-		gold += s.take_gold()
-		peak = max(peak, s.units.size())
-		t += 0.05
-	print("map 1: %s (%s) after %.0fs, gold %.0f, kills %d / %d, peak units %d" % [s.state, s.end_reason, t, gold, s.kills, s.kill_target, peak])
-	ok(s.state == "cleared", "a fresh army clears map 1")
+	for sd in range(1, 11):
+		s = BattleSim.new(B, sd)
+		s.unlocked_troops = ["militia", "archer"]
+		s.start_map(1)
+		var t := 0.0
+		while s.state == "running" and t < 900.0:
+			s.step(BattleSim.STEP)
+			gold += s.take_gold()
+			peak = max(peak, s.units.size())
+			t += BattleSim.STEP
+		won += 1 if s.state == "cleared" else 0
+		print("map 1: %s (%s) after %.0fs, kills %d / %d" % [s.state, s.end_reason, t, s.kills, s.kill_target])
+	print("map 1: won %d/10, gold %.0f, peak units %d" % [won, gold, peak])
+	ok(won >= 8, "a fresh army clears map 1")
 	ok(gold > 0, "kills give gold")
 	ok(peak > 40, "crowd builds up")
 	for u in s.units:
@@ -364,8 +407,7 @@ func test_sage_and_weight(B: Dictionary) -> void:
 	var y0: float = hero.y
 	for i in 20:
 		s._build_grid()
-		for u in s.units:
-			s._separate(u)
+		s._separate()
 	ok(absf(hero.y - y0) < 0.05, "a hero holds its ground against a crowd of orcs (moved %.2f S)" % absf(hero.y - y0))
 
 

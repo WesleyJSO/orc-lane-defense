@@ -223,12 +223,12 @@ static func _orc(s: BattleSim, u: Dictionary, dt: float) -> void:
 		if far > 3.0:
 			s._walk_to(u, mid.x, mid.y, pace)
 		return
-	var tg: Variant = s._find_target(u.x, u.y, u.team, u.r, u.range)
+	var tg: Variant = s._foe(u, dt)
 	u.tg = tg
 	if tg != null:
 		u.t -= dt * (1.0 + u.haste)
 		if u.t <= 0.0:
-			u.t = u.cd
+			u.t = BattleSim._wait(u.cd, u.t)
 			s._strike(u, tg, u.atk)
 		return
 	u.look = float(u.get("look", s._rng.randf() * LOOK)) - dt
@@ -245,7 +245,7 @@ static func _orc(s: BattleSim, u: Dictionary, dt: float) -> void:
 		return
 	u.t -= dt * (1.0 + u.haste)
 	if u.t <= 0.0:
-		u.t = u.cd
+		u.t = BattleSim._wait(u.cd, u.t)
 		hurt(s, u.atk)
 		s._log_shot(u, u.team, {"id": -1, "x": mid.x, "y": mid.y, "r": 0.0, "hp": 0.0})
 		if u.def.get("explode", false):
@@ -262,7 +262,7 @@ static func _hero(s: BattleSim, u: Dictionary, dt: float) -> void:
 		if tg != null:
 			u.t -= dt * (1.0 + u.haste)
 			if u.t <= 0.0:
-				u.t = u.cd
+				u.t = BattleSim._wait(u.cd, u.t)
 				s._strike(u, tg, u.atk)
 			return
 	u.look = float(u.get("look", 0.0)) - dt
