@@ -1008,7 +1008,7 @@ const UP_LOOK := {"walls": "gold", "heroes": "lux", "chest": "supreme", "gate": 
 ## One Crest upgrade: picture on light rays with its level, name, what it gives now and (green) the next step.
 func _up_card(g: GridContainer, id: String) -> void:
 	_dyn.append(UpCard.make(m, g, {"id": id, "look": UP_LOOK.get(id, "steel"), "name": _up_name(id), "pay": "coin",
-		"icon": "timer" if id == "away" else "up_hunt" if id == "gate" and _is_hunt() else "up_fire" if _is_camp_gate(id) else "up_" + id,
+		"icon": "timer" if id == "away" else "up_hunt" if id == "gate" and _is_hunt() else "up_fire" if _is_camp_gate(id) else "up_start_ev" if id == "start" else "up_" + id,
 		"stats": _up_stats.bind(id), "level": Events.up_level.bind(id), "top": int(Events.up_def(id).get("max", 0)),
 		"cost": Events.up_cost.bind(id), "money": func(): return int(Events.st.keystones), "buy": Events.buy_up.bind(id)}))
 

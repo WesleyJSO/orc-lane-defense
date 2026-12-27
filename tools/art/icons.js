@@ -215,8 +215,9 @@ const axe=(a=40)=>ROT(B(R(21.500,3,5.500,42,2),'wood',{li:1,sh:1.500})+B('M27 6c
 const redGem=(k=1)=>gem, gem2D='M16 4h16l12 12v16L32 44H16L4 32V16z', gem2=B(gem2D,'gem')+B('M18 12h12l7 7v10l-7 7H18l-7-7V19z','#e8485c',{li:1.500,sh:2})+L('M16 4l2 8M32 4l-2 8M44 16l-7 3M44 32l-7-3M32 44l-2-8M16 44l2-8M4 32l7-3M4 16l7 3','ink',1.400)+F(starD(18,18,5,1.500,4),'#fff');
 const gem3D='M24 2l15 13v18L24 46 9 33V15z', gem3=B(gem3D,'gem')+F('M24 2l15 13-8 4H17l-8-4z','#ee5a6b')+F('M17 19h14v11H17z','#d42a41')+F('M39 15v18l-8-3V19z','#9a1730')+F('M9 33l8-3h14l8 3-15 13z','#7b1022')+L('M9 15l8 4h14l8-4M17 19v11l-8 3M31 19v11l8 3M17 30h14M24 2l-7 17M24 2l7 17M17 30l7 16 7-16','ink',1.300)+F(starD(18,13,5,1.500,4),'#fff')+`<path d="${gem3D}"/>`;
 const coinE=(x,y)=>B(`M${x} ${y}a13 5 0 0 1 26 0v6a13 5 0 0 1-26 0z`,'gold',{li:1.500,sh:1.500})+B(`M${x} ${y}a13 5 0 0 1 26 0a13 5 0 0 1-26 0z`,'#ffd66b',{li:1,sh:1});
-const laurel=()=>[0,1,2,3,4].map(i=>{const a=(100+i*33)*Math.PI/180,x=24+Math.cos(a)*18.500,y=23+Math.sin(a)*18.500;return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(100+i*33+200).toFixed(0)}) scale(.95)">${B('M0 9C-6 4-5-4 0-9 5-4 6 4 0 9z','gold',{li:1,sh:1.200})}</g>`}).join('');
-const wreath=g=>laurel()+FL(laurel())+g;
+// four whole leaves on each side, open at the bottom (Wesley's pick, 2026-12-27)
+const laurel=()=>[0,1,2,3].map(i=>{const d=113+i*37,a=d*Math.PI/180,x=24+Math.cos(a)*18.800,y=24+Math.sin(a)*18.800;return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${d+192}) scale(.925 .74)">${B('M0 9C-6 4-5-4 0-9 5-4 6 4 0 9z','gold',{li:1,sh:1.200})}</g>`}).join('');
+const wreath=()=>`<g stroke-width="2.3">${laurel()+FL(laurel())}</g>`+at(starG,9.120,8.500,.62);
 const crown2=F('M9 34c-2-22 32-22 30 0z','red')+L('M9 34c-2-22 32-22 30 0z')+B('M3 38L5 17l9 8 10-15 10 15 9-8 2 21z','gold')+B(R(3,34,42,9,3),'gold',{li:1.500,sh:2})+B(O(24,9,4),'red',{li:1,sh:1});
 const tw=at(towerS,10.500,9,.56), shT=shield('red')+tw;
 const pennant=(c,g)=>T('M5 6h38','wood',3.500)+B('M9 7h30v36l-15-8-15 8z',c)+g;
@@ -280,7 +281,7 @@ const bigTower=B('M4 4h9v6h6V4h10v6h6V4h9v17H4z','steel')+B('M9 21h30v23H9z','st
 const ALT={
  gold:[['Two coins',at(coin,15,0,.68)+at(coin,-1,13,.72)],['Stack of coins',coinE(3,37)+coinE(5,29)+coinE(2,21)+at(coin,17,1,.64)]],
  diamond:[['Tall cut',gem3],['Square cut',gem2]],
- glory:[['Crown with red cap',crown2],['Laurel and star',wreath(at(starG,8.500,6,.64))]],
+ glory:[['Crown with red cap',crown2],['Laurel and star',wreath()]],
  sigil:[['Violet shield',shield('violet')+at(starG,10.500,8,.56)],['Violet seal',seal('violet',at(starG,10,9,.58))]],
  crest:[['Hanging banner',pennant('red',at(towerS,12,9,.5))],['Red seal',seal('red',at(towerS,11.500,11.500,.52))]],
  ticket:[['Name tag',minis(B(R(2,10,44,31,5),'bone')+F('M4 12h40v8H4z','red')+L('M2 20h44','ink',2.400)+L('M11 30h26','ink',4),pencil,.92)],['Pencil and line',L('M4 43h40','ink',7)+L('M4 43h40','bone',2.600)+at(pencil,4,-3,.86)]],
@@ -297,7 +298,7 @@ const ALT={
  towers:[['Wide tower',bigTower],['Tower with a roof',roofT]],
  shop:[['Shopping bag',bag2],['Cart',cart]],
  ranking:[['Medal',med1],['Ranking list',listP]],
- prestige:[['Glory, start over sign',minis(wreath(at(starG,8.500,6,.64)),loopS,.9,.62)],['Two arrows',loop2(crown,.5)]],
+ prestige:[['Glory, start over sign',minis(wreath(),loopS,.9,.62)],['Two arrows',loop2(crown,.5)]],
  prestige_ev:[['Crest, start over sign',minis(pennant('red',at(towerS,12,9,.5)),loopS,.9,.62)],['Two arrows',loop2(shT,.5)]],
  prizes:[['Trophy with a star',trophy+at(starG,14.500,5.500,.4,2.600)],['Trophy and coins',minis(trophy,coin,.92,.52)]],
  orcs:[['Horned orc',hornO],['Orc and axe',minis(orc,axe(35),.9,.66)]],
@@ -373,6 +374,13 @@ FLAT.up_fire=['Dry wood',at(fireI,-3,-2,.9)+at(heart,23,25,.5,2.600)+at(up,27,-1
 FLAT.up_hunt=['Longer hunt',at(FLAT.hunt_boss[1],-2,-2,.86)+sub(clock,.56),'More time to beat each boss.'];
 // Glory upgrades of the main game: the picture of the stat with the green arrow of the castle upgrades
 for(const[k,of,n,t]of[['up_atk','damage','Sharp weapons','Troops hit harder.'],['up_hp','guard','Strong armor','Troops have more life.'],['up_rate','troops','Reinforcements','More troops per second.'],['up_speed','haste','Game speed','The whole battle runs faster.']])FLAT[k]=[n,upg(FLAT[of][1]),t];
+// Strong armor: steel rim with rivets. Head start: the units that gain the levels, with a double arrow (troops in
+// the main game, heroes and towers in the events). Wesley's picks, 2026-12-27.
+{const inD='M12.500 15c4.500-.4 8-1.600 11.500-4 3.500 2.400 7 3.600 11.500 4-.4 10.500-3 17-11.500 22.500C15.500 32 12.900 25.500 12.500 15z';
+const armor=shield('steel')+`<g stroke-width="2.1">${B(inD,'blue',{li:1.400,sh:2})}</g>`+[[9.300,12.200],[38.700,12.200],[24,6.300],[12,28.500],[36,28.500],[24,41.200]].map(([x,y])=>F(O(x,y,1.450),'ink')).join('')+B(O(24,22,6.200),'steel',{li:1.200,sh:1.800});
+const chev=y=>B(`M24 ${y}l19 18v9L24 ${y+11} 5 ${y+27}v-9z`,'green',{li:1.600,sh:2.400}), up2=at(chev(1)+chev(20),26.500,24,.48,2.500);
+FLAT.up_hp[1]=upg(armor);FLAT.up_start[1]=at(helm(),-1,2,.86)+up2;
+FLAT.up_start_ev=['Head start',at(towerS,16.500,-1,.66)+at(hero,-1,8,.68)+up2,FLAT.up_start[2]];}
 {// ---- The four offers of the event shop in each event (approved by Wesley, 2026-12-24): each one solid object seen
 // from the front that fills the cell, built like the chest.
 const teal='#4fd6c0',pale='#c9fff3',CO=(x,y,r=5.2)=>B(O(x,y,r),'gold',{li:1.200,sh:1.300})+L(`M${x} ${y-r*.35}v${r*.7}`,'#b97a1c',1.800);

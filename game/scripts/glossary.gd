@@ -97,6 +97,7 @@ func groups() -> Array:
 		[tr("Glory upgrades"), [
 			["up_atk", tr("Sharp weapons"), tr("Troops hit harder.")],
 			["up_hp", tr("Strong armor"), tr("Troops have more life.")],
+			["up_start", tr("Head start"), tr("Units gain levels at once and start each Prestige with them.")],
 			["up_rate", tr("Reinforcements"), tr("More troops per second.")],
 			["up_speed", tr("Game speed"), tr("The whole battle runs faster.")],
 		]],
@@ -107,7 +108,7 @@ func groups() -> Array:
 			["up_gate", tr("Iron gate"), tr("The gate has more life.")],
 			["up_fire", tr("Dry wood"), tr("The bonfire has more life.")],
 			["up_hunt", tr("Longer hunt"), tr("More time to beat each boss.")],
-			["up_start", tr("Head start"), tr("Units gain levels at once and start each Prestige with them.")],
+			["up_start_ev", tr("Head start"), tr("Units gain levels at once and start each Prestige with them.")],
 		]],
 		[tr("Bonfire upgrades"), [
 			["up_reach", tr("Bonfire reach"), tr("The bonfire lights a bigger area.")],
