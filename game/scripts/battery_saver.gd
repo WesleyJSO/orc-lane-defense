@@ -48,7 +48,7 @@ func set_enabled(on: bool) -> void:
 
 func _process(delta: float) -> void:
 	if stage == AWAKE:
-		if not _on or hold or DisplayServer.virtual_keyboard_get_height() > 0:
+		if not _on or hold or _typing():
 			idle = 0.0
 			return
 	idle += delta
@@ -64,6 +64,11 @@ func _process(delta: float) -> void:
 	if _t >= 1.0:
 		_t = 0.0
 		_update()
+
+
+## The phone's keyboard is open: writing in the chat brings no touches to the game.
+func _typing() -> bool:
+	return DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) and DisplayServer.virtual_keyboard_get_height() > 0
 
 
 func _input(e: InputEvent) -> void:
