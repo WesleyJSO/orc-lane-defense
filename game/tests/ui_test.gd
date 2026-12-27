@@ -120,6 +120,7 @@ func _ready() -> void:
 	main._process_hold(0.1)
 	ok(not main._holding, "finger up: the hold ends")
 	Game.gold = gold_hold
+	await _saver_test(main)
 	# maxed rank shows Max, never a negative price
 	Game.troop_ranks[Game.owned_troops[0]] = int(Game.B.gem_upgrade.max)
 	main._update_dynamic()
@@ -518,11 +519,11 @@ func _ready() -> void:
 	Events.st.levels = lv0
 	main.event_ui.close()
 	await get_tree().process_frame
-	Events.st.offer.ids[0] = "ballista"  # fixed picks: with a random weak pair the climb below can take longer
+	Events.st.offer.ids[0] = "ballista" if t0 != "ballista" else "arrow"  # never the first pick again; fixed picks: with a random weak pair the climb below can take longer
 	Events.pick_offer(Events.st.offer.ids[0])
 	ok(Events.st.pads.size() == 2 and Events.st.offer.is_empty() and Events.sim.towers.size() == 2, "tower built on pad 2")
 	ok(Events.build("hero") and Events.st.offer.kind == "hero", "new hero spot offers heroes")
-	Events.st.offer.ids[0] = "ranger"
+	Events.st.offer.ids[0] = "ranger" if not Events.st.heroes.has("ranger") else "captain"
 	Events.pick_offer(Events.st.offer.ids[0])
 	ok(Events.st.heroes.size() == 2, "hero hired")
 	for uid in Events.st.pads + Events.st.heroes:
@@ -1440,6 +1441,55 @@ func _live_ranking_test(main) -> void:
 	Chat.token_exp = chat0[1]
 	Chat.uid = chat0[2]
 	Chat.my_name = chat0[3]
+
+
+## Battery saver: dims, goes black, and the first touch only wakes the screen.
+func _saver_test(main: Control) -> void:
+	var sv: BatterySaver = main.saver
+	var b: Dictionary = Game.B.battery
+	var fps := Engine.max_fps
+	ok(sv.enabled() and sv.stage == BatterySaver.AWAKE, "battery saver is on by default and awake")
+	sv.idle = float(b.dim_s) - 60.0
+	await get_tree().process_frame
+	ok(sv.stage == BatterySaver.AWAKE, "a minute early: still bright")
+	sv.idle = float(b.dim_s)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ok(sv.stage == BatterySaver.DIM and main.visible and Engine.max_fps == int(b.fps), "dims, the battle in view, fewer frames")
+	Game.gold += 500.0
+	sv._update()
+	ok(sv._gold.text == "+" + Game.fmt(500.0), "gold earned since it dimmed (%s)" % sv._gold.text)
+	sv.idle = float(b.black_s)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ok(sv.stage == BatterySaver.BLACK and not main.visible, "goes black, the game is not drawn")
+	var pressed := [0]
+	var btn := Button.new()
+	btn.position = Vector2(300, 600)
+	btn.size = Vector2(200, 200)
+	btn.pressed.connect(func(): pressed[0] += 1)
+	main.add_child(btn)
+	for down in [true, false]:
+		var tap := InputEventScreenTouch.new()
+		tap.pressed = down
+		tap.position = Vector2(400, 700)
+		get_tree().root.push_input(tap, true)
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = Vector2(400, 700)
+		get_tree().root.push_input(click, true)
+		await get_tree().process_frame
+	ok(sv.stage == BatterySaver.AWAKE and main.visible and Engine.max_fps == fps, "a touch wakes the screen")
+	ok(pressed[0] == 0, "the waking touch presses nothing")
+	btn.queue_free()
+	Game.gold -= 500.0
+	sv.set_enabled(false)
+	sv.idle = float(b.black_s)
+	await get_tree().process_frame
+	ok(sv.stage == BatterySaver.AWAKE, "switched off: stays bright")
+	ok(I18n._read_settings().get("battery_saver") == false, "the switch is saved")
+	sv.set_enabled(true)
 
 
 ## Icon of what a support unit does (balance level_gains), "" for the ones that attack.

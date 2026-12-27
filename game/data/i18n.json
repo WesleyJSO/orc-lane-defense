@@ -5691,6 +5691,41 @@
   "ko": "귀, 인장, 골드가 5배. 순위표에 왕관도 붙습니다.",
   "zh_TW": "耳朵、英雄紋章和金幣變五倍，排行榜上還有王冠。"
  },
+ "Save battery": {
+  "pt": "Economizar bateria",
+  "es": "Ahorrar batería",
+  "ja": "バッテリー節約",
+  "ko": "배터리 절약",
+  "zh_TW": "節省電量"
+ },
+ "Saving battery": {
+  "pt": "Economizando bateria",
+  "es": "Ahorrando batería",
+  "ja": "バッテリー節約中",
+  "ko": "배터리 절약 중",
+  "zh_TW": "省電中"
+ },
+ "Tap the screen to return": {
+  "pt": "Toque na tela para voltar",
+  "es": "Toca la pantalla para volver",
+  "ja": "画面をタップして戻る",
+  "ko": "화면을 탭하면 돌아갑니다",
+  "zh_TW": "點一下螢幕即可返回"
+ },
+ "Battle stopped: the base fell": {
+  "pt": "Batalha parada: a base caiu",
+  "es": "Batalla detenida: la base cayó",
+  "ja": "戦闘停止：拠点が陥落",
+  "ko": "전투 중지: 기지가 함락됨",
+  "zh_TW": "戰鬥停止：基地被攻陷"
+ },
+ "After %d min without a touch the screen dims, after %d min it goes black. The battle goes on.": {
+  "pt": "Depois de %d min sem toque a tela escurece e depois de %d min fica preta. A batalha continua.",
+  "es": "Tras %d min sin tocar, la pantalla se oscurece y tras %d min queda en negro. La batalla sigue.",
+  "ja": "%d分操作がないと画面が暗くなり、%d分で黒くなります。戦闘は続きます。",
+  "ko": "%d분간 터치가 없으면 화면이 어두워지고 %d분이 지나면 검게 바뀝니다. 전투는 계속됩니다.",
+  "zh_TW": "%d 分鐘沒有觸碰時螢幕會變暗，%d 分鐘後變黑。戰鬥會繼續。"
+ },
  "+%s while away": {
   "pt": "+%s enquanto fora",
   "es": "+%s mientras no estabas",

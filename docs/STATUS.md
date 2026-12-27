@@ -1,4 +1,5 @@
 # Status
+- Battery saver (sh4qgc, for 0.19.36): `scripts/battery_saver.gd` (`main.saver`): no touch for `battery.dim_s` = dimmed, `battery.black_s` = black (main hidden), `Engine.max_fps` = `battery.fps` meanwhile; first touch only wakes; switch in Settings (`battery_saver` in settings.json). Screenshot runs set `saver.hold`.
 - Hunt and bonfire upgrades show their level from 0 (xja2k6, for 0.19.36; Wesley 2026-12-25): display only, towers and heroes still start at Lv 1. Prestige pop-up too.
 - Gold chests only rise (by3ue3, for 0.19.36; approved by Wesley 2026-12-27): `Game.chest_rate` = record of the income averaged over `gold_chest.avg_minutes`, back to 0 at Prestige; offline gold still uses `gold_rate`.
 - For 0.19.36 (dn9nog): Head start gives its levels when bought, on top of the current ones, and still after each Prestige: +4 then +5 (`first`/`step`, `Game.up_total`), events and main game. The ear of `prestige_horde` faces like the tab icon. Approved for later, not coded: Prestige gains and prices (0.19.37), Glory / Head start / Strong armor icons (0.19.39), numbers in project memory main-prestige.md, drawings in design/main-prestige/ajustes/icones.js.
