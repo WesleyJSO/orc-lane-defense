@@ -25,6 +25,7 @@ func _init() -> void:
 	test_hunt(B)
 	test_layouts(B)
 	test_road_torches(B)
+	test_banner_spots()
 	test_looks(B)
 	test_stages(B)
 	test_unlocks(B)
@@ -114,7 +115,7 @@ func test_fx(B: Dictionary) -> void:
 		ok((seen.has("shot") and seen.has("death")) == on, "shots and deaths are logged only for a view")
 	ok(ends[0] == ends[1], "the log does not change the battle %s" % [ends])
 	for id in BattleFx.SHOTS:
-		ok((BattleFx.SHOTS[id][0] == "bullet" or Art.meta().props.ids.has(BattleFx.SHOTS[id][0])) and BattleFx.IMPACT_TIME.has(BattleFx.SHOTS[id][4]), "projectile of " + id)
+		ok((BattleFx.SHOTS[id][0] in ["bullet", "fireball"] or Art.meta().props.ids.has(BattleFx.SHOTS[id][0])) and BattleFx.IMPACT_TIME.has(BattleFx.SHOTS[id][4]), "projectile of " + id)
 
 
 func test_terrain(B: Dictionary) -> void:
@@ -1414,6 +1415,17 @@ func test_road_torches(B: Dictionary) -> void:
 		var id: String = s.layout.get("id", "lane")
 		ok(spots.size() >= 3 and spots.size() <= 10, "%s: a few road torches (%d)" % [id, spots.size()])
 		ok(spots.all(func(p): return s.is_high(p.x, p.y)), "%s: road torches stay off the road" % id)
+
+
+## Banners of the bright maps: at every gate and the castle, never one over another.
+func test_banner_spots() -> void:
+	var far := Ground.banner_spots([[6.5, 7.2, false], [27.5, 7.2, true]], 34.0, 40.0)
+	ok(far.size() == 6, "two banners at each gate and two at the castle")
+	ok(far.filter(func(b): return b[3]).size() == 4, "a taken gate shows the player's banners")
+	var near := Ground.banner_spots([[2.4, 2.8, false], [9.0, 4.4, false], [15.6, 2.8, false]], 18.0, 30.0)
+	ok(near.size() == 6, "gates side by side share the banner between them (%d)" % near.size())
+	var mixed := Ground.banner_spots([[2.4, 2.8, true], [9.0, 4.4, false], [15.6, 2.8, false]], 18.0, 30.0)
+	ok(mixed.size() == 7 and absf(mixed[2][0] - mixed[1][0]) > 2.0, "banners of both sides stand apart")
 
 
 func _def(arr: Array, id: String) -> Dictionary:

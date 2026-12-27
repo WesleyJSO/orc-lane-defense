@@ -289,7 +289,7 @@ func _rain_ground(c: Dictionary) -> void:
 				var f := (0.8 + 0.2 * sin(t * 17.0 + n)) * (1.0 - _in(age, 0.8, 1.6))
 				if f > 0.0:
 					Art.draw_prop(ci, "glow", p, 0.8 * sc * f, Color(FLAME, 0.6 * f))
-					Art.draw_prop(ci, "flame", p, 0.36 * sc * f)
+					Fire.draw(ci, p, 0.36 * sc * f, t, n * 0.3)
 			_arrow(p - Vector2(0, 0.25 * sc), 0.42, PI + w[1] + shake, left)
 
 

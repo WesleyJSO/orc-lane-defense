@@ -157,7 +157,17 @@ const coil=(p,x,y,k)=>{const s=NOW.pose,hot=s=='hit'?2:s=='wind'?1:0,g=p.g;g.sav
  const z={a:[[.9,.42]],b:[[-1.1,.42]],wind:[[.7,.5],[-.8,.5],[2.3,.4],[-2.2,.4]],hit:[[.4,.75],[-.5,.75],[1.5,.7],[-1.6,.7],[2.6,.55],[-2.6,.55]]}[s]||[];
  for(const[a,l]of z)zig(p,Math.sin(a)*.32,-.62-Math.cos(a)*.32,a,l);
  p.circ(0,-.62,hot==2?.44:.38,['steel','bolt','#fff6c9'][hot]);g.restore()};
-const burning=(p,r,lean=0)=>{const g=p.g;g.save();g.scale(r,r);p.glow(0,0,2.6,'fire',.9);p.sh(q=>{q.moveTo(-1.05,.1);q.quadraticCurveTo(-1.3+lean,-.9,-.75+lean,-1.6);q.lineTo(-.4,-1.05);q.lineTo(lean*1.6,-2.2);q.lineTo(.4,-1.05);q.lineTo(.8+lean,-1.55);q.quadraticCurveTo(1.3+lean,-.8,1.05,.1);q.arc(0,.1,1.05,0,Math.PI)},'fire',{flat:1,lw:.3});p.circ(0,.12,.72,'bolt',{flat:1,lw:.12});p.circ(0,.16,.4,'rust',{flat:1,lw:.01});g.restore()};
+// THE fire of the game (Wesley, 2026-12-27): soft, seen from above like the units. Puffs leave the hot middle in uneven
+// directions, curl, thin out and cool from white to red. ph = 0..1 is one loop; its body has a radius of about 1.
+const softFire=(g,ph,q=.1)=>{const N=64,TA=Math.PI*2,rn=i=>{const v=Math.sin(i*127.1+311.7+q*57)*43758.5453;return v-Math.floor(v)},A=[];
+ for(let i=0;i<N;i++){const k=(ph+i/N+rn(i)*.2)%1,curl=(rn(i+130)-.5)*2.4,d=.1+(.5+.55*rn(i+90))*k**.8,b=rn(i+50)*TA+curl*k;
+  A.push([k,Math.cos(b)*d+.16*k-.04,Math.sin(b)*d-.2*k+.05,(.4-.29*k)*(.7+.55*rn(i+170)),b+curl*.5])}
+ const lay=(rk,c,a,lim,pull)=>{for(const[k,x,y,r,b]of A){if(k>lim)continue;const R=r*rk,al=a*Math.min(1,(lim-k)*3);g.save();g.translate(x*pull,y*pull);g.rotate(b);g.scale(1+.4*k,1-.15*k);
+  const z=g.createRadialGradient(0,0,0,0,0,R);z.addColorStop(0,`rgba(${c},${al})`);z.addColorStop(.55,`rgba(${c},${al*.75})`);z.addColorStop(1,`rgba(${c},0)`);g.fillStyle=z;g.beginPath();g.arc(0,0,R,0,7);g.fill();g.restore()}};
+ lay(1.45,'196,52,18',.55,1,1);lay(1.08,'255,122,28',.85,.82,.92);lay(.8,'255,196,64',.9,.55,.8);lay(.55,'255,246,200',.95,.34,.65);
+ for(let i=0;i<6;i++){const k=(ph+i/6+rn(i+7)*.15)%1,a=rn(i+210)*TA+k*.8,d=.45+k*1.05;g.globalAlpha=Math.min(1,2*(1-k));g.fillStyle=i%2?'#ffd04a':'#ff9f2b';g.beginPath();g.arc(Math.cos(a)*d+.2*k,Math.sin(a)*d-.3*k,.055*(1.2-k*.6),0,7);g.fill()}
+ g.globalAlpha=1};
+let LIVE=false; // true while the tower layers are baked: the game draws the moving fire itself (scripts/fire.gd)
 const TT={
  arrow:{turn:1,base(p){box(p,.78,.45,'wood','leather');for(const x of[-.4,0,.4])p.ln(x,-.7,x,.7,.05);crenB(p,.78,'wood')},
   top(p){p.k=.7;p.g.save();p.g.scale(.62,.62);U.archer(p);p.g.restore();p.k=1}},
@@ -187,10 +197,10 @@ const TT={
   top(p){const s=NOW.pose;p.g.save();p.g.translate(0,s=='hit'?.36:s=='wind'?.06:0);if(s=='hit'){p.glow(0,-1.5,1.3,'fire',1);p.sh(g=>{for(let i=0;i<14;i++){const a=i/14*6.283,r=i%2?.24:.5;g[i?'lineTo':'moveTo'](Math.cos(a)*r,-1.62+Math.sin(a)*r)}g.closePath()},'bolt',{flat:1,lw:.09})}
    p.sh(g=>{g.moveTo(-.34,.45);g.lineTo(-.24,-1.15);g.lineTo(.24,-1.15);g.lineTo(.34,.45);g.arc(0,.45,.34,0,Math.PI)},'iron',{cy:-.2,b:.6});p.poly([[-.34,-.98],[-.34,-1.24],[.34,-1.24],[.34,-.98]],'iron',{lw:.14});p.bar(-.32,.2,.32,.2,.1,'gold');
    if(s=='wind'){p.bar(0,.55,.16,.85,.07,'bone');p.glow(.2,.95,.7,'fire',1);p.circ(.2,.92,.14,'bolt',{flat:1,lw:.06})}p.g.restore()}},
- // a catapult on a stone tower, its bucket holds a burning ball
+ // a catapult on a stone tower, its bucket holds the fire (the game draws it moving, Art.draw_tower)
  fire:{turn:1,base(p){drum(p,.92,.4,'stone','stoneD');cren(p,.88,10,'stone')},
   top(p){const s=NOW.pose,y=s=='wind'?.8:s=='hit'?-1.2:.5;for(const d of[-1,1])p.bar(d*.46,.55,d*.46,-.5,.15,'iron');p.bar(-.46,-.42,.46,-.42,.14,'rust');p.bar(-.46,.1,.46,.1,.15,'iron');p.bar(0,.1,0,y,.17,'wood');p.circ(0,y,.36,'iron');
-   if(s=='hit')p.glow(0,y,.8,'fire',.8);else{p.g.save();p.g.translate(0,y);burning(p,.32,pose({'':0,a:.25,b:-.25}));p.g.restore()}}},
+   if(s!='hit'){p.circ(0,y,.25,'rust',{flat:1,lw:.1});if(!LIVE){p.g.save();p.g.translate(0,y);p.g.scale(.55,.55);softFire(p.g,.4);p.g.restore()}}}},
  // Tesla coil: copper rings with a metal ball on top; the ball turns yellow, then the lightning leaves it
  lightning:{turn:0,base(p){drum(p,.88,.4,'stone','stoneD');cren(p,.84,8,'stone')},
   top(p){p.circ(0,.05,.6,'dark');coil(p,0,0,1)}}

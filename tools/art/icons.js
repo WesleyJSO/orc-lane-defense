@@ -77,7 +77,10 @@ const bow=T('M13 4c24 7 24 33 0 40','wood',4)+L('M13 4v40','bone',2)+T('M4 24h31
 const chain=T('M13 34l8-10 5 6 9-14','gold',3.500)+at(orc,-1,25,.46,2.600)+at(orc,26.500,-1,.46,2.600);
 const flagS=T('M10 4v40','wood',3.500)+B('M11 6h33l-8 10.500 8 10.500H11z','ember')+B(starD(22,17,7,3.200),'gold',{li:.8,sh:.8});
 // ---- the set: id: [name, svg, what it means]
-const fireD='M24 2c3 9 16 14 16 27 0 10-7 16-16 16S8 39 8 29c0-7 5-10 6-18 4 2 5 5 5 8 4-4 5-10 5-17z', fireI=B(fireD,'ember')+F('M24 20c2 5 8 8 8 14 0 5-3 8-8 8s-8-3-8-8c0-4 6-8 8-14z','#ffd66b'), brandI=T('M24 26v19','wood',4)+at(fireI,8,0,.68);
+// the flame of the icons: the shape stays, inside it glows softly like the fire of the battle (Wesley, 2026-12-27)
+const glowing=d=>{const i='k'+(++n),b=(c,k)=>`<g transform="translate(24 ${31+(1-k)*5}) scale(${k}) translate(-24 -31)"><path d="${d}" fill="${c}" stroke="none" filter="url(#${i}b)"/></g>`;
+ return `<filter id="${i}b" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.6"/></filter><clipPath id="${i}"><path d="${d}"/></clipPath><path d="${d}" fill="#dc4a1a" stroke="none"/><g clip-path="url(#${i})">${b('#ff7a1c',.92)}${b('#ffb63a',.7)}${b('#fff3c0',.42)}</g><path d="${d}" fill="none"/>`};
+const fireD='M24 2c3 9 16 14 16 27 0 10-7 16-16 16S8 39 8 29c0-7 5-10 6-18 4 2 5 5 5 8 4-4 5-10 5-17z', fireI=glowing(fireD), brandI=T('M24 26v19','wood',4)+at(fireI,8,0,.68);
 const IC={
 'Money':{
  gold:['Gold',coin,'Earned in battle. Buys troop levels.'],
