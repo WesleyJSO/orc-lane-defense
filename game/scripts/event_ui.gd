@@ -1229,9 +1229,12 @@ func _offer_pic(it: Dictionary) -> Control:
 func _bought_offer(it: Dictionary) -> void:
 	m._close_popup()
 	var gold := Events.skip_gold(it) if it.has("skip_h") else 0.0
+	m.thanks.hold_x = it.has("gold_x")   # before buying: the counters redraw at once
 	if Events.buy(it):
 		refresh()
 		m.thanks.event_item(self, it, gold)
+	else:
+		m.thanks.hold_x = false
 
 
 ## An offer on its own card, before paying. With a smaller offer already bought it shows what

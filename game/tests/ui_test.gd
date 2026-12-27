@@ -1414,9 +1414,9 @@ func _through_card(main: Control, what: String) -> Array:
 	_buttons(card).filter(func(b): return b.has_meta("continue"))[0].pressed.emit()
 	for i in 2000:
 		await get_tree().process_frame
-		if main.popup != card:
+		if not is_instance_valid(card):   # a freed card compares equal to null, so ask for it itself
 			break
-	ok(main.popup != card, "%s: Continue closes the card" % what)
+	ok(not is_instance_valid(card), "%s: Continue closes the card" % what)
 	return texts
 
 
