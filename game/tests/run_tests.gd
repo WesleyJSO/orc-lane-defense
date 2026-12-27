@@ -414,8 +414,11 @@ func test_event_stars(B: Dictionary) -> void:
 			s.fx_on = true
 			var t := 0.0
 			var dark := false
-			while t < 120.0 and used.size() < 6 and s.state == "running":
+			while t < 120.0 and not used.has_all((s.tower_defs + s.heroes).map(func(d): return d.id)) and s.state == "running":
 				s.gate_hp = s.gate_max
+				for u in s.units:
+					if u.team > 0:
+						u.hp = u.maxhp
 				s.step(0.05)
 				t += 0.05
 				for e in s.fx:
