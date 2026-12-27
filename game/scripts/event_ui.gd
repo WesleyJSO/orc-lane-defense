@@ -767,6 +767,8 @@ func _build_fire_ups() -> void:
 		nl.clip_text = true
 		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		nl.custom_minimum_size.y = 24   # the same height with a smaller font, so the buttons stay in line
 		nl.resized.connect(_fit_one_line.bind(nl, 19))   # long names (pt "Tochas mais rápidas") get a smaller font
 		v.add_child(nl)
 		var h := HBoxContainer.new()
