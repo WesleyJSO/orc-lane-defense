@@ -415,6 +415,7 @@ const fc2=B('M6 38C2 29 2 20 6 11c1 4 3 6 6 8 0-7 6-11 11-18 5 6 12 10 12 18 3-2
 const crestI=FLAT.crest[1],crests=at(crestI,-3,5,.62)+at(crestI,21,5,.62)+at(crestI,6,-1,.76);
 for(const[e,l]of Object.entries({hunt:[pouch,flask,bossBox,throne],horde:[nsack,earPot,cart2,fc2],siege:[D2.gold2,crests,royal,mural]}))l.forEach((g,i)=>FLAT['offer_'+e+(i+1)]=['Offer',g,'']);}
 // battery saver (Settings and the dimmed screen); not in the glossary
+FLAT.sale=['Discount','<path d="M5 8c0-2 1-3 3-3h16c1.5 0 2.5.5 3.5 1.5L43 22c2 2 2 4 0 6L28 43c-2 2-4 2-6 0L6.5 27.5C5.5 26.5 5 25.5 5 24z" fill="#ffd65a" stroke-width="3.4"/><circle cx="13.5" cy="13.5" r="3.2" fill="#c8321f"/><path d="M31 19.5L19.5 31" stroke-width="3.6"/><circle cx="20.5" cy="22" r="1.7" fill="#0d0f12"/><circle cx="29.5" cy="29" r="1.7" fill="#0d0f12"/>','A lower price.'];
 FLAT.battery=['Save battery',B(R(18,3,12,8,2),'steel')+B(R(9,8,30,37,5),'iron')+F(R(15,14,18,25,2),'ink')+F(R(16.500,26,15,11.500,1),'green')+F(P([[27,14.500],[16.500,28.500],[23,28.500],[20.500,38],[31.500,24],[25,24]]),'gold'),''];
 // Horde Night upgrades: a sign says what grows, ruler = reach, sword = damage (Wesley, 2026-12-26)
 FLAT.up_reach[1]=main(fireI)+sub(ruler,.56);FLAT.up_torches[1]=at(brandI,-6,0,.8)+at(brandI,11,-4,.8)+sub(sword,.52);FLAT.up_torches[2]='Torches burn orcs. More damage per level, and more torches at some levels.';FLAT.up_flame[1]=at(FLAT.up_flame[1],-1,-1,.92)+sub(sword,.52);

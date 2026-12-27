@@ -620,8 +620,14 @@ func currency_code() -> String:
 func local_price(usd: float, code := "") -> String:
 	if code == "":
 		code = currency_code()
+	return money_text(local_value(usd, code), code)
+
+
+## An amount already in the player's currency, written like a price.
+func money_text(v: float, code := "") -> String:
+	if code == "":
+		code = currency_code()
 	var f: Array = B.currency.format.get(code, ["$", 2])
-	var v := local_value(usd, code)
 	var txt := ""
 	if int(f[1]) == 0:
 		txt = _group(str(int(v)))

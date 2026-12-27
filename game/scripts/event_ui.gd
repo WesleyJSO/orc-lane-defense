@@ -1220,6 +1220,42 @@ func _offer_pic(it: Dictionary) -> Control:
 	return p
 
 
+## An offer the player has, in the texts about the discount: "x3", or "gold x2" for the gold-only one.
+func _offer_mult(it: Dictionary) -> String:
+	return "x%d" % int(it.gold_x) if it.has("crest_x") else tr("gold x%d") % int(it.gold_x)
+
+
+## Why a bigger offer costs less now (Wesley, 2026-12-27). Never shows how much was spent so far.
+func _discount_box(v: VBoxContainer, it: Dictionary, own: Dictionary) -> void:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", m._box(Color("202a20"), 12, Color("8fc673")))
+	v.add_child(p)
+	var bv := VBoxContainer.new()
+	bv.add_theme_constant_override("separation", 6)
+	p.add_child(bv)
+	var why: Label = m._label(tr("You already have the %s in this event, so the %s costs less.") % [_offer_mult(own), _offer_mult(it)], 25)
+	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	why.add_theme_color_override("font_color", Color("bfe6a5"))
+	bv.add_child(why)
+	var line := ColorRect.new()
+	line.color = Color("46583d")
+	line.custom_minimum_size.y = 2
+	bv.add_child(line)
+	var off := Game.local_value(float(it.usd)) - Game.local_value(Events.price(it))
+	for r in [[tr("Price of the %s") % _offer_mult(it), Game.local_price(float(it.usd)), Color.WHITE],
+			[tr("Discount for having the %s") % _offer_mult(own), "-" + Game.money_text(off), Color("a9dc8c")]]:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 12)
+		var l: Label = m._label(r[0], 25)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		h.add_child(l)
+		h.add_child(m.look.number(r[1], 25))
+		for c in h.get_children():
+			c.add_theme_color_override("font_color", r[2])
+		bv.add_child(h)
+
+
 func _bought_offer(it: Dictionary) -> void:
 	m._close_popup()
 	if Events.buy(it):
@@ -1228,12 +1264,18 @@ func _bought_offer(it: Dictionary) -> void:
 
 
 ## An offer on its own card, before paying. With a smaller offer already bought it shows what
-## changes and that they do not add up (Wesley, 2026-12-23).
+## changes, the discount, and that they do not add up (Wesley, 2026-12-23 and 2026-12-27).
 func _offer_card(it: Dictionary) -> void:
 	var face: String = OFFER_LOOK[it.id][2]
-	var v: VBoxContainer = m.look.popup(_offer_name(it), face, _offer_icon(it), {"x": "x%d" % int(it.gold_x), "h": 252.0 if face == "supreme" else 226.0,
-			"under": [m.look.once_tag()] if Events.promo(it) else []})
 	var own := Events.top_offer()
+	var cheaper := not Events.upgrade_from(it).is_empty()
+	var under: Array = [m.look.once_tag()] if Events.promo(it) else []
+	if cheaper:
+		var off: PanelContainer = m.look.sale_tag(Events.price(it), float(it.usd), 34)
+		off.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		under = [off]
+	var v: VBoxContainer = m.look.popup(_offer_name(it), face, _offer_icon(it), {"x": "x%d" % int(it.gold_x), "h": 252.0 if face == "supreme" else 226.0,
+			"under": under})
 	if own.is_empty():
 		m.look.tiles(v, _offer_items(it))
 		m.look.note(v, _offer_text(str(it.id)))
@@ -1249,13 +1291,9 @@ func _offer_card(it: Dictionary) -> void:
 			row.add_child(m.look.chips(r[1], 27))
 			v.add_child(row)
 		v.get_child(v.get_child_count() - 3).modulate.a = 0.6
-		var p := PanelContainer.new()
-		p.add_theme_stylebox_override("panel", m._box(m.PANEL, 10, m.GOLD))
-		var w: Label = m._label(tr("Offers do not add up.") + "\n" + tr("x%d replaces the x%d you have.") % [int(it.gold_x), int(own.gold_x)], 26)
-		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		p.add_child(w)
-		v.add_child(p)
+		if cheaper:
+			_discount_box(v, it, own)
+		m.look.note(v, tr("The %s takes the place of the %s. They do not add up.") % [_offer_mult(it), _offer_mult(own)])
 	if Events.promo(it):
 		var was := HBoxContainer.new()
 		was.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1276,6 +1314,12 @@ func _shop_offer_row(it: Dictionary) -> void:
 	var o := {"badge": "crown", "rim": m.GOLD} if it.get("crown", false) else {}
 	if Events.promo(it):
 		o = {"tag": m.look.sale_tag(Events.price(it), float(it.usd)), "under": m.look.once_tag(), "was": float(it.usd), "rim": Color("ff6a55")}
+	var own := Events.upgrade_from(it)
+	if not own.is_empty():
+		var why: Label = m._label(tr("Discount for having the %s") % _offer_mult(own), 22)
+		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		why.add_theme_color_override("font_color", Color("bfe6a5"))
+		o = {"tag": m.look.sale_tag(Events.price(it), float(it.usd)), "under": why, "was": float(it.usd), "rim": m.GOLD}
 	list.add_child(m.look.card(OFFER_LOOK[it.id][0], _offer_pic(it), _offer_name(it), _offer_text(str(it.id)), _offer_items(it), b, o))
 
 

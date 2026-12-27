@@ -4158,13 +4158,6 @@
   "ko": "%s 패키지",
   "zh_TW": "%s禮包"
  },
- "Prestige pack": {
-  "pt": "Pacote de Prestígio",
-  "es": "Paquete de Prestigio",
-  "ja": "プレステージパック",
-  "ko": "프레스티지 패키지",
-  "zh_TW": "聲望禮包"
- },
  "In the Heroes tab: ◆ %s": {
   "pt": "Na aba Heróis: ◆ %s",
   "es": "En la pestaña Héroes: ◆ %s",
@@ -4179,26 +4172,12 @@
   "ko": "타워 탭에서는 ◆ %s",
   "zh_TW": "塔分頁售價：◆ %s"
  },
- "The hero is yours for good.": {
-  "pt": "O herói é seu para sempre.",
-  "es": "El héroe es tuyo para siempre.",
-  "ja": "英雄はずっと使えます。",
-  "ko": "영웅은 영구 소장됩니다.",
-  "zh_TW": "英雄永久歸你所有。"
- },
  "The tower is yours for good.": {
   "pt": "A torre é sua para sempre.",
   "es": "La torre es tuya para siempre.",
   "ja": "塔はずっと使えます。",
   "ko": "타워는 영구 소장됩니다.",
   "zh_TW": "塔永久歸你所有。"
- },
- "Use it right away to level up heroes and towers, with no need to Prestige first.": {
-  "pt": "Use na hora para subir o nível de heróis e torres, sem precisar fazer Prestígio antes.",
-  "es": "Úsala al momento para subir de nivel héroes y torres, sin hacer Prestigio antes.",
-  "ja": "プレステージをしなくても、すぐに英雄と塔のレベルアップに使えます。",
-  "ko": "프레스티지 없이도 바로 영웅과 타워의 레벨을 올릴 수 있습니다.",
-  "zh_TW": "無需先進行聲望重置，可立即用來提升英雄和塔的等級。"
  },
  "%s is yours!": {
   "pt": "Você ganhou: %s!",
@@ -4318,20 +4297,6 @@
   "ja": "重複なし：一番高い倍率だけが有効。",
   "ko": "중복 불가: 가장 높은 배율만 적용.",
   "zh_TW": "不可疊加：只計算最高倍數。"
- },
- "Offers do not add up.": {
-  "pt": "As ofertas não são cumulativas.",
-  "es": "Las ofertas no se acumulan.",
-  "ja": "オファーは重複しません。",
-  "ko": "상품은 중복되지 않습니다.",
-  "zh_TW": "優惠不可疊加。"
- },
- "x%d replaces the x%d you have.": {
-  "pt": "O x%d entra no lugar do x%d que você já tem.",
-  "es": "El x%d reemplaza el x%d que ya tienes.",
-  "ja": "x%dが今のx%dに置き換わります。",
-  "ko": "x%d이(가) 지금의 x%d을(를) 대신합니다.",
-  "zh_TW": "x%d 會取代你現有的 x%d。"
  },
  "x%d active": {
   "pt": "x%d ativo",
@@ -6243,5 +6208,61 @@
   "ja": "このイベントのプレステージで得る耳が%d倍になります。",
   "ko": "이 이벤트의 프레스티지마다 귀을(를) %d배로 받습니다.",
   "zh_TW": "本次活動每次聲望重置獲得 %d 倍的耳朵。"
+ },
+ "Sigil pack": {
+  "pt": "Pacote de Sigilos",
+  "es": "Paquete de Sellos",
+  "ja": "紋章パック",
+  "ko": "인장 패키지",
+  "zh_TW": "紋章禮包"
+ },
+ "Enough for the 1st star of any hero.": {
+  "pt": "O bastante para a 1ª estrela de qualquer herói.",
+  "es": "Suficiente para la 1ª estrella de cualquier héroe.",
+  "ja": "どの英雄でも最初の星に必要な分が手に入ります。",
+  "ko": "어떤 영웅이든 첫 번째 별을 올릴 수 있는 양입니다.",
+  "zh_TW": "足夠讓任何英雄升到第 1 顆星。"
+ },
+ "The hero is yours for good. With Sigils for the 1st star.": {
+  "pt": "O herói é seu para sempre. Com Sigilos para a 1ª estrela.",
+  "es": "El héroe es tuyo para siempre. Con Sellos para la 1ª estrella.",
+  "ja": "英雄はずっと使えます。最初の星に必要な紋章付き。",
+  "ko": "영웅은 영구 소장됩니다. 첫 번째 별에 필요한 인장 포함.",
+  "zh_TW": "英雄永久歸你所有。附第 1 顆星所需的紋章。"
+ },
+ "gold x%d": {
+  "pt": "ouro x%d",
+  "es": "oro x%d",
+  "ja": "ゴールドx%d",
+  "ko": "골드 x%d",
+  "zh_TW": "金幣x%d"
+ },
+ "You already have the %s in this event, so the %s costs less.": {
+  "pt": "Você já tem o %s neste evento, por isso o %s sai com desconto.",
+  "es": "Ya tienes el %s en este evento, por eso el %s sale con descuento.",
+  "ja": "このイベントで%sを持っているので、%sが割引になります。",
+  "ko": "이 이벤트에서 이미 %s 보유 중이라 %s 가격이 할인됩니다.",
+  "zh_TW": "你在本次活動已有%s，因此%s享有折扣。"
+ },
+ "Price of the %s": {
+  "pt": "Preço do %s",
+  "es": "Precio del %s",
+  "ja": "%sの価格",
+  "ko": "%s 가격",
+  "zh_TW": "%s的價格"
+ },
+ "Discount for having the %s": {
+  "pt": "Desconto por já ter o %s",
+  "es": "Descuento por ya tener el %s",
+  "ja": "%s所持による割引",
+  "ko": "%s 보유 할인",
+  "zh_TW": "已有%s的折扣"
+ },
+ "The %s takes the place of the %s. They do not add up.": {
+  "pt": "O %s entra no lugar do %s. Eles não se somam.",
+  "es": "El %s ocupa el lugar del %s. No se suman.",
+  "ja": "%sは%sと入れ替わります。重複はしません。",
+  "ko": "%s 상품이 %s 상품을 대신합니다. 중복되지 않습니다.",
+  "zh_TW": "%s會取代%s，兩者不會疊加。"
  }
 }

@@ -131,10 +131,10 @@ func _ready() -> void:
 	main._missions_popup(true)
 	await _shot("missions_weekly")
 	# offer packs: one of each kind, and the Shop with the offer on top
-	for k in ["tower", "glory", "hero"]:
+	for k in ["tower", "sigils", "hero"]:
 		Game.offers.bought = false
 		Game.offers.kind = k
-		Game.offers.unit = {"hero": "oracle", "tower": "cannon", "glory": ""}[k]
+		Game.offers.unit = {"hero": "oracle", "tower": "cannon", "sigils": ""}[k]
 		main.offers_ui.update()
 		main._close_popup()
 		await _shot("offer_button_" + k)
@@ -423,6 +423,7 @@ func _ready() -> void:
 			for it in Events.shop_items():
 				if it.id == "ev_x2":
 					Events.buy(it)
+			Events.st.bought.erase("ev_x2_first")   # as bought at the full price
 			main.event_ui.refresh()
 			main.event_ui.scroll.scroll_vertical = 0
 			await _shot("event_shop_x2")
@@ -431,6 +432,14 @@ func _ready() -> void:
 					main.event_ui._offer_card(it)
 					await _shot("event_offer_replace")
 					main._close_popup()
+			Events.st.bought["ev_x3"] = 1
+			main.event_ui.refresh()
+			await _shot("event_shop_x3")
+			main.event_ui._offer_card(Events.shop_items()[3])
+			await _shot("event_offer_x3_x5")
+			main._close_popup()
+			Events.st.bought.erase("ev_x3")
+			main.event_ui.refresh()
 			main.event_ui._activities_popup()
 			await _shot("event_activities")
 			var best_was: int = Events.st.best

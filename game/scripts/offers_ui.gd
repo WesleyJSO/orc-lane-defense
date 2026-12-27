@@ -3,9 +3,9 @@ extends RefCounted
 ## Screens of the offer packs (rules in offers.gd), built with main.gd's widgets: the button on the
 ## right side of the battle, the card with everything the pack gives, and the row in the Shop.
 
-const HEAD := {"hero": "lux", "tower": "steel", "glory": "glory"}      # head of the pop-up
-const CARD := {"hero": Color("41586b"), "tower": Color("41586b"), "glory": Color("7a5313")}
-const BOX := {"hero": Color("33235f"), "tower": Color("a8741f"), "glory": Color("b98120")}
+const HEAD := {"hero": "lux", "tower": "steel", "sigils": "glory"}      # head of the pop-up
+const CARD := {"hero": Color("41586b"), "tower": Color("41586b"), "sigils": Color("7a5313")}
+const BOX := {"hero": Color("33235f"), "tower": Color("a8741f"), "sigils": Color("b98120")}
 const BTN_PX := 92.0
 
 var m: Control                 # main.gd
@@ -43,7 +43,7 @@ func build_button() -> Button:
 		if _offers().unit != "":
 			Art.draw_fitted(_pic, _offers().unit, r)
 		else:
-			_pic.draw_texture_rect(Art.icon("glory"), r, false))
+			_pic.draw_texture_rect(Art.icon("sigil"), r, false))
 	btn.add_child(_pic)
 	m._place_icon(btn, "offer", Rect2(-18, -15, 42, 42))
 	time_lbl = m._outlined(m._label("", 22))
@@ -74,16 +74,15 @@ func update() -> void:
 
 func title() -> String:
 	var o := _offers()
-	return m.tr("Prestige pack") if o.unit == "" else m.tr("%s pack") % m.tr(str(o.def().name))
+	return m.tr("Sigil pack") if o.unit == "" else m.tr("%s pack") % m.tr(str(o.def().name))
 
 
 ## What the pack gives beside the unit as [[icon, text], ...]; diamonds last (Wesley, 2026-12-23).
 func _gets() -> Array:
 	var it := _offers().item()
 	var a: Array = []
-	for k in [["sigil", "sigils"], ["glory", "glory"]]:
-		if it.has(k[1]):
-			a.append([k[0], "+" + Game.grouped(int(it[k[1]]))])
+	if it.has("sigils"):
+		a.append(["sigil", "+" + Game.grouped(int(it.sigils))])
 	if it.has("boost_hours"):
 		a.append(["boost", m.tr("%d h") % int(it.boost_hours), Glossary.boost_words(int(it.boost_hours))])
 	if it.has("diamonds"):
@@ -94,8 +93,9 @@ func _gets() -> Array:
 func _text() -> String:
 	var o := _offers()
 	if o.unit == "":
-		return m.tr("Use it right away to level up heroes and towers, with no need to Prestige first.")
-	return m.tr("The hero is yours for good.") if o.kind == "hero" else m.tr("The tower is yours for good.")
+		return m.tr("Enough for the 1st star of any hero.")
+	# towers have no stars yet: their packs promise none
+	return m.tr("The hero is yours for good. With Sigils for the 1st star.") if o.kind == "hero" else m.tr("The tower is yours for good.")
 
 
 func open() -> void:
@@ -110,7 +110,7 @@ func open() -> void:
 		var l: Label = m._label(price % Game.grouped(int(o.def().diamonds)), 23)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		under.append(l)
-	var v: VBoxContainer = m.look.popup(title(), HEAD[o.kind], "glory" if o.unit == "" else "unit", {"unit": o.unit, "under": under})
+	var v: VBoxContainer = m.look.popup(title(), HEAD[o.kind], "sigil" if o.unit == "" else "unit", {"unit": o.unit, "under": under})
 	if o.unit != "":
 		var st := VBoxContainer.new()
 		v.add_child(st)
@@ -119,7 +119,7 @@ func open() -> void:
 	m.look.note(v, _text())
 	var shown := o.key()
 	m.look.pay_buttons(v, m.tr("Not now"), float(it.usd), func():
-		var what := "★ +%d" % int(it.glory) if o.unit == "" else m.tr("%s is yours!") % m.tr(str(o.def().name))
+		var what := "✦ +%d" % int(it.sigils) if o.unit == "" else m.tr("%s is yours!") % m.tr(str(o.def().name))
 		var done: bool = o.key() == shown and o.buy()   # never sell the next offer on the old card
 		m._close_popup()
 		m._toast(what if done else m.tr("This offer has ended."))
@@ -132,4 +132,4 @@ func shop_row() -> PanelContainer:
 	var o := _offers()
 	var b: Button = m.look.money_button(float(o.item().usd), 26)
 	b.pressed.connect(open)
-	return m.look.card(CARD[o.kind], m.look.pic(BOX[o.kind], "glory", o.unit), title(), _text(), _gets(), b, {"left": o.time_left, "left_place": "ends_offer"})
+	return m.look.card(CARD[o.kind], m.look.pic(BOX[o.kind], "sigil", o.unit), title(), _text(), _gets(), b, {"left": o.time_left, "left_place": "ends_offer"})

@@ -1261,6 +1261,7 @@ func _event_shop_test(main: Control) -> void:
 	main.event_ui._offer_card(x2)
 	main._close_popup()
 	ok(Events.buy(x2) and is_equal_approx(float(Game.spend_log[-1][1]), 2.99) and Events.offer_x("sigil_x") == 2.0, "the promotion gives the whole x2 offer")
+	ok(Events.price(_shop_item("ev_x3")) == 28.99 and Events.price(_shop_item("ev_x5")) == 68.99, "an x2 from the promotion takes little off the bigger ones")
 	Events.st.bought = {}
 	ok(not Events.promo(x2) and Events.price(x2) == 9.99 and Events.can_buy(_shop_item("ev_x2g")), "the next event has the full price again")
 	Game.spend_log = log0
@@ -1281,6 +1282,7 @@ func _event_shop_test(main: Control) -> void:
 	Events.st.top = 30
 	Events.st.best = 3000
 	var crests := Events.rebuild_gain()
+	ok(["ev_x2", "ev_x3", "ev_x5"].map(func(id): return Events.price(_shop_item(id))) == [6.99, 26.99, 66.99], "discounts for the gold offer")
 	ok(Events.offer_x("crest_x") == 1.0 and not Events.buy(_shop_item("ev_x2g")), "Gold offer: once, no Crests")
 	Events.st.claimed = [2]   # an activity with Sigils claimed before the offer
 	var s1 := Game.sigils
@@ -1291,8 +1293,17 @@ func _event_shop_test(main: Control) -> void:
 	var txt := ""
 	for l in main.popup.find_children("*", "Label", true, false):
 		txt += l.text + "\n"
-	ok(txt.contains(tr("Offers do not add up.")) and txt.contains("x3") and txt.contains("x5"), "the card warns that offers do not add up")
+	ok(txt.contains(tr("The %s takes the place of the %s. They do not add up.") % ["x5", "x3"]) and txt.contains(tr("Discount for having the %s") % "x3") and txt.contains("-28%"), "the card says why it is cheaper and that offers do not add up")
 	main._close_popup()
+	ok(Events.price(_shop_item("ev_x5")) == 49.99, "discount for the x3")
+	Events.st.bought = {"ev_x2": 1}
+	ok(Events.price(_shop_item("ev_x3")) == 23.99 and Events.price(_shop_item("ev_x5")) == 63.99, "discounts for the x2")
+	# buying step by step always costs more than the bigger offer at once
+	for path in [["ev_x2g", "ev_x2"], ["ev_x2g", "ev_x3"], ["ev_x2g", "ev_x5"], ["ev_x2_first", "ev_x3"], ["ev_x2_first", "ev_x5"], ["ev_x2", "ev_x3"], ["ev_x2", "ev_x5"], ["ev_x3", "ev_x5"]]:
+		var last := _shop_item(path[1])
+		var before: float = float(x2.first_usd) if path[0] == "ev_x2_first" else float(_shop_item(path[0]).usd)
+		ok(before + float(last.from_usd[path[0]]) > float(last.usd) and float(last.usd) - float(last.from_usd[path[0]]) < before, "step by step costs more: %s" % [path])
+	Events.st.bought = {"ev_x2g": 1, "ev_x3": 1}
 	ok(not Events.has_crown() and Events.buy(_shop_item("ev_x5")) and Events.has_crown() and Events._tag().ends_with("+"), "Supreme offer gives the crown")
 	ok(Events.result_reward({"rank": 1, "score": 3000, "sigil_x": 5.0}).sigils == 75 and Events.result_reward({"rank": 1, "score": 3000}).sigils == 15, "first place: 75 Sigils with x5, 15 without")
 	# time skips
@@ -1359,7 +1370,7 @@ func _offers_test(main: Control) -> void:
 	o.from_dict(JSON.parse_string(JSON.stringify(o.to_dict())))
 	o.roll()
 	ok(o.bought and not o.active(), "save and load keep the pack bought")
-	# next turns: tower, Prestige, another hero
+	# next turns: tower, Sigils, another hero
 	Game.day_shift += 2
 	o.roll()
 	ok(o.active() and o.kind == "tower" and o.unit == "cannon", "2 days later: a tower pack")
@@ -1373,7 +1384,11 @@ func _offers_test(main: Control) -> void:
 	ok(o.buy() and Game.tower_unlocked.has("ballista") and absf(Game.boost_left() - 2 * 3600.0) < 5.0, "the tower pack gives the tower and the boost")
 	Game.day_shift += 2
 	o.roll()
-	ok(o.active() and o.kind == "glory" and o.unit == "", "then a Prestige pack")
+	ok(o.active() and o.kind == "sigils" and o.unit == "", "then the Sigil pack")
+	ok(not o.item().has("glory") and int(o.item().sigils) == HeroPowers.star_cost(Game.B, 3, 0), "the Sigil pack pays the first star of any hero")
+	for k in ["hero", "tower"]:
+		for tier in [2, 3]:
+			ok(int(o.cfg().packs[k][str(tier)].sigils) == HeroPowers.star_cost(Game.B, tier, 0), "%s pack of tier %d has the Sigils of a first star" % [k, tier])
 	main.offers_ui.update()
 	main.offers_ui.open()
 	await get_tree().process_frame
@@ -1383,7 +1398,7 @@ func _offers_test(main: Control) -> void:
 	ok(o.kind == "hero" and o.unit == "warlord", "the next round has another hero")
 	Game.hero_owned.assign(o.cfg().units.hero)
 	o.roll()
-	ok(o.active() and o.kind == "glory", "all heroes owned: a Prestige pack instead")
+	ok(o.active() and o.kind == "sigils", "all heroes owned: the Sigil pack instead")
 	main._close_popup()
 	main._on_tab("army")
 	Game.day_shift = 0

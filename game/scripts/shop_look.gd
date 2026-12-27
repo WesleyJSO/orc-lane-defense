@@ -43,6 +43,7 @@ const ART := {
 	"heroes": [["heroes", 34, 8, 140, 0], ["spark", 12, 14, 22, 0], ["spark", 186, 10, 22, 0]],
 	"prestige": [["prestige", 24, 2, 156, 0]],
 	"prestige_ev": [["coin_again", 24, 2, 156, 0]],
+	"sigil": [["sigil", 34, 0, 148, 0], ["spark", 14, 16, 24, 0], ["spark", 184, 24, 22, 0]],
 	"pass": [["heropass", 38, 4, 142, -6], ["spark", 16, 24, 22, 0], ["spark", 186, 16, 24, 0]],
 	"starter": [["diamond", 6, 52, 70, -10], ["diamond", 130, 54, 70, 10], ["starter", 44, 6, 132, 0]],
 	"noads": [["noads", 42, 10, 132, 0]],
@@ -374,7 +375,12 @@ func sale_tag(now_usd: float, full_usd: float, fs := 24) -> PanelContainer:
 	p.add_theme_stylebox_override("panel", sb)
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(number("-%d%%" % int(floor((1.0 - Game.local_value(now_usd) / Game.local_value(full_usd)) * 100.0)), fs))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(m._icon("sale", fs * 1.25))
+	h.add_child(number("-%d%%" % int(floor((1.0 - Game.local_value(now_usd) / Game.local_value(full_usd)) * 100.0)), fs))
+	p.add_child(h)
 	return p
 
 
@@ -529,7 +535,9 @@ func card(color: Color, picture: Control, name: String, text: String, items: Arr
 	th.add_child(n)
 	if o.has("badge"):
 		th.add_child(m._icon(o.badge, 38))
-	elif o.has("tag"):
+	elif o.has("tag"):   # at the right end, a long name takes two lines
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		th.add_child(o.tag)
 	else:
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
