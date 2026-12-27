@@ -620,7 +620,7 @@ func test_orc_zones(B: Dictionary) -> void:
 		var secs := 20.0
 		var base: int = come.call(plain, m, band * 3.5, 3, secs)
 		for z in 4:
-			var want := base * (1.0 + [0.0, 0.1, 0.3, 0.6][z])
+			var want: float = base * (1.0 + [0.0, 0.1, 0.3, 0.6][z])
 			var got: int = come.call(B, m, band * (3.5 - z), 3, secs)
 			ok(absf(got - want) <= 1.0, "zones: map %d zone %d lets out %d orcs (%.1f expected)" % [m, z + 1, got, want])
 			ok(come.call(plain, m, band * (3.5 - z), 3, secs) == base, "zones: without the zones the pace is the same everywhere")
