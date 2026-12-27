@@ -14,10 +14,10 @@ concurrency:
   cancel-in-progress: true
 env:
   BASE: ""            # commit to compare with; "" = only this commit
-  # versions to run per event: old new ad, or a what-if of strength_growth as g1.2
-  siege: "g1.19 g1.21 g1.23 g1.25"
-  horde: "g1.10 g1.12 g1.14 g1.16"
-  hunt: ""
+  # versions to run per event: old new ad, or a what-if as g1.2 (strength_growth) or g1.2_h0.4 (hp_mult too)
+  siege: "new ad"
+  horde: "g1.15 g1.17_h0.4 g1.18_h0.4 g1.18_h0.3"
+  hunt: "new ad"
 jobs:
   sim:
     runs-on: ubuntu-latest
@@ -49,7 +49,7 @@ jobs:
           for v in $VERSIONS; do
             d=game; [ $v = old ] && d=../old/game
             ad=0; [ $v = ad ] && ad=1
-            cfg=""; case $v in g*) cfg="{\"strength_growth\": ${v#g}}";; esac
+            cfg=""; case $v in g*) w=${v#g}; cfg="{\"strength_growth\": ${w%_h*}"; [ $w != ${w%_h*} ] && cfg="$cfg, \"hp_mult\": ${w#*_h}"; cfg="$cfg}";; esac
             (cd $d && EV_CFG=$cfg EV_AD_WIN=$ad timeout 3000 $G --headless --script res://tools/event_sim.gd -- $TYPE 180 1 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error" | sed "s/^EVENT/$v $EV_SEED/; s/, speed.*picks/, picks/" > /tmp/$v.log) &
           done
           wait
