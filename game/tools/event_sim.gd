@@ -5,6 +5,8 @@ extends SceneTree
 ## EV_AD_WIN = share of the wins whose victory gold is doubled by an ad (1 = every win).
 ## EV_SKIP = hours of time skips used in all: a third at 1/4, 1/2 and 3/4 of the time.
 ## EV_PICKS = heroes and towers to take, by id with commas (the others of their tier stay out).
+## Never a healer as the first hero: the game offers 1 of 3 and a castle with only the Chaplain stays
+## near level 13 (6 of 6 seeds, 2026-12-27).
 ## Every 5 s it builds the next pad / hero when that costs less than 4 levels, else buys the
 ## cheapest level; it Rebuilds when the run has not reached a new level for 8 minutes, and spends
 ## Keystones on the cheapest upgrade. Same formulas as scripts/events.gd. Prints the level over time.
@@ -205,7 +207,7 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 				var tier := int((C.pad_tiers if kind == "tower" else C.hero_tiers)[have.size()])
 				var pool: Array = []
 				for d in (B.towers if kind == "tower" else B.heroes):
-					if int(d.tier) == tier and not pads.has(d.id) and not heroes.has(d.id) and d.get("atk", 0) > 0:
+					if int(d.tier) == tier and not pads.has(d.id) and not heroes.has(d.id) and d.get("atk", 0) > 0 and (not have.is_empty() or not d.has("heal")):
 						pool.append(d.id)
 				var picks := OS.get_environment("EV_PICKS").split(",", false)
 				var wanted := pool.filter(func(id): return picks.has(str(id)))

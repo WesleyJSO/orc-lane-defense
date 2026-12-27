@@ -601,8 +601,8 @@ func test_healer_alone(B: Dictionary) -> void:
 func test_orc_zones(B: Dictionary) -> void:
 	var plain: Dictionary = B.duplicate(true)
 	plain.map_orcs.zones = []
-	# frozen troops in the middle of each zone, no fight: count the orcs that come out (map 1 has one
-	# lane, map 5 two gates and a wider field)
+	# frozen troops in the middle of each zone, no fight: count the orcs that come out (map 2 has one
+	# gate, map 5 two)
 	var come := func(b: Dictionary, m: int, y: float, troops: int, secs: float) -> int:
 		var s := BattleSim.new(b, 9)
 		s.unlocked_troops = []
@@ -613,7 +613,7 @@ func test_orc_zones(B: Dictionary) -> void:
 				s.units.append(s._make_unit(s._troop_def("militia"), 1, s.W / 2.0, y, 1.0))
 			s._spawn_orcs(BattleSim.STEP)
 		return s.spawned
-	for m in [1, 5]:
+	for m in [2, 5]:
 		var f := BattleSim.new(B, 9)
 		f.start_map(m)
 		var band := (f.H - float(f.field.get("hidden_rows", 0.0))) / 4.0
@@ -626,9 +626,10 @@ func test_orc_zones(B: Dictionary) -> void:
 			ok(come.call(plain, m, band * (3.5 - z), 3, secs) == base, "zones: without the zones the pace is the same everywhere")
 		ok(come.call(B, m, band * 0.5, 2, secs) == base, "zones: two units ahead are not enough")
 		ok(come.call(B, m, band * 0.5, 3, 300.0) == f.kill_target, "zones: map %d keeps its total of orcs" % m)
+	ok(come.call(B, 1, 2.0, 3, 20.0) == come.call(plain, 1, 2.0, 3, 20.0), "zones: map 1 stays as it was")
 	# pushed back: the pace goes back
 	var s := BattleSim.new(B, 9)
-	s.start_map(1)
+	s.start_map(2)
 	for k in 3:
 		s.units.append(s._make_unit(s._troop_def("militia"), 1, s.W / 2.0, 2.0, 1.0))
 	ok(is_equal_approx(s._zone_bonus(), 0.6), "zones: three units at the gates = zone 4")
