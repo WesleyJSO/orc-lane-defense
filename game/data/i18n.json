@@ -3633,12 +3633,12 @@
   "ko": "성문의 체력이 늘어납니다.",
   "zh_TW": "城門的生命更高。"
  },
- "Start each Prestige at a higher level.": {
-  "pt": "Comece cada Prestígio em um nível maior.",
-  "es": "Empieza cada Prestigio con un nivel más alto.",
-  "ja": "プレステージ後に高いレベルから始めます。",
-  "ko": "프레스티지 후 더 높은 레벨에서 시작합니다.",
-  "zh_TW": "每次聲望重置後以更高等級開始。"
+ "Units gain levels at once and start each Prestige with them.": {
+  "pt": "As unidades ganham níveis na hora e começam cada Prestígio com eles.",
+  "es": "Las unidades ganan niveles al instante y empiezan cada Prestigio con ellos.",
+  "ja": "ユニットのレベルがすぐに上がり、プレステージ後もそのレベルから始めます。",
+  "ko": "유닛 레벨이 바로 오르고, 프레스티지 후에도 그 레벨에서 시작합니다.",
+  "zh_TW": "單位等級立即提升，每次聲望重置後也以此等級開始。"
  },
  "Sends the message.": {
   "pt": "Envia a mensagem.",
