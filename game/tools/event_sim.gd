@@ -4,6 +4,7 @@ extends SceneTree
 ## spend: the event offer (gold and Crests per Prestige times 1 = free, 2, 3 or 5).
 ## EV_AD_WIN = share of the wins whose victory gold is doubled by an ad (1 = every win).
 ## EV_SKIP = hours of time skips used in all: a third at 1/4, 1/2 and 3/4 of the time.
+## EV_SEED = another set of random picks and battles (7 by default); one seed says little, use 6 or more.
 ## EV_PICKS = heroes and towers to take, by id with commas (the others of their tier stay out).
 ## Never a healer as the first hero: the game offers 1 of 3 and a castle with only the Chaplain stays
 ## near level 13 (6 of 6 seeds, 2026-12-27).
@@ -11,7 +12,7 @@ extends SceneTree
 ## cheapest level; it Rebuilds when the run has not reached a new level for 8 minutes, and spends
 ## Keystones on the cheapest upgrade. Same formulas as scripts/events.gd. Prints the level over time.
 
-const DT := 0.1
+const DT := BattleSim.STEP  # the game's own step (0.1 s until 0.19.37: don't compare with older numbers)
 
 var B: Dictionary
 var C: Dictionary
@@ -96,8 +97,9 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 	var next_mark := 30.0
 	var gold_total := 0.0
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var s := BattleSim.new(B, 42)
+	var sd := int(OS.get_environment("EV_SEED")) if OS.get_environment("EV_SEED") != "" else 7
+	rng.seed = sd
+	var s := BattleSim.new(B, sd * 6)
 	var setup := func(level: int, restart: bool) -> void:
 		var cc := C.duplicate()
 		cc["gate_bonus"] = 0.2 * int(ups.get("gate", 0))

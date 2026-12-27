@@ -1,45 +1,51 @@
-# Event balance sim only (faster than test.yml): free player against each event offer, in parallel.
-# Runs on a push that changes the sim or this file, or by hand. Log: branch `ci-event-sim`, sim.log.
+# Event balance: a base commit (old) against this one, free player, the same 6 seeds, without (new) and
+# with an ad on every win (ad). Runs on a push that changes this file, or by hand.
+# Results: notices of each job (GET check-runs/{id}/annotations).
 name: event-sim
 on:
   push:
     branches: ["claude/**"]
-    paths: [game/tools/event_sim.gd, .github/workflows/event-sim.yml]
+    paths: [.github/workflows/event-sim.yml]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: event-sim-${{ github.ref }}
   cancel-in-progress: true
+env:
+  BASE: ""            # commit to compare with; "" = only this commit
+  VERSIONS: "new ad"  # old new ad
 jobs:
   sim:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        type: [siege, horde, hunt]
+        seed: [7, 11, 23, 31, 47, 59]
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+        with: {fetch-depth: 0}
       - uses: actions/cache@v4
         with:
           path: ~/godot-editor
           key: godot-editor-4.8-stable
       - name: Sim
+        env:
+          TYPE: ${{ matrix.type }}
+          EV_SEED: ${{ matrix.seed }}
         run: |
           G=~/godot-editor/godot
-          # seeds: 0.19.35 (old, e2da8f2) against this commit (new), Siege and Horde x1
-          git worktree add -q ../old e2da8f2
-          for d in game ../old/game; do
-            sed -i 's/rng.seed = 7/rng.seed = int(OS.get_environment("EV_SEED")) if OS.get_environment("EV_SEED") != "" else 7/; s/BattleSim.new(B, 42)/BattleSim.new(B, int(OS.get_environment("EV_SEED")) * 6 if OS.get_environment("EV_SEED") != "" else 42)/' $d/tools/event_sim.gd
-            (cd $d && ($G --headless --import > /dev/null 2>&1 || true))
+          (cd game && ($G --headless --import > /dev/null 2>&1 || true))
+          if [ -n "$BASE" ]; then
+            git worktree add -q ../old $BASE
+            (cd ../old/game && ($G --headless --import > /dev/null 2>&1 || true))
+          fi
+          for v in $VERSIONS; do
+            d=game; [ $v = old ] && d=../old/game
+            ad=0; [ $v = ad ] && ad=1
+            (cd $d && EV_AD_WIN=$ad timeout 3000 $G --headless --script res://tools/event_sim.gd -- $TYPE 180 1 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error" | sed "s/^EVENT/$v $EV_SEED/; s/, speed.*picks/, picks/" > /tmp/$v.log) &
           done
-          : > /tmp/jobs
-          for v in new old; do for ty in siege horde; do for sd in 7 11 23 31 47 59; do
-            echo "$v $ty $sd" >> /tmp/jobs
-          done; done; done
-          xargs -P 4 -L 1 sh -c 'D=game; [ $0 = old ] && D=../old/game; cd $D && EV_SEED=$2 timeout 2000 '$G' --headless --script res://tools/event_sim.gd -- $1 180 1 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error" | cut -c1-140 | sed "s/^/$0 seed=$2 /"' < /tmp/jobs | sort | tee sim.log
-          cp sim.log ../sim.log 2>/dev/null || true
-      - name: Publish log
-        if: always()
-        run: |
-          mkdir logs && cd logs && git init -q && cp ../sim.log . ; git add . && git -c user.name=ci -c user.email=ci@local commit -qm "event sim ${{ github.sha }} ${{ job.status }}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:ci-event-sim
+          wait
+          for v in $VERSIONS; do echo "::notice::$(tr '\n' ';' < /tmp/$v.log | cut -c1-900)"; done
