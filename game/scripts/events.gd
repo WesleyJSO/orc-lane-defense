@@ -293,7 +293,7 @@ func buy_level(id: String) -> bool:
 		return false
 	st.gold = float(st.gold) - c
 	st.levels[id] = level(id) + 1
-	_refresh_sim()
+	_refresh_sim(id)
 	changed.emit()
 	return true
 
@@ -665,11 +665,11 @@ func _start_sim() -> void:
 	sim = make_sim() if playing() else null
 
 
-func _refresh_sim() -> void:
+func _refresh_sim(fresh := "") -> void:
 	if sim == null:
 		return
 	_setup(sim)
-	sim.castle_refresh()
+	sim.castle_refresh(fresh)
 
 
 ## Runs the castle: every frame while the event plays, on the event screen or not.
