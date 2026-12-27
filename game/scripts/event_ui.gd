@@ -700,7 +700,7 @@ func _build_hunt_ups() -> void:
 		b.button_up.connect(Callable(m, "_on_hold_end"))
 		v.add_child(b)
 		_dyn.append(func():
-			lv.text = tr("Lv %d") % (Events.hunt_up_level(uid) + 1)
+			lv.text = tr("Lv %d") % Events.hunt_up_level(uid)   # from 0: nothing bought yet (Wesley, 2026-12-25)
 			var x := Events.hunt_up_value(uid)
 			val.text = {"break": "x%.1f" % x, "dodge": "%d%%" % int(round(x * 100)), "time": "+%d s" % int(x)}[uid]
 			var cost := Events.hunt_up_cost(uid)
@@ -765,7 +765,7 @@ func _build_fire_ups() -> void:
 		b.button_up.connect(Callable(m, "_on_hold_end"))
 		v.add_child(b)
 		_dyn.append(func():
-			lv.text = tr("Lv %d") % (Events.level(id) + 1)
+			lv.text = tr("Lv %d") % Events.level(id)   # from 0, like the Hunt's
 			val.text = str(_fire_stats(id)[0][1]).split("  ")[0]
 			var maxed := Events.fire_maxed(id)
 			var cost := Events.fire_cost(id)
@@ -997,7 +997,7 @@ func _build_fire() -> void:
 		_dyn.append(func():
 			var maxed := Events.fire_maxed(id)
 			var cost := Events.fire_cost(id)
-			name_l.text = _fire_name(id) + "   " + tr("Lv %d") % (Events.level(id) + 1)
+			name_l.text = _fire_name(id) + "   " + tr("Lv %d") % Events.level(id)
 			m._fill_stats(stats, _fire_stats(id), 22)
 			b.text = tr("Max") if maxed else Game.fmt(cost)
 			b.disabled = maxed or float(Events.st.gold) < cost)

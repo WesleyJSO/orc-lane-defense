@@ -1,4 +1,5 @@
 # Status
+- Hunt and bonfire upgrades show their level from 0 (xja2k6, for 0.19.36; Wesley 2026-12-25): display only, towers and heroes still start at Lv 1. Prestige pop-up too.
 - v0.19.35 (code 66): 10-level jumps on shown levels 10, 20... (`BattleSim.milestones`: (lvl+1)/every, troops + castle_mult). Next release planned in thread "Organizar próximas versões do jogo".
 - v0.19.34 (code 65): hold-to-buy keeps its own `_holding` flag and pointer (`main.ptr_down/ptr_pos`, `_hold_twin` finds the rebuilt button via group "hold_buy"); buffed numbers coloured (4zs7b9, `scripts/buff_look.gd`); next-level gains under each stat (rirnzk); Hunt shows no range (`event_ui._no_hunt_range`, no drum ring).
 - v0.19.33 (code 64): troop attack-speed bonuses add up (auras, Time Ward, Sage star 5) up to `haste_cap` 1.5; drum 0.15 (+0.003/lv, max +0.15), Sage 0.18 (+0.0024/lv, max +0.12), Time Ward 0.4, always5 0.1. Orcs keep the strongest only.
