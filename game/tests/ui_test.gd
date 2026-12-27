@@ -960,8 +960,11 @@ func _ready() -> void:
 	main.battle.sim.kills = main.battle.sim.kill_target
 	main.battle.sim.level_gold = 1e6
 	var gold1: float = Game.gold
-	for i in 5:
+	for i in 200:   # the sim steps 30 times a second, and frames without a screen can be much shorter
 		await get_tree().process_frame
+		if Game.map == 2:
+			break
+	await get_tree().process_frame
 	ok(Game.map == 2, "map cleared by kill target")
 	ok(Game.gold >= gold1 + 1e5 and Game.gold_rate < 1e4 and Game.chest_rate < 1e4, "victory gold is paid and stays out of offline gold and chests (%.0f)" % Game.gold_rate)
 	var bands := func(c: Control) -> Array: return c.get_children().filter(func(n): return n is ResultBand and not n.is_queued_for_deletion())

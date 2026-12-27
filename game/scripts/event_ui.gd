@@ -768,7 +768,6 @@ func _build_fire_ups() -> void:
 		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		nl.custom_minimum_size.y = 24   # the same height with a smaller font, so the buttons stay in line
 		nl.resized.connect(_fit_one_line.bind(nl, 19))   # long names (pt "Tochas mais rápidas") get a smaller font
 		v.add_child(nl)
 		var h := HBoxContainer.new()
@@ -846,6 +845,7 @@ func _fit_one_line(l: Label, fs: int) -> void:
 	var w := l.size.x - 4.0
 	if f == null or w <= 0.0:
 		return
+	l.custom_minimum_size.y = f.get_height(fs)   # as tall with a smaller font, so cards side by side stay in line
 	var k := fs
 	while k > 14 and f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, k).x > w:
 		k -= 1
