@@ -12,7 +12,7 @@ concurrency:
 jobs:
   sim:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
@@ -33,6 +33,7 @@ jobs:
           for d in ../old/game game; do
             sed -i 's/rng.seed = 7$/rng.seed = int(OS.get_environment("EV_SEED"))/; s/BattleSim.new(B, 42)/BattleSim.new(B, int(OS.get_environment("EV_SEED")) * 6)/' $d/tools/event_sim.gd
             sed -i 's/ and d.get("atk", 0) > 0:/ and d.get("atk", 0) > 0 and (not have.is_empty() or not d.has("heal")):/' $d/tools/event_sim.gd
+            sed -i 's/^const DT := .*/const DT := BattleSim.STEP/' $d/tools/sim.gd
             grep -c EV_SEED $d/tools/event_sim.gd
             (cd $d && $G --headless --import > /dev/null 2>&1 || true)
           done
@@ -40,7 +41,7 @@ jobs:
           v=$1; k=$2; n=$3; d=game; ad=0; [ $v = ad ] && ad=1; [ $v = old ] && d=../old/game
           cd $d
           if [ $k = main ]; then s="tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=$n"; [ $v = ad ] && s="$s ad_win=1"; else s="tools/event_sim.gd -- $k 180 1"; fi
-          EV_AD_WIN=$ad EV_SEED=$n timeout 4000 ~/godot-editor/godot --headless --script res://$s > /tmp/$v-$k-$n.log 2>&1
+          EV_AD_WIN=$ad EV_SEED=$n timeout 5000 ~/godot-editor/godot --headless --script res://$s > /tmp/$v-$k-$n.log 2>&1
           grep -E "^EVENT|RESET|SUMMARY|SCRIPT ERROR|Parse Error" /tmp/$v-$k-$n.log | sed "s/^/[$v $k $n] /" | sed "s/, speed.*picks/ picks/; s/, speed.*cfg//" | cut -c1-330
           J
           bash /tmp/one.sh ${{ matrix.ver }} $K ${{ matrix.seed }} | tee /tmp/out

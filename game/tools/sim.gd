@@ -14,7 +14,7 @@ extends SceneTree
 ## e.g. free player with dailies: -- 60 free_gems=25 ; paying player: -- 60 pay=20 free_gems=25
 
 const RESET_SLOW := 150.0
-const DT := 0.08  # coarser than the game (1/60) to keep CI runs short
+const DT := BattleSim.STEP  # the game's own step: at 0.08 s armies came out weaker (47.8 against 49.5 maps, 2026-12-27)
 
 var B: Dictionary
 var gold := 20.0
