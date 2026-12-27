@@ -869,6 +869,7 @@ func _hide_test_note(ui) -> void:
 ## The battery saver over the main game: dimmed, black, and with the battle lost.
 func _saver_shots() -> void:
 	await _fight()
+	main.battle.sim.kill_target = 99999   # no victory in the middle
 	main.saver.show_stage(BatterySaver.DIM)
 	Game.gold += 18200.0
 	await _frames(20)
@@ -879,6 +880,7 @@ func _saver_shots() -> void:
 	main.saver._update()
 	await _shot("saver_black_fell")
 	main.saver.wake()
+	main.battle.sim.state = "failed"
 	main._defeat_popup()
 	main.saver.show_stage(BatterySaver.DIM)
 	await _shot("saver_dim_fell")
