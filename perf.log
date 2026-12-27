@@ -1,0 +1,37 @@
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+PERF new night  units 321  frame 15.18 ms  sync 0.065 ms  draw calls 38
+PERF new day    units 318  frame 12.81 ms  sync 0.061 ms  draw calls 39
+PERF new snow   units 309  frame 14.88 ms  sync 0.071 ms  draw calls 39
+PERF new lava   units 321  frame 15.48 ms  sync 0.079 ms  draw calls 52
+PERF old night  units 323  frame 15.23 ms  sync 0.058 ms  draw calls 37
+PERF old day    units 327  frame 13.50 ms  sync 0.056 ms  draw calls 50
+PERF old snow   units 323  frame 15.23 ms  sync 0.060 ms  draw calls 38
+PERF old lava   units 303  frame 14.87 ms  sync 0.059 ms  draw calls 52
+PERF new night  units 318  frame 15.49 ms  sync 0.064 ms  draw calls 41
+PERF new day    units 328  frame 13.48 ms  sync 0.063 ms  draw calls 39
+PERF new snow   units 323  frame 13.73 ms  sync 0.064 ms  draw calls 41
+PERF new lava   units 291  frame 14.54 ms  sync 0.067 ms  draw calls 39
+PERF old night  units 319  frame 14.49 ms  sync 0.058 ms  draw calls 37
+PERF old day    units 323  frame 13.71 ms  sync 0.060 ms  draw calls 37
+PERF old snow   units 313  frame 14.58 ms  sync 0.063 ms  draw calls 36
+PERF old lava   units 321  frame 14.99 ms  sync 0.068 ms  draw calls 38
+PERF new night  units 329  frame 16.17 ms  sync 0.073 ms  draw calls 40
+PERF new day    units 321  frame 13.85 ms  sync 0.062 ms  draw calls 37
+PERF new snow   units 330  frame 13.98 ms  sync 0.062 ms  draw calls 39
+PERF new lava   units 322  frame 16.46 ms  sync 0.075 ms  draw calls 39
+PERF old night  units 330  frame 15.24 ms  sync 0.062 ms  draw calls 35
+PERF old day    units 321  frame 14.34 ms  sync 0.069 ms  draw calls 39
+PERF old snow   units 316  frame 13.64 ms  sync 0.071 ms  draw calls 37
+PERF old lava   units 327  frame 15.69 ms  sync 0.069 ms  draw calls 36
