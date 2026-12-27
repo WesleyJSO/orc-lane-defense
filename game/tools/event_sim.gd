@@ -1,5 +1,7 @@
 extends SceneTree
 ## Castle event balance sim: a greedy player in one event type, for some minutes of castle time.
+## EV_CFG what-ifs of the Prestige: up_growth = price growth of the upgrades without a cap,
+## rebuild_flat = Crests at rebuild_min (the rest then grows from 0 there).
 ##   godot --headless --script res://tools/event_sim.gd -- [type] [minutes] [spend ...]
 ## spend: the event offer (gold and Crests per Prestige times 1 = free, 2, 3 or 5).
 ## EV_SKIP = hours of time skips used in all: a third at 1/4, 1/2 and 3/4 of the time.
@@ -25,7 +27,7 @@ func _init() -> void:
 		spends = [1.0, 2.0, 3.0, 5.0]
 	for sp in spends:
 		var r := _play(type, minutes, sp)
-		print("EVENT %s %.0f min spend x%.1f: best level %d (%s), rebuilds %d (first %s), falls %s, keystones %d, pads %d, heroes %d, gold/h %s, speed x%s hp x%s shot x%s, skip %s h, 2h skip pays %s, hunt ups %s, cfg %s" % [type, minutes, sp, r.best / 100, r.marks, r.rebuilds, r.first, r.falls, r.ks_total, r.pads, r.heroes, String.num(r.gold_h, 0), OS.get_environment("EV_SPEED"), OS.get_environment("EV_HP"), OS.get_environment("EV_SHOT"), OS.get_environment("EV_SKIP"), r.pay, r.hups, OS.get_environment("EV_CFG")])
+		print("EVENT %s %.0f min spend x%.1f: best level %d (%s), rebuilds %d (first %s), falls %s, keystones %d, pads %d, heroes %d, gold/h %s, speed x%s hp x%s shot x%s, skip %s h, 2h skip pays %s, hunt ups %s, ups %s, cfg %s" % [type, minutes, sp, r.best / 100, r.marks, r.rebuilds, r.first, r.falls, r.ks_total, r.pads, r.heroes, String.num(r.gold_h, 0), OS.get_environment("EV_SPEED"), OS.get_environment("EV_HP"), OS.get_environment("EV_SHOT"), OS.get_environment("EV_SKIP"), r.pay, r.hups, r.ups, OS.get_environment("EV_CFG")])
 	quit(0)
 
 
@@ -46,7 +48,7 @@ func _cost(id: String, lv: int) -> float:
 
 
 func _up_cost(u: Dictionary, lv: int) -> int:
-	return -1 if u.has("max") and lv >= int(u.max) else int(ceil(float(u.cost) * pow(float(u.growth), lv)))
+	return -1 if u.has("max") and lv >= int(u.max) else int(ceil(float(u.cost) * pow(float(C.get("up_growth", u.growth)) if not u.has("max") else float(u.growth), lv)))
 
 
 func _play(type: String, minutes: float, spend: float) -> Dictionary:
@@ -155,7 +157,7 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		var changed := false
 		# Rebuild when stuck: no new level for 8 minutes
 		if stuck_t >= 480.0 and top >= int(C.rebuild_min):
-			var g := int(int(float(C.rebuild_base) * pow(top - int(C.rebuild_min) + 1, float(C.rebuild_pow))) * spend)
+			var g := int(int(float(C.get("rebuild_flat", 0)) + float(C.rebuild_base) * pow(top - int(C.rebuild_min) + (0 if C.has("rebuild_flat") else 1), float(C.rebuild_pow))) * spend)
 			ks += g
 			ks_total += g
 			rebuilds += 1
@@ -240,4 +242,4 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		if changed:
 			setup.call(s.map_index, false)
 	marks.append("end:L%d" % (best / 100))
-	return {"best": best, "marks": " ".join(marks), "rebuilds": rebuilds, "first": first_reb, "falls": "%d (%d heroes fell)" % [falls, fell] if C.has("hunt") else str(falls), "hups": hups, "ks_total": ks_total, "pads": pads.size(), "heroes": heroes.size(), "pay": " ".join(pay), "gold_h": gold_total / (minutes / 60.0)}
+	return {"best": best, "marks": " ".join(marks), "rebuilds": rebuilds, "first": first_reb, "falls": "%d (%d heroes fell)" % [falls, fell] if C.has("hunt") else str(falls), "hups": hups, "ups": ups, "ks_total": ks_total, "pads": pads.size(), "heroes": heroes.size(), "pay": " ".join(pay), "gold_h": gold_total / (minutes / 60.0)}
