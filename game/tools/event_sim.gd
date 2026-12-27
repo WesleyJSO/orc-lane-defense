@@ -76,7 +76,6 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 	var levels := {}
 	var ups := {}
 	var hups := {}            # Warlord Hunt: levels of its three upgrades
-	var fell := 0             # hunts lost because every hero fell (the others: out of time)
 	var gold := float(C.start_gold)
 	var ks := 0
 	var ks_total := 0
@@ -145,8 +144,6 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		t += DT
 		if s.state == "failed":
 			falls += 1
-			if s.end_reason == "heroes":
-				fell += 1
 			s.start_castle(s.cc, s.map_index)
 		if s.map_index > top:
 			top = s.map_index
@@ -252,4 +249,4 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		if changed:
 			setup.call(s.map_index, false)
 	marks.append("end:L%d" % (best / 100))
-	return {"best": best, "marks": " ".join(marks), "rebuilds": rebuilds, "first": first_reb, "falls": "%d (%d heroes fell)" % [falls, fell] if C.has("hunt") else str(falls), "hups": hups, "picks": ",".join((pads + heroes).map(func(id): return "%s %d" % [id, int(levels.get(id, 0))])), "ks_total": ks_total, "pads": pads.size(), "heroes": heroes.size(), "pay": " ".join(pay), "gold_h": gold_total / (minutes / 60.0)}
+	return {"best": best, "marks": " ".join(marks), "rebuilds": rebuilds, "first": first_reb, "falls": str(falls), "hups": hups, "picks": ",".join((pads + heroes).map(func(id): return "%s %d" % [id, int(levels.get(id, 0))])), "ks_total": ks_total, "pads": pads.size(), "heroes": heroes.size(), "pay": " ".join(pay), "gold_h": gold_total / (minutes / 60.0)}

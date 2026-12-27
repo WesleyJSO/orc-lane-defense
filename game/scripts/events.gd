@@ -766,7 +766,7 @@ func _won_text(s: BattleSim, done: int) -> String:
 
 func _lost_text(s: BattleSim) -> String:
 	if s.is_hunt():
-		return (tr("Out of time! Boss %d again.") if s.end_reason == "time" else tr("The heroes fell! Boss %d again.")) % s.map_index
+		return tr("Out of time! Boss %d again.") % s.map_index
 	if not s.camp.is_empty():
 		return tr("The bonfire went out! Night %d starts again.") % s.map_index
 	return tr("The gate fell! Level %d starts again.") % s.map_index

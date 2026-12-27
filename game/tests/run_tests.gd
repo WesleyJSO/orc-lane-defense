@@ -1223,6 +1223,92 @@ func test_events(B: Dictionary) -> void:
 
 ## Night maps: a few torches beside the road on every layout, all on the high ground.
 ## Warlord Hunt: bosses by turns, armour, the big blow and dodging, the clock, upgrades, gold.
+## No hero standing: stomps slow the towers, only the clock ends the hunt. The boss picks heroes at random.
+func _test_hunt_alone(B: Dictionary, cc: Dictionary) -> void:
+	var h: Dictionary = cc.hunt
+	var make := func(heroes: Array, level: int) -> BattleSim:
+		var s := BattleSim.new(B, 11)
+		s.fx_on = true
+		s.tower_defs = [_def(B.towers, "arrow")]
+		s.tower_pads = [0]
+		s.tower_levels = {"arrow": 0}
+		s.heroes = heroes.map(func(id): return _def(B.heroes, id))
+		for id in heroes:
+			s.hero_levels[id] = 0
+		s.start_castle(cc.duplicate(), level)
+		while int(s.hunt.phase) != HuntBattle.FIGHT:
+			s.step(0.05)
+		return s
+	# all three slots bought and everybody down: the hunt goes on until the clock runs out
+	var s: BattleSim = make.call(["captain", "ranger", "champion"], 30)
+	for u in s.units:
+		if u.team > 0:
+			u.hp = 0.0
+	var stomps: Array = []
+	var early := 0
+	var back := -1.0
+	var most := 0.0
+	var t := 0.0
+	s.fx.clear()
+	while s.state == "running" and t < 60.0:
+		s.step(0.05)
+		t += 0.05
+		var slow: bool = float(s.hunt.crust) > 0.0
+		most = maxf(most, float(s.hunt.crust))
+		for e in s.fx:
+			if e.k == "part" and e.part == "stomp":
+				stomps.append(t)
+		s.fx.clear()
+		var up := not HuntBattle._heroes(s).is_empty()
+		if back < 0.0 and up:
+			back = t
+			early = stomps.size()
+		if up and slow and t > back + 0.06:
+			most = INF
+		if back > 0.0:   # from here on nobody can fall
+			for u in s.units:
+				if u.team > 0:
+					u.hp = u.maxhp
+	ok(s.end_reason == "time" and t > float(h.clock) - 1.0, "hunt: three fallen heroes do not lose it, the clock does (%s, %.0f s)" % [s.end_reason, t])
+	ok(back > 0.0 and absf(back - float(h.respawn)) < 0.2, "hunt: the fallen come back after %.1f s" % back)
+	ok(early == 2 and stomps.size() == 2 and absf(stomps[1] - stomps[0] - float(h.stomp_every)) < 0.11, "hunt: he stomps every 5 s, only with no hero standing %s" % [stomps])
+	ok(most <= float(h.crust_s), "hunt: the crust never adds up and ends when a hero is back (%.2f)" % most)
+	# nobody at all: the towers shoot at half speed under the crust
+	var fast: BattleSim = make.call(["captain"], 30)
+	var lone: BattleSim = make.call([], 30)
+	var n := [0, 0]
+	t = 0.0
+	while t < 40.0:
+		t += 0.05
+		for i in 2:
+			var b: BattleSim = [fast, lone][i]
+			b.step(0.05)
+			for u in b.units:
+				if u.team > 0:
+					u.hp = u.maxhp
+			if t > 5.0:
+				n[i] += b.fx.filter(func(e): return e.k == "shot" and e.def.id == "arrow").size()
+			b.fx.clear()
+	var ratio := float(n[1]) / maxf(1.0, n[0])
+	ok(absf(ratio - (1.0 - float(h.stomp_slow))) < 0.06, "hunt: the crust makes the towers %.0f%% as fast (%d / %d)" % [ratio * 100.0, n[1], n[0]])
+	# hits and big blows go to heroes drawn at random
+	s = make.call(["captain", "ranger", "champion"], 30)
+	var hits := {}
+	var last := 0.0
+	t = 0.0
+	while t < 40.0:
+		last = float(s.hunt.boss.t)
+		s.step(0.05)
+		t += 0.05
+		if s.hunt.boss.tg != null and float(s.hunt.boss.t) > last:
+			var id: String = s.hunt.boss.tg.def.id
+			hits[id] = int(hits.get(id, 0)) + 1
+		for u in s.units:
+			if u.team > 0:
+				u.hp = u.maxhp
+	ok(hits.size() == 3 and hits.values().min() >= 2, "hunt: the boss hits every hero in turn by chance %s" % [hits])
+
+
 func test_warlord_hunt(B: Dictionary) -> void:
 	var cc: Dictionary = B.events.castle.duplicate()
 	cc.merge(B.events.hunt, true)
@@ -1296,6 +1382,7 @@ func test_warlord_hunt(B: Dictionary) -> void:
 			if not d._hero_dead.is_empty():
 				hurt = 1e9
 		ok((dodged > 0 and hurt <= 0.0) if sure else (dodged == 0 and hurt > 0.0), "hunt: dodge chance %s (dodged %d, hurt %.0f)" % ["1" if sure else "0", dodged, hurt])
+	_test_hunt_alone(B, cc)
 	# the lane of the ball leaves the sides free, the fire of the fists only the ground close to him
 	var lane := [{"k": "lane", "x": 9.0, "y": 10.0, "r": 7.0, "a": PI / 2.0, "half": 1.3}]
 	ok(HuntBattle.inside(lane, Vector2(9.5, 14), 0.5) and not HuntBattle.inside(lane, Vector2(11.5, 14), 0.5) and not HuntBattle.inside(lane, Vector2(9, 8), 0.5), "hunt: the lane is straight ahead")

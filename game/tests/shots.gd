@@ -541,6 +541,24 @@ func _hunt_shots() -> void:
 		s.hunt.focus = "weapon"
 		await _hunt_until(func(): return false, 1.0)
 		await _shot("hunt_fury_%d" % kind)
+	# no hero standing: the jump, the lava wave, the slowed towers, the crust breaking when one is back
+	s.start_castle(s.cc, 46)
+	await _hunt_until(func(): return int(s.hunt.phase) == HuntBattle.FIGHT, 5.0)
+	for u in s.units:
+		if u.team > 0:
+			u.hp = 0.0
+	await _hunt_until(func(): return HuntBattle.jumping(s) and float(s.hunt.stomp_t) < 0.25, 5.0)
+	await _shot("hunt_stomp_0")
+	await _hunt_until(func(): return float(s.hunt.crust) > 0.0, 5.0)
+	await _hunt_until(func(): return false, 0.25)
+	await _shot("hunt_stomp_1")
+	await _hunt_until(func(): return false, 0.6)
+	await _shot("hunt_stomp_2")
+	await _hunt_until(func(): return false, 2.2)
+	await _shot("hunt_stomp_3")
+	await _hunt_until(func(): return not s._hero_dead.is_empty() and float(s.hunt.crust) <= 0.0, 8.0)
+	await _hunt_until(func(): return false, 0.15)
+	await _shot("hunt_stomp_4")
 	# the Ice Tower: its three shards fly to the boss
 	if not Events.st.pads.has("frost"):
 		Events.st.pads[2] = "frost"
