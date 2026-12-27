@@ -859,11 +859,34 @@ func _ready() -> void:
 	Game.setup_sim(main.battle.sim)
 	main._on_tab("army")
 	await get_tree().process_frame
+	# gold chests: the record of the average income, so they only rise until a Prestige
+	var chest := {"gold_minutes": 60}
+	var gold_was := Game.gold
+	Game.gold_rate = 0.0
+	Game.income_avg = 0.0
+	Game.chest_rate = 0.0
+	ok(Game.gold_chest_amount(chest) == 500.0, "gold chest with no income yet pays the least amount")
+	var fell := false
+	var chest_last := 0.0
+	for i in 1200:   # 20 minutes of waves: 20 s of gold, 20 s without
+		Game.earn(200.0 * Game.gold_mult() if i % 40 < 20 else 0.0, 1.0)
+		fell = fell or Game.gold_chest_amount(chest) < chest_last
+		chest_last = Game.gold_chest_amount(chest)
+	ok(not fell and absf(chest_last / 360000.0 - 1.0) < 0.1, "gold chest rises to an hour of the average income (%d)" % chest_last)
+	for i in 600:
+		Game.earn(0.0, 1.0)
+	ok(Game.gold_chest_amount(chest) == chest_last and Game.gold_rate < 1.0, "gold chest stays when the income falls")
+	Game.save_game()
+	Game.chest_rate = 0.0
+	Game.load_game()
+	ok(absf(Game.gold_chest_amount(chest) - chest_last) < 1.0, "the gold chest record is saved")
+	Game.gold = gold_was
 	# reset
 	Game.map = 21
 	var pts := Game.points
 	var gain := Game.reset_gain()
 	ok(gain > 0 and Game.do_reset() and Game.map == 1 and Game.troop_levels.is_empty() and Game.points == pts + gain, "new campaign gives glory, map 1, troop levels 0")
+	ok(Game.gold_chest_amount(chest) == 500.0, "Prestige starts the gold chest over")
 	ok(Game.troop_rank(id) == 1 and Game.hero_owned.size() == 5 and Game.stars(Game.B.heroes[0]) == 1, "reset keeps ranks, heroes (4 + the Warden) and stars")
 	var slots := Game.troop_slots
 	ok(Game.owned_troops.is_empty() and Game.troop_offer.is_empty() and Game.empty_slots() == slots, "new campaign: army empty, no forced choice")
