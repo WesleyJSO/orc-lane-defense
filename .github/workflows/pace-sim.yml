@@ -1,0 +1,42 @@
+# Temporary: main sim of 0.19.35 at 60 steps/s against now at 30, and both at the sim's coarse step.
+name: pace-sim
+on:
+  push:
+    branches: ["claude/project-thread-m7yit9"]
+    paths: [.github/workflows/pace-sim.yml]
+permissions:
+  contents: read
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 7, 1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/cache@v4
+        with:
+          path: ~/godot-editor
+          key: godot-editor-4.8-stable
+      - name: Sim
+        run: |
+          G=~/godot-editor/godot
+          git worktree add -q ../old e2da8f2
+          for d in ../old/game game; do
+            $G --headless --path $d --import > /dev/null 2>&1 || true
+            sed 's#^const DT := 0.08.*#const DT := 1.0 / 60.0#' $d/tools/sim.gd > $d/tools/sim60.gd
+            sed 's#^const DT := 0.08.*#const DT := 1.0 / 30.0#' $d/tools/sim.gd > $d/tools/sim30.gd
+          done
+          A="-- 60 seed=${{ matrix.seed }}"
+          timeout 4200 $G --headless --path ../old/game --script res://tools/sim60.gd $A > /tmp/old60 2>&1 &
+          timeout 4200 $G --headless --path game --script res://tools/sim30.gd $A > /tmp/new30 2>&1 &
+          (timeout 2000 $G --headless --path ../old/game --script res://tools/sim.gd $A > /tmp/old12 2>&1
+           timeout 2000 $G --headless --path game --script res://tools/sim.gd $A > /tmp/new12 2>&1) &
+          wait
+          for f in old60 new30 old12 new12; do
+            echo "::notice::seed ${{ matrix.seed }} $f $(grep -E 'SUMMARY|SCRIPT ERROR|Parse Error' /tmp/$f | head -3 | tr '\n' ';' | cut -c1-600)"
+          done
