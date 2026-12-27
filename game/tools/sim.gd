@@ -9,6 +9,7 @@ extends SceneTree
 ##   pay=USD      spends USD on diamonds before playing (starter pack first, then chests: 1200 / $9.99)
 ##   hours=N      game hours to play (default 2.5);  seed=N  another run of the same player
 ##   up=atk,hp    only these Glory upgrades on sale (ids of balance prestige.upgrades; up=none for none);  up_growth=1.3
+##   zones=1:1.1:1.3:1.6  what-if: orc pace by how far the army is (tools/zone_battle.gd), with a ZONES summary
 ##   free_gems=N  diamonds per played hour from daily rewards and missions (default 0)
 ## e.g. free player with dailies: -- 60 free_gems=25 ; paying player: -- 60 pay=20 free_gems=25
 
@@ -34,6 +35,8 @@ var up_growth := 0.0       # 0 = the growth of each upgrade in balance.json
 var steps := {}          # step.speed=0.03: another step for one upgrade
 var up_on: PackedStringArray = ["all"]
 var up_lv := {}
+var zones: Array = []
+var zone_stats := {}      # "first 01-10" -> sums over its maps
 
 func _init() -> void:
 	B = JSON.parse_string(FileAccess.open("res://data/balance.json", FileAccess.READ).get_as_text())
@@ -56,6 +59,9 @@ func _init() -> void:
 			steps[kv[0].trim_prefix("step.")] = float(kv[1])
 			continue
 		match kv[0]:
+			"zones":
+				zones = Array(kv[1].split(":")).map(func(v): return float(v))
+				continue
 			"hours":
 				max_hours = float(kv[1])
 				continue
@@ -93,7 +99,12 @@ func _init() -> void:
 	while m <= target and total < max_hours * 3600.0 and tries < 3000:
 		tries += 1
 		_spend_gems()
-		var s := BattleSim.new(B, run_seed * 1000 + tries)
+		var s: BattleSim
+		if zones.is_empty():
+			s = BattleSim.new(B, run_seed * 1000 + tries)
+		else:
+			s = load("res://tools/zone_battle.gd").new(B, run_seed * 1000 + tries)
+			s.set("zone_mult", zones)
 		s.troop_levels = levels
 		s.troop_ranks = ranks
 		s.unlocked_troops = owned
@@ -116,6 +127,8 @@ func _init() -> void:
 			if fmod(t, 5.0) < DT:
 				_spend_gold()
 		gold += s.take_gold() * (1.0 + _up("gold"))
+		if not zones.is_empty():
+			_note_zones(s, t, m, resets)
 		t /= 1.0 + _up("speed")   # a faster game: the same battle in less real time
 		total += t
 		free_acc += free_gems * t / 3600.0
@@ -164,8 +177,30 @@ func _init() -> void:
 	for k in keys:
 		parts.append("map %d @ %.0f min" % [k, reached[k]])
 	print("SUMMARY %s paid $%.0f  best map %d  played %.1f h  resets %d  fails %d  |  %s" % [" ".join(args), pay, best - 1, total / 3600.0, resets, fails, ", ".join(parts)])
+	var names := zone_stats.keys()
+	names.sort()
+	for k in names:
+		var z: Dictionary = zone_stats[k]
+		print("ZONES %s: maps %d, lost %d, by gate %d with %.0f%% out, time %.0fs, in zones %s, most orcs %d" % [k, z.n, z.lost, z.top, 100.0 * z.out / maxf(1.0, z.top), z.t / z.n, " ".join(z.zt.map(func(v): return "%.0f" % (v / z.n))), z.peak])
 	print("ranks: ", ranks, "  squad levels: ", squad_lv, "  troops: ", owned, "  upgrades: ", up_lv, "  peak: ", peak)
 	quit()
+
+
+func _note_zones(s, t: float, m: int, resets: int) -> void:
+	var k := "%s %02d" % ["first" if resets == 0 else "later", (m - 1) / 10 * 10 + 1]
+	if not zone_stats.has(k):
+		zone_stats[k] = {"n": 0, "lost": 0, "top": 0, "out": 0.0, "t": 0.0, "zt": [0.0, 0.0, 0.0, 0.0], "peak": 0}
+	var z: Dictionary = zone_stats[k]
+	z.n += 1
+	z.t += t
+	z.peak = maxi(z.peak, s.peak_orcs)
+	if s.state != "cleared":
+		z.lost += 1
+	elif s.end_reason == "top":
+		z.top += 1
+		z.out += float(s.spawned - s.escaped) / s.kill_target
+	for i in 4:
+		z.zt[i] += s.zone_time[i]
 
 
 ## Diamonds a player gets for `usd`: the starter pack once, then the best-value pack.
