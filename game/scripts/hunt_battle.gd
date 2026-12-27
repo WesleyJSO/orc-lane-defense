@@ -5,7 +5,10 @@ extends RefCounted
 ## and dodge its big blow on their own; the player decides through levels and three hunt upgrades
 ## (break, dodge, time), bought with event gold (approved by Wesley, 2026-12-24).
 ## Pure logic like BattleSim, which hands start_castle, castle_refresh and step over to this file.
-## State in sim.hunt: {boss, kind, clock, clock_max, parts, order, focus, blow, blow_t, enter, dying, floor_r}
+## With no hero standing the boss stomps: lava hardens on the towers and slows them until one is back.
+## Only the clock ends a hunt; fallen heroes always come back (Wesley, 2026-12-27).
+## State in sim.hunt: {boss, kind, clock, clock_max, parts, order, focus, blow, blow_t, enter, dying, floor_r,
+## aim (the hero he goes for), stomp_t (until his feet land), crust (time left on the towers)}
 
 const PARTS := ["helm", "shoulder", "weapon"]
 const ENTER := 0        # sim.hunt.phase: the boss walks in, fights, falls
@@ -67,7 +70,8 @@ static func start(s: BattleSim) -> void:
 	var clock := clock_for(s)
 	s.hunt = {"boss": u, "kind": kind, "phase": ENTER, "t": float(h.enter_s), "clock": clock, "clock_max": clock,
 		"parts": parts, "order": b.order, "focus": str(b.order[0]), "blow": {}, "blow_t": float(h.blow_every) * 0.6,
-		"stun": 0.0, "land": 0.0, "fury": false, "floor_r": float(h.floor_r), "seen_hp": float(u.hp)}
+		"stun": 0.0, "land": 0.0, "fury": false, "floor_r": float(h.floor_r), "seen_hp": float(u.hp),
+		"aim": null, "stomp_t": float(h.stomp_first), "crust": 0.0}
 
 
 static func clock_for(s: BattleSim) -> float:
@@ -161,13 +165,13 @@ static func _wounds(s: BattleSim) -> void:
 			b.hp -= dealt * (float(h.shoulder_x) - 1.0)
 		var full := float(h.gold) * pow(float(s.cc.gold_growth), s.map_index - 1) * float(s.cc.get("gold_mult", 1.0)) * s.gold_mult
 		var share := (float(st.seen_hp) - maxf(0.0, float(b.hp))) / float(b.maxhp)
-		s.gold_earned += full * float(h.gold_damage) * share
+		_pay(s, full * float(h.gold_damage) * share)
 		if st.focus != "":
 			var p: Dictionary = st.parts[st.focus]
 			p.hp -= dealt * _up(s, "break")
 			if p.hp <= 0.0:
 				p.hp = 0.0
-				s.gold_earned += full * float(h.gold_part)
+				_pay(s, full * float(h.gold_part))
 				_note(s, {"k": "part", "part": st.focus, "x": b.x, "y": b.y, "r": b.r})
 				if st.focus == "helm":
 					st.stun = float(h.stun_s)
@@ -181,9 +185,10 @@ static func _wounds(s: BattleSim) -> void:
 		if b.hp <= 0.0:
 			b.hp = 0.0
 			s.kills = 1
-			s.gold_earned += full * (1.0 - float(h.gold_damage) - 3.0 * float(h.gold_part))
+			_pay(s, full * (1.0 - float(h.gold_damage) - 3.0 * float(h.gold_part)))
 			st.phase = FALL
 			st.t = float(h.fall_s)
+			st.crust = 0.0
 			_drop_blow(s)
 			for u in s.units:   # his goblins run out of fight with him
 				if u.team < 0 and not u.has("boss"):
@@ -193,6 +198,11 @@ static func _wounds(s: BattleSim) -> void:
 	if not st.fury and b.hp > 0.0 and b.hp < float(b.maxhp) * float(h.fury_at):
 		st.fury = true
 		_note(s, {"k": "part", "part": "fury", "x": b.x, "y": b.y, "r": b.r})
+
+
+static func _pay(s: BattleSim, gold: float) -> void:
+	s.gold_earned += gold
+	s.level_gold += gold
 
 
 ## For the pictures only (HuntView, BattleFx).
@@ -208,6 +218,7 @@ static func _drop_blow(s: BattleSim) -> void:
 
 
 static func _level_up(s: BattleSim) -> void:
+	s.won(0.0, 0.0)
 	s.map_index += 1
 	start(s)
 
@@ -242,8 +253,14 @@ static func _boss(s: BattleSim, dt: float) -> void:
 	b.tg = null
 	if st.fury:   # the lava rises: less floor
 		st.floor_r = move_toward(float(st.floor_r), float(h.floor_fury), dt * 1.2)
+	var heroes := _heroes(s)
+	if not heroes.is_empty():
+		st.crust = 0.0
+	elif float(st.crust) > 0.0:   # it holds while he is in the air, so that the next stomp renews it without a gap
+		st.crust = maxf(0.001 if jumping(s) else 0.0, float(st.crust) - dt)
 	if float(st.stun) > 0.0:
 		st.stun -= dt
+		st.stomp_t = float(h.stomp_first)
 		return
 	var pace: float = dt * (1.0 - float(b.slow)) * (float(h.fury_x) if st.fury else 1.0)
 	if not st.blow.is_empty():
@@ -254,13 +271,9 @@ static func _boss(s: BattleSim, dt: float) -> void:
 	if float(st.land) > 0.0:   # his weapon is still on the ground
 		st.land -= dt
 		return
-	var heroes := _heroes(s)
-	if heroes.is_empty():
+	if _stomp(s, dt, heroes.is_empty()):
 		return
-	var tg: Dictionary = heroes[0]
-	for u in heroes:
-		if _gap(b, u) < _gap(b, tg):
-			tg = u
+	var tg := _aim(s, heroes)
 	b.face = lerp_angle(float(b.face), _face(b, tg), minf(1.0, dt * 3.0))
 	st.blow_t -= pace
 	if st.blow_t <= 0.0:
@@ -270,10 +283,52 @@ static func _boss(s: BattleSim, dt: float) -> void:
 		b.tg = tg
 		b.t -= pace
 		if b.t <= 0.0:
-			b.t = b.cd
+			b.t = BattleSim._wait(b.cd, b.t)
 			tg.hp -= float(b.atk) * (1.0 - float(tg.shield))
+			st.aim = null
 			if s.fx_on:
 				s._log({"k": "power", "x": tg.x, "y": tg.y, "r": 0.9})
+
+
+## The hero for his next hit, normal or big: drawn at random from those in reach, kept until he hits.
+static func _aim(s: BattleSim, heroes: Array) -> Dictionary:
+	var b: Dictionary = s.hunt.boss
+	var near: Array = heroes.filter(func(u): return _gap(b, u) <= float(b.range))
+	for u in near:
+		if is_same(u, s.hunt.aim):
+			return u
+	if not near.is_empty():
+		s.hunt.aim = near[s._rng.randi() % near.size()]
+		return s.hunt.aim
+	var tg: Dictionary = heroes[0]   # nobody in reach yet: he looks at the closest
+	for u in heroes:
+		if _gap(b, u) < _gap(b, tg):
+			tg = u
+	return tg
+
+
+## Nobody stands in front of him: he jumps, and the lava he throws up hardens on the towers. The next
+## stomp lands when the crust is over, so it renews and never adds up. True = he is busy with it.
+static func _stomp(s: BattleSim, dt: float, alone: bool) -> bool:
+	var h: Dictionary = s.cc.hunt
+	var st: Dictionary = s.hunt
+	if not alone and not jumping(s):
+		st.stomp_t = float(h.stomp_first)
+		return false
+	if s.towers.is_empty() and not jumping(s):   # nothing to slow down
+		return true
+	st.stomp_t -= dt
+	if st.stomp_t <= 0.0:
+		st.stomp_t += float(h.stomp_every)
+		if alone:
+			st.crust = float(h.crust_s)
+		_note(s, {"k": "part", "part": "stomp", "x": st.boss.x, "y": st.boss.y, "r": st.boss.r})
+	return true
+
+
+## In the air right now (the warning of a stomp)?
+static func jumping(s: BattleSim) -> bool:
+	return float(s.hunt.stomp_t) < float(s.cc.hunt.jump_s)
 
 
 static func _gap(a: Dictionary, o: Dictionary) -> float:
@@ -377,6 +432,7 @@ static func _land(s: BattleSim) -> void:
 				var m := Vector2(a.x, a.y) + Vector2.from_angle(float(a.a)) * float(a.r) * 0.6
 				s._log({"k": "power", "x": m.x, "y": m.y, "r": float(a.r) * 0.45})
 	_drop_blow(s)
+	st.aim = null
 	st.blow_t = float(h.blow_every)
 	st.land = float(h.land_s)
 	_note(s, {"k": "part", "part": "blow", "x": b.x, "y": b.y, "r": b.r})
@@ -421,7 +477,7 @@ static func _hero(s: BattleSim, u: Dictionary, dt: float) -> void:
 	u.tg = tg
 	u.t -= dt * (1.0 + float(u.haste))
 	if u.t <= 0.0:
-		u.t = u.cd
+		u.t = BattleSim._wait(u.cd, u.t)
 		s._strike(u, tg, float(u.atk))
 
 
@@ -445,7 +501,7 @@ static func _goblin(s: BattleSim, u: Dictionary, dt: float) -> void:
 	u.tg = tg
 	u.t -= dt * (1.0 - float(u.slow))
 	if u.t <= 0.0:
-		u.t = u.cd
+		u.t = BattleSim._wait(u.cd, u.t)
 		tg.hp -= float(u.atk) * (1.0 - float(tg.shield))
 
 
@@ -453,6 +509,8 @@ static func _goblin(s: BattleSim, u: Dictionary, dt: float) -> void:
 static func _towers(s: BattleSim, dt: float) -> void:
 	var h: Dictionary = s.cc.hunt
 	var b: Dictionary = s.hunt.boss
+	if float(s.hunt.crust) > 0.0:
+		dt *= 1.0 - float(h.stomp_slow)
 	for t in s.towers:
 		var def: Dictionary = t.def
 		if def.role == "s" and def.atk <= 0:
@@ -461,15 +519,15 @@ static func _towers(s: BattleSim, dt: float) -> void:
 		t.t -= dt
 		if t.t > 0.0:
 			continue
-		t.t = float(def.cd) / s._shot_haste(def)
+		t.t = BattleSim._wait(float(def.cd) / s._shot_haste(def), t.t)
 		var dmg: float = float(def.atk) * float(s.cc.tower_atk) * BattleSim.castle_mult(s.cc, int(s.tower_levels.get(def.id, 0))) * (1.0 + s.tower_bonus)
 		dmg *= float(def.get("dmg_k", 1.0)) * float(h.boss_x.get(def.id, 1.0))
 		if def.has("spikes"):
 			dmg *= float(def.spikes)
 			if s.fx_on:
-				s._log({"k": "shot", "def": def, "team": 1, "x": t.x, "y": t.y, "tg": b, "splash": 0.0, "hits": [b]})
+				s._log({"k": "shot", "def": def, "team": 1, "x": t.x, "y": t.y, "tg": b, "dmg": dmg, "splash": 0.0, "hits": [b, b, b] if def.role == "s" else [b]})   # a frost tower throws all its ice at him
 		else:
-			s._log_shot(t, 1, b)
+			s._log_shot(t, 1, b, dmg)
 		s._hit(b, dmg, float(def.get("splash", 0.0)), 1, int(def.get("chain", 0)), true)
 
 
@@ -504,7 +562,4 @@ static func _cleanup(s: BattleSim) -> void:
 		return
 	if float(s.hunt.clock) <= 0.0:
 		s.end_reason = "time"
-		s.state = "failed"
-	elif s.heroes.size() >= s.cc.hero_costs.size() and _heroes(s).is_empty():   # with fewer, the fallen just come back
-		s.end_reason = "heroes"
 		s.state = "failed"

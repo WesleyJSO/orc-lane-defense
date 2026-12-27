@@ -11,7 +11,7 @@ extends Node
 
 signal changed
 signal toast(text: String)
-signal level_ended(won: bool, text: String)  # while the event is on screen: the win or lose band (ResultBand)
+signal level_ended(won: bool, text: String, gold: float)  # while the event is on screen: the win or lose band (ResultBand)
 
 const STATE_PATH := "user://events.json"
 const DB_URL := "https://orc-lane-defense-default-rtdb.firebaseio.com"
@@ -293,7 +293,7 @@ func buy_level(id: String) -> bool:
 		return false
 	st.gold = float(st.gold) - c
 	st.levels[id] = level(id) + 1
-	_refresh_sim()
+	_refresh_sim(id)
 	changed.emit()
 	return true
 
@@ -322,11 +322,12 @@ func buy_fire(id: String) -> bool:
 	return true
 
 
-## A unit that really fights: not a healer and not an aura tower (Chaplain, Oracle, War Drum,
-## Ice Tower only help). The first picks are always fighters, so a castle can never get stuck
-## with nothing that kills orcs (Wesley, 2026-12-23).
+## A unit that really fights: not a healer and not an aura tower (Chaplain, Oracle, War Drum
+## only help, and the Ice Tower's shards are too weak to hold a gate alone).
+## The first picks are always fighters, so a castle can never get stuck with nothing that kills
+## orcs (Wesley, 2026-12-23).
 static func fighter(d: Dictionary) -> bool:
-	return str(d.get("role", "")) != "s" or (float(d.get("atk", 0.0)) > 0.0 and not d.has("heal"))
+	return str(d.get("role", "")) != "s" or (float(d.get("atk", 0.0)) > 0.0 and not d.has("heal") and not d.has("slow"))
 
 
 func has_fighter() -> bool:
@@ -359,6 +360,9 @@ func build(kind: String) -> bool:
 	# it has fewer than 3 left (Wesley, 2026-12-23)
 	var by_tier := {}
 	var need_fighter := not has_fighter()
+	# the first hero always fights too, even after a tower that fights (switch first_hero_fights)
+	if kind == "hero" and st.heroes.is_empty() and bool(c.get("first_hero_fights", false)):
+		need_fighter = true
 	for d in (Game.B.towers if kind == "tower" else Game.B.heroes):
 		if need_fighter and not fighter(d):
 			continue
@@ -464,7 +468,11 @@ func buy_up(id: String) -> bool:
 	if not playing() or c < 0 or int(st.keystones) < c:
 		return false
 	st.keystones = int(st.keystones) - c
+	var gain := int(up_next(id))
 	st.ups[id] = up_level(id) + 1
+	if id == "start":   # Head start works at once, on top of the levels already bought (Wesley, 2026-12-25)
+		for u in st.pads + st.heroes:
+			st.levels[u] = level(u) + gain
 	_refresh_sim()
 	save()
 	changed.emit()
@@ -472,7 +480,12 @@ func buy_up(id: String) -> bool:
 
 
 func up_value(id: String) -> float:
-	return float(up_def(id).step) * up_level(id)
+	return Game.up_total(up_def(id), up_level(id))
+
+
+## What the next level of an upgrade adds.
+func up_next(id: String) -> float:
+	return Game.up_total(up_def(id), up_level(id) + 1) - up_value(id)
 
 
 ## Hours of event gold kept while away: offline_cap_h plus the Offline time upgrade.
@@ -480,17 +493,18 @@ func away_cap_h() -> float:
 	return float(cfg().offline_cap_h) + up_value("away")
 
 
-## Levels every tower and hero starts with after a Rebuild (Head start upgrade).
+## Levels of the Head start upgrade: every tower and hero gets them when it is bought, when built and after a Rebuild.
 func head_start() -> int:
 	return int(up_value("start"))
 
 
-## Keystones a Rebuild gives now: grows with the highest level of this run (0 below rebuild_min).
+## Keystones a Rebuild gives now: 0 below rebuild_min, rebuild_flat there, and more per level the higher the
+## best level of this run (+2 near level 20, +3 near 30, +4 near 40; Wesley, 2026-12-27).
 func rebuild_gain() -> int:
 	var c: Dictionary = cfg().castle
 	if st.is_empty() or int(st.top) < int(c.rebuild_min):
 		return 0
-	return int(int(float(c.rebuild_base) * pow(int(st.top) - int(c.rebuild_min) + 1, float(c.rebuild_pow))) * offer_x("crest_x"))
+	return int(int(float(c.rebuild_flat) + float(c.rebuild_base) * pow(int(st.top) - int(c.rebuild_min), float(c.rebuild_pow))) * offer_x("crest_x"))
 
 
 ## Event prestige: back to castle level 1, towers and heroes to Lv 0 (plus Head start), event gold
@@ -665,11 +679,11 @@ func _start_sim() -> void:
 	sim = make_sim() if playing() else null
 
 
-func _refresh_sim() -> void:
+func _refresh_sim(fresh := "") -> void:
 	if sim == null:
 		return
 	_setup(sim)
-	sim.castle_refresh()
+	sim.castle_refresh(fresh)
 
 
 ## Runs the castle: every frame while the event plays, on the event screen or not.
@@ -691,14 +705,12 @@ func castle_step(delta: float) -> void:
 				away_pending += got
 	var s := sim
 	s.gold_mult = gold_mult()
-	var d := minf(delta, 0.1) * speed_mult()
-	var steps := clampi(int(ceil(d / 0.034)), 1, 6)
 	var k0 := s.kills
 	var l0 := s.map_index
-	for i in steps:
-		s.step(d / steps)
+	s.advance(delta, speed_mult(), viewing)
 	var got := s.take_gold()
-	st.gold = float(st.gold) + got
+	var win := s.take_win()   # a prize: not in the income that offline gold and time skips pay by
+	st.gold = float(st.gold) + got + float(win[0])
 	st.secs = float(st.secs) + delta
 	st.last = now()
 	_rate_acc += got / gold_mult()
@@ -718,11 +730,11 @@ func castle_step(delta: float) -> void:
 	if s.state == "failed":
 		st.falls = int(st.falls) + 1
 		if viewing:
-			level_ended.emit(false, _lost_text(s))
+			level_ended.emit(false, _lost_text(s), 0.0)
 		Analytics.event("event_gate_fell", {"event": str(st.type), "level": s.map_index})
 		s.start_castle(s.cc, s.map_index)
 	elif s.map_index > l0 and viewing:
-		level_ended.emit(true, _won_text(s, s.map_index - 1))
+		level_ended.emit(true, _won_text(s, s.map_index - 1), float(win[1]))
 	st.level = s.map_index
 	st.kills = s.kills
 	st.top = maxi(int(st.top), s.map_index)
@@ -737,7 +749,7 @@ func castle_step(delta: float) -> void:
 ## Words under VICTORY! and DEFEAT; an event with its own mechanic adds its own here.
 func _won_text(s: BattleSim, done: int) -> String:
 	if s.is_hunt():
-		return tr("%s fell!") % boss_name(s, done)
+		return tr("%s defeated!") % boss_name(s, done)
 	if not s.camp.is_empty():
 		return tr("Night %d cleared") % done
 	return tr("Level %d cleared") % done
@@ -745,7 +757,7 @@ func _won_text(s: BattleSim, done: int) -> String:
 
 func _lost_text(s: BattleSim) -> String:
 	if s.is_hunt():
-		return (tr("Out of time! Boss %d again.") if s.end_reason == "time" else tr("The heroes fell! Boss %d again.")) % s.map_index
+		return tr("Out of time! Boss %d again.") % s.map_index
 	if not s.camp.is_empty():
 		return tr("The bonfire went out! Night %d starts again.") % s.map_index
 	return tr("The gate fell! Level %d starts again.") % s.map_index
@@ -843,7 +855,22 @@ func promo(it: Dictionary) -> bool:
 	return it.has("first_usd") and not Game.bought_once.has(str(it.id) + "_first")
 
 
+## The smaller offer of this event that makes this one cheaper, {} = none. Never on top of the promotion.
+func upgrade_from(it: Dictionary) -> Dictionary:
+	var own := top_offer()
+	return own if not own.is_empty() and not promo(it) and it.get("from_usd", {}).has(_paid_key(own)) else {}
+
+
+## Key of an offer the player has, in from_usd: the x2 bought on promotion takes less off.
+func _paid_key(own: Dictionary) -> String:
+	var first := str(own.id) + "_first"
+	return first if bought(first) > 0 else str(own.id)
+
+
 func price(it: Dictionary) -> float:
+	var own := upgrade_from(it)
+	if not own.is_empty():
+		return float(it.from_usd[_paid_key(own)])
 	return float(it.first_usd if promo(it) else it.get("usd", 0.0))
 
 
@@ -876,6 +903,7 @@ func buy(it: Dictionary) -> bool:
 	Game.record_spend(price(it))
 	if promo(it):
 		Game.bought_once.append(str(it.id) + "_first")
+		st.bought[str(it.id) + "_first"] = 1
 	var sigils_before := offer_x("sigil_x")
 	st.bought[it.id] = bought(it.id) + 1
 	if it.get("ad", false):

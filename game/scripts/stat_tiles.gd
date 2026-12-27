@@ -5,14 +5,16 @@ extends GridContainer
 ## Items: [icon id, text, gain ("" = stays the same), more icons after the text ...].
 
 var m: Control
+var def: Dictionary   # the unit
 var _key := "#"
 var _tall := false   # room for the line over a buffed number, so the card keeps its size
 
 
-static func make(main: Control, tall := false) -> StatTiles:
+static func make(main: Control, d: Dictionary, tall := false) -> StatTiles:
 	var g := StatTiles.new()
 	g._tall = tall
 	g.m = main
+	g.def = d
 	g.add_theme_constant_override("h_separation", 9)
 	g.add_theme_constant_override("v_separation", 9)
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -88,7 +90,7 @@ func _tile(it: Array) -> PanelContainer:
 	v.add_child(g)
 	p.set_meta("text", l)
 	p.set_meta("gain", g)
-	m._hint_on(p, it[0])
+	m._hint_on(p, Glossary.stat_place(it[0], def))
 	return p
 
 

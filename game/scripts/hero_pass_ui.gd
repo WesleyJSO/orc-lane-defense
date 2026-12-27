@@ -29,7 +29,7 @@ func open(at := -1) -> void:
 	var hp := _pass()
 	hp.roll()
 	# in the head: time left, and maps toward the next step
-	var time: HBoxContainer = m.look.timer(hp.season_left)
+	var time: HBoxContainer = m.look.timer(hp.season_left, "ends_season")
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 8)
 	line.add_child(m._icon("map", 42))
@@ -310,9 +310,11 @@ func _cell(side: String, n: int, sc: ScrollContainer) -> Button:
 func buy_popup(from_track := false) -> void:
 	var hp := _pass()
 	var t := hp.totals()
-	var v: VBoxContainer = m.look.popup(m.tr("Hero Pass"), "lux", "pass", {"under": [m.look.timer(hp.season_left)], "back": open if from_track else Callable()})
+	var v: VBoxContainer = m.look.popup(m.tr("Hero Pass"), "lux", "pass", {"under": [m.look.timer(hp.season_left, "ends_season")], "back": open if from_track else Callable()})
 	m.look.tiles(v, _gets(t))
-	m.look.tiles(v, [["goldchest", m.tr("%d h") % int(t.gold_minutes / 60.0)], ["boost", m.tr("%d h") % t.boost_hours]])
+	m.look.tiles(v, [
+		["goldchest", m.tr("%d h") % int(t.gold_minutes / 60.0), [m.tr("Gold chest"), m.tr("The gold of %d h of battle, at once.") % int(t.gold_minutes / 60.0)]],
+		["boost", m.tr("%d h") % t.boost_hours, Glossary.boost_words(int(t.boost_hours))]])
 	var text: String = m.tr("Extra reward every %d maps, %d steps a season.") % [int(hp.cfg().step_maps), hp.steps()]
 	if hp.steps_done() > 0:
 		text += " " + m.tr("You also get the rewards of the steps you already finished.")
@@ -320,8 +322,7 @@ func buy_popup(from_track := false) -> void:
 	m.look.pay_buttons(v, m.tr("Later"), float(item().usd), func():
 		if Game.shop_buy(item()):
 			m._refresh()
-			open()
-			m._toast(m.tr("Hero Pass is yours for this season!")))
+			m.thanks.hero_pass())
 
 
 ## The main rewards of the paid side, diamonds last.
@@ -338,4 +339,4 @@ func shop_row() -> PanelContainer:
 			open()
 		else:
 			buy_popup())
-	return m.look.card(Color("5f479c"), m.look.pic(Color("33235f"), "heropass"), m.tr("Hero Pass"), m.tr("Extra reward every %d maps") % int(hp.cfg().step_maps) + ".", _gets(hp.totals()), b, {"left": hp.season_left})
+	return m.look.card(Color("5f479c"), m.look.pic(Color("33235f"), "heropass"), m.tr("Hero Pass"), m.tr("Extra reward every %d maps") % int(hp.cfg().step_maps) + ".", _gets(hp.totals()), b, {"left": hp.season_left, "left_place": "ends_season"})

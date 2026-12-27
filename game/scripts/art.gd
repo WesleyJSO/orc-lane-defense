@@ -5,7 +5,7 @@ extends RefCounted
 ## Unit sprites face up (troops); orcs are drawn turned around.
 
 const UNITS := preload("res://art/units.png")
-const POSES := preload("res://art/poses.png")  # every unit: standing, two steps, pull back, strike, fall, lie
+const POSES := preload("res://art/poses.png")  # every unit: standing, two steps, pull back, strike, fall, lie; then melee.gd's
 const TOWERS := preload("res://art/towers.png")  # every tower: base, then the top in each pose up to HIT
 enum { STAND, STEP_A, STEP_B, WIND, HIT, FALL, DEAD }
 const PROPS := preload("res://art/props.png")
@@ -48,11 +48,28 @@ static func _sheet(id: String) -> Texture2D:
 	return _sheets[id]
 
 
+static var _frame_stages: Dictionary = {}   # stage_of, asked once per unit kind and drawn frame
+static var _stages_at := -1
+
+static func _stage_now(id: String) -> int:
+	var f := Engine.get_process_frames()
+	if f != _stages_at:
+		_stages_at = f
+		_frame_stages.clear()
+	if not _frame_stages.has(id):
+		_frame_stages[id] = stage_of(id)
+	return _frame_stages[id]
+
+
+static var _bodies: Dictionary = {}
+
 ## Drawn body radius of a unit in S, from the size map (data/unit_sizes.json). Collisions use def.r.
 static func body(id: String) -> float:
-	if _sizes.is_empty():
-		_sizes = JSON.parse_string(FileAccess.get_file_as_string("res://data/unit_sizes.json"))
-	return float(_sizes.base) * float(_sizes.pct.get(id, 100)) / 100.0
+	if not _bodies.has(id):
+		if _sizes.is_empty():
+			_sizes = JSON.parse_string(FileAccess.get_file_as_string("res://data/unit_sizes.json"))
+		_bodies[id] = float(_sizes.base) * float(_sizes.pct.get(id, 100)) / 100.0
+	return _bodies[id]
 
 
 ## Drawn body radius of a unit in battle: heroes on the main lane are a bit bigger.
@@ -83,23 +100,39 @@ static func _sprite(ci: CanvasItem, id: String, c: Vector2, r: float, ang := 0.0
 
 
 ## Draw a unit whose ground centre is c (screen px). team > 0 = player, < 0 = orc (turned around).
-static func draw_unit(ci: CanvasItem, def: Dictionary, team: int, c: Vector2, sc: float, turn := 0.0, tint := Color.WHITE, pose := STAND) -> void:
-	var m: Dictionary = meta().poses
-	var e: Dictionary = m.ids.get(def.id, m.ids.militia)
-	var tex: Texture2D = POSES
-	var k: float = float(e.k[pose])
-	var at: Array = e.at[pose]
-	var stage := stage_of(def.id) if team > 0 else 0
-	if stage > 0:
-		m = meta().stages[def.id]
-		tex = _sheet(def.id)
-		k = float(m.k[stage - 1][pose])
-		at = m.at[stage - 1][pose]
-	var cell := float(m.size)
-	var s := cell * body(def.id) * sc / k
-	ci.draw_set_transform(c, turn + (PI if team < 0 else 0.0))
-	ci.draw_texture_rect_region(tex, Rect2(-Vector2(s, s) / 2.0, Vector2(s, s)), Rect2(float(at[0]), float(at[1]), cell, cell), tint)
+## flip = mirrored (a blow with the left hand).
+static func draw_unit(ci: CanvasItem, def: Dictionary, team: int, c: Vector2, sc: float, turn := 0.0, tint := Color.WHITE, pose := STAND, flip := false) -> void:
+	var p: Array = _pictures(def.id, _stage_now(def.id) if team > 0 else 0)
+	var half: float = p[2][pose] * sc
+	ci.draw_set_transform(c, turn + (PI if team < 0 else 0.0), Vector2(-1.0 if flip else 1.0, 1.0))
+	ci.draw_texture_rect_region(p[0], Rect2(-half, -half, half * 2.0, half * 2.0), p[1][pose], tint)
 	ci.draw_set_transform(Vector2.ZERO)
+
+
+static var _pics: Dictionary = {}   # unit id -> per stage [sheet, region per pose, half size in S per pose]
+
+## Where a unit's pictures are, looked up in the atlas once: it is drawn hundreds of times a frame.
+static func _pictures(id: String, stage: int) -> Array:
+	if not _pics.has(id):
+		_pics[id] = [[], [], [], [], [], []]
+	var of_unit: Array = _pics[id]
+	if of_unit[stage].is_empty():
+		var m: Dictionary = meta().poses
+		var e: Dictionary = m.ids.get(id, m.ids.militia)
+		var ks: Array = e.k
+		var ats: Array = e.at
+		if stage > 0:
+			m = meta().stages[id]
+			ks = m.k[stage - 1]
+			ats = m.at[stage - 1]
+		var cell := float(m.size)
+		var regions: Array[Rect2] = []
+		var halves := PackedFloat32Array()
+		for i in ks.size():
+			regions.append(Rect2(float(ats[i][0]), float(ats[i][1]), cell, cell))
+			halves.append(cell * body(id) / float(ks[i]) / 2.0)
+		of_unit[stage] = [POSES if stage == 0 else _sheet(id), regions, halves]
+	return of_unit[stage]
 
 
 ## Draw a tower centred on p (screen px): the base stays put, its top has a pose and turns by ang.
@@ -115,14 +148,17 @@ static func draw_tower(ci: CanvasItem, def: Dictionary, p: Vector2, sc: float, p
 		ci.draw_set_transform(p, ang if i > 0 and int(e.turn) == 1 else 0.0)
 		ci.draw_texture_rect_region(TOWERS, box, Rect2(float(e.at[i][0]), float(e.at[i][1]), cell, cell))
 	ci.draw_set_transform(Vector2.ZERO)
+	if def.id == "fire" and pose != HIT:  # the fire in its bucket, gone with the shot (tools/art/units.js)
+		var bucket := Vector2(0, 0.8 if pose == WIND else 0.5).rotated(ang) * r
+		Fire.draw(ci, p + bucket, r * 0.55, Time.get_ticks_msec() / 1000.0, p.x * 0.01)
 
 
 ## Draw a sprite so that its picture (not its cell) fills the rect: icons in lists and cards.
-static func draw_fitted(ci: CanvasItem, id: String, rect: Rect2, tint := Color.WHITE) -> void:
+static func draw_fitted(ci: CanvasItem, id: String, rect: Rect2, tint := Color.WHITE, look := -1) -> void:
 	var u: Dictionary = meta().units
 	var e: Dictionary = u.ids.get(id, u.ids.militia)
 	var tex: Texture2D = UNITS
-	var stage := stage_of(id)
+	var stage := stage_of(id) if look < 0 or not meta().stages.has(id) else look
 	if stage > 0:
 		e = meta().stages[id].pics[stage - 1]
 		tex = _sheet(id)

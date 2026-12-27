@@ -40,7 +40,7 @@ func build_tab(list: VBoxContainer, dyn: Array) -> void:
 	for u in Game.B.prestige.upgrades:
 		var id: String = u.id
 		var x: Array = ups[id]
-		dyn.append(UpCard.make(m, g, {"id": id, "icon": x[0], "look": x[1], "name": x[2], "pay": "glory",
+		dyn.append(UpCard.make(m, g, {"id": id, "place": "main_" + id, "icon": x[0], "look": x[1], "name": x[2], "pay": "glory",
 			"stats": _up_stats.bind(id, x[3]), "level": Game.glory_up_level.bind(id), "top": int(u.get("max", 0)),
 			"cost": Game.glory_up_cost.bind(id), "money": func(): return Game.points, "buy": func():
 				if Game.buy_glory_up(id):
@@ -50,7 +50,7 @@ func build_tab(list: VBoxContainer, dyn: Array) -> void:
 
 ## [[stat icon, "now  (next step)"]] of a Glory upgrade.
 func _up_stats(id: String, icons: Array) -> Array:
-	var step := float(Game.glory_up_def(id).step)
+	var step := float(Game.glory_up_next(id))
 	var now := Game.glory_up_value(id)
 	var text := "+%d%%  (+%d%%)" % [int(round(now * 100.0)), int(round(step * 100.0))]
 	if id == "start":
@@ -69,7 +69,7 @@ func open_main() -> void:
 		["map", m.tr("Map"), str(Game.map), "1"],
 		["gold", m.tr("Gold"), Game.fmt(Game.gold), "20"],
 		["troops", m.tr("Troops"), _lv(top), _lv(int(Game.glory_up_value("start")))],
-	], [["diamond", m.tr("Diamonds")], ["rank", m.tr("Slots and ranks")], ["heroes", m.tr("Heroes and towers")], ["up_atk", m.tr("Glory upgrades")]],
+	], [["diamond", m.tr("Diamonds")], ["rank", m.tr("Slots and ranks"), "keep_ranks"], ["heroes", m.tr("Heroes and towers"), "keep_squad"], ["up_atk", m.tr("Glory upgrades"), "keep_glory"]],
 	m.tr("You choose your troops again, 1 of 3 for each slot."), func():
 		if Game.do_reset():
 			m.battle.start()
@@ -89,18 +89,18 @@ func open_event(done: Callable) -> void:
 		["towers", m.tr("Towers and heroes"), _lv(top), _lv(Events.head_start())],
 	]
 	if cc.has("hunt"):
-		rows.append(["hunt_break", m.tr("Hunt upgrades"), _lv(_most(["break", "dodge", "time"], Events.hunt_up_level)), _lv(0)])
+		rows.append(["hunt_break", m.tr("Hunt upgrades"), _lv_up(_most(["break", "dodge", "time"], Events.hunt_up_level)), _lv_up(0)])
 	elif not Events.fire_ups().is_empty():
-		rows.append(["campfire", m.tr("Bonfire upgrades"), _lv(_most(Events.fire_ups().map(func(u): return str(u.id)), Events.level)), _lv(0)])
+		rows.append(["campfire", m.tr("Bonfire upgrades"), _lv_up(_most(Events.fire_ups().map(func(u): return str(u.id)), Events.level)), _lv_up(0)])
 	var note: String = m.tr("Your best level stays for the ranking.")
 	var left := float(Events.st.gold)
 	if left >= maxf(1000.0, Events.away_card_min() * Events.gold_mult()):   # 5 minutes of income: worth spending first
 		note += "\n" + m.tr("You still have %s unspent. It is lost.") % ("● " + Game.fmt(left))
 	_open("crest", "prestige_ev", "coin", Events.rebuild_gain(), I18n.coin_tr("Crests for the event's upgrades"), rows,
-		[["prizes", m.tr("Best level")], ["diamond", m.tr("Diamonds")], ["up_walls", I18n.coin_tr("Crest upgrades")], ["coin", I18n.coin_tr("Crests")]],
+		[["prizes", m.tr("Best level"), "keep_level"], ["diamond", m.tr("Diamonds")], ["up_walls", I18n.coin_tr("Crest upgrades"), "keep_event"], ["coin", I18n.coin_tr("Crests")]],
 		note, func():
 			if Events.rebuild():
-				done.call())
+				done.call(), roundi(Events.offer_x("crest_x")))
 
 
 ## Once, when Prestige first opens.
@@ -118,6 +118,11 @@ func _lv(level: int) -> String:
 	return m.tr("Lv %d") % (level + 1)   # levels count from 0 inside, from 1 on the screen
 
 
+## The Hunt's and the bonfire's upgrades show the level they have: 0 = nothing bought yet.
+func _lv_up(level: int) -> String:
+	return m.tr("Lv %d") % level
+
+
 func _most(ids: Array, level_of: Callable) -> int:
 	var top := 0
 	for id in ids:
@@ -125,8 +130,8 @@ func _most(ids: Array, level_of: Callable) -> int:
 	return top
 
 
-## rows: [icon, name, now, after]; keep: [icon, name].
-func _open(look: String, art: String, icon: String, gain: int, caption: String, rows: Array, keep: Array, note: String, go: Callable) -> void:
+## mult: what a bought offer multiplied the gain by. rows: [icon, name, now, after]; keep: [icon, name, its label (left out: the icon's)].
+func _open(look: String, art: String, icon: String, gain: int, caption: String, rows: Array, keep: Array, note: String, go: Callable, mult := 1) -> void:
 	var sum := HBoxContainer.new()
 	sum.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sum.add_theme_constant_override("separation", 10)
@@ -136,6 +141,8 @@ func _open(look: String, art: String, icon: String, gain: int, caption: String, 
 	n.add_theme_constant_override("shadow_offset_y", 4)
 	sum.add_child(n)
 	sum.add_child(m._icon(icon, 62))
+	if mult > 1:   # the gain is already multiplied by the offer of the event shop
+		sum.add_child(Glow.x_label(m, mult, 66))
 	var cap: Label = m._label(caption, 22)
 	cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var v: VBoxContainer = m.look.popup(m.tr("Prestige"), look, art, {"under": [sum, cap], "h": 230.0})
@@ -232,11 +239,9 @@ func _tile(k: Array) -> Control:
 	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(over)
 	over.draw.connect(func():
-		var c := Vector2(over.size.x - 8, 8)
-		over.draw_circle(c, 17, m.INK, true, -1.0, true)
-		over.draw_circle(c, 14, Color("4f9a55"), true, -1.0, true)
-		over.draw_texture_rect(Art.icon("check"), Rect2(c - Vector2(10, 10), Vector2(20, 20)), false))
-	m._hint_on(p, k[0])
+		over.draw_texture_rect(Art.icon("check"), Rect2(over.size.x - 26, -10, 36, 36), false))
+	over.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m._hint_on(p, k[2] if k.size() > 2 else k[0])
 	return p
 
 

@@ -45,6 +45,7 @@ static func make(d: Dictionary, px: float, is_tower := false, is_hero := false) 
 
 ## A new diamond rank or star can change the picture while it is on screen.
 var _stage := 0
+var hold := -1   # >= 0: keeps showing this look (a new star shows the next one at the right moment)
 
 
 func _ready() -> void:
@@ -60,9 +61,9 @@ func _draw() -> void:
 		return
 	var s: float = min(size.x, size.y)
 	var r := Rect2((size - Vector2(s, s)) / 2.0, Vector2(s, s))
-	_stage = 0 if tower else Art.stage_of(def.id)
+	_stage = 0 if tower else hold if hold >= 0 else Art.stage_of(def.id)
 	_frame(r, s)
-	Art.draw_fitted(self, def.id, r.grow(-s * 0.11))
+	Art.draw_fitted(self, def.id, r.grow(-s * 0.11), Color.WHITE, hold)
 	if _stage >= 4:
 		var gem: Color = _colors()[3]
 		_gem(Vector2(r.get_center().x, r.position.y + s * 0.045), s * 0.065, gem)
@@ -70,14 +71,8 @@ func _draw() -> void:
 			_gem(Vector2(r.get_center().x, r.end.y - s * 0.045), s * 0.065, gem)
 	var role := role_id()
 	if show_role and role != "" and s >= 60.0:
-		# no plate behind it, only a thin dark outline, so the unit stays in view
 		var k := s * ROLE_K
-		var rr := Rect2(r.position + Vector2(s * 0.05, s - k - s * 0.05), Vector2(k, k))
-		var tex := Art.icon(role)
-		var o := maxf(1.5, s * 0.014)
-		for d in [Vector2(-o, 0), Vector2(o, 0), Vector2(0, -o), Vector2(0, o), Vector2(-o, -o), Vector2(o, o), Vector2(-o, o), Vector2(o, -o)]:
-			draw_texture_rect(tex, Rect2(rr.position + d, rr.size), false, Art.INK)
-		draw_texture_rect(tex, rr, false)
+		draw_role(self, role, Rect2(r.position + Vector2(s * 0.05, s - k - s * 0.05), Vector2(k, k)))
 	if locked:
 		draw_style_box(_round(Color(0.05, 0.06, 0.07, 0.6), s * 0.1), r)
 		var k := s * 0.36
@@ -169,6 +164,15 @@ func _gem(c: Vector2, r: float, col: Color) -> void:
 	for k in [[r * 1.35, Art.INK], [r, col]]:
 		var q: float = k[0]
 		draw_colored_polygon(PackedVector2Array([c - Vector2(0, q), c + Vector2(q * 0.8, 0), c + Vector2(0, q), c - Vector2(q * 0.8, 0)]), k[1])
+
+
+## The attack type over a unit's picture: no plate behind it, only a thin dark outline, so the unit stays in view.
+static func draw_role(on: CanvasItem, role: String, r: Rect2) -> void:
+	var tex := Art.icon(role)
+	var o := maxf(1.5, r.size.x * 0.044)
+	for d in [Vector2(-o, 0), Vector2(o, 0), Vector2(0, -o), Vector2(0, o), Vector2(-o, -o), Vector2(o, o), Vector2(-o, o), Vector2(o, -o)]:
+		on.draw_texture_rect(tex, Rect2(r.position + d, r.size), false, Art.INK)
+	on.draw_texture_rect(tex, r, false)
 
 
 func role_id() -> String:

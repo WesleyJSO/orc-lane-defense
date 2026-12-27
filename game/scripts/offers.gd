@@ -1,14 +1,14 @@
 class_name Offers
 extends RefCounted
 ## Paid offer packs (Game.offers): one at a time, `days` days each, in the order of `cycle`
-## (hero, tower, Prestige), then again from the start with another hero and another tower.
+## (hero, tower, Sigils), then again from the start with another hero and another tower.
 ## Only heroes and towers the player does not own are offered; with none left, that turn is a
-## Prestige pack. A bought pack leaves the screen until the next one starts.
+## Sigil pack. A bought pack leaves the screen until the next one starts.
 ## Numbers, prices and the order of heroes and towers: balance.json "offers".
 
 var turn := -1              # number of the 2-day turn the offer belongs to, -1 = none yet
-var kind := ""              # "hero", "tower" or "glory"
-var unit := ""              # id of the offered hero or tower ("" in a Prestige pack)
+var kind := ""              # "hero", "tower" or "sigils"
+var unit := ""              # id of the offered hero or tower ("" in the Sigil pack)
 var bought := false
 var last := {}              # kind -> id offered last, so the next round shows another one
 
@@ -24,6 +24,8 @@ func to_dict() -> Dictionary:
 func from_dict(d: Dictionary) -> void:
 	turn = int(d.get("turn", -1))
 	kind = str(d.get("kind", ""))
+	if kind == "glory":   # the Prestige pack became the Sigil pack in 0.19.40
+		kind = "sigils"
 	unit = str(d.get("unit", ""))
 	bought = bool(d.get("bought", false))
 	last = d.get("last", {})
@@ -62,7 +64,7 @@ func roll() -> void:
 func _pick(k: String) -> void:
 	kind = k
 	unit = ""
-	if k != "glory":
+	if k != "sigils":
 		var ids: Array = cfg().units[k]
 		var from := ids.find(last.get(k, "")) + 1
 		for i in ids.size():
@@ -72,7 +74,7 @@ func _pick(k: String) -> void:
 				last[k] = id
 				break
 		if unit == "":
-			kind = "glory"
+			kind = "sigils"
 	Game.save_game()
 
 
@@ -86,7 +88,7 @@ func _def(k: String, id: String) -> Dictionary:
 	return Game.hero_def(id) if k == "hero" else Game.tower_def(id)
 
 
-## The offered hero or tower, {} in a Prestige pack.
+## The offered hero or tower, {} in the Sigil pack.
 func def() -> Dictionary:
 	return {} if unit == "" else _def(kind, unit)
 
@@ -103,9 +105,9 @@ func key() -> String:
 
 ## What the pack gives and costs: a shop item.
 func item() -> Dictionary:
-	var p: Dictionary = cfg().packs.glory if unit == "" else cfg().packs[kind][str(int(def().tier))]
+	var p: Dictionary = cfg().packs.sigils if unit == "" else cfg().packs[kind][str(int(def().tier))]
 	var it := p.duplicate()
-	it.id = "offer_" + (unit if unit != "" else "glory")
+	it.id = "offer_" + (unit if unit != "" else "sigils")
 	return it
 
 
@@ -117,7 +119,6 @@ func buy() -> bool:
 	if unit != "":
 		Game.grant_squad(def())
 	Game.sigils += int(it.get("sigils", 0))
-	Game.points += int(it.get("glory", 0))
 	if it.has("boost_hours"):
 		# paid time: kept in full, also over the limit that ads have
 		Game.boost_until = maxf(Game.now(), Game.boost_until) + float(it.boost_hours) * 3600.0

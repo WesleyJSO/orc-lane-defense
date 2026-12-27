@@ -46,7 +46,9 @@ func _ready() -> void:
 	await _frames(4)
 	main._ads_offer_due = false
 	main._close_popup()
+	main.saver.hold = true   # these runs never touch the screen
 	await _shot("army")
+	await _saver_shots()
 	# event button alarm: 10 minutes before the next start or end, time blinks and the button beats
 	var ei := Events.info()
 	if not ei.is_empty():
@@ -84,6 +86,7 @@ func _ready() -> void:
 	await _held_shots(main.battle, "battle_held")
 	await _ring_shots()
 	await _power_shots()
+	await _melee_shots()
 	await _axe_shots()
 	main._on_tab("heroes")
 	await _shot("heroes_stages")
@@ -101,6 +104,7 @@ func _ready() -> void:
 	await _shot("icon_hint")
 	main._squad_popup(Game.hero_def("champion"))
 	await _shot("hero_card")
+	await _celebration_shots()
 	main._squad_popup(Game.hero_def("chaplain"))
 	await _shot("hero_locked")
 	main._squad_popup(Game.B.towers.filter(func(d): return d.id == "fire")[0])
@@ -128,10 +132,10 @@ func _ready() -> void:
 	main._missions_popup(true)
 	await _shot("missions_weekly")
 	# offer packs: one of each kind, and the Shop with the offer on top
-	for k in ["tower", "glory", "hero"]:
+	for k in ["tower", "sigils", "hero"]:
 		Game.offers.bought = false
 		Game.offers.kind = k
-		Game.offers.unit = {"hero": "oracle", "tower": "cannon", "glory": ""}[k]
+		Game.offers.unit = {"hero": "oracle", "tower": "cannon", "sigils": ""}[k]
 		main.offers_ui.update()
 		main._close_popup()
 		await _shot("offer_button_" + k)
@@ -202,6 +206,19 @@ func _ready() -> void:
 	Game.changed.emit()
 	main._refresh()
 	await _shot("prestige_tab_bought")
+	var ui_lang := TranslationServer.get_locale()
+	TranslationServer.set_locale("pt")
+	main._names.clear()
+	main._refresh()
+	await _frames(3)
+	var speed: Array = main.list.find_children("*", "PanelContainer", true, false).filter(func(p): return p.get_meta("hint", "") == "main_speed")
+	main.scroll.scroll_vertical = 5000
+	await _frames(2)
+	main._show_hint(speed[0], "main_speed")
+	await _shot("prestige_tab_label")
+	TranslationServer.set_locale(ui_lang)
+	main._names.clear()
+	main._refresh()
 	main.scroll.scroll_vertical = 5000
 	await _shot("prestige_tab_end")
 	Game.glory_ups = ups_was
@@ -216,7 +233,8 @@ func _ready() -> void:
 	# win bands; the map's end starts the next battle 1.2 s later, so wait before going on
 	for k in [["map_cleared", 27], ["level_up", 30]]:
 		Game.map = k[1]
-		Game.best_map = k[1]
+		Game.best_map = k[1] - (1 if k[1] == 27 else 0)
+		main.battle.won_gold = 3700.0
 		main._on_map_ended(true)
 		await get_tree().create_timer(0.5).timeout
 		await _shot(k[0])
@@ -262,6 +280,16 @@ func _ready() -> void:
 			if Events.build("tower"):
 				main.event_ui._show_offer()
 				await _shot("event_choose")
+				var ids: Array = Events.st.offer.ids
+				var lang0 := TranslationServer.get_locale()
+				TranslationServer.set_locale("pt")
+				for k in [["tower", ["lightning", "fire", "cannon"]], ["tower", ["drum", "frost", "ballista"]], ["hero", ["chaplain", "captain", "ranger"]]]:
+					Events.st.offer = {"kind": k[0], "ids": k[1]}
+					main.event_ui._show_offer()
+					await _shot("event_choose_" + str(k[1][0]))
+				TranslationServer.set_locale(lang0)
+				Events.st.offer = {"kind": "tower", "ids": ids}
+				main._close_popup()
 				Events.pick_offer(Events.st.offer.ids[0])
 				main._close_popup()
 			# placing a tower: the free wall spots glow on the field (SpotPicker)
@@ -306,7 +334,7 @@ func _ready() -> void:
 					Events.buy_level(id)
 			for i in 8:
 				Events.buy_fire("fire_reach")
-			for i in 2:
+			for i in 12:
 				Events.buy_fire("fire_torches")
 			Events._start_sim()
 			if Events.build("tower"):  # the free spots around the bonfire (SpotPicker)
@@ -344,7 +372,7 @@ func _ready() -> void:
 		await _frames(25)
 		await _shot("event_" + ty)
 		for won in [true, false]:
-			Events.level_ended.emit(won, Events._won_text(Events.sim, 12) if won else Events._lost_text(Events.sim))
+			Events.level_ended.emit(won, Events._won_text(Events.sim, 12) if won else Events._lost_text(Events.sim), 1240.0 if won else 0.0)
 			await get_tree().create_timer(0.4).timeout
 			await _shot("event_%s_%s" % [ty, "won" if won else "lost"])
 		await get_tree().create_timer(2.0).timeout
@@ -396,6 +424,7 @@ func _ready() -> void:
 			for it in Events.shop_items():
 				if it.id == "ev_x2":
 					Events.buy(it)
+			Events.st.bought.erase("ev_x2_first")   # as bought at the full price
 			main.event_ui.refresh()
 			main.event_ui.scroll.scroll_vertical = 0
 			await _shot("event_shop_x2")
@@ -404,6 +433,14 @@ func _ready() -> void:
 					main.event_ui._offer_card(it)
 					await _shot("event_offer_replace")
 					main._close_popup()
+			Events.st.bought["ev_x3"] = 1
+			main.event_ui.refresh()
+			await _shot("event_shop_x3")
+			main.event_ui._offer_card(Events.shop_items()[3])
+			await _shot("event_offer_x3_x5")
+			main._close_popup()
+			Events.st.bought.erase("ev_x3")
+			main.event_ui.refresh()
 			main.event_ui._activities_popup()
 			await _shot("event_activities")
 			var best_was: int = Events.st.best
@@ -427,6 +464,7 @@ func _ready() -> void:
 			main.event_ui.refresh()
 			await _frames(4)
 			await _shot("event_live_ranking")
+			await _event_thanks_shots()
 			_hide_test_note(main.event_ui)
 			main.event_ui.scroll.scroll_vertical = 0
 			await _shot("event_live_ranking_top")
@@ -447,7 +485,7 @@ func _ready() -> void:
 		await _frames(2)
 	main._shown_results["1"] = true  # no second popup from main
 	for rank in [3, 1, 2, 7]:
-		Events.results = [{"id": 1, "type": "siege", "score": 3248, "room": "r1", "rank": rank, "claimed": false, "until": 4e9, "relaxed": false}]
+		Events.results = [{"id": 1, "type": "siege", "score": 3248, "room": "r1", "rank": rank, "claimed": false, "until": 4e9, "relaxed": false, "sigil_x": 2.0 if rank == 2 else 1.0}]
 		var res := EventUI.results_popup(main, 0)
 		main.add_child(res)
 		await _shot("event_results" if rank == 3 else "event_results_%d" % rank)
@@ -515,6 +553,14 @@ func _hunt_shots() -> void:
 		await _hunt_until(func(): return int(s.hunt.phase) == HuntBattle.FIGHT, 5.0)
 		await _hunt_until(func(): return false, 2.0)
 		await _shot("hunt_boss_%d" % kind)
+		await _hunt_until(func(): return false, 0.35)
+		await _shot("hunt_numbers_%d" % kind)
+		if kind == 1:
+			main.saver.show_stage(BatterySaver.DIM)
+			await _shot("saver_hunt")
+			main.saver.show_stage(BatterySaver.BLACK)
+			await _shot("saver_hunt_black")
+			main.saver.wake()
 		await _hunt_until(func(): return not s.hunt.blow.is_empty() and float(s.hunt.blow.t) < 0.7, 12.0)
 		await _shot("hunt_blow_%d" % kind)
 		await _hunt_until(func(): return s.hunt.blow.is_empty(), 3.0)
@@ -526,6 +572,34 @@ func _hunt_shots() -> void:
 		s.hunt.focus = "weapon"
 		await _hunt_until(func(): return false, 1.0)
 		await _shot("hunt_fury_%d" % kind)
+	# no hero standing: the jump, the lava wave, the slowed towers, the crust breaking when one is back
+	s.start_castle(s.cc, 46)
+	await _hunt_until(func(): return int(s.hunt.phase) == HuntBattle.FIGHT, 5.0)
+	for u in s.units:
+		if u.team > 0:
+			u.hp = 0.0
+	await _hunt_until(func(): return HuntBattle.jumping(s) and float(s.hunt.stomp_t) < 0.25, 5.0)
+	await _shot("hunt_stomp_0")
+	await _hunt_until(func(): return float(s.hunt.crust) > 0.0, 5.0)
+	await _hunt_until(func(): return false, 0.25)
+	await _shot("hunt_stomp_1")
+	await _hunt_until(func(): return false, 0.6)
+	await _shot("hunt_stomp_2")
+	await _hunt_until(func(): return false, 2.2)
+	await _shot("hunt_stomp_3")
+	await _hunt_until(func(): return not s._hero_dead.is_empty() and float(s.hunt.crust) <= 0.0, 8.0)
+	await _hunt_until(func(): return false, 0.15)
+	await _shot("hunt_stomp_4")
+	# the Ice Tower: its three shards fly to the boss
+	if not Events.st.pads.has("frost"):
+		Events.st.pads[2] = "frost"
+	Events.st.levels["frost"] = 14
+	Events._refresh_sim()
+	s.start_castle(s.cc, 46)
+	await _hunt_until(func(): return int(s.hunt.phase) == HuntBattle.FIGHT, 5.0)
+	for i in 4:
+		await _hunt_until(func(): return false, 0.36)
+		await _shot("hunt_ice_%d" % i)
 	s.start_castle(s.cc, 52)
 	await _hunt_until(func(): return int(s.hunt.phase) == HuntBattle.FIGHT, 5.0)
 	s.hunt.parts.helm.hp = 0.01
@@ -646,7 +720,7 @@ func _power_shots() -> void:
 	var sim: BattleSim = view.sim
 	var stars: Dictionary = Game.hero_stars
 	view.set_process(false)
-	for h in [["captain", 0.15, 0.6], ["ranger", 0.75, 1.4], ["chaplain", 0.35, 0.8], ["warlord", 0.2, 0.55, 1.0], ["sharpshooter", 0.0, 0.12],
+	for h in [["captain", 0.15, 0.45], ["ranger", 0.3, 0.45, 1.4], ["chaplain", 0.35, 0.8], ["warlord", 0.2, 0.55, 1.0], ["sharpshooter", 0.0, 0.12],
 			["sage", 0.4, 1.3], ["champion", 0.6, 1.5], ["stormcaller", 0.5, 1.2], ["oracle", 0.3, 1.5, 5.15], ["warden", 0.2, 1.2]]:
 		for st in [1, 5]:
 			var id: String = h[0]
@@ -694,6 +768,61 @@ func _power_shots() -> void:
 				if h[i] > 0.0:
 					await _power_shot(view, "%s_%d_%d" % [id, st, i])
 	view.force_look = ""
+	Game.hero_stars = stars
+	view.set_process(true)
+	view.start()
+
+
+## Every melee fighter at the same moment of its blow: pulled back, forward, hit, follow-through; first and
+## second blow (Captain, Champion and Berserker have two), first and last look.
+func _melee_shots() -> void:
+	var view: BattleView = main.battle
+	var sim: BattleSim = view.sim
+	var ranks: Dictionary = Game.troop_ranks
+	var stars: Dictionary = Game.hero_stars
+	view.set_process(false)
+	view.force_look = "day"
+	var ids := ["militia", "spearman", "swordsman", "shield", "berserker", "knight", "captain", "warlord", "champion"]
+	for st in [0, 5]:
+		Game.troop_ranks = {}
+		Game.hero_stars = {}
+		for id in ids:
+			if Game.hero_def(id).is_empty():
+				Game.troop_ranks[id] = st * 10
+			else:
+				Game.hero_stars[id] = maxi(1, st)
+		view.fx.clear()
+		Game.setup_map(sim)
+		sim.heroes = []
+		sim.start_map(1)
+		sim.units.clear()
+		sim.lag = 0.0
+		for i in ids.size():
+			var hero: bool = i >= 6
+			var def: Dictionary = Game.hero_def(ids[i]) if hero else Game.troop_def(ids[i])
+			var at := Vector2(sim.W / 2.0 + (i % 3 - 1) * 5.0, sim.H * 0.4 + i / 3 * 6.0)
+			var o := sim._make_unit(sim._orc_def("brute" if hero else "grunt"), -1, at.x, at.y, 4000.0)
+			o.gold = 1.0
+			var u := sim._make_unit(def, 1, at.x, at.y + float(o.r) + float(def.r) + float(def.range) * 0.7, 4000.0)
+			u.hero = hero
+			u.tg = o
+			sim.units.append(u)
+			sim.units.append(o)
+		var k := 0
+		for turn in 2:
+			for x in [-0.12, -0.05, 0.02, 0.14]:
+				for u in sim.units:
+					if u.team > 0:
+						u.swing = turn if x < 0.0 else turn + 1
+						u.swung = Time.get_ticks_msec() / 1000.0
+						u.t = -x if x < 0.0 else float(u.cd) - x
+						u.last_t = u.t
+						u.vx = 0.0
+						u.vy = 0.0
+				await _power_shot(view, "melee_%d_%d" % [st, k])
+				k += 1
+	view.force_look = ""
+	Game.troop_ranks = ranks
 	Game.hero_stars = stars
 	view.set_process(true)
 	view.start()
@@ -856,6 +985,161 @@ func _hide_test_note(ui) -> void:
 	for l in ui.list.find_children("*", "Label", true, false):
 		if l.text == tr("Test event: made-up players on this phone only, no prizes.") and not l.is_queued_for_deletion():
 			l.hide()
+
+
+## The battery saver over the main game: dimmed, black, and with the battle lost.
+func _saver_shots() -> void:
+	await _fight()
+	main.battle.sim.kill_target = 99999   # no victory in the middle
+	main.saver.show_stage(BatterySaver.DIM)
+	Game.gold += 18200.0
+	await _frames(20)
+	await _shot("saver_dim")
+	main.saver.show_stage(BatterySaver.BLACK)
+	await _shot("saver_black")
+	main.battle.sim.state = "failed"
+	main.saver._update()
+	await _shot("saver_black_fell")
+	main.saver.wake()
+	main.battle.sim.state = "failed"
+	main._defeat_popup()
+	main.saver.show_stage(BatterySaver.DIM)
+	await _shot("saver_dim_fell")
+	main.saver.wake()
+	main._close_popup()
+	Game.gold -= 18200.0
+	main.battle.start()
+
+
+## Every effect over the screen, stopped at one moment.
+func _fx_shot(shot_name: String, at: float) -> void:
+	for c in main.get_children():
+		if c is Sparkle:
+			c.hold = true
+			c.t = at
+	await _shot(shot_name)
+
+
+func _fx_clear() -> void:
+	for c in main.get_children():
+		if c is Sparkle:
+			c.t = 99.0
+			c.hold = false
+	await _frames(4)
+
+
+## The card of a purchase, then the screen's reaction at the given moments.
+func _card_shot(shot_name: String, at: Array) -> void:
+	await _frames(2)
+	var card = main.popup
+	card.stop_at(2.0)
+	await _shot("thanks_" + shot_name)
+	card.done.call()
+	await _frames(8)
+	for k in at.size():
+		await _fx_shot("thanks_%s_%d" % [shot_name, k + 1], at[k])
+	await _fx_clear()
+
+
+## Hero star, shine and purchases of 0.19.40, as Wesley sees them (Portuguese).
+func _celebration_shots() -> void:
+	var lang := TranslationServer.get_locale()
+	TranslationServer.set_locale("pt")
+	main._names.clear()
+	main._on_tab("heroes")
+	var cap := Game.hero_def("captain")
+	Game.hero_stars = {"captain": 1}
+	Game.sigils = 12
+	main._refresh()
+	main._squad_popup(cap)
+	await _frames(4)
+	var b: Array = main.popup.find_children("*", "Button", true, false).filter(func(x): return x.text == "12 / 10")
+	var party: StarParty = main._star_up(cap, b[0])
+	for k in [0.7, 1.65, 2.45, 4.4]:
+		party.stop_at(k)
+		await _shot("star_party_%d" % int(k * 100))
+	party.done.call()
+	party.queue_free()
+	await get_tree().create_timer(0.12).timeout
+	await _shot("star_party_end")
+	Game.points = 60
+	main._on_tab("prestige")
+	await _frames(3)
+	for x in main.list.find_children("*", "Button", true, false):
+		if x.has_meta("up") and not x.disabled:
+			x.pressed.emit()
+			break
+	await get_tree().create_timer(0.1).timeout
+	await _shot("prestige_shine")
+	main._close_popup()
+	main._on_tab("shop")
+	var by := func(id): return Game.B.shop.filter(func(x): return x.id == id)[0]
+	for e in [["d_large", [0.55, 0.95]], ["starter", [0.3]], ["no_ads", [0.75]]]:
+		main._buy_item(by.call(e[0]))
+		await _card_shot(e[0], e[1])
+	await _shot("boost_gold")
+	main.battle.won_gold = 3700.0
+	var band := ResultBand.new(main, true, tr("VICTORY!"), tr("Map %d cleared") % 27, "army")
+	band.add_prize(main, 3700.0, 5, 2)
+	ResultBand.show_on(main.battle, band, 9.0)
+	await get_tree().create_timer(0.5).timeout
+	await _shot("boost_victory")
+	band.queue_free()
+	Game.boost_until = 0.0
+	Game.bought_once.clear()
+	main._on_tab("army")
+	for u in [["hero", "oracle"], ["sigils", ""]]:
+		main.thanks.pack({"name": tr("Oracle") if u[1] != "" else tr("Hero Sigils"), "look": "supreme" if u[1] != "" else "lux", "unit": u[1], "kind": u[0], "gets": [["sigil", "+10"], ["boost", "4 h"], ["diamond", "+500"]], "sigils": 10})
+		await _card_shot("pack_" + u[0], [0.4, 0.9])
+	main._on_tab("army")
+	Game.hero_pass.roll()
+	Game.hero_pass.day = Game.today()
+	Game.hero_pass.maps = 27
+	Game.hero_pass.bought = true
+	main.thanks.hero_pass()
+	await _card_shot("pass", [0.95])
+	main._close_popup()
+	main._process(0.3)
+	await _shot("pass_lit")
+	Game.hero_pass.from_dict({})
+	Game.hero_stars = {}
+	Game.diamonds = 418
+	Game.sigils = 0
+	TranslationServer.set_locale(lang)
+	main._names.clear()
+	main._on_tab("army")
+
+
+## Event offers: card, seals and crown; then the time a frame takes with and without the golden signs.
+func _event_thanks_shots() -> void:
+	var ui = main.event_ui
+	var bought: Dictionary = Events.st.bought.duplicate()
+	var spent: Array = Game.spend_log.duplicate()
+	for e in [["ev_x3", [0.35, 1.0]], ["ev_x5", [0.9, 2.5]]]:
+		ui._bought_offer(Events.shop_items().filter(func(x): return x.id == e[0])[0])
+		await _card_shot(e[0], e[1])
+		await _shot(e[0] + "_on")
+	main.thanks.event_item(ui, Events.shop_items().filter(func(x): return x.id == "ev_skip12")[0], 475000.0)
+	await _card_shot("skip", [0.9])
+	Events.st.bought = {}
+	var ms := {true: 0.0, false: 0.0}
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	for i in 8:
+		var on: bool = i % 2 == 1
+		Events.st.bought = {"ev_x5": 1} if on else {}
+		ui._shown_tab = ""
+		ui.refresh()
+		ui._update()
+		await _frames(20)
+		var t0 := Time.get_ticks_usec()
+		await _frames(60)
+		ms[on] += (Time.get_ticks_usec() - t0) / 60000.0 / 4.0
+	print("FRAME ms without the golden signs %.2f, with them %.2f" % [ms[false], ms[true]])
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+	Events.st.bought = bought
+	Game.spend_log = spent
+	ui.refresh()
+	ui._update()
 
 
 func _frames(k: int) -> void:

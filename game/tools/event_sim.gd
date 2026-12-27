@@ -3,11 +3,15 @@ extends SceneTree
 ##   godot --headless --script res://tools/event_sim.gd -- [type] [minutes] [spend ...]
 ## spend: the event offer (gold and Crests per Prestige times 1 = free, 2, 3 or 5).
 ## EV_SKIP = hours of time skips used in all: a third at 1/4, 1/2 and 3/4 of the time.
+## EV_SEED = another set of random picks and battles (7 by default); one seed says little, use 6 or more.
+## EV_PICKS = heroes and towers to take, by id with commas (the others of their tier stay out).
+## Never a healer as the first hero: the game offers 1 of 3 and a castle with only the Chaplain stays
+## near level 13 (6 of 6 seeds, 2026-12-27).
 ## Every 5 s it builds the next pad / hero when that costs less than 4 levels, else buys the
 ## cheapest level; it Rebuilds when the run has not reached a new level for 8 minutes, and spends
 ## Keystones on the cheapest upgrade. Same formulas as scripts/events.gd. Prints the level over time.
 
-const DT := 0.1
+const DT := BattleSim.STEP  # the game's own step (0.1 s until 0.19.37: don't compare with older numbers)
 
 var B: Dictionary
 var C: Dictionary
@@ -25,7 +29,7 @@ func _init() -> void:
 		spends = [1.0, 2.0, 3.0, 5.0]
 	for sp in spends:
 		var r := _play(type, minutes, sp)
-		print("EVENT %s %.0f min spend x%.1f: best level %d (%s), rebuilds %d (first %s), falls %s, keystones %d, pads %d, heroes %d, gold/h %s, speed x%s hp x%s shot x%s, skip %s h, 2h skip pays %s, hunt ups %s, cfg %s" % [type, minutes, sp, r.best / 100, r.marks, r.rebuilds, r.first, r.falls, r.ks_total, r.pads, r.heroes, String.num(r.gold_h, 0), OS.get_environment("EV_SPEED"), OS.get_environment("EV_HP"), OS.get_environment("EV_SHOT"), OS.get_environment("EV_SKIP"), r.pay, r.hups, OS.get_environment("EV_CFG")])
+		print("EVENT %s %.0f min spend x%.1f: best level %d (%s), rebuilds %d (first %s), falls %s, keystones %d, pads %d, heroes %d, gold/h %s, speed x%s hp x%s shot x%s, skip %s h, 2h skip pays %s, hunt ups %s, cfg %s, picks %s" % [type, minutes, sp, r.best / 100, r.marks, r.rebuilds, r.first, r.falls, r.ks_total, r.pads, r.heroes, String.num(r.gold_h, 0), OS.get_environment("EV_SPEED"), OS.get_environment("EV_HP"), OS.get_environment("EV_SHOT"), OS.get_environment("EV_SKIP"), r.pay, r.hups, OS.get_environment("EV_CFG"), r.picks])
 	quit(0)
 
 
@@ -71,7 +75,6 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 	var levels := {}
 	var ups := {}
 	var hups := {}            # Warlord Hunt: levels of its three upgrades
-	var fell := 0             # hunts lost because every hero fell (the others: out of time)
 	var gold := float(C.start_gold)
 	var ks := 0
 	var ks_total := 0
@@ -92,8 +95,9 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 	var next_mark := 30.0
 	var gold_total := 0.0
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var s := BattleSim.new(B, 42)
+	var sd := int(OS.get_environment("EV_SEED")) if OS.get_environment("EV_SEED") != "" else 7
+	rng.seed = sd
+	var s := BattleSim.new(B, sd * 6)
 	var setup := func(level: int, restart: bool) -> void:
 		var cc := C.duplicate()
 		cc["gate_bonus"] = 0.2 * int(ups.get("gate", 0))
@@ -120,8 +124,10 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 	while t < minutes * 60.0:
 		s.step(DT)
 		var got := s.take_gold()
-		gold += got
-		gold_total += got
+		var win := s.take_win()   # not in min_gold: time skips do not pay by it
+		var prize := float(win[0])
+		gold += got + prize
+		gold_total += got + prize
 		min_gold += got
 		min_t += DT
 		if min_t >= 60.0:
@@ -137,8 +143,6 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		t += DT
 		if s.state == "failed":
 			falls += 1
-			if s.end_reason == "heroes":
-				fell += 1
 			s.start_castle(s.cc, s.map_index)
 		if s.map_index > top:
 			top = s.map_index
@@ -155,7 +159,7 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		var changed := false
 		# Rebuild when stuck: no new level for 8 minutes
 		if stuck_t >= 480.0 and top >= int(C.rebuild_min):
-			var g := int(int(float(C.rebuild_base) * pow(top - int(C.rebuild_min) + 1, float(C.rebuild_pow))) * spend)
+			var g := int(int(float(C.rebuild_flat) + float(C.rebuild_base) * pow(top - int(C.rebuild_min), float(C.rebuild_pow))) * spend)
 			ks += g
 			ks_total += g
 			rebuilds += 1
@@ -164,7 +168,7 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 			stuck_t = 0.0
 			top = 1
 			gold = float(C.start_gold)
-			var hs := 5 * int(ups.get("start", 0))
+			var hs := maxi(0, 5 * int(ups.get("start", 0)) - 1)
 			for id in fire:
 				levels[id] = 0
 			for id in pads + heroes:
@@ -201,13 +205,17 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 				var tier := int((C.pad_tiers if kind == "tower" else C.hero_tiers)[have.size()])
 				var pool: Array = []
 				for d in (B.towers if kind == "tower" else B.heroes):
-					if int(d.tier) == tier and not pads.has(d.id) and not heroes.has(d.id) and d.get("atk", 0) > 0:
+					if int(d.tier) == tier and not pads.has(d.id) and not heroes.has(d.id) and d.get("atk", 0) > 0 and (not have.is_empty() or not d.has("heal")):
 						pool.append(d.id)
+				var picks := OS.get_environment("EV_PICKS").split(",", false)
+				var wanted := pool.filter(func(id): return picks.has(str(id)))
+				if not wanted.is_empty():
+					pool = wanted
 				if not pool.is_empty():
 					gold -= float(costs[have.size()])
 					var pick: String = pool[rng.randi() % pool.size()]
 					have.append(pick)
-					levels[pick] = 5 * int(ups.get("start", 0))
+					levels[pick] = maxi(0, 5 * int(ups.get("start", 0)) - 1)
 					changed = true
 		while true:
 			cheapest = ""
@@ -240,4 +248,4 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		if changed:
 			setup.call(s.map_index, false)
 	marks.append("end:L%d" % (best / 100))
-	return {"best": best, "marks": " ".join(marks), "rebuilds": rebuilds, "first": first_reb, "falls": "%d (%d heroes fell)" % [falls, fell] if C.has("hunt") else str(falls), "hups": hups, "ks_total": ks_total, "pads": pads.size(), "heroes": heroes.size(), "pay": " ".join(pay), "gold_h": gold_total / (minutes / 60.0)}
+	return {"best": best, "marks": " ".join(marks), "rebuilds": rebuilds, "first": first_reb, "falls": str(falls), "hups": hups, "picks": ",".join((pads + heroes).map(func(id): return "%s %d" % [id, int(levels.get(id, 0))])), "ks_total": ks_total, "pads": pads.size(), "heroes": heroes.size(), "pay": " ".join(pay), "gold_h": gold_total / (minutes / 60.0)}

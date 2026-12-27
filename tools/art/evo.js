@@ -1,4 +1,4 @@
-// Stages: the evolved looks (approved by Wesley 2026-12-24). EV[id](p,t): troops t = diamond rank / 10 (0..5),
+// Stages: the evolved looks (approved by Wesley 2026-12-24; the Captain has his shield from the start, 2026-12-27). EV[id](p,t): troops t = diamond rank / 10 (0..5),
 // heroes t = stars (0..5). t = 0 is the drawing in units.js (the Slinger's is here). Loaded after units.js; same space (radius 1, facing up), same poses.
 // Ladder of materials, the same for every troop: cloth > leather > iron > steel > steel + gold > gold + light.
 const MAT=[null,'leather','iron','steel','steel','gold'],GOLD='gold';
@@ -30,7 +30,7 @@ const bowE=(p,x,y,r,t,c)=>arm(p,0,()=>{const wood=['wood','wood','leather','iron
    if(t>=3)p.sh(g=>{g.moveTo(x+s*(ex-.14),ey-.1);g.quadraticCurveTo(x+s*(ex+.34),ey+.12,x+s*(ex+.36),ey-.42);g.quadraticCurveTo(x+s*(ex+.04),ey-.32,x+s*(ex-.2),ey-.36);g.closePath()},t>=4?(t==5?'white':GOLD):'steel',{flat:1,lw:.1});
    if(t>=2){const A=Math.PI*(1.5+s*.2);p.ln(x+Math.cos(A)*(r-.13),y+Math.sin(A)*(r-.13),x+Math.cos(A)*(r+.13),y+Math.sin(A)*(r+.13),.13,t>=4?(t==5?'white':GOLD):'steel')}
    p.ln(x+s*ex,ey,x,y+.12+d,.06,t==5?'white':undefined)}
-  if(NOW.pose!='hit'){p.bar(x,y+.2+d,x,y-r-.3+e,.07,'wood');const k=t>=3?1.35:1;if(t>=4)p.glow(x,y-r-.4+e,.7,c,1);p.poly([[x-.15*k,y-r-.2+e],[x,y-r-.6*k+e],[x+.15*k,y-r-.2+e]],t==5?'white':t==4?c:'steel')}});
+  if(NOW.pose!='hit')arrowOn(p,x,y-r-.6*(t>=3?1.35:1)+e,y+.24+d,t)});
 const axeE=(p,x,y,l,s,t,c)=>arm(p,side(x),()=>axeAt(p,x,y,l,s,{f:t==5?GOLD:t==1?'iron':'steel',e:t==4?GOLD:t==5?'white':undefined,w:t>=3?'iron':'wood',two:t>=4,glow:t==5&&c}));
 const staffE=(p,x,y,l,c,t,o={})=>arm(p,1,()=>{const h=y-l-.25;p.bar(x,y+.9,x,h+.2,.13,t>=4?GOLD:t>=2?'iron':'wood');p.glow(x,h,1.1+t*.1,c,.8+t*.04);const m=t>=4?GOLD:t==3?'steel':t==2?'iron':'wood';
   if(t>=1&&t<3)p.arc(x,h,.36+t*.04,-.15,Math.PI+.15,.1,m);
@@ -89,7 +89,7 @@ const capeE=(p,f,w,l,trim)=>{cape(p,f,w,l);if(!trim)return;const g=p.g;g.save();
 const halo=(p,f,r=.74,n=0)=>{if(n)starSh(p,0,-.05,n,r*.86,r*1.32,f,{lw:.11});else p.arc(0,-.05,r,0,7,.13,f)};
 const orbit=(p,fn)=>{if(NOW.pose!='dead'&&NOW.pose!='fall')fn()};
 Object.assign(EV,{
- captain(p,t){const r=t>=1?'#e0483a':'red';if(t==5)wings(p,'white',1.25,-.2);capeE(p,r,1+t*.05,1.5+t*.07,t>=1&&GOLD);blade(p,.95,-.4,1.7+t*.1,.24+t*.022,{wide:t>=2,glow:t==5&&'fire',rune:t>=4?'fire':undefined,q:.32+t*.03,gem:t>=2&&'red',guard:t>=4?'white':GOLD});should(p,t>=4?GOLD:'steel');pads(p,1,{f:t>=4?'white':GOLD,r:.3+t*.02,x:.85});if(t>=1)for(const d of[-1,1])p.circ(d*.85,.02,.13,'red',{flat:1,lw:.08});hands(p,'steel');if(t>=3)shieldE(p,-.9,-.45,1.25,t==5?'red':'steel',4);
+ captain(p,t){const r=t>=1?'#e0483a':'red';if(t==5)wings(p,'white',1.25,-.2);capeE(p,r,1+t*.05,1.5+t*.07,t>=1&&GOLD);blade(p,.95,-.4,1.7+t*.1,.24+t*.022,{wide:t>=2,glow:t==5&&'fire',rune:t>=4?'fire':undefined,q:.32+t*.03,gem:t>=2&&'red',guard:t>=4?'white':GOLD});should(p,t>=4?GOLD:'steel');pads(p,1,{f:t>=4?'white':GOLD,r:.3+t*.02,x:.85});if(t>=1)for(const d of[-1,1])p.circ(d*.85,.02,.13,'red',{flat:1,lw:.08});hands(p,'steel');shieldE(p,-.92,-.5,t<2?1.1:t==2?1.18:1.25,t>=3&&t<5?'steel':'red',t>=3?4:t==2?2:0);
   head(p,()=>{if(t>=3)wingsHelm(p,t==5?GOLD:'white');helm(p,t>=4?GOLD:'steel',.52);plume(p,t==5?'white':r);if(t>=2)p.arc(0,-.08,.42,3.5,5.9,.1,t>=4?'white':GOLD)})},
  ranger(p,t){const g=t>=1?'#4f9a52':'green',c='#8dff7a';capeE(p,g,1.05+t*.04,1.55+t*.07,t>=1&&(t>=4?GOLD:'#c8e0a0'));if(t>=2){p.bar(-.62,.95,-.3,.35,.34,t>=4?GOLD:'leather');for(const q of[-.8,-.6])p.ln(q,1.05,q-.12,1.35,.13,'white')}bowE(p,0,-.55,1.3+t*.05,t,c);should(p,t>=4?g:'leather',.95);pads(p,t,{r:.26,x:.82,f:t<3?'leather':t<5?'steel':GOLD,gem:c});hands(p,t>=1?'leather':'skin',-.5,-.6,.3,-.4);
   head(p,()=>{if(t>=3)for(const d of[-1,1]){p.bar(d*.35,-.35,d*.85,-.7,.1,t==5?GOLD:'bone');p.bar(d*.62,-.54,d*.6,-.92,.09,t==5?GOLD:'bone')}hood(p,g,.56);p.sh(q=>{q.moveTo(.2,.1);q.quadraticCurveTo(.7,.3,.8,.95+t*.05);q.quadraticCurveTo(.4,.7,.2,.1)},t==5?c:'red',{flat:1});if(t>=2)p.arc(0,-.1,.38,3.3,6.1,.12,t>=4?GOLD:'steel');if(t>=4)p.circ(0,-.46,.13,c,{flat:1,lw:.07})})},

@@ -24,6 +24,9 @@ const GEM := Color("f0596a")
 const GREEN := Color("8fc673")
 const DIM := Color(0.75, 0.77, 0.8)
 const RED := Color("d85a48")
+## Top boxes of the battle (money left, level and orcs right): see-through so the fight shows (Wesley 2026-12-27).
+const HUD_PLATE := Color(0.05, 0.06, 0.07, 0.4)
+const HUD_EDGE := Color(1, 1, 1, 0.1)
 const SCROLL_DEADZONE := 28     # px a finger must move before the list scrolls
 const HOLD_DELAY := 0.4         # s before hold-to-buy starts repeating
 const HOLD_GAP_START := 0.3     # first gap between repeated buys
@@ -37,6 +40,7 @@ const TIPS := [
 ]
 
 var battle: BattleView
+var fps_lbl: Label         # test builds only, see _show_fps
 var title_font: Font
 var label_font: Font
 var gold_lbl: Label
@@ -79,6 +83,8 @@ var prestige_dot: Panel
 var _glory_seen := -1             # Glory when the Prestige tab was last open: the dot waits for more
 var choice_ui := ChoiceUI.new(self)
 var look := ShopLook.new(self)
+var thanks := Thanks.new(self)   # card and reaction of the screen after a real-money purchase
+var saver := BatterySaver.new(self)   # dims the screen after minutes without a touch
 var pass_lbl: Label
 var pass_dot: Control
 var event_btn: Button
@@ -95,7 +101,7 @@ var _hold_t := 0.0
 var _hold_gap := HOLD_GAP_START
 var chat_bar: Button
 var chat_bar_text: RichTextLabel
-var chat_badge: Label
+var chat_dock: ChatDock      # bar or bubble over the battle (also used by the event screen)
 var _packs: Control = null      # first diamond pack in the shop list
 var chat_ui: ChatUI = null
 var event_ui: EventUI = null
@@ -186,6 +192,7 @@ func _ready() -> void:
 	if banner.visible:
 		Ads.show_banner()
 
+	add_child(saver)
 	_boost_offer_until = _now() + float(Game.B.boost.offer_seconds)
 	Game.changed.connect(_update_dynamic)
 	Game.offline_ready.connect(_on_offline_ready)
@@ -303,12 +310,27 @@ func _build_hud() -> void:
 	tip_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	battle.add_child(tip_lbl)
 	_build_chat_bar()
+	if Game.DEV_TOOLS:
+		fps_lbl = _outlined(_label("", 17))
+		fps_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fps_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		fps_lbl.z_index = 60   # over the event screen too
+		add_child(fps_lbl)
+
+
+## Test builds only: frames per second, units on the field and ms per battle step, at the right end of
+## the life bar (of the main game or the event).
+func _show_fps() -> void:
+	var s: BattleSim = Events.sim if Events.viewing and Events.sim != null else battle.sim
+	fps_lbl.text = "%d fps · %d · %.1f ms" % [int(Engine.get_frames_per_second()), s.units.size(), s.step_ms]
+	fps_lbl.size = Vector2(300, 24)
+	fps_lbl.position = Vector2(size.x - 320.0, battle.get_global_rect().end.y - global_position.y + 13.0)
 
 
 ## Dark plate at the top right: icons with numbers (level, map) and the orcs under them. Its labels are metas.
 func _plate(on: Control, y: float, ids: Array) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := _box(Color(0.05, 0.06, 0.07, 0.8), 10)
+	var s := _box(HUD_PLATE, 10, HUD_EDGE)
 	s.set_content_margin_all(8)
 	s.content_margin_left = 14
 	s.content_margin_right = 14
@@ -329,9 +351,11 @@ func _plate(on: Control, y: float, ids: Array) -> PanelContainer:
 	v.add_child(h)
 	for id in ids:
 		var st := _stat_box(id, 28, 36)
+		_outlined(st.get_child(1))
 		h.add_child(st)
 		p.set_meta(id, st.get_child(1))
 	var o := _stat_box("orcs", 24, 34)
+	_outlined(o.get_child(1))
 	o.alignment = BoxContainer.ALIGNMENT_END
 	v.add_child(o)
 	p.set_meta("orcs", o.get_child(1))
@@ -372,9 +396,9 @@ func _process(delta: float) -> void:
 		_ads_offer_due = false
 		_no_ads_offer()
 	gold_lbl.text = Game.fmt(Game.gold)
-	gem_lbl.text = Game.grouped(Game.diamonds)
+	gem_lbl.text = Game.grouped(Game.diamonds - thanks.gem_lag)
 	glory_lbl.text = Game.grouped(Game.points)
-	sigil_lbl.text = Game.grouped(Game.sigils)
+	sigil_lbl.text = Game.grouped(Game.sigils - thanks.sigil_lag)
 	level_lbl.text = str(Game.level())
 	map_lbl.text = str(Game.map)
 	orcs_lbl.text = "%d / %d" % [s.kills, s.kill_target]
@@ -386,14 +410,14 @@ func _process(delta: float) -> void:
 	# offer for a minute after opening/returning to the app; always while a boost runs
 	boost_btn.visible = left > 0 or _now() < _boost_offer_until
 	daily_dot.visible = Game.daily_ready()
-	banner.visible = not Game.no_ads()
-	chat_bar.visible = Chat.show_chat
-	chat_badge.get_parent().visible = Chat.unread > 0
+	banner.visible = not Game.no_ads() or thanks.hold_banner
 	_process_hold(delta)
 	_pulse_event_btn()
 	_refresh_t += delta
 	if _refresh_t > 0.25:
 		_refresh_t = 0.0
+		if fps_lbl != null:
+			_show_fps()
 		if s.kills < _last_kills:
 			_last_kills = 0
 		if s.kills > _last_kills:
@@ -405,6 +429,8 @@ func _process(delta: float) -> void:
 			Game.hero_pass.rolled = false
 			_toast(tr("New season! The rewards you had not claimed were added."))
 		pass_dot.visible = Game.hero_pass.any_ready()
+		Glow.lit(pass_dot.get_parent(), Game.hero_pass.bought)   # the pass is on until the season ends
+		Glow.chip(self, gold_lbl.get_parent().get_parent(), roundi(Game.gold_mult()))
 		if tab == "prestige" or Game.points < _glory_seen:
 			_glory_seen = Game.points
 		prestige_dot.visible = Game.points > _glory_seen and Game.can_buy_glory_up()
@@ -436,59 +462,15 @@ func _process(delta: float) -> void:
 
 ## Live chat bar over the bottom of the lane: the last 2 messages and an unread count. Tap to open.
 func _build_chat_bar() -> void:
-	chat_bar = _button("", 20)
-	chat_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	chat_bar.offset_left = 12
-	chat_bar.offset_right = -12
-	chat_bar.offset_top = -104
-	chat_bar.offset_bottom = -10
-	for st in ["normal", "hover", "pressed", "focus"]:
-		chat_bar.add_theme_stylebox_override(st, _box(Color(0.05, 0.06, 0.07, 0.8), 14))
-	chat_bar.pressed.connect(open_chat)
-	battle.add_child(chat_bar)
-	_place_icon(chat_bar, "chat", Rect2(14, 25, 44, 44))
-	chat_bar_text = RichTextLabel.new()
-	chat_bar_text.bbcode_enabled = true
-	chat_bar_text.scroll_active = false
-	chat_bar_text.autowrap_mode = TextServer.AUTOWRAP_OFF
-	chat_bar_text.clip_contents = true
-	chat_bar_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chat_bar_text.add_theme_font_size_override("normal_font_size", 22)
-	chat_bar_text.add_theme_font_size_override("bold_font_size", 22)
-	chat_bar_text.set_anchors_preset(Control.PRESET_FULL_RECT)
-	chat_bar_text.offset_left = 70
-	chat_bar_text.offset_right = -64
-	chat_bar_text.offset_top = 14
-	chat_bar_text.offset_bottom = -8
-	chat_bar.add_child(chat_bar_text)
-	var dot := Panel.new()
-	dot.add_theme_stylebox_override("panel", _box(RED, 20))
-	dot.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	dot.position = Vector2(-56, -20)
-	dot.size = Vector2(44, 40)
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chat_bar.add_child(dot)
-	chat_badge = _label("", 20)
-	chat_badge.set_anchors_preset(Control.PRESET_FULL_RECT)
-	chat_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	chat_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	dot.add_child(chat_badge)
-	Chat.messages_changed.connect(_update_chat_bar)
-	_update_chat_bar()
+	chat_dock = ChatDock.new(self)
+	battle.add_child(chat_dock)
+	chat_bar = chat_dock.bar
+	chat_bar_text = chat_dock.text
 
 
 func _update_chat_bar() -> void:
-	if chat_bar_text == null:
-		return
-	chat_badge.text = str(Chat.unread) if Chat.unread < 99 else "99+"
-	var shown := Chat.visible_msgs().filter(func(x): return not x.get("hidden", false))
-	var lines: Array = []
-	for msg in shown.slice(maxi(0, shown.size() - 2)):
-		lines.append("[b][color=%s]%s[/color][/b] %s" % [ChatUI.name_color(str(msg.u)), ChatUI.esc(str(msg.n)), ChatUI.esc(Chat.mask(str(msg.t)))])
-	if lines.is_empty():
-		lines.append(tr("Chat is offline") if not Chat.online else (tr("Connecting...") if not Chat.connected else tr("No messages yet. Say hello!")))
-		lines.append("[color=#9ea3aa]%s[/color]" % tr("Tap to open the chat"))
-	chat_bar_text.text = "\n".join(lines)
+	if chat_dock != null:
+		chat_dock.refresh()
 
 
 func open_chat() -> void:
@@ -551,6 +533,7 @@ static func _clock(sec: float) -> String:
 
 func _on_tab(t: String) -> void:
 	tab = t
+	thanks.seen(t)
 	Game.ui_tab = t
 	Analytics.event("tab_open", {"tab": t, "map": Game.map})
 	Analytics.crash_log("tab " + t)
@@ -896,7 +879,7 @@ func _troop_popup(t: Dictionary) -> void:
 	var lv_l := _label("", 28)
 	var bar := _level_bar(Color("8f6fe0"))
 	var v := _unit_card(t, "troop", ["steel", "bronze", "steel", "gold", "lux", "supreme"][stage], [lv_l, bar])
-	var tiles := StatTiles.make(self, true)
+	var tiles := StatTiles.make(self, t, true)
 	v.add_child(tiles)
 	var most := int(Game.B.gem_upgrade.max)
 	var at := func(r: int) -> Dictionary:
@@ -921,7 +904,9 @@ func _troop_popup(t: Dictionary) -> void:
 			Game.setup_sim(battle.sim)
 			if Art.stage_of(t.id) != stage:
 				_troop_popup(t)   # a new look: the head takes its colour
-			_update_dynamic())
+				tiles = popup.find_children("*", "StatTiles", true, false)[0]
+			_update_dynamic()
+			_shine_card(tiles))
 	_pop_dyn.append(func():
 		var r := Game.troop_rank(t.id)
 		var c := Game.rank_cost(t.id)
@@ -951,7 +936,14 @@ func _unit_card(d: Dictionary, kind: String, colour: String, under: Array) -> VB
 	var v := look.popup(tr(d.name), colour, "card", {"pic": pic, "left": 214.0, "h": 206.0, "under": under})
 	_role_hint(pic)
 	v.set_meta("pic", pic)
+	popup.set_meta("shine_head", v.get_parent().get_parent().get_child(0))   # the coloured head
 	return v
+
+
+## The short shine of a card whose unit went up with Glory or diamonds: its head and its numbers.
+func _shine_card(tiles: StatTiles) -> void:
+	if popup != null and popup.has_meta("shine_head") and is_instance_valid(tiles):
+		Glow.shine(popup.get_meta("shine_head"), tiles.get_children().map(func(p): return p.get_meta("text")) + tiles.get_children())
 
 
 ## Colour of the card's head by rarity.
@@ -1031,6 +1023,7 @@ func _slot_button() -> Button:
 ## Heroes / towers, one row each. Up to 3 join the battle; a new choice starts on the next map.
 func _build_squad(defs: Array, icon_id: String) -> void:
 	var head := _stat_box(icon_id, 28, 42)
+	head.set_meta("hint", icon_id + "_on")
 	head_box.add_child(head)
 	_dyn.append(func():
 		var n := 0
@@ -1056,7 +1049,9 @@ func _squad_row(d: Dictionary) -> Control:
 	row.icon.locked = not owned
 	if owned:
 		_paint(b, BTN_GLORY)
-		b.pressed.connect(func(): Game.level_squad(d))
+		b.pressed.connect(func():
+			if Game.level_squad(d):
+				row.shine())
 	else:
 		_paint(b, BTN_GEM)
 		b.pressed.connect(_squad_popup.bind(d))
@@ -1116,7 +1111,8 @@ func _squad_stats(d: Dictionary) -> Array:
 	items.append(["range", Game.num(float(ld.range))])
 	if float(d.atk) > 0:
 		var share := int(float(d.share) * 100.0 * gk * k * (1.0 + float(Game.B.prestige.share_per_level) * lv))
-		items.append(["damage", "%s + %d%%" % [Game.fmt(float(d.atk) * mult * k), share], "army"])
+		var own := Game.fmt(float(d.atk) * mult * k)
+		items.append(["damage", "%s + %d%%" % [own, share], "army"] if share > 0 else ["damage", own])
 	if Game.B.get("level_gains", {}).get(str(d.id), {}).has("atk_speed"):
 		items.append(["attackspeed", "%.2f/s" % (1.0 / float(ld.cd))])
 	# what this unit's level adds to the whole army's damage and life right now
@@ -1139,7 +1135,7 @@ func _squad_popup(d: Dictionary) -> void:
 		under.push_front(row)
 	var v := _unit_card(d, "hero" if hero else "tower", _tier_look(d), under)
 	(v.get_meta("pic") as UnitIcon).locked = not owned
-	var tiles := StatTiles.make(self, hero)
+	var tiles := StatTiles.make(self, d, hero)
 	v.add_child(tiles)
 	_pop_dyn.append(func():
 		var lv := Game.squad_level(d)
@@ -1163,6 +1159,7 @@ func _squad_popup(d: Dictionary) -> void:
 	if hero:
 		if owned:
 			var ob := _label(tr("Owned bonus +%d%%") % int(round(HeroPowers.owned_bonus(Game.B, Game.stars(d)) * 100.0)), 20)
+			ob.name = "owned_bonus"
 			ob.add_theme_color_override("font_color", GREEN)
 			ob.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(ob)
@@ -1175,7 +1172,9 @@ func _squad_popup(d: Dictionary) -> void:
 		return
 	var up := _button("", 32)
 	_paint(up, BTN_GLORY)
-	up.pressed.connect(func(): Game.level_squad(d))
+	up.pressed.connect(func():
+		if Game.level_squad(d):
+			_shine_card(tiles))
 	var why := look.note(v, "")
 	why.add_theme_font_size_override("font_size", 20)
 	_pop_dyn.append(func():
@@ -1280,13 +1279,33 @@ func _stars_box(d: Dictionary) -> PanelContainer:
 		_paint(up, BTN_GEM)
 		_side_icon(up, "sigil", 36)
 		up.disabled = Game.sigils < cost
-		up.pressed.connect(func():
-			if Game.star_up(d):
-				_toast(tr("%s reached star %d") % [tr(d.name), Game.stars(d)])
-				_refresh()
-				_squad_popup(d))
+		up.pressed.connect(func(): _star_up(d, up))
 		foot.add_child(up)
 	return p
+
+
+## Buys the next star of a hero and celebrates it over the whole screen (star_party.gd). The card behind
+## keeps the old look until the screen is dark.
+func _star_up(d: Dictionary, b: Control) -> StarParty:
+	var pic: UnitIcon = popup.find_children("*", "UnitIcon", true, false)[0]
+	var line: Array = popup.find_children("*", "HeroStar", true, false)
+	pic.hold = Game.stars(d)
+	if not Game.star_up(d):
+		pic.hold = -1
+		return null
+	var party := StarParty.new(self, d, Game.stars(d))
+	party.from = b.get_global_rect().get_center() - global_position
+	party.slot = (line[Game.stars(d) - 1] as Control).get_global_rect().get_center() - global_position
+	party.behind = func():
+		_refresh()
+		_squad_popup(d)
+		move_child(party, -1)
+	party.done = func():
+		if popup != null and popup.has_meta("shine_head"):
+			Glow.shine(popup.get_meta("shine_head"), popup.find_children("owned_bonus", "Label", true, false))
+	add_child(party)
+	party.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return party
 
 
 func _cost_button(what: String, icon_id: String, cost: int, face: Color, off: bool, fs := 26) -> Button:
@@ -1390,7 +1409,7 @@ func _power(d: Dictionary) -> Array:
 		items.append(["slow", "-" + Game.pct(float(d.slow))])
 	if d.has("spikes"):
 		items.append(["chain", str(int(d.spikes))])  # spikes per volley, each hits an orc
-	if d.has("splash") or d.has("spikes"):
+	if d.has("splash") or (d.has("spikes") and not d.has("slow")):   # the ice only goes to the orcs it hits
 		items.append(["area", Game.num(float(d.get("splash", d.range)))])  # how wide the hit is, in S like the range
 	if d.has("chain"):
 		items.append(["chain", "+%d" % int(d.chain)])
@@ -1499,15 +1518,15 @@ func _build_shop() -> void:
 func _buy_item(item: Dictionary) -> void:
 	_close_popup()
 	if Game.shop_buy(item):
-		_toast(tr("Name change ticket added") if item.has("name_tickets") else tr("Thank you! Diamonds added"))
 		_refresh()
+		thanks.item(item)
 
 
 ## What a real-money item gives, diamonds last (Wesley, 2026-12-23).
 func _item_gets(item: Dictionary) -> Array:
 	var a: Array = []
 	if item.has("boost_hours"):
-		a.append(["boost", tr("%d h") % int(item.boost_hours)])
+		a.append(["boost", tr("%d h") % int(item.boost_hours), Glossary.boost_words(int(item.boost_hours))])
 	if int(item.get("diamonds", 0)) > 0:
 		a.append(["diamond", "+" + Game.grouped(int(item.diamonds))])
 	return a
@@ -1698,8 +1717,7 @@ func _on_map_ended(cleared: bool) -> void:
 		var up := Game.level() > level
 		var band := ResultBand.new(self, true, tr("LEVEL %d!") % Game.level() if up else tr("VICTORY!"),
 			tr("Map %d cleared") % done, "level" if up else "army")
-		if Game.diamonds > gems:
-			band.add_prize(self, "diamond", "+%d" % (Game.diamonds - gems))
+		band.add_prize(self, battle.won_gold, Game.diamonds - gems, roundi(Game.gold_mult()))
 		ResultBand.show_on(battle, band, 1.5)
 		await get_tree().create_timer(1.2).timeout
 		battle.start()
@@ -1995,7 +2013,7 @@ func _troop_choice_popup() -> void:
 	var opts: Array = []
 	for id in Game.troop_offer:
 		var t := Game.troop_def(id)
-		var stats := [["damage", Game.fmt(float(t.atk))], ["life", Game.fmt(float(t.hp))], ["rate", "%.2f" % float(t.rate)]]
+		var stats := [["damage", _amount(float(t.atk))], ["life", _amount(float(t.hp))], ["rate", "%.2f/s" % float(t.rate)]]
 		opts.append([t, false, false, stats, func():
 			Game.pick_troop(id)
 			Game.setup_sim(battle.sim)
@@ -2044,6 +2062,27 @@ func _menu_popup() -> void:
 	alert.toggled.connect(Alerts.set_wanted)
 	Alerts.changed.connect(alert.set_pressed_no_signal)
 	v.add_child(alert)
+
+	# battery saver: name, what it does and its switch
+	var bat := HBoxContainer.new()
+	bat.add_theme_constant_override("separation", 14)
+	v.add_child(bat)
+	bat.add_child(_icon("battery", 48))
+	var bat_txt := VBoxContainer.new()
+	bat_txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bat_txt.add_theme_constant_override("separation", 2)
+	bat.add_child(bat_txt)
+	bat_txt.add_child(_label(tr("Save battery"), 22))
+	var bat_sub := _label(tr("After %d min without a touch the screen dims, after %d min it goes black. The battle goes on.")
+		% [int(Game.B.battery.dim_s) / 60, int(Game.B.battery.black_s) / 60], 18)
+	bat_sub.modulate = DIM
+	bat_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bat_txt.add_child(bat_sub)
+	var bat_sw := CheckButton.new()
+	bat_sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bat_sw.button_pressed = saver.enabled()
+	bat_sw.toggled.connect(saver.set_enabled)
+	bat.add_child(bat_sw)
 
 	var dbg := CheckButton.new()
 	dbg.text = tr("Show target and movement lines")
@@ -2297,17 +2336,25 @@ func _glossary_popup() -> void:
 
 
 ## Tapping c shows the name and meaning of its icon for a moment. A drag still scrolls the list.
-func _hint_on(c: Control, id: String) -> void:
+## id: an icon, or a place of Glossary.places() where the icon alone says too little. words: [name,
+## meaning] of its own, for texts with numbers. A tap on a button inside c is only the button's.
+func _hint_on(c: Control, id: String, words := []) -> void:
 	id = Art.coin_id(id)
 	c.set_meta("hint", id)
+	if not words.is_empty():
+		c.set_meta("hint_words", words)
 	c.mouse_filter = Control.MOUSE_FILTER_PASS
 	var from := [Vector2.INF]
 	c.gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed:
 				from[0] = e.global_position
-			elif from[0].distance_to(e.global_position) < SCROLL_DEADZONE:
+			elif from[0].distance_to(e.global_position) < SCROLL_DEADZONE and not _on_button_in(c, e.global_position):
 				_show_hint(c, str(c.get_meta("hint", id))))
+
+
+func _on_button_in(c: Control, at: Vector2) -> bool:
+	return c.find_children("*", "BaseButton", true, false).any(func(b): return b.is_visible_in_tree() and b.get_global_rect().has_point(at))
 
 
 func _show_hint(at: Control, id: String) -> void:
@@ -2315,7 +2362,9 @@ func _show_hint(at: Control, id: String) -> void:
 		hint_box.queue_free()
 	if _names.is_empty():
 		_names = Glossary.new().by_id()
-	if not _names.has(id):
+		_names.merge(Glossary.new().places())
+	var words: Array = at.get_meta("hint_words", _names.get(id, []))
+	if words.is_empty():
 		return
 	var p := PanelContainer.new()
 	hint_box = p
@@ -2327,7 +2376,7 @@ func _show_hint(at: Control, id: String) -> void:
 	p.add_child(v)
 	add_child(p)
 	for i in 2:
-		var l := _label(_names[id][i], [28, 22][i])
+		var l := _label(words[i], [28, 22][i])
 		l.add_theme_color_override("font_color", [Color("14171b"), Color("454b52")][i])
 		v.add_child(l)
 		l.custom_minimum_size.x = minf(ceilf(l.get_minimum_size().x) + 4.0, 440.0)
@@ -2628,11 +2677,46 @@ func _place_icon(on: Control, id: String, r: Rect2) -> TextureRect:
 	return t
 
 
-## Icon left of a button's text (what it costs or does).
+## Icon right before a button's text (what it costs or does), the two together in the middle
+## (Wesley, 2026-12-26). A Button only puts its icon at the edge, so an empty one keeps the room there,
+## which also puts the text where it belongs, and _draw_side_icon paints the real one beside the text.
 func _side_icon(b: Button, id: String, px := 46) -> void:
-	b.icon = Art.icon(id)
+	if _no_icon == null:
+		_no_icon = ImageTexture.create_from_image(Image.create_empty(88, 88, false, Image.FORMAT_RGBA8))
+	if not b.has_meta("side_icon"):
+		b.add_theme_constant_override("h_separation", 8)
+		b.draw.connect(_draw_side_icon.bind(b))
+	if str(b.get_meta("side_icon", "")) != id:
+		b.set_meta("side_icon", id)
+		b.queue_redraw()
+	b.icon = _no_icon
 	b.add_theme_constant_override("icon_max_width", px)
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
+var _no_icon: ImageTexture
+
+
+func _draw_side_icon(b: Button) -> void:
+	if b.icon != _no_icon:   # taken off: "Max"
+		return
+	b.draw_texture_rect(Art.icon(str(b.get_meta("side_icon"))), side_icon_rect(b), false,
+		b.get_theme_color("icon_disabled_color") if b.disabled else Color.WHITE)
+
+
+## Where the icon of _side_icon stands on its button.
+func side_icon_rect(b: Button) -> Rect2:
+	var px := float(b.get_theme_constant("icon_max_width"))
+	var gap := float(b.get_theme_constant("h_separation"))
+	var sb := b.get_theme_stylebox({BaseButton.DRAW_PRESSED: "pressed", BaseButton.DRAW_HOVER_PRESSED: "pressed", BaseButton.DRAW_DISABLED: "disabled"}.get(b.get_draw_mode(), "normal"))
+	var left := sb.get_margin(SIDE_LEFT)
+	var top := sb.get_margin(SIDE_TOP)
+	var room := b.size - Vector2(left + sb.get_margin(SIDE_RIGHT), top + sb.get_margin(SIDE_BOTTOM))
+	var w := px
+	if b.text != "":
+		var wrap := room.x - px - gap if b.autowrap_mode != TextServer.AUTOWRAP_OFF else -1.0
+		w += gap + b.get_theme_font("font").get_multiline_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, wrap, b.get_theme_font_size("font_size")).x
+	return Rect2(left + maxf(0.0, (room.x - w) / 2.0), top + (room.y - px) / 2.0, px, px)
 
 
 ## Tab at the bottom: only its icon.
@@ -2640,7 +2724,9 @@ func _tab_button(id: String, px := 72) -> Button:
 	var b := _button("", 20)
 	b.custom_minimum_size = Vector2(0, 96)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_side_icon(b, id, px)
+	b.icon = Art.icon(id)
+	b.add_theme_constant_override("icon_max_width", px)
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return b
 
@@ -2658,7 +2744,7 @@ func set_price(b: Button, text: String) -> void:
 ## Dark plate with an icon and a number, over the battle.
 func _chip(id: String, l: Label) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := _box(Color(0.05, 0.06, 0.07, 0.8), 10)
+	var s := _box(HUD_PLATE, 10, HUD_EDGE)
 	s.set_content_margin_all(6)
 	s.content_margin_right = 16
 	p.add_theme_stylebox_override("panel", s)
@@ -2669,6 +2755,7 @@ func _chip(id: String, l: Label) -> PanelContainer:
 	p.add_child(h)
 	h.add_child(_icon(id, 40))
 	l.remove_theme_font_override("font")
+	_outlined(l)
 	h.add_child(l)
 	return p
 

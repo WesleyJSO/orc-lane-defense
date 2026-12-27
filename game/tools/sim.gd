@@ -13,7 +13,7 @@ extends SceneTree
 ## e.g. free player with dailies: -- 60 free_gems=25 ; paying player: -- 60 pay=20 free_gems=25
 
 const RESET_SLOW := 150.0
-const DT := 0.08  # coarser than the game (1/60) to keep CI runs short
+const DT := BattleSim.STEP  # the game's own step: at 0.08 s armies came out weaker (47.8 against 49.5 maps, 2026-12-27)
 
 var B: Dictionary
 var gold := 20.0
@@ -124,6 +124,8 @@ func _init() -> void:
 		print("map %3d  %-8s %-7s %-5s %4.0fs  total %5.1f min  gold %s  gems %d  pts %d  resets %d" % [m, s.layout.get("id", "lane"), s.state, s.end_reason, t, total / 60.0, _fmt(gold), gems, points, resets])
 		var slow := t > RESET_SLOW
 		if s.state == "cleared":
+			var win := s.take_win()
+			gold += float(win[0]) * (1.0 + _up("gold"))
 			fails_row = 0
 			m += 1
 			if m > best:
@@ -224,7 +226,9 @@ func _up_def(id: String) -> Dictionary:
 
 
 func _up(id: String) -> float:
-	return float(steps.get(id, _up_def(id).step)) * int(up_lv.get(id, 0))
+	var n := int(up_lv.get(id, 0))
+	var step := float(steps.get(id, _up_def(id).step))
+	return 0.0 if n == 0 else (step if steps.has(id) else float(_up_def(id).get("first", step))) + step * (n - 1)
 
 
 ## Glory for the next level of an upgrade, -1 at the top.

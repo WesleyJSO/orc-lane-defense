@@ -1,43 +1,55 @@
-# Event balance sim only (faster than test.yml): free player against each event offer, in parallel.
-# Runs on a push that changes the sim or this file, or by hand. Log: branch `ci-event-sim`, sim.log.
+# Event balance: a base commit (old) against this one (new), free player, the same 6 seeds.
+# Runs on a push that changes this file.
+# Results: notices of each job (GET check-runs/{id}/annotations).
 name: event-sim
 on:
   push:
     branches: ["claude/**"]
-    paths: [game/tools/event_sim.gd, .github/workflows/event-sim.yml]
+    paths: [.github/workflows/event-sim.yml]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: event-sim-${{ github.ref }}
   cancel-in-progress: true
+env:
+  BASE: ""            # commit to compare with; "" = only this commit
+  # versions to run per event: old new, or a what-if as g1.2 (strength_growth) or g1.2_h0.4 (hp_mult too)
+  siege: "new"
+  horde: "new"
+  hunt: "new"
 jobs:
   sim:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        type: [siege, horde, hunt]
+        seed: [7, 11, 23, 31, 47, 59]
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
       - uses: actions/cache@v4
         with:
           path: ~/godot-editor
           key: godot-editor-4.8-stable
       - name: Sim
+        env:
+          TYPE: ${{ matrix.type }}
+          EV_SEED: ${{ matrix.seed }}
         run: |
           G=~/godot-editor/godot
-          cd game && ($G --headless --import > /dev/null 2>&1 || true)
-          cat > /tmp/jobs <<'J'
-          0 hunt 180 1 '{}' '{}'
-          0 hunt 180 1 '{"strength_growth":1.22}' '{"hp":4000,"atk":7}'
-          0 hunt 180 5 '{"strength_growth":1.22}' '{"hp":4000,"atk":7}'
-          0 hunt 180 1 '{"strength_growth":1.21}' '{"hp":4000,"atk":7}'
-          0 hunt 180 5 '{"strength_growth":1.21}' '{"hp":4000,"atk":7}'
-          0 hunt 180 1 '{"strength_growth":1.23}' '{"hp":3000,"atk":5}'
-          0 hunt 180 5 '{"strength_growth":1.23}' '{"hp":3000,"atk":5}'
-          0 hunt 180 2 '{"strength_growth":1.22}' '{"hp":4000,"atk":7}'
-          J
-          xargs -P 4 -L 1 sh -c 'EV_SKIP=$0 EV_CFG=$4 EV_HUNT=$5 timeout 2000 '$G' --headless --script res://tools/event_sim.gd -- $1 $2 $3 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error" | sed "s/\$/ hunt=$5/"' < /tmp/jobs | tee ../sim.log
-      - name: Publish log
-        if: always()
-        run: |
-          mkdir logs && cd logs && git init -q && cp ../sim.log . ; git add . && git -c user.name=ci -c user.email=ci@local commit -qm "event sim ${{ github.sha }} ${{ job.status }}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:ci-event-sim
+          VERSIONS=${!TYPE}
+          (cd game && ($G --headless --import > /dev/null 2>&1 || true))
+          if [ -n "$BASE" ]; then
+            git worktree add -q ../old $BASE
+            (cd ../old/game && ($G --headless --import > /dev/null 2>&1 || true))
+          fi
+          for v in $VERSIONS; do
+            d=game; [ $v = old ] && d=../old/game
+            cfg=""; case $v in g*) w=${v#g}; cfg="{\"strength_growth\": ${w%_h*}"; [ $w != ${w%_h*} ] && cfg="$cfg, \"hp_mult\": ${w#*_h}"; cfg="$cfg}";; esac
+            (cd $d && EV_CFG=$cfg timeout 3000 $G --headless --script res://tools/event_sim.gd -- $TYPE 180 1 2>&1 | grep -E "^EVENT|SCRIPT ERROR|Parse Error" | sed "s/^EVENT/$v $EV_SEED/; s/, speed.*picks/, picks/" > /tmp/$v.log) &
+          done
+          wait
+          for v in $VERSIONS; do echo "::notice::$(tr '\n' ';' < /tmp/$v.log | cut -c1-900)"; done
