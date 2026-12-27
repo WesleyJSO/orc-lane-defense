@@ -289,7 +289,8 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 		want = up.angle_to(Camp.centre(sim) - Vector2(u.x, u.y))  # beating on the bonfire
 	u.ang = lerp_angle(float(u.get("ang", 0.0)), want, 0.15)
 	u.gait = float(u.get("gait", float(u.id) * 0.37)) + (v.length() * get_process_delta_time() / STRIDE if not paused else 0.0)
-	var grow := Art.body_of(u, sim.mode == "castle") / Art.body(u.def.id)
+	var body := Art.body_of(u, sim.mode == "castle")
+	var grow := body / Art.body(u.def.id)
 	var tint: Color = COLD if u.slow > 0.0 or _frozen(u) else Color.WHITE  # slowed and frozen ones are icy
 	var at := to_screen(u.x, u.y)
 	var pose := _pose(u, walking)
@@ -333,7 +334,7 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 		var there := at + Vector2.UP.rotated(u.ang) * step * sc
 		Art.draw_unit(self, u.def, u.team, there, sc * grow, u.ang + turn, tint, pose, blow.get("flip", false))
 		if not blow.is_empty():
-			Melee.draw(self, u, blow, there, at, Art.body_of(u, sim.mode == "castle"), sc)
+			Melee.draw(self, u, blow, there, at, body, sc)
 	if float(u.hp) < float(u.get("seen_hp", u.hp)) - 0.01:
 		u.hurt_at = now
 		if now - float(u.get("hit_at", -9.0)) > HIT_TIME:

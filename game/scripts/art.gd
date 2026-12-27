@@ -48,11 +48,28 @@ static func _sheet(id: String) -> Texture2D:
 	return _sheets[id]
 
 
+static var _frame_stages: Dictionary = {}   # stage_of, asked once per unit kind and drawn frame
+static var _stages_at := -1
+
+static func _stage_now(id: String) -> int:
+	var f := Engine.get_process_frames()
+	if f != _stages_at:
+		_stages_at = f
+		_frame_stages.clear()
+	if not _frame_stages.has(id):
+		_frame_stages[id] = stage_of(id)
+	return _frame_stages[id]
+
+
+static var _bodies: Dictionary = {}
+
 ## Drawn body radius of a unit in S, from the size map (data/unit_sizes.json). Collisions use def.r.
 static func body(id: String) -> float:
-	if _sizes.is_empty():
-		_sizes = JSON.parse_string(FileAccess.get_file_as_string("res://data/unit_sizes.json"))
-	return float(_sizes.base) * float(_sizes.pct.get(id, 100)) / 100.0
+	if not _bodies.has(id):
+		if _sizes.is_empty():
+			_sizes = JSON.parse_string(FileAccess.get_file_as_string("res://data/unit_sizes.json"))
+		_bodies[id] = float(_sizes.base) * float(_sizes.pct.get(id, 100)) / 100.0
+	return _bodies[id]
 
 
 ## Drawn body radius of a unit in battle: heroes on the main lane are a bit bigger.
@@ -85,7 +102,7 @@ static func _sprite(ci: CanvasItem, id: String, c: Vector2, r: float, ang := 0.0
 ## Draw a unit whose ground centre is c (screen px). team > 0 = player, < 0 = orc (turned around).
 ## flip = mirrored (a blow with the left hand).
 static func draw_unit(ci: CanvasItem, def: Dictionary, team: int, c: Vector2, sc: float, turn := 0.0, tint := Color.WHITE, pose := STAND, flip := false) -> void:
-	var p: Array = _pictures(def.id, stage_of(def.id) if team > 0 else 0)
+	var p: Array = _pictures(def.id, _stage_now(def.id) if team > 0 else 0)
 	var half: float = p[2][pose] * sc
 	ci.draw_set_transform(c, turn + (PI if team < 0 else 0.0), Vector2(-1.0 if flip else 1.0, 1.0))
 	ci.draw_texture_rect_region(p[0], Rect2(-half, -half, half * 2.0, half * 2.0), p[1][pose], tint)
