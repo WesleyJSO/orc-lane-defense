@@ -1,0 +1,61 @@
++ sudo apt-get update -qq
++ sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
++ G=/home/runner/godot-editor/godot
++ git worktree add -q ../old ac2b3fe
++ mkdir -p ../old/game/tools/perf
++ cp game/tools/perf/perf.gd game/tools/perf/perf.tscn game/tools/perf/perf_view.gd ../old/game/tools/perf/
++ for d in game ../old/game
++ /home/runner/godot-editor/godot --headless --path game --import
++ for d in game ../old/game
++ /home/runner/godot-editor/godot --headless --path ../old/game --import
++ for r in 1 2
++ for d in ../old/game game
++ echo 'PERF == ../old/game'
+PERF == ../old/game
++ timeout 200 xvfb-run -a -s '-screen 0 800x1000x24' /home/runner/godot-editor/godot --path ../old/game --audio-driver Dummy --resolution 360x780 res://tools/perf/perf.tscn
++ grep -E 'PERF|ERROR'
+PERF rank 0 melee-only false units 330  draw 2.87 ms  render cpu 0.09 ms  draw calls 82  texture mem 89 MB
+PERF rank 0 melee-only true units 330  draw 2.82 ms  render cpu 0.08 ms  draw calls 69  texture mem 89 MB
+PERF rank 30 melee-only false units 330  draw 2.99 ms  render cpu 0.11 ms  draw calls 236  texture mem 133 MB
+PERF rank 30 melee-only true units 330  draw 2.81 ms  render cpu 0.10 ms  draw calls 223  texture mem 133 MB
++ for d in ../old/game game
++ echo 'PERF == game'
+PERF == game
++ grep -E 'PERF|ERROR'
++ timeout 200 xvfb-run -a -s '-screen 0 800x1000x24' /home/runner/godot-editor/godot --path game --audio-driver Dummy --resolution 360x780 res://tools/perf/perf.tscn
+PERF rank 0 melee-only false units 330  draw 3.23 ms  render cpu 0.10 ms  draw calls 97  texture mem 116 MB
+PERF rank 0 melee-only true units 330  draw 3.03 ms  render cpu 0.08 ms  draw calls 86  texture mem 116 MB
+PERF rank 30 melee-only false units 330  draw 3.38 ms  render cpu 0.12 ms  draw calls 251  texture mem 164 MB
+PERF rank 30 melee-only true units 330  draw 3.05 ms  render cpu 0.10 ms  draw calls 223  texture mem 164 MB
++ for r in 1 2
++ for d in ../old/game game
++ echo 'PERF == ../old/game'
+PERF == ../old/game
++ timeout 200 xvfb-run -a -s '-screen 0 800x1000x24' /home/runner/godot-editor/godot --path ../old/game --audio-driver Dummy --resolution 360x780 res://tools/perf/perf.tscn
++ grep -E 'PERF|ERROR'
+PERF rank 0 melee-only false units 330  draw 2.87 ms  render cpu 0.10 ms  draw calls 80  texture mem 89 MB
+PERF rank 0 melee-only true units 330  draw 2.72 ms  render cpu 0.08 ms  draw calls 60  texture mem 89 MB
+PERF rank 30 melee-only false units 330  draw 3.04 ms  render cpu 0.11 ms  draw calls 231  texture mem 133 MB
+PERF rank 30 melee-only true units 330  draw 2.89 ms  render cpu 0.10 ms  draw calls 211  texture mem 133 MB
++ for d in ../old/game game
++ echo 'PERF == game'
+PERF == game
++ timeout 200 xvfb-run -a -s '-screen 0 800x1000x24' /home/runner/godot-editor/godot --path game --audio-driver Dummy --resolution 360x780 res://tools/perf/perf.tscn
++ grep -E 'PERF|ERROR'
+PERF rank 0 melee-only false units 330  draw 3.05 ms  render cpu 0.09 ms  draw calls 97  texture mem 116 MB
+PERF rank 0 melee-only true units 330  draw 3.04 ms  render cpu 0.08 ms  draw calls 82  texture mem 116 MB
+PERF rank 30 melee-only false units 330  draw 3.19 ms  render cpu 0.11 ms  draw calls 250  texture mem 164 MB
+PERF rank 30 melee-only true units 330  draw 3.08 ms  render cpu 0.10 ms  draw calls 231  texture mem 164 MB
