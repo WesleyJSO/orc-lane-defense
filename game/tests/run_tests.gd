@@ -808,9 +808,11 @@ func test_map_end(B: Dictionary) -> void:
 	gu.glory_up = {"rate": 0.5}
 	ok(is_equal_approx(gu.troop_rate(B.troops[0].id), gr * 1.5), "Reinforcements raise units per second")
 	# milestone: every 10 levels stats jump by a fixed percentage
-	var m9 := BattleSim.troop_mult_for(B, 9)
-	var m10 := BattleSim.troop_mult_for(B, 10)
-	ok(m10 / m9 > 1.3, "level 10 jump is big")
+	# internal level 9 is shown as "Lv 10": the jump comes when buying from shown 9 to 10
+	var m9 := BattleSim.troop_mult_for(B, 8)
+	var m10 := BattleSim.troop_mult_for(B, 9)
+	ok(m10 / m9 > 1.3, "the jump comes on shown level 10 (9 -> 10)")
+	ok(BattleSim.troop_mult_for(B, 10) / m10 < 1.1, "no jump from shown 10 to 11")
 	ok(is_equal_approx(BattleSim.troop_mult_for(B, 0), 1.0), "level 0 = x1")
 
 
@@ -1052,7 +1054,7 @@ func test_events(B: Dictionary) -> void:
 		tf += 0.05
 	print("castle fresh: %s, level %d after %.0fs, gate %.0f/%.0f, kills %d/%d" % [fresh.state, fresh.map_index, tf, fresh.gate_hp, fresh.gate_max, fresh.kills, fresh.kill_target])
 	ok(fresh.map_index >= 2, "castle: a fresh castle with two towers clears level 1")
-	ok(BattleSim.castle_mult(cas, 10) > BattleSim.castle_mult(cas, 9) * 1.5, "castle stats jump every 10 levels")
+	ok(BattleSim.castle_mult(cas, 9) > BattleSim.castle_mult(cas, 8) * 1.5, "castle stats jump on shown levels 10, 20... (9 -> 10)")
 
 
 ## Night maps: a few torches beside the road on every layout, all on the high ground.
