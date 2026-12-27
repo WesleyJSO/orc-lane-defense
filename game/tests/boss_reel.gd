@@ -34,6 +34,8 @@ func _ready() -> void:
 	s = Events.sim
 	s.fx_on = true
 	view = EventView.new()
+	view.theme = Theme.new()   # the font of the game
+	view.theme.default_font = I18n.ui_font()
 	view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(view)
 	await get_tree().process_frame

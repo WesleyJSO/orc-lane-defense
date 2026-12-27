@@ -254,7 +254,10 @@ static func _boss(s: BattleSim, dt: float) -> void:
 	if st.fury:   # the lava rises: less floor
 		st.floor_r = move_toward(float(st.floor_r), float(h.floor_fury), dt * 1.2)
 	var heroes := _heroes(s)
-	st.crust = maxf(0.0, float(st.crust) - dt) if heroes.is_empty() else 0.0
+	if not heroes.is_empty():
+		st.crust = 0.0
+	elif float(st.crust) > 0.0:   # it holds while he is in the air, so that the next stomp renews it without a gap
+		st.crust = maxf(0.001 if jumping(s) else 0.0, float(st.crust) - dt)
 	if float(st.stun) > 0.0:
 		st.stun -= dt
 		st.stomp_t = float(h.stomp_first)

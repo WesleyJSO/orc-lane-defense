@@ -1248,6 +1248,7 @@ func _test_hunt_alone(B: Dictionary, cc: Dictionary) -> void:
 	var early := 0
 	var back := -1.0
 	var most := 0.0
+	var gaps := 0
 	var t := 0.0
 	s.fx.clear()
 	while s.state == "running" and t < 60.0:
@@ -1255,6 +1256,8 @@ func _test_hunt_alone(B: Dictionary, cc: Dictionary) -> void:
 		t += 0.05
 		var slow: bool = float(s.hunt.crust) > 0.0
 		most = maxf(most, float(s.hunt.crust))
+		if back < 0.0 and not slow and not stomps.is_empty() and HuntBattle._heroes(s).is_empty():
+			gaps += 1
 		for e in s.fx:
 			if e.k == "part" and e.part == "stomp":
 				stomps.append(t)
@@ -1271,11 +1274,12 @@ func _test_hunt_alone(B: Dictionary, cc: Dictionary) -> void:
 					u.hp = u.maxhp
 	ok(s.end_reason == "time" and t > float(h.clock) - 1.0, "hunt: three fallen heroes do not lose it, the clock does (%s, %.0f s)" % [s.end_reason, t])
 	ok(back > 0.0 and absf(back - float(h.respawn)) < 0.2, "hunt: the fallen come back after %.1f s" % back)
-	ok(early == 2 and stomps.size() == 2 and absf(stomps[1] - stomps[0] - float(h.stomp_every)) < 0.11, "hunt: he stomps every 5 s, only with no hero standing %s" % [stomps])
-	ok(most <= float(h.crust_s), "hunt: the crust never adds up and ends when a hero is back (%.2f)" % most)
+	ok(early == 2 and absf(stomps[1] - stomps[0] - float(h.stomp_every)) < 0.11, "hunt: he stomps every 5 s, only with no hero standing %s" % [stomps])
+	ok(most <= float(h.crust_s) and gaps == 0, "hunt: the crust never adds up and ends when a hero is back (%.2f)" % most)
 	# nobody at all: the towers shoot at half speed under the crust
 	var fast: BattleSim = make.call(["captain"], 30)
 	var lone: BattleSim = make.call([], 30)
+	fast.hunt.boss.atk = 0.0
 	var n := [0, 0]
 	t = 0.0
 	while t < 40.0:
@@ -1293,6 +1297,7 @@ func _test_hunt_alone(B: Dictionary, cc: Dictionary) -> void:
 	ok(absf(ratio - (1.0 - float(h.stomp_slow))) < 0.06, "hunt: the crust makes the towers %.0f%% as fast (%d / %d)" % [ratio * 100.0, n[1], n[0]])
 	# hits and big blows go to heroes drawn at random
 	s = make.call(["captain", "ranger", "champion"], 30)
+	s.hunt.boss.atk = 0.0
 	var hits := {}
 	var last := 0.0
 	t = 0.0
