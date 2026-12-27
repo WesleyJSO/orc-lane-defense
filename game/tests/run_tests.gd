@@ -1091,6 +1091,22 @@ func test_events(B: Dictionary) -> void:
 	print("castle fresh: %s, level %d after %.0fs, gate %.0f/%.0f, kills %d/%d" % [fresh.state, fresh.map_index, tf, fresh.gate_hp, fresh.gate_max, fresh.kills, fresh.kill_target])
 	ok(fresh.map_index >= 2, "castle: a fresh castle with two towers clears level 1")
 	ok(BattleSim.castle_mult(cas, 9) > BattleSim.castle_mult(cas, 8) * 1.5, "castle stats jump on shown levels 10, 20... (9 -> 10)")
+	# levelling one tower up: only that one fires at once, the others keep their timers (Wesley, 2026-12-25)
+	var tt := BattleSim.new(B, 5)
+	tt.cc = wc
+	tt.tower_defs = [_def(B.towers, "arrow"), _def(B.towers, "cannon")]
+	tt.tower_pads = [0, 1]
+	tt.start_castle(wc, 1)
+	for t in tt.towers:
+		t.t = 0.7
+	tt.tower_levels["arrow"] = 3
+	tt.castle_refresh("arrow")
+	var kept := {}
+	for t in tt.towers:
+		kept[str(t.def.id)] = float(t.t)
+	ok(is_equal_approx(kept.get("cannon", -1.0), 0.7) and is_equal_approx(kept.get("arrow", -1.0), 0.0), "castle: an upgrade fires only the upgraded tower (%s)" % str(kept))
+	tt.castle_refresh()
+	ok(is_equal_approx(float(tt.towers[1].t), 0.7), "castle: a hero or hunt upgrade fires no tower")
 
 
 ## Night maps: a few torches beside the road on every layout, all on the high ground.

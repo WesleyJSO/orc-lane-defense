@@ -676,11 +676,14 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var fire_btns: Array = main.event_ui.list.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("fire_up"))
 	ok(fire_btns.size() == Events.fire_ups().size(), "bonfire upgrades sit above the heroes, like the Hunt's")
+	ok(_ups_at(main.event_ui, 0) == Events.fire_ups().size(), "bonfire upgrades start at Lv 0 on the screen")
 	Events.st.gold = 1e6
 	for u in Events.fire_ups():
 		ok(Events.buy_fire(str(u.id)) and Events.level(str(u.id)) == 1, "bonfire upgrade bought: " + str(u.id))
 	ok(float(Events.st.gold) < 1e6, "bonfire upgrades cost event gold")
 	main.event_ui._update()
+	await get_tree().process_frame
+	ok(_ups_at(main.event_ui, 1) == Events.fire_ups().size(), "bonfire upgrades show Lv 1 after the first purchase")
 	Events.st.top = 40
 	ok(Events.rebuild() and Events.level("fire_reach") == 0, "Prestige starts the bonfire upgrades over")
 	main.event_ui.close()
@@ -711,7 +714,11 @@ func _ready() -> void:
 		hui.refresh()
 		await get_tree().process_frame
 		ok(_buttons(hui.list).filter(func(b): return b.has_meta("hunt_up")).size() == 3, "hunt: three upgrades on the %s tab" % ht)
+	ok(_ups_at(hui, 0) == 3, "hunt: the three upgrades start at Lv 0 on the screen")
 	_buttons(hui.list).filter(func(b): return b.get_meta("hunt_up", "") == "break")[0].pressed.emit()
+	hui._update()
+	await get_tree().process_frame
+	ok(_ups_at(hui, 0) == 2 and _ups_at(hui, 1) == 1, "hunt: Break shows Lv 1 after one purchase")
 	ok(Events.hunt_up_level("break") == 1 and float(Events.st.gold) < 1e6, "hunt: Break bought with event gold")
 	for i in 400:
 		Events.st.gold = 1e300
@@ -871,11 +878,34 @@ func _ready() -> void:
 	Game.setup_sim(main.battle.sim)
 	main._on_tab("army")
 	await get_tree().process_frame
+	# gold chests: the record of the average income, so they only rise until a Prestige
+	var chest := {"gold_minutes": 60}
+	var gold_was := Game.gold
+	Game.gold_rate = 0.0
+	Game.income_avg = 0.0
+	Game.chest_rate = 0.0
+	ok(Game.gold_chest_amount(chest) == 500.0, "gold chest with no income yet pays the least amount")
+	var fell := false
+	var chest_last := 0.0
+	for i in 1200:   # 20 minutes of waves: 20 s of gold, 20 s without
+		Game.earn(200.0 * Game.gold_mult() if i % 40 < 20 else 0.0, 1.0)
+		fell = fell or Game.gold_chest_amount(chest) < chest_last
+		chest_last = Game.gold_chest_amount(chest)
+	ok(not fell and absf(chest_last / 360000.0 - 1.0) < 0.1, "gold chest rises to an hour of the average income (%d)" % chest_last)
+	for i in 600:
+		Game.earn(0.0, 1.0)
+	ok(Game.gold_chest_amount(chest) == chest_last and Game.gold_rate < 1.0, "gold chest stays when the income falls")
+	Game.save_game()
+	Game.chest_rate = 0.0
+	Game.load_game()
+	ok(absf(Game.gold_chest_amount(chest) - chest_last) < 1.0, "the gold chest record is saved")
+	Game.gold = gold_was
 	# reset
 	Game.map = 21
 	var pts := Game.points
 	var gain := Game.reset_gain()
 	ok(gain > 0 and Game.do_reset() and Game.map == 1 and Game.troop_levels.is_empty() and Game.points == pts + gain, "new campaign gives glory, map 1, troop levels 0")
+	ok(Game.gold_chest_amount(chest) == 500.0, "Prestige starts the gold chest over")
 	ok(Game.troop_rank(id) == 1 and Game.hero_owned.size() == 5 and Game.stars(Game.B.heroes[0]) == 1, "reset keeps ranks, heroes (4 + the Warden) and stars")
 	var slots := Game.troop_slots
 	ok(Game.owned_troops.is_empty() and Game.troop_offer.is_empty() and Game.empty_slots() == slots, "new campaign: army empty, no forced choice")
@@ -1044,6 +1074,12 @@ func test_chat(main: Control) -> void:
 	main._close_popup()
 	Chat.reset_for_tests()
 	Game.best_map = 1
+
+
+## How many upgrade cards of the Hunt or the bonfire show this level.
+func _ups_at(ui: EventUI, level: int) -> int:
+	return _buttons(ui.list).filter(func(b): return (b.has_meta("hunt_up") or b.has_meta("fire_up")) \
+		and b.get_parent().find_children("*", "Label", true, false).any(func(l): return l.text == tr("Lv %d") % level)).size()
 
 
 func _buttons(n: Node) -> Array:

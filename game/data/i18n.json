@@ -4739,12 +4739,12 @@
   "ko": "영웅이 쓰러졌습니다! 보스 %d에 다시 도전.",
   "zh_TW": "英雄倒下了! 再戰首領 %d。"
  },
- "%s fell!": {
-  "pt": "%s caiu!",
-  "es": "¡%s cayó!",
+ "%s defeated!": {
+  "pt": "%s derrotado!",
+  "es": "¡%s derrotado!",
   "ja": "%s を倒した!",
   "ko": "%s 처치!",
-  "zh_TW": "%s 倒下了!"
+  "zh_TW": "擊敗 %s!"
  },
  "Rock Breaker": {
   "pt": "Quebra-Rocha",
@@ -5725,5 +5725,12 @@
   "ja": "%d分操作がないと画面が暗くなり、%d分で黒くなります。戦闘は続きます。",
   "ko": "%d분간 터치가 없으면 화면이 어두워지고 %d분이 지나면 검게 바뀝니다. 전투는 계속됩니다.",
   "zh_TW": "%d 分鐘沒有觸碰時螢幕會變暗，%d 分鐘後變黑。戰鬥會繼續。"
+ },
+ "+%s while away": {
+  "pt": "+%s enquanto fora",
+  "es": "+%s mientras no estabas",
+  "ja": "留守中 +%s",
+  "ko": "부재 중 +%s",
+  "zh_TW": "離開期間 +%s"
  }
 }

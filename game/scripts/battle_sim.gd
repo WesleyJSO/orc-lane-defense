@@ -683,8 +683,17 @@ func is_hunt() -> bool:
 
 
 ## Castle: towers built or levels bought while it runs.
-func castle_refresh() -> void:
+## fresh: the tower just levelled up. It fires at once (Wesley liked that); every other tower
+## keeps its attack timer, so one upgrade no longer makes all of them fire (Wesley, 2026-12-25).
+func castle_refresh(fresh := "") -> void:
+	var timers := {}
+	for t in towers:
+		timers[str(t.def.id) + "@%.1f,%.1f" % [t.x, t.y]] = float(t.t)
 	place_towers()
+	for t in towers:
+		var key := str(t.def.id) + "@%.1f,%.1f" % [t.x, t.y]
+		if timers.has(key) and str(t.def.id) != fresh:
+			t.t = timers[key]
 	var old := gate_max
 	gate_max = float(cc.gate_hp) * pow(float(cc.gate_growth), map_index - 1) * (1.0 + float(cc.get("gate_bonus", 0.0)))
 	if gate_max > old:

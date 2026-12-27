@@ -293,7 +293,7 @@ func buy_level(id: String) -> bool:
 		return false
 	st.gold = float(st.gold) - c
 	st.levels[id] = level(id) + 1
-	_refresh_sim()
+	_refresh_sim(id)
 	changed.emit()
 	return true
 
@@ -674,11 +674,11 @@ func _start_sim() -> void:
 	sim = make_sim() if playing() else null
 
 
-func _refresh_sim() -> void:
+func _refresh_sim(fresh := "") -> void:
 	if sim == null:
 		return
 	_setup(sim)
-	sim.castle_refresh()
+	sim.castle_refresh(fresh)
 
 
 ## Runs the castle: every frame while the event plays, on the event screen or not.
@@ -743,7 +743,7 @@ func castle_step(delta: float) -> void:
 ## Words under VICTORY! and DEFEAT; an event with its own mechanic adds its own here.
 func _won_text(s: BattleSim, done: int) -> String:
 	if s.is_hunt():
-		return tr("%s fell!") % boss_name(s, done)
+		return tr("%s defeated!") % boss_name(s, done)
 	if not s.camp.is_empty():
 		return tr("Night %d cleared") % done
 	return tr("Level %d cleared") % done

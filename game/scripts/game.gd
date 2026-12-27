@@ -53,6 +53,8 @@ var wiped := false            # set by wipe_all_data: nothing may be saved after
 const DEV_TOOLS := true          # test-build tools (Settings > Test event); set false before the store
 var debug_lines := true         # draw target and movement lines on the lane (menu toggle)
 var gold_rate := 0.0            # smoothed gold per second, used for offline earnings
+var income_avg := 0.0           # the same over about gold_chest.avg_minutes, without the ups and downs of a wave
+var chest_rate := 0.0           # record of income_avg in this run: what gold chests pay by, so they only rise
 var last_seen := 0.0
 var tutorial_step := 0
 var pending_offline := 0.0      # offline gold waiting to be collected
@@ -507,6 +509,8 @@ func do_reset() -> bool:
 	map = 1
 	troop_levels = _head_start()
 	gold_rate = 0.0
+	income_avg = 0.0
+	chest_rate = 0.0
 	# the army starts empty: pick each slot again from 3 random troops (ranks stay per troop type)
 	owned_troops = []
 	troop_offer = []
@@ -964,14 +968,19 @@ func missions_ready() -> bool:
 	return missions_all_claimed() and not missions_bonus
 
 
+## Every gold chest (shop, daily reward, Hero Pass). Never falls within a run (Wesley, 2026-12-27).
 func gold_chest_amount(item: Dictionary) -> float:
-	return max(500.0, gold_rate * 60.0 * float(item.gold_minutes))
+	return max(500.0, chest_rate * 60.0 * float(item.gold_minutes))
 
 
 func earn(amount: float, dt: float) -> void:
 	gold += amount
 	if dt > 0:
-		gold_rate = lerp(gold_rate, amount / gold_mult() / dt, clampf(dt / 30.0, 0.0, 1.0))
+		var now_rate := amount / gold_mult() / dt
+		gold_rate = lerp(gold_rate, now_rate, clampf(dt / 30.0, 0.0, 1.0))
+		# half the minutes: a smoothed average lags as much as a plain one over twice that time
+		income_avg = lerp(income_avg, now_rate, clampf(dt / (float(B.gold_chest.avg_minutes) * 30.0), 0.0, 1.0))
+		chest_rate = maxf(chest_rate, income_avg)
 
 
 func map_cleared() -> void:
@@ -1033,7 +1042,7 @@ func save_game() -> void:
 		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
 		"boost_until": boost_until, "bought_once": bought_once, "offer_turn": offer_turn, "prestige_told": prestige_told, "name_tickets": name_tickets, "debug_lines": debug_lines, "points": points, "resets": resets, "glory_ups": glory_ups, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
 		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "weekly_week": weekly_week, "weekly": weekly, "weekly_bonus": weekly_bonus, "sigils": sigils, "hero_stars": hero_stars, "hero_pass": hero_pass.to_dict(), "offers": offers.to_dict(), "spend_log": spend_log, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
-		"gold_rate": gold_rate, "last_seen": last_seen, "tutorial_step": tutorial_step, "consent": consent,
+		"gold_rate": gold_rate, "income_avg": income_avg, "chest_rate": chest_rate, "last_seen": last_seen, "tutorial_step": tutorial_step, "consent": consent,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -1057,6 +1066,8 @@ func load_game() -> void:
 	tower_levels = d.get("tower_levels", {})
 	var placed: Array = d.get("placed_towers", [])
 	gold_rate = float(d.get("gold_rate", 0))
+	chest_rate = float(d.get("chest_rate", gold_rate))   # saves from before 0.19.36: the chest starts at what it showed
+	income_avg = float(d.get("income_avg", chest_rate))
 	last_seen = float(d.get("last_seen", now()))
 	tutorial_step = int(d.get("tutorial_step", 0))
 	consent = int(d.get("consent", -1))
@@ -1175,6 +1186,8 @@ func _new_game() -> void:
 	bought_once = []
 	name_tickets = 0
 	gold_rate = 0.0
+	income_avg = 0.0
+	chest_rate = 0.0
 	tutorial_step = 0
 	pending_offline = 0.0
 	last_seen = now()

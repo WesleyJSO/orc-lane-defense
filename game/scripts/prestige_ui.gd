@@ -89,9 +89,9 @@ func open_event(done: Callable) -> void:
 		["towers", m.tr("Towers and heroes"), _lv(top), _lv(Events.head_start())],
 	]
 	if cc.has("hunt"):
-		rows.append(["hunt_break", m.tr("Hunt upgrades"), _lv(_most(["break", "dodge", "time"], Events.hunt_up_level)), _lv(0)])
+		rows.append(["hunt_break", m.tr("Hunt upgrades"), _lv_up(_most(["break", "dodge", "time"], Events.hunt_up_level)), _lv_up(0)])
 	elif not Events.fire_ups().is_empty():
-		rows.append(["campfire", m.tr("Bonfire upgrades"), _lv(_most(Events.fire_ups().map(func(u): return str(u.id)), Events.level)), _lv(0)])
+		rows.append(["campfire", m.tr("Bonfire upgrades"), _lv_up(_most(Events.fire_ups().map(func(u): return str(u.id)), Events.level)), _lv_up(0)])
 	var note: String = m.tr("Your best level stays for the ranking.")
 	var left := float(Events.st.gold)
 	if left >= maxf(1000.0, Events.away_card_min() * Events.gold_mult()):   # 5 minutes of income: worth spending first
@@ -116,6 +116,11 @@ func intro(text: String) -> void:
 
 func _lv(level: int) -> String:
 	return m.tr("Lv %d") % (level + 1)   # levels count from 0 inside, from 1 on the screen
+
+
+## The Hunt's and the bonfire's upgrades show the level they have: 0 = nothing bought yet.
+func _lv_up(level: int) -> String:
+	return m.tr("Lv %d") % level
 
 
 func _most(ids: Array, level_of: Callable) -> int:
