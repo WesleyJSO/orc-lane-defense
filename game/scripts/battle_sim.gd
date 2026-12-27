@@ -548,7 +548,13 @@ func spawn_interval_for(m: int) -> float:
 ## a fixed +milestone_bonus jump (compounding) to keep up with stronger orcs.
 static func troop_mult_for(B_: Dictionary, lvl: int) -> float:
 	var u: Dictionary = B_.upgrade
-	return (1.0 + u.stat_per_level * lvl) * pow(1.0 + float(u.milestone_bonus), int(lvl / int(u.milestone_every)))
+	return (1.0 + u.stat_per_level * lvl) * pow(1.0 + float(u.milestone_bonus), milestones(lvl, int(u.milestone_every)))
+
+
+## Jumps reached at internal level lvl. Levels are shown from 1 (shown = lvl + 1), so the jump
+## lands on the shown levels 10, 20, 30... (Wesley, 2026-12-25: "people like round numbers").
+static func milestones(lvl: int, every: int) -> int:
+	return int((lvl + 1) / every)
 
 
 static func rate_mult_for(B_: Dictionary, lvl: int) -> float:
@@ -595,7 +601,7 @@ func start_map(m: int) -> void:
 ## Castle stat multiplier for an event tower or hero level: linear per level, and a fixed jump
 ## every milestone_every levels (like troops).
 static func castle_mult(c: Dictionary, lv: int) -> float:
-	return (1.0 + float(c.stat_per_level) * lv) * pow(1.0 + float(c.milestone_bonus), int(lv / int(c.milestone_every)))
+	return (1.0 + float(c.stat_per_level) * lv) * pow(1.0 + float(c.milestone_bonus), milestones(lv, int(c.milestone_every)))
 
 
 ## A tower's or hero's numbers at level `lv`: besides damage, each one grows its own thing
