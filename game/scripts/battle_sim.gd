@@ -41,6 +41,7 @@ var kill_target := 100       # orcs to defeat to clear the map
 var spawned := 0             # orcs spawned so far this map
 var escaped := 0             # orcs that reached the base (they are replaced)
 var spawn_timer := 0.0
+var _orc_part := 0.0         # part of an extra orc owed by the advance zones (_zone_bonus)
 static var _waits := {}        # _wait: seconds asked for -> seconds it takes
 var end_reason := ""         # "kills" or "top" when cleared
 var base_hp := 20.0
@@ -603,6 +604,7 @@ func start_map(m: int) -> void:
 	spawned = 0
 	escaped = 0
 	spawn_timer = 1.5
+	_orc_part = 0.0
 	end_reason = ""
 	kill_target = kill_target_for(m)
 	base_hp = float(B.base_hp)
@@ -1119,9 +1121,35 @@ func _spawn_orcs(dt: float) -> void:
 	# keep a wall of orcs: spawn in a fast burst while few are alive
 	spawn_timer = _wait(float(B.orc_burst_interval) if alive < int(B.map_orcs.min_alive) and mode == "" else spawn_interval_for(map_index), spawn_timer)
 	var cap := mini(int(B.map_orcs.max_alive_top), int(float(cc.max_alive) * _cc_crowd())) if mode == "castle" else mini(int(B.map_orcs.max_alive_top), int(float(B.map_orcs.max_alive) * crowd(map_index)))
-	if spawned - escaped < kill_target and alive < cap:
-		_spawn_orc()
-		spawned += 1
+	# far ahead, some orcs bring another one along: +10% = one more every ten
+	_orc_part += _zone_bonus()
+	var n := 1 + int(_orc_part)
+	_orc_part -= n - 1
+	for i in n:
+		if spawned - escaped < kill_target and alive < cap:
+			_spawn_orc()
+			spawned += 1
+			alive += 1
+
+
+## How much faster orcs come out by how far the army is (map_orcs.zones): the visible field in equal
+## bands from the player's wall up. The army is in the furthest band that zone_units of its units
+## reached; pushed back, the pace goes back too. Main game only.
+func _zone_bonus() -> float:
+	var zones: Array = B.map_orcs.get("zones", [])
+	if mode != "" or zones.is_empty():
+		return 0.0
+	var need := int(B.map_orcs.get("zone_units", 1))
+	var band := (H - float(field.get("hidden_rows", 0.0))) / zones.size()
+	for z in range(zones.size() - 1, 0, -1):
+		var line := band * (zones.size() - z)
+		var n := 0
+		for u in units:
+			if u.team > 0 and u.y < line:
+				n += 1
+				if n >= need:
+					return float(zones[z])
+	return float(zones[0])
 
 
 func _clear(reason: String) -> void:
