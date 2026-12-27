@@ -155,7 +155,7 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 		var changed := false
 		# Rebuild when stuck: no new level for 8 minutes
 		if stuck_t >= 480.0 and top >= int(C.rebuild_min):
-			var g := int(int(float(C.rebuild_base) * pow(top - int(C.rebuild_min) + 1, float(C.rebuild_pow))) * spend)
+			var g := int(int(float(C.rebuild_flat) + float(C.rebuild_base) * pow(top - int(C.rebuild_min), float(C.rebuild_pow))) * spend)
 			ks += g
 			ks_total += g
 			rebuilds += 1
