@@ -248,7 +248,7 @@ func _free_spot(at: Vector2) -> Vector2:
 		var p := at + (Vector2.ZERO if i == 0 else Vector2.from_angle(i * TAU / 6.0 + 0.5 * (i / 7)) * Vector2(1.7, 0.9) * (1.0 if i < 7 else 1.8))
 		var cost := 0.12 * p.distance_to(at)
 		for h in _hits:
-			var d := (p - (h.at - Vector2(0, _risen(h)))).abs() / HIT_BOX
+			var d: Vector2 = (p - (h.at - Vector2(0, _risen(h)))).abs() / HIT_BOX
 			cost += maxf(0.0, 1.0 - d.x) * maxf(0.0, 1.0 - d.y) * (1.0 - float(h.t) / HIT_S)
 		if cost < least:
 			least = cost

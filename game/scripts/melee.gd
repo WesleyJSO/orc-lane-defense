@@ -33,6 +33,7 @@ const UNITS := {
 	"knight": [["thrust", 0, false]],
 }
 const BASH := FIRST + 8      # the Captain's ability: three pictures with his shield
+const NOTHING := {}
 const JOLT := 0.22           # s an orc is pushed back by a blow
 
 
@@ -43,23 +44,27 @@ static func has(def: Dictionary) -> bool:
 ## What a fighter does now: {x = s from the hit, pose, twist, step, flip, fx, left}; empty = nothing.
 ## "swing" (blows so far), "swung" (when), "last_t" and "reach" on the unit are only for drawing.
 static func now(u: Dictionary, walking: bool, lag: float, time: float) -> Dictionary:
-	if float(u.t) > float(u.get("last_t", u.t)) + 0.01:
+	var clock: float = u.t
+	if clock > float(u.get("last_t", clock)) + 0.01:
 		u.swing = int(u.get("swing", 0)) + 1
 		u.swung = time
-	u.last_t = u.t
+	u.last_t = clock
+	var cd: float = u.cd
+	if clock > BEFORE and cd - clock > SHOWN:  # between two blows, as most are in most frames
+		return NOTHING
 	if u.tg != null:
 		u.reach = Vector2(u.tg.x - u.x, u.tg.y - u.y).length()
 		u.foe_r = float(u.tg.get("r", 0.5))
-	var t := float(u.t) + lag * (1.0 + float(u.get("haste", 0.0)))
+	var t := clock + lag * (1.0 + float(u.get("haste", 0.0)))
 	var n := int(u.get("swing", 0))
-	var x := float(u.cd) - t
-	if t < float(u.cd) * 0.5:  # the next blow
+	var x := cd - t
+	if t < cd * 0.5:  # the next blow
 		if u.tg == null or walking or t > BEFORE:
-			return {}
+			return NOTHING
 		x = -maxf(0.0, t)
 	else:                      # the last one
 		if n == 0 or x > SHOWN or time - float(u.get("swung", -9.0)) > 0.6:
-			return {}
+			return NOTHING
 		n -= 1
 	var strikes: Array = UNITS[u.def.id]
 	var s: Array = strikes[n % strikes.size()]

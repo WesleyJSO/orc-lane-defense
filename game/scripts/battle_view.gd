@@ -295,7 +295,7 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	var pose := _pose(u, walking)
 	var turn := 0.0    # the body turns and steps forward in a blow (Melee), the unit itself stays put
 	var step := 0.0
-	var blow := {}
+	var blow := Melee.NOTHING
 	if u.team > 0 and Melee.has(u.def):
 		blow = Melee.now(u, walking, sim.lag, now)
 		if not blow.is_empty():
@@ -309,15 +309,15 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	if float(u.get("spin", 0.0)) > 0.0:  # the Champion's whirlwind
 		u.ang = fx.heroes.spin_angle(u)
 		pose = Art.STAND
-		blow = {}
+		blow = Melee.NOTHING
 	elif u.hero and u.def.id == "captain" and fx.heroes.bash_pose(u) >= 0:
 		pose = fx.heroes.bash_pose(u)
 		step = fx.heroes.bash_step(u)
 		turn = 0.0
-		blow = {}
+		blow = Melee.NOTHING
 	elif u.hero and u.def.id != "captain" and fx.heroes.casting(u):
 		pose = Art.HIT
-		blow = {}
+		blow = Melee.NOTHING
 	var jump: Array = fx.heroes.leap(u) if u.hero else []
 	if not jump.is_empty():
 		var high: float = jump[1]
@@ -326,7 +326,7 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 		at.y -= high * sc
 		grow *= 1.0 + 0.5 * high / HeroFx.LEAP_HIGH
 		pose = Art.WIND
-		blow = {}
+		blow = Melee.NOTHING
 	if blow.is_empty() and step == 0.0:
 		Art.draw_unit(self, u.def, u.team, at, sc * grow, u.ang, tint, pose)
 	else:
