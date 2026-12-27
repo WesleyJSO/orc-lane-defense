@@ -691,12 +691,9 @@ func castle_step(delta: float) -> void:
 				away_pending += got
 	var s := sim
 	s.gold_mult = gold_mult()
-	var d := minf(delta, 0.1) * speed_mult()
-	var steps := clampi(int(ceil(d / 0.034)), 1, 6)
 	var k0 := s.kills
 	var l0 := s.map_index
-	for i in steps:
-		s.step(d / steps)
+	s.advance(delta, speed_mult(), viewing)
 	var got := s.take_gold()
 	st.gold = float(st.gold) + got
 	st.secs = float(st.secs) + delta
