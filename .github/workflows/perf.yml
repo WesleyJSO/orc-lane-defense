@@ -1,4 +1,4 @@
-# Measures where a battle frame's time goes with many units (game/tools/perf). Log: branch `ci-perf`.
+# Measures where a battle frame's time goes with many units (game/tools/perf). Log: branches `ci-perf-<part>`.
 name: perf
 on:
   push:
@@ -13,7 +13,11 @@ concurrency:
 jobs:
   perf:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [today, "200", "330", battles]
     env:
       GH_TOKEN: ${{ github.token }}
       GODOT: 4.8
@@ -38,9 +42,16 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 > /dev/null
           G=~/godot-editor/godot
           $G --headless --path game --import 2>&1 | grep -iE "error|warn" | head -40 || true
-          timeout 1000 xvfb-run -a -s "-screen 0 1080x2340x24" $G --path game --audio-driver Dummy --resolution 720x1560 res://tools/perf/perf.tscn
+          if [ "${{ matrix.part }}" = battles ]; then
+            # not timed, so they can share the processor
+            for m in 12 24 36; do for o in "none 60" "none 30" "all 60" "all 30"; do echo "$m $o"; done; done |
+              xargs -P 4 -L 1 timeout 500 $G --headless --path game --script res://tools/perf/battles.gd --
+          else
+            # a small window: drawing calls and script time do not depend on its size
+            timeout 500 xvfb-run -a -s "-screen 0 400x800x24" $G --path game --audio-driver Dummy --resolution 360x780 res://tools/perf/perf.tscn -- ${{ matrix.part }}
+          fi
       - name: Publish
         if: always()
         run: |
           cd perf && git init -q && git add . && git -c user.name=ci -c user.email=ci@local commit -qm "perf ${{ github.sha }} ${{ job.status }}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:ci-perf
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:ci-perf-${{ matrix.part }}

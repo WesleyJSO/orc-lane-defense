@@ -27,17 +27,22 @@ func _ready() -> void:
 	Game.tower_unlocked = ["ballista", "drum", "frost"]
 	Game.tower_selected = Game.tower_unlocked.duplicate()
 	print("PERF processor: ", OS.get_processor_name(), "  ", RenderingServer.get_video_adapter_name())
-	for n in [60, 120, 200, 330]:
+	# argument: "today" = only the game as it is; a number = every speed-up with that many units
+	var part := OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else "330"
+	if part == "today":
+		for n in [60, 120, 200, 330]:
+			await _measure("today", n, {}, false, 0)
+		await _main_screen()
+		get_tree().quit()
+		return
+	for n in [int(part)]:
 		await _measure("today", n, {}, false, 0)
-	for n in [200, 330]:
 		await _measure("evolved troops", n, {}, false, 30)
 		await _measure("look", n, {"look": true}, false, 0)
 		await _measure("near", n, {"near": true}, false, 0)
 		await _measure("sep", n, {"sep": true}, false, 0)
 		await _measure("draw", n, {}, true, 0)
 		await _measure("all", n, {"look": true, "near": true, "sep": true}, true, 0)
-	await _main_screen()
-	_same_battle()
 	get_tree().quit()
 
 
@@ -140,34 +145,3 @@ func _main_screen() -> void:
 		await get_tree().process_frame
 	print("PERF main screen without the battle: %.3f ms per frame" % (t / 120))
 	main.queue_free()
-
-
-## The speed-ups must not change how battles end: the same maps with and without them.
-func _same_battle() -> void:
-	var S := preload("res://tools/perf/perf_sim.gd")
-	for o in [[{}, 1.0 / 60.0, "today, 60 steps/s"], [{}, 1.0 / 30.0, "today, 30 steps/s"], [{"look": true, "near": true, "sep": true}, 1.0 / 60.0, "all, 60 steps/s"], [{"look": true, "near": true, "sep": true}, 1.0 / 30.0, "all, 30 steps/s"]]:
-		var won := 0
-		var time := 0.0
-		var kills := 0
-		var peak := 0
-		var over := 0.0
-		for m in [12, 24, 36]:
-			for sd in 4:
-				var s = S.new(Game.B, 100 + sd)
-				s.opt = o[0]
-				s.troop_levels = {}
-				s.unlocked_troops = ["militia", "archer", "swordsman", "shield", "mage"]
-				for id in s.unlocked_troops:
-					s.troop_levels[id] = m
-				s.start_map(m)
-				var t := 0.0
-				while s.state == "running" and t < 300.0:
-					s.step(o[1])
-					t += o[1]
-					peak = maxi(peak, s.units.size())
-					if s.units.size() > 200:
-						over += o[1]
-				time += t
-				kills += s.kills
-				won += 1 if s.state == "cleared" else 0
-		print("PERF battles %-18s won %d/12  mean time %.1f s  kills %d  most units %d" % [o[2], won, time / 12.0, kills, peak])
