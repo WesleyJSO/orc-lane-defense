@@ -45,7 +45,7 @@ static func banner(m: Control, list: VBoxContainer, o: Dictionary) -> Callable:
 
 
 ## Picture on light rays with the level, name, what it gives now and (green) the next step, price.
-## o: id, icon, look, name, stats (Callable -> [[stat icon, "+30%  (+10%)"]]), level (Callable -> int),
+## o: id, place (its label in Glossary.places(), for a tap anywhere but the button), icon, look, name, stats (Callable -> [[stat icon, "+30%  (+10%)"]]), level (Callable -> int),
 ## top (highest level, 0 = none), cost (Callable -> int, -1 = at the top), money (Callable -> int),
 ## pay (icon), buy (Callable). Returns the Callable that keeps it current.
 static func make(m: Control, g: GridContainer, o: Dictionary) -> Callable:
@@ -55,6 +55,7 @@ static func make(m: Control, g: GridContainer, o: Dictionary) -> Callable:
 	p.add_theme_stylebox_override("panel", face)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.custom_minimum_size.x = 1
+	m._hint_on(p, o.place)
 	g.add_child(p)
 	var all := VBoxContainer.new()
 	all.add_theme_constant_override("separation", 0)
@@ -92,7 +93,6 @@ static func make(m: Control, g: GridContainer, o: Dictionary) -> Callable:
 	var first: Array = o.stats.call()
 	for st in first:
 		row.add_child(m._icon(st[0], 26))
-	m._hint_on(row, str(first[0][0]))
 	var now: Label = m.look.number("", 23)
 	row.add_child(now)
 	var more: Label = m.look.number("", 23)

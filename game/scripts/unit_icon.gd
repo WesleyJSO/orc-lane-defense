@@ -70,14 +70,8 @@ func _draw() -> void:
 			_gem(Vector2(r.get_center().x, r.end.y - s * 0.045), s * 0.065, gem)
 	var role := role_id()
 	if show_role and role != "" and s >= 60.0:
-		# no plate behind it, only a thin dark outline, so the unit stays in view
 		var k := s * ROLE_K
-		var rr := Rect2(r.position + Vector2(s * 0.05, s - k - s * 0.05), Vector2(k, k))
-		var tex := Art.icon(role)
-		var o := maxf(1.5, s * 0.014)
-		for d in [Vector2(-o, 0), Vector2(o, 0), Vector2(0, -o), Vector2(0, o), Vector2(-o, -o), Vector2(o, o), Vector2(-o, o), Vector2(o, -o)]:
-			draw_texture_rect(tex, Rect2(rr.position + d, rr.size), false, Art.INK)
-		draw_texture_rect(tex, rr, false)
+		draw_role(self, role, Rect2(r.position + Vector2(s * 0.05, s - k - s * 0.05), Vector2(k, k)))
 	if locked:
 		draw_style_box(_round(Color(0.05, 0.06, 0.07, 0.6), s * 0.1), r)
 		var k := s * 0.36
@@ -169,6 +163,15 @@ func _gem(c: Vector2, r: float, col: Color) -> void:
 	for k in [[r * 1.35, Art.INK], [r, col]]:
 		var q: float = k[0]
 		draw_colored_polygon(PackedVector2Array([c - Vector2(0, q), c + Vector2(q * 0.8, 0), c + Vector2(0, q), c - Vector2(q * 0.8, 0)]), k[1])
+
+
+## The attack type over a unit's picture: no plate behind it, only a thin dark outline, so the unit stays in view.
+static func draw_role(on: CanvasItem, role: String, r: Rect2) -> void:
+	var tex := Art.icon(role)
+	var o := maxf(1.5, r.size.x * 0.044)
+	for d in [Vector2(-o, 0), Vector2(o, 0), Vector2(0, -o), Vector2(0, o), Vector2(-o, -o), Vector2(o, o), Vector2(-o, o), Vector2(o, -o)]:
+		on.draw_texture_rect(tex, Rect2(r.position + d, r.size), false, Art.INK)
+	on.draw_texture_rect(tex, r, false)
 
 
 func role_id() -> String:

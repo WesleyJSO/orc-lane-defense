@@ -523,7 +523,7 @@
   {
    "id": "lightning",
    "name": "Tesla coil",
-   "role": "s",
+   "role": "r",
    "tier": 3,
    "h": 3.8,
    "r": 1.4,

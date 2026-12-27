@@ -85,7 +85,7 @@ func _gets() -> Array:
 		if it.has(k[1]):
 			a.append([k[0], "+" + Game.grouped(int(it[k[1]]))])
 	if it.has("boost_hours"):
-		a.append(["boost", m.tr("%d h") % int(it.boost_hours)])
+		a.append(["boost", m.tr("%d h") % int(it.boost_hours), Glossary.boost_words(int(it.boost_hours))])
 	if it.has("diamonds"):
 		a.append(["diamond", "+" + Game.grouped(int(it.diamonds))])
 	return a
@@ -104,7 +104,7 @@ func open() -> void:
 		return
 	var it := o.item()
 	Analytics.event("offer_open", {"item": it.id})
-	var under: Array = [m.look.timer(o.time_left)]
+	var under: Array = [m.look.timer(o.time_left, "ends_offer")]
 	if o.unit != "":
 		var price: String = m.tr("In the Heroes tab: ◆ %s") if o.kind == "hero" else m.tr("In the Towers tab: ◆ %s")
 		var l: Label = m._label(price % Game.grouped(int(o.def().diamonds)), 23)
@@ -132,4 +132,4 @@ func shop_row() -> PanelContainer:
 	var o := _offers()
 	var b: Button = m.look.money_button(float(o.item().usd), 26)
 	b.pressed.connect(open)
-	return m.look.card(CARD[o.kind], m.look.pic(BOX[o.kind], "glory", o.unit), title(), _text(), _gets(), b, {"left": o.time_left})
+	return m.look.card(CARD[o.kind], m.look.pic(BOX[o.kind], "glory", o.unit), title(), _text(), _gets(), b, {"left": o.time_left, "left_place": "ends_offer"})

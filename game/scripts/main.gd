@@ -916,7 +916,7 @@ func _troop_popup(t: Dictionary) -> void:
 	var lv_l := _label("", 28)
 	var bar := _level_bar(Color("8f6fe0"))
 	var v := _unit_card(t, "troop", ["steel", "bronze", "steel", "gold", "lux", "supreme"][stage], [lv_l, bar])
-	var tiles := StatTiles.make(self, true)
+	var tiles := StatTiles.make(self, t, true)
 	v.add_child(tiles)
 	var most := int(Game.B.gem_upgrade.max)
 	var at := func(r: int) -> Dictionary:
@@ -1051,6 +1051,7 @@ func _slot_button() -> Button:
 ## Heroes / towers, one row each. Up to 3 join the battle; a new choice starts on the next map.
 func _build_squad(defs: Array, icon_id: String) -> void:
 	var head := _stat_box(icon_id, 28, 42)
+	head.set_meta("hint", icon_id + "_on")
 	head_box.add_child(head)
 	_dyn.append(func():
 		var n := 0
@@ -1160,7 +1161,7 @@ func _squad_popup(d: Dictionary) -> void:
 		under.push_front(row)
 	var v := _unit_card(d, "hero" if hero else "tower", _tier_look(d), under)
 	(v.get_meta("pic") as UnitIcon).locked = not owned
-	var tiles := StatTiles.make(self, hero)
+	var tiles := StatTiles.make(self, d, hero)
 	v.add_child(tiles)
 	_pop_dyn.append(func():
 		var lv := Game.squad_level(d)
@@ -1528,7 +1529,7 @@ func _buy_item(item: Dictionary) -> void:
 func _item_gets(item: Dictionary) -> Array:
 	var a: Array = []
 	if item.has("boost_hours"):
-		a.append(["boost", tr("%d h") % int(item.boost_hours)])
+		a.append(["boost", tr("%d h") % int(item.boost_hours), Glossary.boost_words(int(item.boost_hours))])
 	if int(item.get("diamonds", 0)) > 0:
 		a.append(["diamond", "+" + Game.grouped(int(item.diamonds))])
 	return a
@@ -2015,7 +2016,7 @@ func _troop_choice_popup() -> void:
 	var opts: Array = []
 	for id in Game.troop_offer:
 		var t := Game.troop_def(id)
-		var stats := [["damage", Game.fmt(float(t.atk))], ["life", Game.fmt(float(t.hp))], ["rate", "%.2f" % float(t.rate)]]
+		var stats := [["damage", _amount(float(t.atk))], ["life", _amount(float(t.hp))], ["rate", "%.2f/s" % float(t.rate)]]
 		opts.append([t, false, false, stats, func():
 			Game.pick_troop(id)
 			Game.setup_sim(battle.sim)
@@ -2338,17 +2339,25 @@ func _glossary_popup() -> void:
 
 
 ## Tapping c shows the name and meaning of its icon for a moment. A drag still scrolls the list.
-func _hint_on(c: Control, id: String) -> void:
+## id: an icon, or a place of Glossary.places() where the icon alone says too little. words: [name,
+## meaning] of its own, for texts with numbers. A tap on a button inside c is only the button's.
+func _hint_on(c: Control, id: String, words := []) -> void:
 	id = Art.coin_id(id)
 	c.set_meta("hint", id)
+	if not words.is_empty():
+		c.set_meta("hint_words", words)
 	c.mouse_filter = Control.MOUSE_FILTER_PASS
 	var from := [Vector2.INF]
 	c.gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed:
 				from[0] = e.global_position
-			elif from[0].distance_to(e.global_position) < SCROLL_DEADZONE:
+			elif from[0].distance_to(e.global_position) < SCROLL_DEADZONE and not _on_button_in(c, e.global_position):
 				_show_hint(c, str(c.get_meta("hint", id))))
+
+
+func _on_button_in(c: Control, at: Vector2) -> bool:
+	return c.find_children("*", "BaseButton", true, false).any(func(b): return b.is_visible_in_tree() and b.get_global_rect().has_point(at))
 
 
 func _show_hint(at: Control, id: String) -> void:
@@ -2356,7 +2365,9 @@ func _show_hint(at: Control, id: String) -> void:
 		hint_box.queue_free()
 	if _names.is_empty():
 		_names = Glossary.new().by_id()
-	if not _names.has(id):
+		_names.merge(Glossary.new().places())
+	var words: Array = at.get_meta("hint_words", _names.get(id, []))
+	if words.is_empty():
 		return
 	var p := PanelContainer.new()
 	hint_box = p
@@ -2368,7 +2379,7 @@ func _show_hint(at: Control, id: String) -> void:
 	p.add_child(v)
 	add_child(p)
 	for i in 2:
-		var l := _label(_names[id][i], [28, 22][i])
+		var l := _label(words[i], [28, 22][i])
 		l.add_theme_color_override("font_color", [Color("14171b"), Color("454b52")][i])
 		v.add_child(l)
 		l.custom_minimum_size.x = minf(ceilf(l.get_minimum_size().x) + 4.0, 440.0)
@@ -2669,11 +2680,46 @@ func _place_icon(on: Control, id: String, r: Rect2) -> TextureRect:
 	return t
 
 
-## Icon left of a button's text (what it costs or does).
+## Icon right before a button's text (what it costs or does), the two together in the middle
+## (Wesley, 2026-12-26). A Button only puts its icon at the edge, so an empty one keeps the room there,
+## which also puts the text where it belongs, and _draw_side_icon paints the real one beside the text.
 func _side_icon(b: Button, id: String, px := 46) -> void:
-	b.icon = Art.icon(id)
+	if _no_icon == null:
+		_no_icon = ImageTexture.create_from_image(Image.create_empty(88, 88, false, Image.FORMAT_RGBA8))
+	if not b.has_meta("side_icon"):
+		b.add_theme_constant_override("h_separation", 8)
+		b.draw.connect(_draw_side_icon.bind(b))
+	if str(b.get_meta("side_icon", "")) != id:
+		b.set_meta("side_icon", id)
+		b.queue_redraw()
+	b.icon = _no_icon
 	b.add_theme_constant_override("icon_max_width", px)
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
+var _no_icon: ImageTexture
+
+
+func _draw_side_icon(b: Button) -> void:
+	if b.icon != _no_icon:   # taken off: "Max"
+		return
+	b.draw_texture_rect(Art.icon(str(b.get_meta("side_icon"))), side_icon_rect(b), false,
+		b.get_theme_color("icon_disabled_color") if b.disabled else Color.WHITE)
+
+
+## Where the icon of _side_icon stands on its button.
+func side_icon_rect(b: Button) -> Rect2:
+	var px := float(b.get_theme_constant("icon_max_width"))
+	var gap := float(b.get_theme_constant("h_separation"))
+	var sb := b.get_theme_stylebox({BaseButton.DRAW_PRESSED: "pressed", BaseButton.DRAW_HOVER_PRESSED: "pressed", BaseButton.DRAW_DISABLED: "disabled"}.get(b.get_draw_mode(), "normal"))
+	var left := sb.get_margin(SIDE_LEFT)
+	var top := sb.get_margin(SIDE_TOP)
+	var room := b.size - Vector2(left + sb.get_margin(SIDE_RIGHT), top + sb.get_margin(SIDE_BOTTOM))
+	var w := px
+	if b.text != "":
+		var wrap := room.x - px - gap if b.autowrap_mode != TextServer.AUTOWRAP_OFF else -1.0
+		w += gap + b.get_theme_font("font").get_multiline_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, wrap, b.get_theme_font_size("font_size")).x
+	return Rect2(left + maxf(0.0, (room.x - w) / 2.0), top + (room.y - px) / 2.0, px, px)
 
 
 ## Tab at the bottom: only its icon.
@@ -2681,7 +2727,9 @@ func _tab_button(id: String, px := 72) -> Button:
 	var b := _button("", 20)
 	b.custom_minimum_size = Vector2(0, 96)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_side_icon(b, id, px)
+	b.icon = Art.icon(id)
+	b.add_theme_constant_override("icon_max_width", px)
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return b
 
