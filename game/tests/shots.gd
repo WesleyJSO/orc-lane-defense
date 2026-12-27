@@ -210,6 +210,8 @@ func _ready() -> void:
 	main._refresh()
 	await _frames(3)
 	var speed: Array = main.list.find_children("*", "PanelContainer", true, false).filter(func(p): return p.get_meta("hint", "") == "main_speed")
+	main.scroll.scroll_vertical = 5000
+	await _frames(2)
 	main._show_hint(speed[0], "main_speed")
 	await _shot("prestige_tab_label")
 	TranslationServer.set_locale(ui_lang)
@@ -279,7 +281,7 @@ func _ready() -> void:
 				var ids: Array = Events.st.offer.ids
 				var lang0 := TranslationServer.get_locale()
 				TranslationServer.set_locale("pt")
-				for k in [["tower", ["lightning", "fire", "cannon"]], ["tower", ["drum", "frost", "ballista"]], ["hero", ["chaplain", "captain", "warden"]]]:
+				for k in [["tower", ["lightning", "fire", "cannon"]], ["tower", ["drum", "frost", "ballista"]], ["hero", ["chaplain", "captain", "ranger"]]]:
 					Events.st.offer = {"kind": k[0], "ids": k[1]}
 					main.event_ui._show_offer()
 					await _shot("event_choose_" + str(k[1][0]))
