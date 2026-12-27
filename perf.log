@@ -1,0 +1,65 @@
++ '[' '!' -f /home/runner/godot-editor/godot ']'
++ sudo apt-get update -qq
++ sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
++ G=/home/runner/godot-editor/godot
++ /home/runner/godot-editor/godot --headless --path game --import
++ grep -iE 'error|warn'
++ head -40
+SCRIPT ERROR: Parse Error: Preload file "res://fonts/BarlowSemiCondensed_600SemiBold.ttf" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Cannot infer the type of "TEXT_FONT" constant because the value doesn't have a set type.
+SCRIPT ERROR: Parse Error: Preload file "res://fonts/Grenze_700Bold.ttf" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Cannot infer the type of "TITLE_FONT" constant because the value doesn't have a set type.
+ERROR: Failed to load script "res://scripts/i18n.gd" with error "Parse error".
+ERROR: Failed to create an autoload, script 'res://scripts/i18n.gd' is not compiling.
+WARNING: Addon 'res://addons/godotx_firebase/plugin.cfg' failed to load. No directory found. Removing from enabled plugins.
+++ sed -n 's/^map//p'
+++ echo 330
++ M=
++ '[' -n '' ']'
++ timeout 500 xvfb-run -a -s '-screen 0 400x800x24' /home/runner/godot-editor/godot --path game --audio-driver Dummy --resolution 360x780 res://tools/perf/perf.tscn -- 330
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+[analytics] session_start {  }
+PERF processor: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz  llvmpipe (LLVM 22.1.2, 256 bits)
+[analytics] level_start { "map": 60 }
+PERF today           units 327  sim  39.98 ms (worst 46.73)  draw  6.07 ms  render cpu  0.22 ms  draw calls   59
+PERF    sim:  act (targets, walking) 21.04, separate (crowd pushing) 14.84, auras 1.95, clamp (walls) 0.85, heroes 0.30, sums 0.29, cleanup 0.22, grid 0.18, towers 0.16, spawn 0.14
+PERF    draw: units 3.00, rings 1.52, sort 0.48, life bars 0.44, effects 0.40, sync 0.23
+[analytics] level_start { "map": 60 }
+PERF evolved troops  units 327  sim  40.51 ms (worst 47.04)  draw  6.55 ms  render cpu  0.22 ms  draw calls  199
+PERF    sim:  act (targets, walking) 21.39, separate (crowd pushing) 14.90, auras 2.06, clamp (walls) 0.85, heroes 0.31, sums 0.30, cleanup 0.22, grid 0.18, towers 0.17, spawn 0.14
+PERF    draw: units 3.40, rings 1.56, sort 0.48, life bars 0.47, effects 0.40, sync 0.24
+[analytics] level_start { "map": 60 }
+PERF look            units 327  sim  27.38 ms (worst 37.98)  draw  6.32 ms  render cpu  0.19 ms  draw calls   62
+PERF    sim:  separate (crowd pushing) 14.96, act (targets, walking) 8.21, auras 2.03, clamp (walls) 0.84, sums 0.32, heroes 0.31, cleanup 0.23, grid 0.18, towers 0.16, spawn 0.15
+PERF    draw: units 3.08, rings 1.61, life bars 0.50, sort 0.49, effects 0.42, sync 0.22
+[analytics] level_start { "map": 60 }
+PERF near            units 327  sim  29.31 ms (worst 34.90)  draw  6.23 ms  render cpu  0.18 ms  draw calls   59
+PERF    sim:  separate (crowd pushing) 14.98, act (targets, walking) 10.06, auras 2.00, clamp (walls) 0.84, grid 0.39, heroes 0.31, sums 0.28, cleanup 0.22, spawn 0.14, towers 0.10
+PERF    draw: units 3.06, rings 1.58, life bars 0.49, sort 0.49, effects 0.40, sync 0.23
+[analytics] level_start { "map": 60 }
+PERF sep             units 327  sim  30.79 ms (worst 37.44)  draw  6.25 ms  render cpu  0.18 ms  draw calls   59
+PERF    sim:  act (targets, walking) 21.28, separate (crowd pushing) 5.33, auras 1.99, clamp (walls) 0.84, sums 0.31, heroes 0.31, cleanup 0.23, grid 0.18, towers 0.17, spawn 0.14
+PERF    draw: units 3.08, rings 1.59, life bars 0.49, sort 0.48, effects 0.39, sync 0.22
+[analytics] level_start { "map": 60 }
+PERF draw            units 327  sim  40.49 ms (worst 50.11)  draw  4.34 ms  render cpu  0.18 ms  draw calls   59
+PERF    sim:  act (targets, walking) 21.27, separate (crowd pushing) 15.00, auras 2.02, clamp (walls) 0.84, sums 0.33, heroes 0.31, cleanup 0.22, grid 0.18, towers 0.17, spawn 0.16
+PERF    draw: rings 1.60, units 1.50, life bars 0.48, effects 0.40, sync 0.24, sort 0.12
+[analytics] level_start { "map": 60 }
+PERF all             units 327  sim  14.94 ms (worst 25.29)  draw  4.42 ms  render cpu  0.18 ms  draw calls   59
+PERF    sim:  separate (crowd pushing) 5.39, act (targets, walking) 5.08, auras 2.05, clamp (walls) 0.85, grid 0.40, sums 0.33, heroes 0.31, cleanup 0.24, spawn 0.17, towers 0.10
+PERF    draw: rings 1.66, units 1.49, life bars 0.54, effects 0.39, sync 0.22, sort 0.12
