@@ -1872,6 +1872,9 @@ func m_buff(id: String) -> String:
 func _pack_buy_test(main: Control) -> void:
 	var keep: Offers = Game.offers
 	var best0: int = Game.best_map
+	# what the packs grant is put back afterwards, so later checks see the same player
+	var kept := {"ho": Game.hero_owned.duplicate(), "tu": Game.tower_unlocked.duplicate(), "hs": Game.hero_selected.duplicate(),
+		"ts": Game.tower_selected.duplicate(), "sg": Game.sigils, "dm": Game.diamonds, "bu": Game.boost_until, "bo": Game.bought_once.duplicate()}
 	Game.best_map = maxi(Game.best_map, 99)
 	for k in ["hero", "tower", "sigils"]:
 		var o := Offers.new()
@@ -1901,3 +1904,11 @@ func _pack_buy_test(main: Control) -> void:
 		ok(gets.map(func(x): return x[0]) == want, "%s pack: the purchase card shows the same items %s" % [k, gets])
 	Game.offers = keep
 	Game.best_map = best0
+	Game.hero_owned = kept.ho
+	Game.tower_unlocked = kept.tu
+	Game.hero_selected = kept.hs
+	Game.tower_selected = kept.ts
+	Game.sigils = kept.sg
+	Game.diamonds = kept.dm
+	Game.boost_until = kept.bu
+	Game.bought_once = kept.bo
