@@ -27,7 +27,7 @@ static func meta() -> Dictionary:
 	return _meta
 
 
-## How evolved the player's unit is drawn: troops 0..5 = diamond rank / 10, heroes 0..5 = stars
+## How evolved the player's unit is drawn: troops 0..5 = diamond rank / 10, heroes and towers 0..5 = stars
 ## (Wesley, 2026-12-24). Game sets it (`Game.stage_of`); without it every unit has its first look.
 static var stage_fn := Callable()
 ## Type of the event being played: its Prestige currency has its own picture (Events.st sets this).
@@ -135,22 +135,43 @@ static func _pictures(id: String, stage: int) -> Array:
 	return of_unit[stage]
 
 
-## Draw a tower centred on p (screen px): the base stays put, its top has a pose and turns by ang.
-static func draw_tower(ci: CanvasItem, def: Dictionary, p: Vector2, sc: float, pose := STAND, ang := 0.0) -> void:
+## Draw a tower centred on p (screen px): the base stays put, its top has a pose and turns by ang. Its
+## stars change the look (stage; -1 = the player's own stars).
+static func draw_tower(ci: CanvasItem, def: Dictionary, p: Vector2, sc: float, pose := STAND, ang := 0.0, stage := -1) -> void:
+	var id: String = def.id
 	var r := float(def.r) * sc * TOWER_SCALE
 	draw_prop(ci, "pad", p, r * 1.05)
+	if stage < 0:
+		stage = _stage_now(id)
 	var m: Dictionary = meta().towers
-	var e: Dictionary = m.ids[def.id]
+	var e: Dictionary = m.ids[id]
+	var k := float(e.k)
+	var at: Array = e.at
+	var tex: Texture2D = TOWERS
+	if stage > 0:
+		m = meta().stages[id]
+		k = float(m.k[stage - 1])
+		at = m.at[stage - 1]
+		tex = _sheet(id)
+	var turn := ang if int(e.turn) == 1 else 0.0
 	var cell := float(m.size)
-	var s := cell * r / float(e.k)
+	var s := cell * r / k
 	var box := Rect2(-Vector2(s, s) / 2.0, Vector2(s, s))
 	for i in [0, pose + 1]:
-		ci.draw_set_transform(p, ang if i > 0 and int(e.turn) == 1 else 0.0)
-		ci.draw_texture_rect_region(TOWERS, box, Rect2(float(e.at[i][0]), float(e.at[i][1]), cell, cell))
+		ci.draw_set_transform(p, turn if i > 0 else 0.0)
+		ci.draw_texture_rect_region(tex, box, Rect2(float(at[i][0]), float(at[i][1]), cell, cell))
 	ci.draw_set_transform(Vector2.ZERO)
-	if def.id == "fire" and pose != HIT:  # the fire in its bucket, gone with the shot (tools/art/units.js)
-		var bucket := Vector2(0, 0.8 if pose == WIND else 0.5).rotated(ang) * r
-		Fire.draw(ci, p + bucket, r * 0.55, Time.get_ticks_msec() / 1000.0, p.x * 0.01)
+	if id != "fire":
+		return
+	# its fires move (tools/art/evo_towers.js): the bucket's is gone with the shot, two bowls from star 3 on
+	var now := Time.get_ticks_msec() / 1000.0
+	var blue := stage == 5
+	if stage >= 3:
+		for d in [-0.66, 0.66]:
+			Fire.draw(ci, p + Vector2(d, -0.62).rotated(turn) * r, r * 0.32, now, p.x * 0.01 + d, Color.WHITE, blue)
+	if pose != HIT:
+		var bucket := Vector2(0, 0.8 if pose == WIND else 0.5).rotated(turn) * r
+		Fire.draw(ci, p + bucket, r * (0.55 + 0.05 * stage), now, p.x * 0.01, Color.WHITE, blue)
 
 
 ## Draw a sprite so that its picture (not its cell) fills the rect: icons in lists and cards.

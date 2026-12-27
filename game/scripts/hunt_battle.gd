@@ -52,6 +52,9 @@ static func start(s: BattleSim) -> void:
 	s.kill_target = 1
 	s.kills = 0
 	s.units = s.units.filter(func(u): return u.team > 0)
+	s.zones.clear()
+	s.froze = false
+	s.revived = false
 	var kind := (s.map_index - 1) % int(h.bosses.size())
 	var b: Dictionary = h.bosses[kind]
 	var power := pow(float(s.cc.strength_growth), s.map_index - 1)
@@ -133,6 +136,7 @@ static func step(s: BattleSim, dt: float) -> void:
 				return
 		FIGHT:
 			st.clock = maxf(0.0, float(st.clock) - dt)
+			HeroPowers.step(s, dt, s.event_army())
 			_boss(s, dt)
 			_towers(s, dt)
 	for u in s.units.duplicate():
@@ -234,7 +238,7 @@ static func _auras(s: BattleSim) -> void:
 	for src in sources:
 		for u in s.units:
 			if u.team > 0:
-				u.haste = minf(u.haste + float(src.def.get("haste", 0.0)), BattleSim.haste_cap(s.B))   # bonuses add up
+				u.haste = minf(u.haste + float(src.def.get("haste", 0.0)) * float(src.get("hastem", 1.0)), BattleSim.haste_cap(s.B))   # bonuses add up
 				u.shield = maxf(u.shield, float(src.def.get("shield", 0.0)))
 			else:
 				u.slow = maxf(u.slow, float(src.def.get("slow", 0.0)))
@@ -478,7 +482,7 @@ static func _hero(s: BattleSim, u: Dictionary, dt: float) -> void:
 	u.t -= dt * (1.0 + float(u.haste))
 	if u.t <= 0.0:
 		u.t = BattleSim._wait(u.cd, u.t)
-		s._strike(u, tg, float(u.atk))
+		s.blow_of(u, tg)
 
 
 ## Is this hero leaping out of the red ground right now?
@@ -489,7 +493,7 @@ static func dashing(s: BattleSim, u: Dictionary) -> bool:
 static func _goblin(s: BattleSim, u: Dictionary, dt: float) -> void:
 	var heroes := _heroes(s)
 	u.tg = null
-	if heroes.is_empty():
+	if heroes.is_empty() or float(u.get("stun", 0.0)) > 0.0:
 		return
 	var tg: Dictionary = heroes[0]
 	for o in heroes:
@@ -505,25 +509,29 @@ static func _goblin(s: BattleSim, u: Dictionary, dt: float) -> void:
 		tg.hp -= float(u.atk) * (1.0 - float(tg.shield))
 
 
+## Damage of one attack of a tower on the boss, all of its spikes or shards together.
+static func tower_hit(s: BattleSim, t: Dictionary) -> float:
+	return s.tower_hit(t, 0.0) * float(s.cc.hunt.boss_x.get(t.def.id, 1.0)) * float(t.def.get("spikes", 1))
+
+
 ## Every tower reaches the boss. boss_x evens out what is made for crowds (areas, spikes, chains).
 static func _towers(s: BattleSim, dt: float) -> void:
 	var h: Dictionary = s.cc.hunt
 	var b: Dictionary = s.hunt.boss
 	if float(s.hunt.crust) > 0.0:
 		dt *= 1.0 - float(h.stomp_slow)
+	TowerPowers.step(s, dt, 0.0)
 	for t in s.towers:
 		var def: Dictionary = t.def
 		if def.role == "s" and def.atk <= 0:
 			continue
 		t.tg = b
-		t.t -= dt
+		t.t -= dt * (1.0 + float(t.get("haste", 0.0)))
 		if t.t > 0.0:
 			continue
 		t.t = BattleSim._wait(float(def.cd) / s._shot_haste(def), t.t)
-		var dmg: float = float(def.atk) * float(s.cc.tower_atk) * BattleSim.castle_mult(s.cc, int(s.tower_levels.get(def.id, 0))) * (1.0 + s.tower_bonus)
-		dmg *= float(def.get("dmg_k", 1.0)) * float(h.boss_x.get(def.id, 1.0))
+		var dmg := tower_hit(s, t)
 		if def.has("spikes"):
-			dmg *= float(def.spikes)
 			if s.fx_on:
 				s._log({"k": "shot", "def": def, "team": 1, "x": t.x, "y": t.y, "tg": b, "dmg": dmg, "splash": 0.0, "hits": [b, b, b] if def.role == "s" else [b]})   # a frost tower throws all its ice at him
 		else:
@@ -556,7 +564,7 @@ static func _cleanup(s: BattleSim) -> void:
 		if s.fx_on:
 			s._log({"k": "death", "u": u})
 		if u.hero:
-			s._hero_dead[u.def.id] = float(s.cc.hunt.respawn)
+			s._hero_dead[u.def.id] = HeroPowers.respawn_time(s, u, float(s.cc.hunt.respawn))
 	s.units = keep
 	if int(s.hunt.phase) != FIGHT:
 		return

@@ -1191,7 +1191,7 @@
     "diamonds": 10
    },
    {
-    "sigils": 1
+    "sigils": 2
    },
    {
     "sigils": 2
@@ -1211,31 +1211,31 @@
     "to": 1,
     "diamonds": 120,
     "glory": 100,
-    "sigils": 15
+    "sigils": 20
    },
    {
     "to": 2,
     "diamonds": 90,
     "glory": 75,
-    "sigils": 10
+    "sigils": 13
    },
    {
     "to": 3,
     "diamonds": 70,
     "glory": 60,
-    "sigils": 7
+    "sigils": 9
    },
    {
     "to": 10,
     "diamonds": 40,
     "glory": 35,
-    "sigils": 4
+    "sigils": 5
    },
    {
     "to": 20,
     "diamonds": 20,
     "glory": 20,
-    "sigils": 2
+    "sigils": 3
    },
    {
     "to": 50,
@@ -1292,6 +1292,8 @@
    "milestone_every": 10,
    "milestone_bonus": 1.0,
    "tower_atk": 3.0,
+   "_doc_stars": "How much of the star rows of heroes and towers counts in the events: ability = damage, buffs, healing and stun time of abilities and their improvements, passive = stars 2 and 4. 1 = as in the main game. A full 5-star team must stay at most 35% stronger (Wesley, 2026-12-27). An event may have its own block. blow / blow3 / blow5: in the Hunt a tower ability has one target, so it hits as this share of the damage the tower does between two abilities, more with stars 3 and 5; control = hits of damage for each second of stun or freeze, which do not work on the boss (a push counts as push_s).",
+   "stars": {"ability": 0.35, "passive": 0.35, "blow": 0.5, "blow3": 0.25, "blow5": 0.5, "control": 1.0, "push_s": 1.0},
    "hero_row": 27.5,
    "hero_top": 16.0,
    "gate_y": 29.6, "spawn_above": 2.0,
@@ -1473,10 +1475,13 @@
   ]
  },
  "stars": {
-  "_doc": "Hero stars: Hero Sigils (events only) buy stars 1-5; each star raises the level cap by cap_per_star and unlocks a row (1 ability, 2 passive, 3 improvement, 4 passive, 5 improvement). costs x tier_mult[tier-1]. Owned bonus per owned hero = owned_base + owned_per_star x stars, to army damage and life. Towers have no stars: level cap tower_cap.",
+  "_doc": "Hero stars: Hero Sigils (events only) buy stars 1-5; each star raises the level cap by cap_per_star and unlocks a row (1 ability, 2 passive, 3 improvement, 4 passive, 5 improvement). costs x tier_mult[tier-1]. Owned bonus per owned hero = owned_base + owned_per_star x stars, to army damage and life. Towers work the same way (0.20.0, approved by Wesley 2026-12-27): level cap tower_cap + tower_cap_per_star x stars, and each owned tower gives tower_owned_base + tower_owned_per_star x stars of damage to all towers. How much of the star rows counts in the events: events.castle.stars.",
   "cap_base": 10,
   "cap_per_star": 8,
   "tower_cap": 30,
+  "tower_cap_per_star": 4,
+  "tower_owned_base": 0.02,
+  "tower_owned_per_star": 0.02,
   "costs": [5, 10, 20, 40, 80],
   "tier_mult": [1, 1.5, 2],
   "owned_base": 0.05,
@@ -1493,7 +1498,17 @@
    "champion": {"cd": 12, "t": 3, "tick": 0.5, "mult": 1.0, "radius": 2.0, "pull3": 0.3, "heal5": 0.02, "p2": {"k": "hp", "v": 0.25}, "p4": {"k": "cdr", "v": 0.25}},
    "stormcaller": {"cd": 10, "count": 5, "mult": 3, "stun3": 1.0, "p2": {"k": "chain", "v": 2}, "p4": {"k": "atk", "v": 0.25}},
    "oracle": {"cd": 15, "shield": 0.2, "t": 5, "burst3": 0.5, "freeze5": 3.0, "p2": {"k": "shield", "v": 0.2}, "p4": {"k": "cdr", "v": 0.25}},
-   "warden": {"cd": 15, "t": 8, "radius": 3.0, "buff": 0.25, "heal3": 0.02, "count5": 2, "p2": {"k": "army_hp", "v": 0.25}, "p4": {"k": "cdr", "v": 0.25}}
+   "warden": {"cd": 15, "t": 8, "radius": 3.0, "buff": 0.25, "heal3": 0.02, "count5": 2, "p2": {"k": "army_hp", "v": 0.25}, "p4": {"k": "cdr", "v": 0.25}},
+   "_doc_towers": "mult = times the damage of one normal hit of the tower; radius, reach, push in S; tick = s between two bites of spikes and fire. hunt2 = what star 2 gives in the Warlord Hunt, where range does nothing (told to Wesley 2026-12-27).",
+   "arrow": {"cd": 10, "count": 8, "mult": 3, "pierce3": 2.5, "again5": 0.45, "p2": {"k": "atk_speed", "v": 0.25}, "p4": {"k": "atk", "v": 0.25}},
+   "spike": {"cd": 9, "t": 4, "tick": 0.5, "mult": 0.6, "radius": 2.0, "slow3": 0.4, "count5": 2, "p2": {"k": "spikes", "v": 4}, "p4": {"k": "cdr", "v": 0.25}},
+   "drum": {"cd": 15, "buff": 0.25, "t": 5, "push3": 2.0, "push_r": 5.0, "p2": {"k": "range", "v": 0.2}, "hunt2": {"k": "haste", "v": 0.2}, "p4": {"k": "cdr", "v": 0.25}},
+   "ballista": {"cd": 12, "mult": 4, "width": 0.7, "reach": 18, "stun3": 1.5, "count5": 2, "p2": {"k": "range", "v": 0.15}, "hunt2": {"k": "atk", "v": 0.15}, "p4": {"k": "atk", "v": 0.25}},
+   "catapult": {"cd": 14, "mult": 3, "radius": 1.05, "speed": 9, "reach": 14, "stun3": 1.5, "split5": 3, "split_reach": 6, "p2": {"k": "splash", "v": 0.2}, "p4": {"k": "cdr", "v": 0.25}},
+   "frost": {"cd": 16, "stun": 2.0, "frail3": 0.25, "burst5": 0.3, "burst_r": 1.8, "p2": {"k": "range", "v": 0.2}, "hunt2": {"k": "atk", "v": 0.2}, "p4": {"k": "cdr", "v": 0.25}},
+   "cannon": {"cd": 12, "mult": 3, "radius": 1.7, "small": 1.0, "small_r": 0.95, "count": 6, "count5": 12, "push3": 1.5, "p2": {"k": "splash", "v": 0.2}, "p4": {"k": "atk", "v": 0.25}},
+   "fire": {"cd": 14, "t": 5, "t5": 8, "tick": 0.5, "mult": 0.5, "radius": 0.85, "burn3": 3, "p2": {"k": "splash", "v": 0.2}, "p4": {"k": "atk", "v": 0.25}},
+   "lightning": {"cd": 14, "mult": 2, "stun3": 1.0, "again5": 0.7, "p2": {"k": "chain", "v": 2}, "p4": {"k": "atk", "v": 0.25}}
   }
  }
 }

@@ -48,6 +48,7 @@ var hero_pass := HeroPass.new()     # season pass of the main game
 var offers := Offers.new()          # paid offer packs, one at a time
 var sigils := 0                    # Hero Sigils: from events and the Hero Pass; they buy hero stars and the Warden
 var hero_stars: Dictionary = {}     # stars per hero id, 0..5 (HeroPowers)
+var tower_stars: Dictionary = {}    # stars per tower id, 0..5 (TowerPowers)
 var spend_log: Array = []          # [[unix seconds, usd]] of store purchases: event rooms group payers
 var wiped := false            # set by wipe_all_data: nothing may be saved after it
 const DEV_TOOLS := true          # test-build tools (Settings > Test event); set false before the store
@@ -375,18 +376,21 @@ func level_squad(d: Dictionary) -> bool:
 	return true
 
 
-## How evolved a unit looks, 0..5: a troop's diamond rank / 10, a hero's stars (Wesley, 2026-12-24).
+## How evolved a unit looks, 0..5: a troop's diamond rank / 10, a hero's or tower's stars (Wesley, 2026-12-24).
 func stage_of(id: String) -> int:
-	return int(hero_stars[id]) if hero_stars.has(id) else troop_rank(id) / 10
+	for s in [hero_stars, tower_stars]:
+		if s.has(id):
+			return int(s[id])
+	return troop_rank(id) / 10
 
 
-# ---------- hero stars ----------
+# ---------- hero and tower stars ----------
 
 func stars(d: Dictionary) -> int:
-	return int(hero_stars.get(d.id, 0)) if is_hero(d) else 0
+	return int((hero_stars if is_hero(d) else tower_stars).get(d.id, 0))
 
 
-## Highest level Glory can buy: heroes from their stars, towers fixed.
+## Highest level Glory can buy, from the stars.
 func level_cap(d: Dictionary) -> int:
 	return HeroPowers.level_cap(B, is_hero(d), stars(d))
 
@@ -398,10 +402,11 @@ func star_cost(d: Dictionary) -> int:
 
 func star_up(d: Dictionary) -> bool:
 	var c := star_cost(d)
-	if not is_hero(d) or not owns(d) or c < 0 or sigils < c:
+	if not owns(d) or c < 0 or sigils < c:
 		return false
 	sigils -= c
-	hero_stars[d.id] = stars(d) + 1
+	(hero_stars if is_hero(d) else tower_stars)[d.id] = stars(d) + 1
+	Events.star_changed()
 	save_game()
 	changed.emit()
 	return true
@@ -423,6 +428,14 @@ func owned_bonus() -> float:
 	var out := 0.0
 	for id in hero_owned:
 		out += HeroPowers.owned_bonus(B, int(hero_stars.get(id, 0)))
+	return out
+
+
+## Damage of all towers from every tower owned (in battle or not), by their stars.
+func tower_owned_bonus() -> float:
+	var out := 0.0
+	for id in tower_unlocked:
+		out += HeroPowers.tower_owned(B, int(tower_stars.get(id, 0)))
 	return out
 
 
@@ -679,6 +692,8 @@ func setup_sim(sim: BattleSim) -> void:
 	sim.hero_levels = hero_levels
 	sim.tower_levels = tower_levels
 	sim.hero_stars = hero_stars
+	sim.tower_stars = tower_stars
+	sim.tower_owned = tower_owned_bonus()
 	sim.glory_up = {}
 	for id in ["atk", "hp", "rate", "heroes", "walls"]:
 		sim.glory_up[id] = glory_up_value(id)
@@ -1047,7 +1062,7 @@ func save_game() -> void:
 		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer, "troop_slots": troop_slots,
 		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
 		"boost_until": boost_until, "bought_once": bought_once, "offer_turn": offer_turn, "prestige_told": prestige_told, "name_tickets": name_tickets, "debug_lines": debug_lines, "points": points, "resets": resets, "glory_ups": glory_ups, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
-		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "weekly_week": weekly_week, "weekly": weekly, "weekly_bonus": weekly_bonus, "sigils": sigils, "hero_stars": hero_stars, "hero_pass": hero_pass.to_dict(), "offers": offers.to_dict(), "spend_log": spend_log, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
+		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "weekly_week": weekly_week, "weekly": weekly, "weekly_bonus": weekly_bonus, "sigils": sigils, "hero_stars": hero_stars, "tower_stars": tower_stars, "hero_pass": hero_pass.to_dict(), "offers": offers.to_dict(), "spend_log": spend_log, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
 		"gold_rate": gold_rate, "income_avg": income_avg, "chest_rate": chest_rate, "last_seen": last_seen, "tutorial_step": tutorial_step, "consent": consent,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -1102,6 +1117,7 @@ func load_game() -> void:
 	weekly_bonus = bool(d.get("weekly_bonus", false))
 	sigils = int(d.get("sigils", 0))
 	hero_stars = d.get("hero_stars", {})
+	tower_stars = d.get("tower_stars", {})   # not in saves before 0.20.0: every tower starts at 0
 	hero_pass.from_dict(d.get("hero_pass", {}))
 	offers.from_dict(d.get("offers", {}))
 	spend_log = d.get("spend_log", [])
@@ -1185,6 +1201,7 @@ func _new_game() -> void:
 	weekly_bonus = false
 	sigils = 0
 	hero_stars = {}
+	tower_stars = {}
 	hero_pass.from_dict({})
 	offers.from_dict({})
 	spend_log = []

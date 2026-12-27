@@ -2,7 +2,7 @@ class_name UnitIcon
 extends Control
 ## A framed picture of one troop, hero or tower. Troops: frame and background change with the stage
 ## (diamond rank / 10). Heroes: the colour is always the rarity's (tier), each star only adds a detail,
-## so a rarer hero always looks rarer (Wesley, 2026-12-24). Towers: the colour of their tier.
+## so a rarer hero always looks rarer (Wesley, 2026-12-24). Towers: like heroes.
 
 # rim, light side of the rim, background, gem
 const TIERS := [
@@ -61,7 +61,7 @@ func _draw() -> void:
 		return
 	var s: float = min(size.x, size.y)
 	var r := Rect2((size - Vector2(s, s)) / 2.0, Vector2(s, s))
-	_stage = 0 if tower else hold if hold >= 0 else Art.stage_of(def.id)
+	_stage = hold if hold >= 0 else Art.stage_of(def.id)
 	_frame(r, s)
 	Art.draw_fitted(self, def.id, r.grow(-s * 0.11), Color.WHITE, hold)
 	if _stage >= 4:
@@ -97,8 +97,8 @@ func _round(c: Color, radius: float) -> StyleBoxFlat:
 func _frame(r: Rect2, s: float) -> void:
 	var c := _colors()
 	var tier := clampi(int(def.get("tier", 0)), 0, 3)
-	var rays: float = HERO_RAYS[tier] if hero else TROOP_RAYS[_stage]
-	var glow: float = 0.0 if _stage < 5 else (HERO_GLOW[tier] if hero else 0.12)
+	var rays: float = HERO_RAYS[tier] if hero or tower else TROOP_RAYS[_stage]
+	var glow: float = 0.0 if _stage < 5 else (HERO_GLOW[tier] if hero or tower else 0.12)
 	var ink := _round(Art.INK, s * 0.1)
 	if glow > 0.0:
 		ink.shadow_color = Color(c[0], 0.55)

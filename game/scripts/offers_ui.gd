@@ -93,9 +93,8 @@ func _gets() -> Array:
 func _text() -> String:
 	var o := _offers()
 	if o.unit == "":
-		return m.tr("Enough for the 1st star of any hero.")
-	# towers have no stars yet: their packs promise none
-	return m.tr("The hero is yours for good. With Sigils for the 1st star.") if o.kind == "hero" else m.tr("The tower is yours for good.")
+		return m.tr("Enough for the 1st star of any hero or tower.")
+	return m.tr("The hero is yours for good. With Sigils for the 1st star.") if o.kind == "hero" else m.tr("The tower is yours for good. With Sigils for the 1st star.")
 
 
 func open() -> void:

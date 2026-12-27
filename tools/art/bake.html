@@ -1,4 +1,4 @@
-<body><script src="units.js"></script><script src="evo.js"></script><script>
+<body><script src="units.js"></script><script src="evo.js"></script><script src="evo_towers.js"></script><script>
 const glow0=Pen.prototype.glow;let CELL=0; // cell size while the stages are drawn: their long weapons glow up to the cell's edge
 Pen.prototype.glow=function(x,y,r,c,a){if(CELL){const m=this.g.getTransform(),q=Math.hypot(m.a,m.b);r=Math.min(r,(CELL/2-1-Math.max(Math.abs(m.a*x+m.c*y+m.e-CELL),Math.abs(m.b*x+m.d*y+m.f-CELL)))/q)}else r=Math.min(r,1.36-Math.hypot(x,y));if(r>.1)glow0.call(this,x,y,r,c,a)}; // stay inside the cell; the game adds wider light (ground.gd)
 // Draws the sprite atlases of the game (see bake.js). LOOK colours must match game/scripts/looks.gd.
@@ -40,6 +40,16 @@ window.towers=()=>{LIVE=true;const S=200,ids=Object.keys(TT),L=['base','','a','b
  ids.forEach((id,j)=>{let k=74,all;for(;;k-=.5){all=L.map(s=>{const[c2,g2]=cv(S*2,S*2),p=new Pen(g2,'ember');p.k=1.1;g2.translate(S,S);g2.scale(k,k);if(s=='base')TT[id].base(p);else topOf(p,id,s);return[c2,bbox(g2,0,0,S*2)]});
   if(all.every(([,b])=>b[0]>=S/2+1&&b[1]>=S/2+1&&b[0]+b[2]<=S*1.5-1&&b[1]+b[3]<=S*1.5-1))break}
   all.forEach(([c2],i)=>g.drawImage(c2,S/2,S/2,S,S,i*S,j*S,S,S));m.ids[id]={k,turn:TT[id].turn,at:L.map((_,i)=>[i*S,j*S])}});LIVE=false;
+ return[c.toDataURL(),m]};
+// towers with 1-5 stars, one sheet per tower like the units' stages: rows = stars, columns = the layers of `towers`; below them the
+// five still pictures for the cards.
+window.towerIds=()=>Object.keys(ET);
+window.towerStage=id=>{const S=200,P=224,L=['base','','a','b','wind','hit'],[c,g]=cv(Math.max(S*L.length,P*5),S*5+P),m={size:S,pic:P,turn:TT[id].turn,k:[],at:[],pics:[]};
+ const pen=(g2,S,k)=>{const p=new Pen(g2,'ember');p.k=1.1;g2.translate(S,S);g2.scale(k,k);return p},inside=(b,S)=>b[0]>=S/2+1&&b[1]>=S/2+1&&b[0]+b[2]<=S*1.5-1&&b[1]+b[3]<=S*1.5-1;
+ for(let t=1;t<6;t++){let k=74,all;LIVE=true;for(CELL=S;;k-=.5){all=L.map(s=>{const[c2,g2]=cv(S*2,S*2);towerLayer(pen(g2,S,k),id,t,s);return[c2,bbox(g2,0,0,S*2)]});if(all.every(([,b])=>inside(b,S)))break}
+  LIVE=false;all.forEach(([c2],i)=>g.drawImage(c2,S/2,S/2,S,S,i*S,(t-1)*S,S,S));m.k.push(k);m.at.push(L.map((_,i)=>[i*S,(t-1)*S]));
+  let q=82,c2,b;for(CELL=P;;q-=.5){let g2;[c2,g2]=cv(P*2,P*2);const p=pen(g2,P,q);p.shadow&&p.shadow();for(const s of['base',''])towerLayer(p,id,t,s);b=bbox(g2,0,0,P*2);if(inside(b,P))break}CELL=0;
+  const x=(t-1)*P;g.drawImage(c2,P/2,P/2,P,P,x,S*5,P,P);m.pics.push({at:[x,S*5],box:[b[0]-P/2,b[1]-P/2,b[2],b[3]]})}
  return[c.toDataURL(),m]};
 const star=(p,n,a,b,c,ox=0,oy=0,lw=.13)=>p.sh(g=>{for(let i=0;i<n;i++){const A=i/n*6.283,r=i%2?a:b;g[i?'lineTo':'moveTo'](Math.cos(A)*r+ox,Math.sin(A)*r+oy)}g.closePath()},c,{flat:1,lw});
 const shadow=(p,a=1,b=.8)=>{p.g.fillStyle='rgba(0,0,0,.3)';p.g.beginPath();p.g.ellipse(.2,.35,a,b,0,0,7);p.g.fill()};
@@ -125,6 +135,7 @@ window.noise=()=>{const N=256,[c,g]=cv(N,N),im=g.createImageData(N,N);for(let ch
  for(let i=0;i<N*N;i++)im.data[i*4+3]=255;g.putImageData(im,0,0);return c.toDataURL()};
 // one loop of the fire: 16 frames in a 4 x 4 sheet; k = pixels per radius
 window.fire=()=>{const S=160,k=42,[c,g]=cv(S*4,S*4);for(let i=0;i<16;i++){g.save();g.beginPath();g.rect(i%4*S,(i>>2)*S,S,S);g.clip();g.translate((i%4+.5)*S,((i>>2)+.5)*S);g.scale(k,k);softFire(g,i/16);g.restore()}return[c.toDataURL(),{size:S,k,frames:16}]};
+window.fire_blue=()=>{const S=160,k=42,[c,g]=cv(S*4,S*4);for(let i=0;i<16;i++){g.save();g.beginPath();g.rect(i%4*S,(i>>2)*S,S,S);g.clip();g.translate((i%4+.5)*S,((i>>2)+.5)*S);g.scale(k,k);softFire(g,i/16);g.restore()}swapRB(g,S*4,S*4);return c.toDataURL()};
 // banners of the bright maps (Wesley, 2026-12-27): red with a skull = orcs, blue with a tower = player. One flat shade, like the units.
 const banner=(g,orc,ph)=>{const wave=d=>Math.sin(6.2832*(ph+d));g.lineJoin=g.lineCap='round';g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(.25,1.35,.6,.2,0,0,7);g.fill();
  const bar=(a,b,c,d)=>{for(const[w,s]of[[.48,INK],[.2,'#8a6a4b']]){g.strokeStyle=s;g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}},t=.13*wave(-.3),m=.07*wave(0),X=.62,Y=-1;

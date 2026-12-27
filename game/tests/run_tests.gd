@@ -15,6 +15,8 @@ func _init() -> void:
 	test_battle(B)
 	test_powers(B)
 	test_stars(B)
+	test_tower_stars(B)
+	test_event_stars(B)
 	test_hero_balance(B)
 	test_seek(B)
 	test_map_end(B)
@@ -249,7 +251,7 @@ func test_powers(B: Dictionary) -> void:
 ## Hero stars: caps, Sigil costs, owned bonus, and every star-5 ability fires in a battle.
 func test_stars(B: Dictionary) -> void:
 	ok(HeroPowers.level_cap(B, true, 0) == 10 and HeroPowers.level_cap(B, true, 1) == 18 and HeroPowers.level_cap(B, true, 5) == 50, "hero caps 10..50")
-	ok(HeroPowers.level_cap(B, false, 5) == 30, "towers cap at 30, no stars")
+	ok([0, 1, 5].map(func(st): return HeroPowers.level_cap(B, false, st)) == [30, 34, 50], "tower caps 30..50")
 	ok(HeroPowers.star_cost(B, 1, 0) == 5 and HeroPowers.star_cost(B, 2, 0) == 8 and HeroPowers.star_cost(B, 3, 4) == 160 and HeroPowers.star_cost(B, 1, 5) == -1, "star costs by tier")
 	var total := 0
 	for k in 5:
@@ -292,6 +294,140 @@ func test_stars(B: Dictionary) -> void:
 					ok(drawn.has(h.id), "%s's ability is drawn" % h.id)
 				else:
 					ok(banner, "the Warden plants banners")
+
+
+## One tower with stars in the single lane against a crowd that does not move.
+func _tower_fight(B: Dictionary, id: String, stars: int, secs: float, crowd := 14) -> Dictionary:
+	var s := BattleSim.new(B, 21)
+	s.unlocked_troops = []
+	s.tower_defs = [_def(B.towers, id)]
+	s.tower_stars = {id: stars}
+	s.start_map(1)
+	s.fx_on = true
+	s.units.clear()
+	var t: Dictionary = s.towers[0]
+	for i in crowd:
+		var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, clampf(t.x + (i % 5 - 2) * 0.9, 1.0, s.W - 1.0), t.y - 1.5 - 0.9 * (i / 5), 1.0)
+		o.hp = 1e6
+		o.maxhp = 1e6
+		o.spd = 0.0
+		s.units.append(o)
+	var friend: Dictionary = s._make_unit(_def(B.troops, "militia"), 1, t.x, t.y + 1.0, 1e5)
+	s.units.append(friend)
+	var orcs: Array = s.units.filter(func(u): return u.team < 0)
+	var out := {"casts": 0, "zones": {}, "stun": 0.0, "push": false, "rally": 0.0, "events": [], "sim": s, "ice": 0.0}
+	for i in int(secs / 0.05):
+		s.step(0.05)
+		for z in s.zones:
+			out.zones[z.k] = maxi(int(out.zones.get(z.k, 0)), s.zones.filter(func(q): return q.k == z.k).size())
+		for o in orcs:
+			out.stun = maxf(out.stun, float(o.get("stun", 0.0)))
+			out.ice = maxf(out.ice, float(o.get("ice", 0.0)))
+			out.push = out.push or float(o.get("push_t", 0.0)) > 0.0
+		out.rally = maxf(out.rally, float(friend.get("bd", 0.0)))
+		for e in s.fx:
+			if e.k == "power":
+				out.events.append(e)
+		s.fx.clear()
+	out.lost = orcs.reduce(func(a, o): return a + 1e6 - float(o.hp), 0.0)
+	return out
+
+
+## Tower stars: passives, level cap, owned bonus, and what each ability does star by star.
+func test_tower_stars(B: Dictionary) -> void:
+	ok(is_equal_approx(HeroPowers.tower_owned(B, 0), 0.02) and is_equal_approx(HeroPowers.tower_owned(B, 5), 0.12), "tower owned bonus +2%..+12%")
+	for d in B.towers:
+		var p := HeroPowers.spec(B, d.id)
+		ok(p.has("p2") and p.has("p4") and p.has("cd"), "%s has an ability and two passives" % d.id)
+		var one: Dictionary = BattleSim.leveled(B, d, 1)
+		ok(TowerPowers.starred(B, one, 1) == one, "%s: star 1 changes no number" % d.id)
+		var two := TowerPowers.starred(B, one, 2)
+		var four := TowerPowers.starred(B, one, 4)
+		ok(two != one and four != two, "%s: stars 2 and 4 change its numbers" % d.id)
+		ok(TowerPowers.starred(B, one, 2, true) != one, "%s: star 2 helps in the Hunt too" % d.id)
+		var none := _tower_fight(B, d.id, 0, 20.0)
+		ok(none.events.is_empty() and none.zones.is_empty(), "%s: no ability without stars" % d.id)
+		var first := _tower_fight(B, d.id, 1, 20.0)
+		ok(not first.events.is_empty() or not first.zones.is_empty(), "%s: star 1 brings the ability" % d.id)
+		var full := _tower_fight(B, d.id, 5, 20.0)
+		if d.atk > 0:
+			ok(d.id == "frost" or first.lost > none.lost * 1.02, "%s: the ability hurts (%.0f -> %.0f)" % [d.id, none.lost, first.lost])
+			ok(full.lost > first.lost, "%s: five stars hurt more (%.0f -> %.0f)" % [d.id, first.lost, full.lost])
+		match String(d.id):
+			"arrow":
+				ok(first.events[0].hits.size() == mini(int(p.count), 14) and first.events[0].behind.is_empty(), "fan: one arrow for each orc")
+				ok(full.events[0].behind.any(func(b): return b != null), "fan: goes through from star 3")
+			"spike":
+				ok(first.zones.spikes == 1 and full.zones.spikes >= 1, "spike floor under the orcs")
+			"drum":
+				ok(is_equal_approx(first.rally, float(p.buff)) and not first.push and full.push, "war call: +%d%% damage, a push from star 3" % int(p.buff * 100))
+			"ballista":
+				ok(first.stun == 0.0 and full.stun > 0.0, "spear pins from star 3")
+			"catapult":
+				ok(first.zones.rock == 1 and full.zones.rock == int(p.split5), "rock splits with star 5")
+			"frost":
+				ok(absf(first.ice - float(p.stun)) < 0.1, "blizzard freezes %.1f s" % first.ice)
+			"cannon":
+				ok(first.events[0].pts.size() == int(p.count) and full.events[0].pts.size() == int(p.count5) and not first.push and full.push, "bomb: small ones and a push")
+			"fire":
+				ok(first.zones.fire == 1, "wall of fire")
+			"lightning":
+				ok(first.stun == 0.0 and full.stun > 0.0, "electric wave paralyses from star 3")
+	# a frozen orc that dies bursts and hurts the ones around
+	var s: BattleSim = _tower_fight(B, "frost", 5, 0.1).sim
+	var orcs: Array = s.units.filter(func(u): return u.team < 0)
+	s.towers[0].pcd = 0.0
+	s.step(0.05)
+	orcs[1].hp = -1.0
+	var was: float = orcs[2].hp
+	s.fx.clear()
+	s.step(0.05)
+	ok(orcs[2].hp < was - 1e5 and s.fx.any(func(e): return e.k == "power" and e.tower == "shatter"), "a frozen orc bursts")
+	# the bonus of owned towers
+	var a := _tower_fight(B, "arrow", 0, 0.1)
+	var before: float = a.sim.tower_hit(a.sim.towers[0], 0.0)
+	a.sim.tower_owned = 0.5
+	ok(is_equal_approx(a.sim.tower_hit(a.sim.towers[0], 0.0), before * 1.5), "owned towers make every tower stronger")
+
+
+## Stars in the events: every ability is used in the three of them, with less strength, never in the dark.
+func test_event_stars(B: Dictionary) -> void:
+	for type in ["siege", "horde", "hunt"]:
+		var cc: Dictionary = B.events.castle.duplicate(true)
+		cc.merge(B.events[type], true)
+		ok(cc.stars.ability < 1.0 and cc.stars.passive < 1.0, "%s: stars count less" % type)
+		for i in 3:
+			var used := {}
+			var s := BattleSim.new(B, 6)
+			s.tower_defs = B.towers.slice(i * 3, i * 3 + 3)
+			s.tower_pads = [0, 3, 4]
+			s.heroes = B.heroes.slice(i * 3, i * 3 + 3)
+			for d in s.tower_defs:
+				s.tower_levels[d.id] = 12
+				s.tower_stars[d.id] = 5
+			for d in s.heroes:
+				s.hero_levels[d.id] = 12
+				s.hero_stars[d.id] = 5
+			s.start_castle(cc, 1)
+			ok(is_equal_approx(s.star_k("ability"), float(cc.stars.ability)), "%s: the event's factor" % type)
+			s.fx_on = true
+			var t := 0.0
+			var dark := false
+			while t < 90.0 and s.state == "running":
+				s.gate_hp = s.gate_max
+				s.step(0.05)
+				t += 0.05
+				for e in s.fx:
+					if e.k == "power":
+						used[e.get("tower", e.get("hero"))] = true
+						if type == "horde" and e.get("tower", "") in ["arrow", "lightning", "frost"]:
+							dark = dark or e.hits.any(func(o): return o.hp > 0.0 and s._in_dark(o))
+				for z in s.zones:
+					used[{"spikes": "spike", "fire": "fire", "rock": "catapult"}[z.k]] = true
+				s.fx.clear()
+			for d in s.tower_defs + s.heroes:
+				ok(used.has(d.id), "%s: %s uses its ability" % [type, d.id])
+			ok(not dark, "%s: no ability in the dark" % type)
 
 
 ## Heroes lean on the army: little life and attack of their own, a share of the troops' life and attack.
@@ -1087,12 +1223,16 @@ func test_melee(B: Dictionary) -> void:
 		ok(BattleFx.EVOLVED[id].size() == 6 and BattleFx.EVOLVED[id].all(func(p): return Art.meta().props.ids.has(p)), "evolved shots of " + id)
 
 
-## Stages 1-5 of every troop and hero: a sheet with seven poses and a card picture each.
+## Stages 1-5 of every troop, hero and tower: a sheet with seven poses and a card picture each.
 func test_stages(B: Dictionary) -> void:
 	for d in B.troops + B.heroes + [B.stars.warden]:
 		var m: Dictionary = Art.meta().stages.get(d.id, {})
 		ok(not m.is_empty() and m.at.size() == 5 and m.pics.size() == 5 and m.at.all(func(a): return a.size() == _pictures(d.id)), "stages of " + d.id)
 		ok(ResourceLoader.exists("res://art/stages/%s.png" % d.id), "stage sheet of " + d.id)
+	for d in B.towers:
+		var m: Dictionary = Art.meta().stages.get(d.id, {})
+		ok(not m.is_empty() and m.at.size() == 5 and m.pics.size() == 5 and m.at.all(func(a): return a.size() == Art.meta().towers.ids[d.id].at.size()), "stages of tower " + d.id)
+		ok(ResourceLoader.exists("res://art/stages/%s.png" % d.id), "stage sheet of tower " + d.id)
 	var old := Art.stage_fn
 	Art.stage_fn = Callable()
 	ok(Art.stage_of("archer") == 0, "without the game every unit has its first look")

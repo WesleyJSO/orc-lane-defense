@@ -236,6 +236,8 @@ static func spawn_point(s: BattleSim) -> Vector2:
 
 
 static func act(s: BattleSim, u: Dictionary, dt: float) -> void:
+	if float(u.get("stun", 0.0)) > 0.0:
+		return
 	if u.team > 0:
 		_hero(s, u, dt)
 	else:
@@ -320,7 +322,7 @@ static func _hero(s: BattleSim, u: Dictionary, dt: float) -> void:
 			u.t -= dt * (1.0 + u.haste)
 			if u.t <= 0.0:
 				u.t = BattleSim._wait(u.cd, u.t)
-				s._strike(u, tg, u.atk)
+				s.blow_of(u, tg)
 			return
 	u.look = float(u.get("look", 0.0)) - dt
 	var o: Variant = u.get("prey")

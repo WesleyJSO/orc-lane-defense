@@ -5,6 +5,7 @@ extends RefCounted
 ## and radii in px, now in seconds; seed keeps two fires from moving alike.
 
 const SHEET := preload("res://art/fire.png")
+const BLUE := preload("res://art/fire_blue.png")   # the Fire catapult with five stars
 const FPS := 14.0
 const FRAMES := 16
 const WARM := Color(1.0, 0.47, 0.18)    # the wide light around a fire
@@ -17,12 +18,12 @@ static func beat() -> int:
 
 
 ## One flame with a body of radius r.
-static func draw(ci: CanvasItem, at: Vector2, r: float, now: float, seed := 0.0, tint := Color.WHITE) -> void:
+static func draw(ci: CanvasItem, at: Vector2, r: float, now: float, seed := 0.0, tint := Color.WHITE, blue := false) -> void:
 	var m: Dictionary = Art.meta().fire
 	var cell := float(m.size)
 	var i := posmod(int(floor(now * FPS + seed * 37.0)), FRAMES)
 	var s := cell * r / float(m.k)
-	ci.draw_texture_rect_region(SHEET, Rect2(at - Vector2(s, s) / 2.0, Vector2(s, s)), Rect2((i % 4) * cell, (i / 4) * cell, cell, cell), tint)
+	ci.draw_texture_rect_region(BLUE if blue else SHEET, Rect2(at - Vector2(s, s) / 2.0, Vector2(s, s)), Rect2((i % 4) * cell, (i / 4) * cell, cell, cell), tint)
 
 
 ## How strong the light of a fire is now, around 1: it trembles with the flame.

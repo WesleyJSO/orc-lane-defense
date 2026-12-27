@@ -11,7 +11,7 @@ func groups() -> Array:
 			["gold", tr("Gold"), tr("Earned in battle. Buys troop levels.")],
 			["diamond", tr("Diamonds"), tr("Premium money. Buys ranks, slots, heroes and towers.")],
 			["glory", tr("Glory"), tr("You get it from Prestige. Buys upgrades, hero and tower levels.")],
-			["sigil", tr("Hero Sigils"), tr("From events, the Hero Pass and offers. Buys hero stars.")],
+			["sigil", tr("Hero Sigils"), tr("From events, the Hero Pass and offers. Buys hero and tower stars.")],
 			["crest", tr("Crests"), tr("Event money. Buys castle upgrades.")],
 			["crest_hunt", tr("Warlord Souls"), tr("Money of the Warlord Hunt. Buys event upgrades.")],
 			["crest_horde", tr("Orc Ears"), tr("Money of Horde Night. Buys event upgrades.")],
@@ -54,7 +54,7 @@ func groups() -> Array:
 		[tr("Numbers on cards"), [
 			["levelup", tr("Unit level"), tr("Each level makes it stronger.")],
 			["rank", tr("Rank"), tr("Bought with diamonds, up to 50.")],
-			["star", tr("Hero stars"), tr("Each star adds a power.")],
+			["star", tr("Stars"), tr("Each star of a hero or tower adds a power.")],
 			["damage", tr("Damage"), tr("How hard it hits.")],
 			["life", tr("Life"), tr("How much damage it can take.")],
 			["attackspeed", tr("Attack speed"), tr("Attacks per second.")],

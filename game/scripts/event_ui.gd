@@ -937,9 +937,11 @@ func _damage(d: Dictionary, kind: String, lv := -1) -> float:
 	return float(d.atk) * _mult(d, kind, lv) * float(_ld(d, lv).dmg_k)
 
 
-## The unit's numbers at an event level (BattleSim.leveled); -1: the current one.
+## The unit's numbers at an event level (BattleSim.leveled), a tower with what its star passives give
+## there; -1: the current one.
 func _ld(d: Dictionary, lv := -1) -> Dictionary:
-	return BattleSim.leveled(Game.B, d, lv if lv >= 0 else Events.level(str(d.id)), Events.is_hunt())
+	var ld := BattleSim.leveled(Game.B, d, lv if lv >= 0 else Events.level(str(d.id)), Events.is_hunt())
+	return ld if d.has("hp") else TowerPowers.starred(Game.B, ld, Game.stars(d), Events.is_hunt(), float(Events.castle_cfg().stars.passive))
 
 
 ## Attacks per second in the event, the same on the row and in the pop-up: arrows and bullets fire
@@ -961,7 +963,8 @@ func _mult(d: Dictionary, kind: String, lv := -1) -> float:
 func _unit_popup(d: Dictionary, kind: String) -> void:
 	var uid := str(d.id)
 	var lv_l: Label = m._label("", 30)
-	var v: VBoxContainer = m._unit_card(d, kind, m._tier_look(d), [lv_l])
+	var starry := Game.stars(d) > 0
+	var v: VBoxContainer = m._unit_card(d, kind, m._tier_look(d), [m.star_line(d), lv_l] if starry else [lv_l])
 	var tiles := StatTiles.make(m, d, kind != "tower")
 	v.add_child(tiles)
 	m._pop_dyn.append(func():
@@ -975,6 +978,8 @@ func _unit_popup(d: Dictionary, kind: String) -> void:
 		if now.area <= 0.0 and now.chain <= 0.0 and now.damage > 0.0 and items.size() % 3 > 0:
 			items.append(["single", "1"])   # one target per hit, in the place left over
 		tiles.show_items(m._tiles_of(items, now, {} if Events.level_maxed(uid) else _values(d, kind, lv + 1)), buffs))
+	if starry:
+		m.look.note(v, tr("Its stars and abilities work here too, with less strength than in the main game."))
 	if Events.st.pads.has(uid) or Events.st.heroes.has(uid):
 		var b := _level_button(uid, kind, 32, m._pop_dyn)
 		b.custom_minimum_size = Vector2(0, 84)

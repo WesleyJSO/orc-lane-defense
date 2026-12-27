@@ -212,6 +212,35 @@ func _ready() -> void:
 	ok(Game.star_up(cap_h) and Game.stars(cap_h) == 1 and Game.sigils == 0 and Game.level_cap(cap_h) == 18, "star 1 raises the cap to 18")
 	ok(Game.level_squad(cap_h), "levels again after a star")
 	ok(not Game.star_up(Game.B.heroes[8]), "no star for a hero you do not own")
+	# tower stars: the same Sigils, a higher cap, damage for every tower; kept in the save
+	var tw: Dictionary = Game.B.towers.filter(func(d): return Game.owns(d))[0]
+	var walls := Game.tower_owned_bonus()
+	ok(Game.stars(tw) == 0 and Game.level_cap(tw) == 30 and is_equal_approx(walls, 0.02 * Game.tower_unlocked.size()), "a tower starts with no star, cap 30")
+	Game.sigils = Game.star_cost(tw)
+	ok(Game.star_up(tw) and Game.stars(tw) == 1 and Game.sigils == 0 and Game.level_cap(tw) == 34 and Game.stage_of(tw.id) == 1, "a tower star raises the cap to 34 and changes the look")
+	ok(is_equal_approx(Game.tower_owned_bonus(), walls + 0.02), "and all towers do 2% more damage")
+	ok(not Game.star_up(Game.B.towers.filter(func(d): return not Game.owns(d))[0]), "no star for a tower you do not own")
+	Game.save_game()
+	Game.tower_stars = {}
+	Game.load_game()
+	ok(int(Game.tower_stars.get(tw.id, 0)) == 1, "tower stars are saved")
+	Game.sigils = 500
+	main._on_tab("towers")
+	await get_tree().process_frame
+	main._squad_popup(tw)
+	await get_tree().process_frame
+	var tower_party: StarParty = main._star_up(tw, main.popup)
+	ok(tower_party != null and Game.stars(tw) == 2 and tower_party._rows.size() == 3, "a tower star is celebrated like a hero star")
+	tower_party.t = 4.5
+	for i in 2:
+		await get_tree().process_frame
+	ok(main.popup.find_children("*", "HeroStar", true, false).slice(0, 5).filter(func(q): return q.on).size() == 2, "the tower card shows two stars")
+	tower_party.queue_free()
+	main._close_popup()
+	Game.tower_stars = {}
+	Game.sigils = 0
+	main._on_tab("heroes")
+	await get_tree().process_frame
 	var bonus_before := Game.owned_bonus()
 	var warden: Dictionary = Game.hero_def("warden")
 	ok(not warden.is_empty() and Game.is_hero(warden) and not Game.owns(warden), "Warden is a hero, locked")
@@ -1308,7 +1337,7 @@ func _event_shop_test(main: Control) -> void:
 		ok(before + float(last.from_usd[path[0]]) > float(last.usd) and float(last.usd) - float(last.from_usd[path[0]]) < before, "step by step costs more: %s" % [path])
 	Events.st.bought = {"ev_x2g": 1, "ev_x3": 1}
 	ok(not Events.has_crown() and Events.buy(_shop_item("ev_x5")) and Events.has_crown() and Events._tag().ends_with("+"), "Supreme offer gives the crown")
-	ok(Events.result_reward({"rank": 1, "score": 3000, "sigil_x": 5.0}).sigils == 75 and Events.result_reward({"rank": 1, "score": 3000}).sigils == 15, "first place: 75 Sigils with x5, 15 without")
+	ok(Events.result_reward({"rank": 1, "score": 3000, "sigil_x": 5.0}).sigils == 100 and Events.result_reward({"rank": 1, "score": 3000}).sigils == 20, "first place: 100 Sigils with x5, 20 without")
 	# time skips
 	Events.st.rate = 10.0
 	Events.st.best_rate = 0.0

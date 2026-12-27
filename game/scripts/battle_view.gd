@@ -42,6 +42,7 @@ func _add_ground() -> void:
 	powers.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	powers.draw.connect(func() -> void:
 		if sim != null:
+			fx.towers.draw_over(fx_look(powers))
 			fx.heroes.draw_over(fx_look(powers)))
 	add_child(powers)
 
@@ -143,6 +144,7 @@ func _draw() -> void:
 	var items := _by_depth()
 	var now := Time.get_ticks_msec() / 1000.0
 	_draw_under(now)
+	fx.towers.draw_under(fx_look(self))
 	fx.heroes.draw_under(fx_look(self))
 	fx.draw_bodies(self)
 	_draw_drummers(now)

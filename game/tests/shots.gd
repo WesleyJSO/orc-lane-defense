@@ -86,6 +86,7 @@ func _ready() -> void:
 	await _held_shots(main.battle, "battle_held")
 	await _ring_shots()
 	await _power_shots()
+	await _tower_power_shots()
 	await _melee_shots()
 	await _axe_shots()
 	main._on_tab("heroes")
@@ -94,6 +95,20 @@ func _ready() -> void:
 	await _shot("troop_card_stage")
 	main._squad_popup(Game.hero_def("champion"))
 	await _shot("hero_card_stage")
+	Game.tower_stars = {"arrow": 1, "ballista": 4, "fire": 3, "lightning": 5, "frost": 2}
+	Game.sigils = 200
+	main._on_tab("towers")
+	await _shot("towers_stages")
+	for id in ["frost", "lightning"]:
+		main._squad_popup(Game.B.towers.filter(func(d): return d.id == id)[0])
+		await _shot("tower_card_" + id)
+	var tower_party: StarParty = main._star_up(Game.B.towers.filter(func(d): return d.id == "ballista")[0], main.popup)
+	for at in [1.6, 4.0]:
+		tower_party.t = at
+		await _shot("tower_star_%d" % int(at))
+	tower_party.queue_free()
+	Game.tower_stars = {}
+	Game.sigils = 0
 	main._close_popup()
 	Game.troop_ranks = {}
 	Game.hero_stars = {}
@@ -270,7 +285,10 @@ func _ready() -> void:
 	Events.results = []
 	Events.time_shift = 0.0
 	main._close_popup()
-	# castle events
+	# castle events, with the stars of the main game
+	for i in 9:
+		Game.hero_stars[Game.B.heroes[i].id] = [5, 3, 0][i % 3]
+		Game.tower_stars[Game.B.towers[i].id] = [5, 3, 0][i % 3]
 	for ty in ["siege", "hunt", "horde"]:
 		Events.test_event(ty)
 		main.open_events()
@@ -769,6 +787,52 @@ func _power_shots() -> void:
 					await _power_shot(view, "%s_%d_%d" % [id, st, i])
 	view.force_look = ""
 	Game.hero_stars = stars
+	view.set_process(true)
+	view.start()
+
+
+## Every tower ability at 1 star by day and at 5 stars by night. [tower, seconds after the cast for each picture].
+func _tower_power_shots() -> void:
+	var view: BattleView = main.battle
+	var sim: BattleSim = view.sim
+	view.set_process(false)
+	for h in [["arrow", 0.12, 0.35], ["spike", 0.3, 1.5], ["drum", 0.2, 0.5], ["ballista", 0.2, 0.7], ["catapult", 0.25, 1.0],
+			["frost", 0.25, 1.0], ["cannon", 0.2, 0.55, 1.0], ["fire", 0.4, 1.8], ["lightning", 0.25, 0.55]]:
+		for st in [1, 5]:
+			var id: String = h[0]
+			view.force_look = "day" if st == 1 else "night"
+			Game.tower_stars = {id: st}
+			view.fx.clear()
+			Game.setup_map(sim)
+			sim.tower_stars = {id: st}
+			sim.tower_defs = Game.B.towers.filter(func(d): return d.id == id)
+			sim.heroes = []
+			sim.start_map(1)
+			sim.units.clear()
+			var t: Dictionary = sim.towers[0]
+			for i in 24:
+				var o := sim._make_unit(sim._orc_def(["grunt", "goblin", "brute", "orc_archer", "grunt"][i % 5]), -1, sim.W / 2.0 + (i % 6 - 2.5) * 1.8 + 0.4 * (i % 2), t.y + 1.0 - 1.7 * (i / 6), 400.0)
+				o.gold = 1.0
+				sim.units.append(o)
+			for i in 8:
+				sim.units.append(sim._make_unit(Game.B.troops[i], 1, sim.W / 2.0 + (i - 3.5) * 1.9, t.y + 4.0, 400.0))
+			t.pcd = 0.3
+			var cast := false
+			for k in 60:
+				_step(view, 0.033)
+				if t.pcd > 1.0:
+					cast = true
+					break
+			if not cast:
+				print("NO CAST: ", id, " ", st)
+			var at := 0.0
+			for i in range(1, h.size()):
+				while at < h[i]:
+					_step(view, 0.033)
+					at += 0.033
+				await _power_shot(view, "tower_%s_%d_%d" % [id, st, i])
+	view.force_look = ""
+	Game.tower_stars = {}
 	view.set_process(true)
 	view.start()
 

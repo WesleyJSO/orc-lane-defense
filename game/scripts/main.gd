@@ -1082,14 +1082,22 @@ func _squad_row(d: Dictionary) -> Control:
 	return row
 
 
-## Attack (and a hero's life) from the Glory upgrades: Hero training, Strong towers.
+## Attack (and a hero's life) from the Glory upgrades: Hero training, Strong towers; a tower's also from the towers owned.
 func _glory_k(d: Dictionary) -> float:
-	return 1.0 + Game.glory_up_value("heroes" if Game.is_hero(d) else "walls")
+	if Game.is_hero(d):
+		return 1.0 + Game.glory_up_value("heroes")
+	return (1.0 + Game.glory_up_value("walls")) * (1.0 + Game.tower_owned_bonus())
+
+
+## BattleSim.leveled, a tower with its star passives.
+func _led(d: Dictionary, lv: int) -> Dictionary:
+	var ld := BattleSim.leveled(Game.B, d, lv)
+	return ld if Game.is_hero(d) else TowerPowers.starred(Game.B, ld, Game.stars(d))
 
 
 ## A main-lane hero or tower at a level: [BattleSim.leveled, _values].
 func _squad_at(d: Dictionary, lv: int) -> Array:
-	var ld := BattleSim.leveled(Game.B, d, lv)
+	var ld := _led(d, lv)
 	var mult := BattleSim.hero_mult(Game.B, lv) if Game.is_hero(d) else BattleSim.squad_mult(Game.B, lv) * float(ld.dmg_k)
 	mult *= _glory_k(d)
 	return [ld, _values(ld, float(d.atk) * mult, float(d.get("hp", 0.0)) * mult, 1.0 / float(ld.cd),
@@ -1102,7 +1110,7 @@ func _squad_stats(d: Dictionary) -> Array:
 	var mult := BattleSim.squad_mult(Game.B, lv) if tower else BattleSim.hero_mult(Game.B, lv)
 	var gk := _glory_k(d)
 	mult *= gk
-	var ld := BattleSim.leveled(Game.B, d, lv)
+	var ld := _led(d, lv)
 	var k: float = float(ld.dmg_k) if tower else 1.0
 	var items: Array = [["levelup", (tr("Lv %d") % (lv + 1)) + (" / %d" % (Game.level_cap(d) + 1) if Game.owns(d) else "")]]
 	if not tower:
@@ -1120,6 +1128,15 @@ func _squad_stats(d: Dictionary) -> Array:
 	return items + _power(ld)
 
 
+## The five stars of a hero or tower, for its card.
+func star_line(d: Dictionary) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for i in HeroPowers.MAX_STARS:
+		row.add_child(HeroStar.make(i < Game.stars(d), 40))
+	return row
+
+
 ## Card of a hero or tower: level (and stars), numbers with the next level's gains, buttons.
 func _squad_popup(d: Dictionary) -> void:
 	var hero := Game.is_hero(d)
@@ -1127,12 +1144,7 @@ func _squad_popup(d: Dictionary) -> void:
 	var bar := _level_bar(BTN_GLORY)
 	bar.visible = owned
 	var under: Array = [bar]
-	if hero:
-		var row := HBoxContainer.new()
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		for i in HeroPowers.MAX_STARS:
-			row.add_child(HeroStar.make(i < Game.stars(d), 40))
-		under.push_front(row)
+	under.push_front(star_line(d))
 	var v := _unit_card(d, "hero" if hero else "tower", _tier_look(d), under)
 	(v.get_meta("pic") as UnitIcon).locked = not owned
 	var tiles := StatTiles.make(self, d, hero)
@@ -1156,14 +1168,14 @@ func _squad_popup(d: Dictionary) -> void:
 				it[1] += " + %d%%" % share
 				it.append("army")
 		tiles.show_items(_tiles_of(items, now[1], _squad_at(d, lv + 1)[1] if owned and lv < cap else {}), buffs))
-	if hero:
-		if owned:
-			var ob := _label(tr("Owned bonus +%d%%") % int(round(HeroPowers.owned_bonus(Game.B, Game.stars(d)) * 100.0)), 20)
-			ob.name = "owned_bonus"
-			ob.add_theme_color_override("font_color", GREEN)
-			ob.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			v.add_child(ob)
-		v.add_child(_stars_box(d))
+	if owned:
+		var ob := _label(tr("Owned bonus +%d%%") % int(round(HeroPowers.owned_bonus(Game.B, Game.stars(d)) * 100.0)) if hero \
+			else tr("Owned bonus: all towers +%d%% damage") % int(round(HeroPowers.tower_owned(Game.B, Game.stars(d)) * 100.0)), 20)
+		ob.name = "owned_bonus"
+		ob.add_theme_color_override("font_color", GREEN)
+		ob.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(ob)
+	v.add_child(_stars_box(d))
 	if not owned:
 		v.add_child(_unlock_button(d))
 		if Game.is_warden(d):
@@ -1185,7 +1197,7 @@ func _squad_popup(d: Dictionary) -> void:
 		up.icon = null
 		if not capped:
 			_side_icon(up, "glory", 42)
-		why.text = (tr("This is the highest level for now: a star raises it.") if hero and Game.star_cost(d) >= 0 else "") if capped else tr("Get more Glory in the Prestige tab.") if poor else ""
+		why.text = (tr("This is the highest level for now: a star raises it.") if Game.star_cost(d) >= 0 else "") if capped else tr("Get more Glory in the Prestige tab.") if poor else ""
 		why.visible = why.text != "")
 	if Game.is_warden(d):   # always in battle
 		up.custom_minimum_size = Vector2(0, 84)
@@ -1225,7 +1237,7 @@ func _unlock_button(d: Dictionary) -> Button:
 	return b
 
 
-## The five stars of a hero in one line: a tap on one shows what it gives (it opens on the next one),
+## The five stars of a hero or tower in one line: a tap on one shows what it gives (it opens on the next one),
 ## and the Hero Sigils button buys the next.
 func _stars_box(d: Dictionary) -> PanelContainer:
 	var st := Game.stars(d)
@@ -1284,7 +1296,7 @@ func _stars_box(d: Dictionary) -> PanelContainer:
 	return p
 
 
-## Buys the next star of a hero and celebrates it over the whole screen (star_party.gd). The card behind
+## Buys the next star of a hero or tower and celebrates it over the whole screen (star_party.gd). The card behind
 ## keeps the old look until the screen is dark.
 func _star_up(d: Dictionary, b: Control) -> StarParty:
 	var pic: UnitIcon = popup.find_children("*", "UnitIcon", true, false)[0]
@@ -1328,7 +1340,7 @@ func _cost_button(what: String, icon_id: String, cost: int, face: Color, off: bo
 	return b
 
 
-## The five star rows of a hero: [title, text], numbers from balance.stars.powers.
+## The five star rows of a hero or tower: [title, text], numbers from balance.stars.powers.
 func _star_rows(d: Dictionary) -> Array:
 	var p: Dictionary = HeroPowers.spec(Game.B, d.id)
 	if p.is_empty():
@@ -1363,6 +1375,33 @@ func _star_rows(d: Dictionary) -> Array:
 		"oracle":
 			a = [tr("Aegis"), tr("Every %d s shields nearby troops for %d%% of their life.") % [int(p.cd), pct.call(p.shield)],
 				tr("When the shield ends it bursts and hurts the orcs around."), tr("Once a map, the first Aegis freezes every orc for %s s.") % str(p.freeze5)]
+		"arrow":
+			a = [tr("Arrow Fan"), tr("Every %d s fires %d arrows at once, each at one orc, for %dx damage.") % [int(p.cd), int(p.count), int(p.mult)],
+				tr("Each arrow goes through and hits the orc behind."), tr("Two fans in a row.")]
+		"spike":
+			a = [tr("Spike Floor"), tr("Every %d s, spikes come out under the biggest group of orcs for %d s.") % [int(p.cd), int(p.t)],
+				tr("Orcs on the spikes are %d%% slower.") % pct.call(p.slow3), tr("Two spike floors at once.")]
+		"drum":
+			a = [tr("War Call"), tr("Every %d s a loud beat gives troops in range +%d%% damage for %d s.") % [int(p.cd), pct.call(p.buff), int(p.t)],
+				tr("The beat pushes nearby orcs back."), tr("The beat reaches the whole map.")]
+		"ballista":
+			a = [tr("Giant Spear"), tr("Every %d s a huge spear goes through the whole line of orcs for %dx damage.") % [int(p.cd), int(p.mult)],
+				tr("Orcs it hits are pinned for %s s.") % str(p.stun3), tr("A second spear flies in another direction.")]
+		"catapult":
+			a = [tr("Rolling Rock"), tr("Every %d s a huge rock rolls along the road for %dx damage.") % [int(p.cd), int(p.mult)],
+				tr("The rock dazes orcs for %s s.") % str(p.stun3), tr("At the end it splits into three that keep rolling.")]
+		"frost":
+			a = [tr("Blizzard"), tr("Every %d s a wave of ice freezes the orcs in range for %d s.") % [int(p.cd), int(p.stun)],
+				tr("Frozen orcs take %d%% more damage.") % pct.call(p.frail3), tr("An orc that dies frozen bursts into ice and hurts the ones around.")]
+		"cannon":
+			a = [tr("Shrapnel Bomb"), tr("Every %d s a bomb explodes for %dx damage and throws %d small bombs around.") % [int(p.cd), int(p.mult), int(p.count)],
+				tr("The blast pushes orcs back."), tr("Now it throws %d small bombs.") % int(p.count5)]
+		"fire":
+			a = [tr("Fire Wall"), tr("Every %d s a wall of fire closes the road for %d s and burns whoever passes.") % [int(p.cd), int(p.t)],
+				tr("Whoever leaves the fire keeps burning for %d s.") % int(p.burn3), tr("The wall lasts %d s.") % int(p.t5)]
+		"lightning":
+			a = [tr("Electric Wave"), tr("Every %d s a ring of lightning hits every orc in range for %dx damage.") % [int(p.cd), int(p.mult)],
+				tr("The wave paralyses orcs for %d s.") % int(p.stun3), tr("A second wave right after.")]
 		"warden":
 			a = [tr("Rally Banner"), tr("Every %d s plants a banner: troops near it deal +%d%% damage for %d s.") % [int(p.cd), pct.call(p.buff), int(p.t)],
 				tr("The banner also heals troops %d%% per second.") % pct.call(p.heal3), tr("Plants two banners at once.")]
@@ -1393,6 +1432,10 @@ func _passive_text(e: Dictionary) -> String:
 			return tr("Shield +%d%%") % n
 		"army_hp":
 			return tr("Army health +%d%%") % n
+		"spikes":
+			return tr("%d more spikes") % int(e.v)
+		"splash":
+			return tr("Area +%d%%") % n
 	return ""
 
 

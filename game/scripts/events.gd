@@ -668,6 +668,8 @@ func _setup(s: BattleSim) -> void:
 	s.heroes = []
 	for id in st.heroes:
 		s.heroes.append(def_of(id))
+	s.hero_stars = Game.hero_stars    # stars, their abilities and looks come along (Wesley, 2026-12-25)
+	s.tower_stars = Game.tower_stars
 	s.tower_levels = st.levels
 	s.hero_levels = st.levels
 	s.tower_bonus = up_value("walls") + veteran_bonus()
@@ -677,6 +679,12 @@ func _setup(s: BattleSim) -> void:
 
 func _start_sim() -> void:
 	sim = make_sim() if playing() else null
+
+
+## A star was bought: the event that runs has it at once.
+func star_changed() -> void:
+	if playing():
+		_refresh_sim()
 
 
 func _refresh_sim(fresh := "") -> void:

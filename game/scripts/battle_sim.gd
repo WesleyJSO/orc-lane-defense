@@ -62,10 +62,13 @@ var tower_levels: Dictionary = {}
 var troop_ranks: Dictionary = {}
 var army_bonus := 0.0  # +damage/+life for all troops from levels of heroes/towers in battle  # diamond ranks per troop (0..50), see gem_bonus
 var gold_mult := 1.0
-var hero_stars: Dictionary = {}  # stars per hero id (HeroPowers): abilities on the main lane
+var hero_stars: Dictionary = {}  # stars per hero id (HeroPowers)
+var tower_stars: Dictionary = {} # stars per tower id (TowerPowers)
+var tower_owned := 0.0       # main game: +damage for every tower from the towers owned (HeroPowers.tower_owned)
 var glory_up := {}            # Glory upgrades of the main game: {atk, hp, rate, heroes, walls} as fractions (0.1 = +10%)
 var army_hp_bonus := 0.0     # extra troop life from star passives (Warden)
 var banners: Array = []      # Warden banners: {x, y, t, r, buff, heal}
+var zones: Array = []        # what tower abilities leave on the road for a while, see TowerPowers
 var froze := false           # Oracle star 5 used this map
 var revived := false         # Chaplain star 5 used this map
 var reborn := ""             # the hero it brought back, until it walks in (drawing only)
@@ -591,6 +594,18 @@ func army_attack() -> float:
 	return total
 
 
+## The events have no troops: there the army is the heroes and the towers.
+func event_army() -> float:
+	var total := 0.0
+	for u in units:
+		if u.team == 1:
+			total += u.atk / u.cd
+	for t in towers:
+		if t.def.atk > 0:
+			total += (HuntBattle.tower_hit(self, t) if is_hunt() else tower_hit(t, 0.0)) / float(t.def.cd)
+	return total
+
+
 # ---------- lifecycle ----------
 
 func start_map(m: int) -> void:
@@ -602,6 +617,7 @@ func start_map(m: int) -> void:
 	_use_layout(layout_for(m))
 	_hero_dead.clear()
 	banners.clear()
+	zones.clear()
 	froze = false
 	revived = false
 	reborn = ""
@@ -686,6 +702,12 @@ func start_castle(cfg: Dictionary, level: int) -> void:
 		HuntBattle.start(self)
 
 
+## How much of an "ability" or a "passive" of the stars counts here: all in the main game, the share
+## events.castle.stars in the events.
+func star_k(kind: String) -> float:
+	return float(cc.stars[kind]) if mode == "castle" and cc.has("stars") else 1.0
+
+
 ## Warlord Hunt: one boss in a crater instead of a castle (cfg block cc.hunt).
 func is_hunt() -> bool:
 	return mode == "castle" and cc.has("hunt")
@@ -695,14 +717,16 @@ func is_hunt() -> bool:
 ## fresh: the tower just levelled up. It fires at once (Wesley liked that); every other tower
 ## keeps its attack timer, so one upgrade no longer makes all of them fire (Wesley, 2026-12-25).
 func castle_refresh(fresh := "") -> void:
-	var timers := {}
+	var old_towers := {}
 	for t in towers:
-		timers[str(t.def.id) + "@%.1f,%.1f" % [t.x, t.y]] = float(t.t)
+		old_towers[str(t.def.id) + "@%.1f,%.1f" % [t.x, t.y]] = t
 	place_towers()
 	for t in towers:
 		var key := str(t.def.id) + "@%.1f,%.1f" % [t.x, t.y]
-		if timers.has(key) and str(t.def.id) != fresh:
-			t.t = timers[key]
+		if old_towers.has(key):
+			t.merge(old_towers[key])   # its ability goes on, and what heroes gave it
+			if str(t.def.id) != fresh:
+				t.t = old_towers[key].t
 	var old := gate_max
 	gate_max = float(cc.gate_hp) * pow(float(cc.gate_growth), map_index - 1) * (1.0 + float(cc.get("gate_bonus", 0.0)))
 	if gate_max > old:
@@ -716,8 +740,15 @@ func castle_refresh(fresh := "") -> void:
 				u.def = leveled(B, castle_def(hb), hlv, is_hunt())
 			var frac: float = u.hp / maxf(1.0, u.maxhp)
 			u.maxhp = float(u.def.hp) * m
-			u.hp = u.maxhp * frac
+			u.hp = u.maxhp
 			u.atk = float(u.def.atk) * m
+			if int(hero_stars.get(u.def.id, 0)) != int(u.get("stars", 0)):   # a star bought during the event
+				u.cd = float(u.def.cd) / _shot_haste(u.def)
+				u.range = float(u.def.range)
+				HeroPowers.on_spawn(self, u)
+			else:
+				HeroPowers.passives(self, u, true)
+			u.hp = u.maxhp * frac
 	var have := {}
 	for u in units:
 		if u.team == 1 and u.hero:
@@ -742,6 +773,8 @@ func _castle_level_up() -> void:
 	won(clear, 0.0)
 	map_index += 1
 	kills = 0
+	froze = false     # once per level, as in the main game
+	revived = false
 	spawned = orcs_alive()  # orcs still on the road count toward the next level
 	kill_target = kill_target_for(map_index)
 	if not camp.is_empty():
@@ -791,10 +824,12 @@ func _level_towers() -> void:
 	for t in towers:
 		var base: Dictionary = t.get("base", t.def)
 		var lv := int(tower_levels.get(base.id, 0))
-		if int(t.get("lv", -1)) != lv:
+		var st := TowerPowers.stars_of(self, base.id)
+		if int(t.get("lv", -1)) != lv or int(t.get("stars", 0)) != st:
 			t.base = base
 			t.lv = lv
-			t.def = leveled(B, base, lv, is_hunt())
+			t.stars = st
+			t.def = TowerPowers.starred(B, leveled(B, base, lv, is_hunt()), st, is_hunt(), star_k("passive"))
 
 
 ## Layout maps have wide high ground: keep towers beside a path, in reach of it.
@@ -914,6 +949,7 @@ func _spawn_hero(def: Dictionary) -> void:
 			var at := Camp.home(self, int(hu.get("home_i", 0)))
 			hu.x = at.x
 			hu.y = at.y
+		HeroPowers.on_spawn(self, hu)
 		units.append(hu)
 		return
 	var u := _make_unit(leveled(B, def, int(lv)), 1, W / 2 + _rng.randf_range(-2, 2), spawn_row() + 0.5, hero_mult(B, int(lv)))
@@ -1110,12 +1146,15 @@ func step(dt: float) -> void:
 	_auras()
 	if mode != "castle":
 		_hero_life()
-		HeroPowers.step(self, dt, army)
 	elif not camp.is_empty():
 		Camp.step(self, dt)
+	var force := army if mode != "castle" else event_army()
+	HeroPowers.step(self, dt, force)
+	TowerPowers.step(self, dt, army)
 	_towers(dt, army)
 	for u in units:
 		_act(u, dt, army)
+	TowerPowers.after(self)
 	_separate()
 	for u in units:
 		_clamp(u)
@@ -1630,7 +1669,7 @@ func _auras() -> void:
 			if o.team == side:
 				# troops add up every attack-speed bonus (Wesley, 2026-12-25); orcs keep the strongest one
 				if side == 1:
-					o.haste = minf(o.haste + float(def.get("haste", 0.0)), haste_cap(B))
+					o.haste = minf(o.haste + float(def.get("haste", 0.0)) * float(s.get("hastem", 1.0)), haste_cap(B))
 				else:
 					o.haste = max(o.haste, float(def.get("haste", 0.0)))
 				o.shield = max(o.shield, float(def.get("shield", 0.0)))
@@ -1643,6 +1682,8 @@ func _auras() -> void:
 func _castle_act(u: Dictionary, dt: float) -> void:
 	if not camp.is_empty():
 		Camp.act(self, u, dt)
+		return
+	if u.get("stun", 0.0) > 0.0:
 		return
 	var def: Dictionary = u.def
 	if u.team == 1 and def.role == "s":
@@ -1665,7 +1706,7 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 		u.t -= dt * (1.0 + u.haste)
 		if u.t <= 0:
 			u.t = _wait(u.cd, u.t)
-			_strike(u, tg, u.atk)
+			blow_of(u, tg)
 		return
 	if u.team == 1:
 		if not _chase(u, dt):
@@ -1683,6 +1724,16 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 			_log_shot(u, u.team, {"id": -1, "x": u.x, "y": float(cc.gate_y) + 0.6, "r": 0.0, "hp": 0.0})
 		return
 	_castle_walk(u, dt)
+
+
+## One blow in an event: with the buffs and the headshots of the hero stars.
+func blow_of(u: Dictionary, tg: Dictionary) -> void:
+	var dmg: float = u.atk * (1.0 + float(u.get("dmgb", 0.0)))
+	if u.hero:
+		var hs: Array = HeroPowers.shot(self, u, tg, dmg)
+		tg = hs[0]
+		dmg = hs[1]
+	_strike(u, tg, dmg)
 
 
 ## Castle orcs walk down their road: the single lane, or the paths of the castle layout.
@@ -1741,7 +1792,7 @@ func _support(u: Dictionary, dt: float) -> void:
 		return
 	u.t = _wait(u.cd, u.t)
 	if mode == "castle" and u.team == 1:
-		gate_hp = minf(gate_max, gate_hp + gate_max * float(u.def.get("heal", 0.0)) * float(cc.gate_heal_share))
+		gate_hp = minf(gate_max, gate_hp + gate_max * float(u.def.get("heal", 0.0)) * float(u.get("healm", 1.0)) * float(cc.gate_heal_share))
 	for o in _near(u.x, u.y, u.range):
 		if o.team == u.team and Vector2(o.x - u.x, o.y - u.y).length() <= u.range:
 			heal(o, float(u.def.get("heal", 0.0)) * float(u.get("healm", 1.0)))
@@ -1821,6 +1872,17 @@ func _carry(tg: Dictionary, left: float, team: int) -> void:
 		left -= hp / maxf(k, 0.05)
 
 
+## Damage of one normal hit of a tower.
+func tower_hit(t: Dictionary, army: float) -> float:
+	var def: Dictionary = t.def
+	var lv := float(tower_levels.get(def.id, 0))
+	var dmg: float = def.atk * squad_mult(B, int(lv)) + def.share * (1.0 + float(B.prestige.share_per_level) * lv) * army
+	dmg *= (1.0 + float(glory_up.get("walls", 0.0))) * (1.0 + tower_owned)
+	if mode == "castle":
+		dmg = float(def.atk) * float(cc.tower_atk) * castle_mult(cc, int(lv)) * (1.0 + tower_bonus)
+	return dmg * float(def.get("dmg_k", 1.0)) * (1.0 + float(t.get("dmgb", 0.0)))
+
+
 func _towers(dt: float, army: float) -> void:
 	for t in towers:
 		var def: Dictionary = t.def
@@ -1830,15 +1892,10 @@ func _towers(dt: float, army: float) -> void:
 		t.tg = tg
 		if tg == null:
 			continue
-		t.t -= dt
+		t.t -= dt * (1.0 + float(t.get("haste", 0.0)))
 		if t.t <= 0:
 			t.t = _wait(float(def.cd) / _shot_haste(def), t.t)
-			var lv := float(tower_levels.get(def.id, 0))
-			var dmg: float = def.atk * squad_mult(B, int(lv)) + def.share * (1.0 + float(B.prestige.share_per_level) * lv) * army
-			dmg *= 1.0 + float(glory_up.get("walls", 0.0))
-			if mode == "castle":
-				dmg = float(def.atk) * float(cc.tower_atk) * castle_mult(cc, int(lv)) * (1.0 + tower_bonus)
-			dmg *= float(def.get("dmg_k", 1.0))
+			var dmg := tower_hit(t, army)
 			if def.has("spikes"):
 				_burst(t, dmg)
 				continue
@@ -1959,7 +2016,7 @@ func _cleanup() -> void:
 				gold_earned += u.gold * gold_mult
 				level_gold += u.gold * gold_mult
 			elif u.hero:
-				_hero_dead[u.def.id] = float(u.def.respawn) if mode == "castle" else HeroPowers.respawn_time(self, u)
+				_hero_dead[u.def.id] = HeroPowers.respawn_time(self, u, float(u.def.respawn))
 			continue
 		if mode == "castle":
 			keep.append(u)

@@ -204,7 +204,7 @@ func _share(sim: BattleSim, lost: float) -> float:
 		if e.k == "shot" and int(e.team) > 0 and is_same(e.tg, b) and float(e.get("dmg", 0.0)) > 0.0:
 			blows.append(e)
 			sum += float(e.dmg)
-		elif e.k == "power" and e.has("hero") and String(e.hero) in POWERS:
+		elif e.k == "power" and (e.has("boss") and e.has("tower") or e.has("hero") and String(e.hero) in POWERS):
 			powers.append(e)
 	var k := float(sim.cc.hunt.shoulder_x) if HuntBattle.broken(sim, "shoulder") else 1.0
 	if sum * k > lost or powers.is_empty() and sum * k > lost * 0.5:   # his last bit of life, or the shoulder broke just now

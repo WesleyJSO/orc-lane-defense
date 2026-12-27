@@ -1,6 +1,6 @@
 class_name StarParty
 extends Control
-## A hero earns a star (model "Full screen" picked by Wesley, 2026-12-27): the Hero Sigils fly into the
+## A hero or tower earns a star (model "Full screen" picked by Wesley, 2026-12-27): the Hero Sigils fly into the
 ## star, the hero comes to the front, lights up and shows the new look, the star lands in its place and
 ## the gains count up. It waits for a tap; a tap also skips it. The star is already bought and saved.
 
@@ -120,10 +120,11 @@ func _line(text: String, fs: int, y: float) -> Label:
 
 ## What the star gives: highest level, owned bonus, and its passive or ability.
 func _build_rows() -> void:
-	var cap := func(n: int) -> int: return HeroPowers.level_cap(Game.B, true, n) + 1   # shown from 1
-	var own := func(n: int) -> int: return int(round(HeroPowers.owned_bonus(Game.B, n) * 100.0))
+	var hero := Game.is_hero(def)
+	var cap := func(n: int) -> int: return HeroPowers.level_cap(Game.B, hero, n) + 1   # shown from 1
+	var own := func(n: int) -> int: return int(round((HeroPowers.owned_bonus(Game.B, n) if hero else HeroPowers.tower_owned(Game.B, n)) * 100.0))
 	_row("levelup", m.tr("Highest level"), cap.call(stars - 1), cap.call(stars), "")
-	_row("armybonus", m.tr("Owned bonus"), own.call(stars - 1), own.call(stars), "%")
+	_row("armybonus" if hero else "damage", m.tr("Owned bonus") if hero else m.tr("Damage of all towers"), own.call(stars - 1), own.call(stars), "%")
 	var all: Array = m._star_rows(def)
 	if all.size() >= stars:
 		var x: Array = all[stars - 1]
@@ -135,7 +136,7 @@ func _build_rows() -> void:
 func _power_icon() -> String:
 	var pw: Dictionary = HeroPowers.spec(Game.B, def.id)
 	var kind := str(pw.get("p%d" % stars, {}).get("k", ""))
-	return {"hp": "life", "army_hp": "life", "atk": "damage", "atk_speed": "attackspeed", "range": "range", "aura": "area", "heal": "heal", "chain": "chain", "cdr": "timer", "shield": "guard"}.get(kind, "heroes")
+	return {"hp": "life", "army_hp": "life", "atk": "damage", "atk_speed": "attackspeed", "range": "range", "aura": "area", "heal": "heal", "chain": "chain", "cdr": "timer", "shield": "guard", "spikes": "chain", "splash": "area"}.get(kind, "heroes" if Game.is_hero(def) else "towers")
 
 
 func _row(icon: String, text: String, a: int, b: int, unit: String) -> void:

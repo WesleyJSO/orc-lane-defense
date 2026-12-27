@@ -58,14 +58,20 @@ var impacts: Array = []    # {at, kind, r, t, dir}
 var bodies: Array = []     # {def, team, at, dir, turn, ang, wait, t, life, hero, puffed}
 var _fresh: Array = []     # shots fired since the last frame
 var heroes := HeroFx.new() # the animations of the hero abilities
+var towers := TowerFx.new() # and of the tower abilities
 var hits: Array = []       # blows on the Hunt's boss: {at, lost, id, t} until they land, for HuntView's numbers
 var _drawn := -1           # target of a headshot HeroFx draws: no bullet for it
+
+
+func _init() -> void:
+	towers.late = heroes.late   # one list of the orcs that wait for their hit
 
 
 func clear() -> void:
 	for a in [shots, jumps, impacts, bodies, _fresh, hits]:
 		a.clear()
 	heroes.clear()
+	towers.clear()
 	_drawn = -1
 
 
@@ -74,6 +80,7 @@ func sync(sim: BattleSim, delta: float) -> void:
 	_move(delta)
 	_fresh.clear()
 	heroes.tick(delta)
+	towers.tick(delta)
 	for e in sim.fx:
 		match e.k:
 			"shot":
@@ -85,6 +92,11 @@ func sync(sim: BattleSim, delta: float) -> void:
 			"death":
 				_body(e.u)
 			"power":  # a hero ability (HeroPowers), or a blow of the Warlord Hunt
+				if e.has("tower"):
+					towers.start(e)
+					if e.has("lost"):
+						_hit_boss(e)
+					continue
 				if e.has("hero"):
 					heroes.start(e)
 					if e.has("lost"):
@@ -113,7 +125,7 @@ func _hit_boss(e: Dictionary) -> void:
 			at = s.to
 			time = s.time
 			break
-	hits.append({"at": at, "lost": e.lost, "id": e.def.id if e.has("def") else e.hero, "t": time, "power": e.k == "power"})
+	hits.append({"at": at, "lost": e.lost, "id": e.def.id if e.has("def") else e.get("tower", e.get("hero")), "t": time, "power": e.k == "power"})
 
 
 ## The numbers whose blow lands in this frame.
