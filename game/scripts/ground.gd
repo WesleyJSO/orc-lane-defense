@@ -138,7 +138,7 @@ func _rebuild() -> void:
 	_fires.clear()
 	_banners.clear()
 	if lk.get("banners", false) and not camp:
-		_banners = banner_spots(_gates(s), s.W, _view.wall_row())
+		_banners = banner_spots(_gates(s), s.W, _view.wall_row(), _castle_side(s, 3.8))
 	elif not camp:
 		_fires = _torch_spots(s)
 	_place_deco(s)
@@ -429,13 +429,20 @@ func _draw_props(l: Control) -> void:
 	_view.draw_wall_extra(l)
 
 
+## How far from the middle of the wall its torches and banners stand: at the ends of it in Castle Siege,
+## which has tower spots beside the gate.
+func _castle_side(s: BattleSim, side: float) -> float:
+	return s.W / 2.0 - 1.3 if s.cc.has("pads") else side
+
+
 ## Every torch of a map as [x, y, size]: along the road, two at each orc gate, two at the castle.
 func _torch_spots(s: BattleSim) -> Array:
 	var out: Array = _torches.map(func(p): return [p.x, p.y, 0.85])
 	for g in _gates(s):
 		for d in [-1.0, 1.0]:
 			out.append([g[0] + d * (g[1] / 2.0 + 1.0), 3.4, 0.85])
-	for d in [-3.2, 3.2]:
+	var side := _castle_side(s, 3.2)
+	for d in [-side, side]:
 		out.append([s.W / 2.0 + d, _view.wall_row(), 0.95])
 	return out
 
@@ -443,7 +450,7 @@ func _torch_spots(s: BattleSim) -> Array:
 ## Banners as [x, y, size, player's]: two at each gate ([centre x, width, taken]), the orcs' until it is
 ## taken, and two of the player at the castle. Where two gates are close, banners of the same side
 ## become one and those of different sides stand apart.
-static func banner_spots(gates: Array, w: float, wall: float) -> Array:
+static func banner_spots(gates: Array, w: float, wall: float, side := 3.8) -> Array:
 	var out: Array = []
 	for g in gates:
 		for d in [-1.0, 1.0]:
@@ -462,7 +469,7 @@ static func banner_spots(gates: Array, w: float, wall: float) -> Array:
 			a[0] = mid - BANNER_GAP / 2.0
 			b[0] = mid + BANNER_GAP / 2.0
 		i += 1
-	for d in [-3.8, 3.8]:
+	for d in [-side, side]:
 		out.append([w / 2.0 + d, wall, 1.12, true])
 	return out
 
