@@ -41,6 +41,7 @@ func _init() -> void:
 	test_camp(B)
 	test_castle_scaling(B)
 	test_real_speed(B)
+	test_orc_zones(B)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -594,6 +595,62 @@ func test_healer_alone(B: Dictionary) -> void:
 			t += 0.05
 		print("castle %s alone: %s, level %d, kills %d/%d after %.0f s" % [id, s.state, s.map_index, s.kills, s.kill_target, t])
 		ok(s.kills > 0, "castle: a %s alone kills orcs" % id)
+
+
+## Main game: orcs come out faster the further the army is, never more of them; events as before.
+func test_orc_zones(B: Dictionary) -> void:
+	var plain: Dictionary = B.duplicate(true)
+	plain.map_orcs.zones = []
+	# frozen troops in the middle of each zone, no fight: count the orcs that come out (map 1 has one
+	# lane, map 5 two gates and a wider field)
+	var come := func(b: Dictionary, m: int, y: float, troops: int, secs: float) -> int:
+		var s := BattleSim.new(b, 9)
+		s.unlocked_troops = []
+		s.start_map(m)
+		for i in int(secs / BattleSim.STEP):
+			s.units.clear()
+			for k in troops:
+				s.units.append(s._make_unit(s._troop_def("militia"), 1, s.W / 2.0, y, 1.0))
+			s._spawn_orcs(BattleSim.STEP)
+		return s.spawned
+	for m in [1, 5]:
+		var f := BattleSim.new(B, 9)
+		f.start_map(m)
+		var band := (f.H - float(f.field.get("hidden_rows", 0.0))) / 4.0
+		var secs := 20.0
+		var base: int = come.call(plain, m, band * 3.5, 3, secs)
+		for z in 4:
+			var want: float = base * (1.0 + [0.0, 0.1, 0.3, 0.6][z])
+			var got: int = come.call(B, m, band * (3.5 - z), 3, secs)
+			ok(absf(got - want) <= 1.0, "zones: map %d zone %d lets out %d orcs (%.1f expected)" % [m, z + 1, got, want])
+			ok(come.call(plain, m, band * (3.5 - z), 3, secs) == base, "zones: without the zones the pace is the same everywhere")
+		ok(come.call(B, m, band * 0.5, 2, secs) == base, "zones: two units ahead are not enough")
+		ok(come.call(B, m, band * 0.5, 3, 300.0) == f.kill_target, "zones: map %d keeps its total of orcs" % m)
+	# pushed back: the pace goes back
+	var s := BattleSim.new(B, 9)
+	s.start_map(1)
+	for k in 3:
+		s.units.append(s._make_unit(s._troop_def("militia"), 1, s.W / 2.0, 2.0, 1.0))
+	ok(is_equal_approx(s._zone_bonus(), 0.6), "zones: three units at the gates = zone 4")
+	s.units[0].y = 30.0
+	ok(is_equal_approx(s._zone_bonus(), 0.0), "zones: one falls back, so does the pace")
+	# events: the same battle with and without the zones, orc by orc
+	for type in ["siege", "horde"]:
+		var runs: Array = []
+		for b in [B, plain]:
+			var cc: Dictionary = b.events.castle.duplicate(true)
+			cc.merge(b.events[type], true)
+			var e := BattleSim.new(b, 9)
+			e.heroes = [_def(b.heroes, "captain"), _def(b.heroes, "ranger"), _def(b.heroes, "champion")]
+			e.hero_levels = {"captain": 5, "ranger": 5, "champion": 5}
+			e.start_castle(cc, 1)
+			var log: Array = []
+			for i in 40 * 30:
+				e.step(BattleSim.STEP)
+				log.append(e.spawned)
+			runs.append(log)
+			ok(e.spawned > 10 and e._orc_part == 0.0, "zones: no extra orcs in the %s" % type)
+		ok(runs[0] == runs[1], "zones: the pace of the %s did not change" % type)
 
 
 ## Horde Night: light, torches, the bonfire that shrinks and grows back, the Great Flame, all sides.
