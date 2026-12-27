@@ -1,21 +1,13 @@
 # name|parts|env|script args
-today-spearman|none||res://tools/troop_value.gd -- spearman value
-today-slinger|none||res://tools/troop_value.gd -- slinger value
-today-swordsman|none||res://tools/troop_value.gd -- swordsman value
-today-shield|none||res://tools/troop_value.gd -- shield value
-today-crossbow|none||res://tools/troop_value.gd -- crossbow value
-today-berserker|none||res://tools/troop_value.gd -- berserker value
-today-mage|none||res://tools/troop_value.gd -- mage value
-today-knight|none||res://tools/troop_value.gd -- knight value
-tune-spearman|troops||res://tools/troop_value.gd -- spearman tune
-tune-slinger|troops||res://tools/troop_value.gd -- slinger tune
-tune-swordsman|troops||res://tools/troop_value.gd -- swordsman tune
-tune-shield|troops||res://tools/troop_value.gd -- shield tune
-tune-crossbow|troops||res://tools/troop_value.gd -- crossbow tune
-tune-berserker|troops||res://tools/troop_value.gd -- berserker tune
-tune-mage|troops||res://tools/troop_value.gd -- mage tune
-tune-knight|troops||res://tools/troop_value.gd -- knight tune
-solo-militia|none||res://tools/troop_value.gd -- militia solo
-solo-archer|none||res://tools/troop_value.gd -- archer solo
-solo-knight|none||res://tools/troop_value.gd -- knight solo
-solo-swordsman|none||res://tools/troop_value.gd -- swordsman solo
+horde-now|none|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- horde 120 1
+horde-sharp|sharpshooter|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- horde 120 1
+horde-towers|towers|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- horde 120 1
+horde-frost|towers frost|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,frost,cannon,lightning|res://tools/event_sim.gd -- horde 120 1
+siege-now|none|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- siege 120 1
+siege-sharp|sharpshooter|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- siege 120 1
+siege-towers|towers|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- siege 120 1
+siege-frost|towers frost|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,frost,cannon,lightning|res://tools/event_sim.gd -- siege 120 1
+hunt-now|none|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- hunt 120 1
+hunt-sharp|sharpshooter|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- hunt 120 1
+hunt-towers|towers|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- hunt 120 1
+hunt-frost|towers frost|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,frost,cannon,lightning|res://tools/event_sim.gd -- hunt 120 1

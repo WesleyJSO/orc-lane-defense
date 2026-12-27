@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --headless --script res://tools/event_sim.gd -- [type] [minutes] [spend ...]
 ## spend: the event offer (gold and Crests per Prestige times 1 = free, 2, 3 or 5).
 ## EV_SKIP = hours of time skips used in all: a third at 1/4, 1/2 and 3/4 of the time.
+## EV_PICKS = heroes and towers to take, by id with commas (the others of their tier stay out).
 ## Every 5 s it builds the next pad / hero when that costs less than 4 levels, else buys the
 ## cheapest level; it Rebuilds when the run has not reached a new level for 8 minutes, and spends
 ## Keystones on the cheapest upgrade. Same formulas as scripts/events.gd. Prints the level over time.
@@ -203,6 +204,10 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 				for d in (B.towers if kind == "tower" else B.heroes):
 					if int(d.tier) == tier and not pads.has(d.id) and not heroes.has(d.id) and d.get("atk", 0) > 0:
 						pool.append(d.id)
+				var picks := OS.get_environment("EV_PICKS").split(",", false)
+				var wanted := pool.filter(func(id): return picks.has(str(id)))
+				if not wanted.is_empty():
+					pool = wanted
 				if not pool.is_empty():
 					gold -= float(costs[have.size()])
 					var pick: String = pool[rng.randi() % pool.size()]
