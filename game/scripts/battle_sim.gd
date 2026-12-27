@@ -1357,10 +1357,11 @@ func _strike(u: Dictionary, tg: Dictionary, dmg: float) -> void:
 		u.hp = 0.0
 
 
-## Time to the next attack or orc. The part of the step after the wait was over counts (up to half a
-## step), or with 30 steps a second everybody would attack, and orcs come out, slower than with 60.
+## Time to the next attack or orc. The numbers were balanced at 60 steps a second, where every wait
+## lasted a whole number of 60ths, so waits are rounded up to that. What a step went past the end of
+## the last wait counts for the next one, or 30 steps a second would attack and spawn slower.
 static func _wait(cd: float, over: float) -> float:
-	return cd + clampf(over, -STEP / 2.0, 0.0)
+	return ceilf(cd * 60.0 - 0.001) / 60.0 + clampf(over, -STEP, 0.0)
 
 
 func _act(u: Dictionary, dt: float, army: float) -> void:
