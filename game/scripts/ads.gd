@@ -2,6 +2,9 @@ extends Node
 ## Autoload "Ads": one place for every ad. Prototype = stub (fake 2-second ad).
 ## The real AdMob backend goes in at launch, behind this same interface.
 
+var pausing := false   # an ad over a running battle: BattleView and Events wait for it
+
+
 ## Shows a rewarded ad for `placement`. on_done(rewarded: bool) is always called once.
 ## With "Remove ads" bought, the reward comes at once, without an ad.
 func show_rewarded(placement: String, on_done: Callable) -> void:

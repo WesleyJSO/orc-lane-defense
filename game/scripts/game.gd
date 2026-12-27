@@ -714,6 +714,11 @@ func gold_mult() -> float:
 	return m
 
 
+## Victory gold: with "Remove ads" the ad's double comes at once.
+func win_mult() -> float:
+	return 2.0 if no_ads() else 1.0
+
+
 ## Add boost time (rewarded ad: 1 hour), capped at boost.max_seconds.
 func add_boost(seconds: float) -> void:
 	mission_add("boost")
