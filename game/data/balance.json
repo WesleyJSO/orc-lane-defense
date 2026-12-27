@@ -908,7 +908,7 @@
   "cost_per_tier": 2,
   "army_per_level": 0.04,
   "level_pow": 1.5,
-  "_doc_upgrades": "Glory upgrades of the Prestige tab, kept forever: each level adds step, price = cost x growth^level (9 upgrades and growth 1.5 approved by Wesley, 2026-12-24). start = troop levels after a Prestige, away = hours, speed = the whole battle.",
+  "_doc_upgrades": "Glory upgrades of the Prestige tab, kept forever: each level adds step, price = cost x growth^level (9 upgrades and growth 1.5 approved by Wesley, 2026-12-24). start = troop levels at once and after each Prestige (first = what level 1 gives, then step), away = hours, speed = the whole battle.",
   "upgrades": [
    {"id": "atk", "step": 0.1, "cost": 2, "growth": 1.5},
    {"id": "hp", "step": 0.1, "cost": 2, "growth": 1.5},
@@ -916,7 +916,7 @@
    {"id": "heroes", "step": 0.1, "cost": 2, "growth": 1.5},
    {"id": "walls", "step": 0.1, "cost": 2, "growth": 1.5},
    {"id": "rate", "step": 0.05, "cost": 4, "growth": 1.5, "max": 10},
-   {"id": "start", "step": 5, "cost": 10, "growth": 1.5, "max": 5},
+   {"id": "start", "first": 4, "step": 5, "cost": 10, "growth": 1.5, "max": 5},
    {"id": "away", "step": 1, "cost": 6, "growth": 1.5, "max": 8},
    {"id": "speed", "step": 0.02, "cost": 6, "growth": 1.5, "max": 10}
   ]
@@ -1351,6 +1351,7 @@
     },
     {
      "id": "start",
+     "first": 4,
      "step": 5,
      "cost": 25,
      "growth": 1.6,

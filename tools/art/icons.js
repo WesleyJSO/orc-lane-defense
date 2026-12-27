@@ -361,8 +361,10 @@ const soul=fit(B('M24 1c2 7 16 11 16 26 0 11-7 18-14 20 1-3 0-5-2-6-3 2-4 4-9 5 
 const ringG=O(32.500,34,6.500), ringF='M27.200 30.300A6.500 6.500 0 0 0 33.600 40.400';
 const ear=L(ringG,'ink',7)+L(ringG,'gold',3)+B('M7 43C1 30 4 16 15 12c10-3 21-3 31-9-1 8-3 13-6 17l-6-1 2 6c-3 3-6 5-8 8-4 9-12 15-21 10z','orc')+F('M12 34c-2-9 2-15 8-16 5-1 9-2 14-4-2 5-7 8-11 11-3 3-3 5-4 8-2 4-5 4-7 1z','#3d6b2c')+L('M13 27c4-2 6 0 6 4','ink',2.400)+F(O(27.200,30.300,3),'ink')+L(ringF,'ink',7).replace('stroke-width','stroke-linecap="butt" stroke-width')+L(ringF,'gold',3);
 const flipX=g=>`<g transform="translate(48 0) scale(-1 1)">${g}</g>`;
-for(const[k,n,g,a]of[['hunt','Warlord Souls',soul,soul],['horde','Orc Ears',fit(ear,.93,1),fit(flipX(ear),.93,1)]]){   // the ear turns so the arrow does not cover the ring
+for(const[k,n,g,a]of[['hunt','Warlord Souls',soul,soul],['horde','Orc Ears',fit(ear,.93,1),fit(ear,.93,1)]]){
  FLAT['crest_'+k]=[n,g,'Event money.'];FLAT['prestige_'+k]=['Event Prestige',minis(a,loopS,.9,.62),'Start the event over.']}
+// the ear faces the same way as in the tab (Wesley, 2026-12-27): smaller, so the arrow leaves its ring in sight
+FLAT.prestige_horde[1]=at(ear,-3,-1,.82)+at(loopS,25.500,25,.48,2.600);
 // the event upgrade "gate" protects the bonfire at the camp and gives time in the hunt
 FLAT.up_fire=['Dry wood',at(fireI,-3,-2,.9)+at(heart,23,25,.5,2.600)+at(up,27,-1,.42,2.600),'The bonfire has more life.'];
 FLAT.up_hunt=['Longer hunt',at(FLAT.hunt_boss[1],-2,-2,.86)+sub(clock,.56),'More time to beat each boss.'];

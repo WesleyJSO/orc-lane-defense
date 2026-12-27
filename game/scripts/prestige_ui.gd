@@ -50,7 +50,7 @@ func build_tab(list: VBoxContainer, dyn: Array) -> void:
 
 ## [[stat icon, "now  (next step)"]] of a Glory upgrade.
 func _up_stats(id: String, icons: Array) -> Array:
-	var step := float(Game.glory_up_def(id).step)
+	var step := float(Game.glory_up_next(id))
 	var now := Game.glory_up_value(id)
 	var text := "+%d%%  (+%d%%)" % [int(round(now * 100.0)), int(round(step * 100.0))]
 	if id == "start":

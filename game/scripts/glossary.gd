@@ -107,7 +107,7 @@ func groups() -> Array:
 			["up_gate", tr("Iron gate"), tr("The gate has more life.")],
 			["up_fire", tr("Dry wood"), tr("The bonfire has more life.")],
 			["up_hunt", tr("Longer hunt"), tr("More time to beat each boss.")],
-			["up_start", tr("Head start"), tr("Start each Prestige at a higher level.")],
+			["up_start", tr("Head start"), tr("Units gain levels at once and start each Prestige with them.")],
 		]],
 		[tr("Bonfire upgrades"), [
 			["up_reach", tr("Bonfire reach"), tr("The bonfire lights a bigger area.")],
