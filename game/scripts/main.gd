@@ -37,6 +37,7 @@ const TIPS := [
 ]
 
 var battle: BattleView
+var fps_lbl: Label         # test builds only, see _show_fps
 var title_font: Font
 var label_font: Font
 var gold_lbl: Label
@@ -79,6 +80,7 @@ var prestige_dot: Panel
 var _glory_seen := -1             # Glory when the Prestige tab was last open: the dot waits for more
 var choice_ui := ChoiceUI.new(self)
 var look := ShopLook.new(self)
+var saver := BatterySaver.new(self)   # dims the screen after minutes without a touch
 var pass_lbl: Label
 var pass_dot: Control
 var event_btn: Button
@@ -186,6 +188,7 @@ func _ready() -> void:
 	if banner.visible:
 		Ads.show_banner()
 
+	add_child(saver)
 	_boost_offer_until = _now() + float(Game.B.boost.offer_seconds)
 	Game.changed.connect(_update_dynamic)
 	Game.offline_ready.connect(_on_offline_ready)
@@ -303,6 +306,21 @@ func _build_hud() -> void:
 	tip_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	battle.add_child(tip_lbl)
 	_build_chat_bar()
+	if Game.DEV_TOOLS:
+		fps_lbl = _outlined(_label("", 17))
+		fps_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fps_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		fps_lbl.z_index = 60   # over the event screen too
+		add_child(fps_lbl)
+
+
+## Test builds only: frames per second, units on the field and ms per battle step, at the right end of
+## the life bar (of the main game or the event).
+func _show_fps() -> void:
+	var s: BattleSim = Events.sim if Events.viewing and Events.sim != null else battle.sim
+	fps_lbl.text = "%d fps · %d · %.1f ms" % [int(Engine.get_frames_per_second()), s.units.size(), s.step_ms]
+	fps_lbl.size = Vector2(300, 24)
+	fps_lbl.position = Vector2(size.x - 320.0, battle.get_global_rect().end.y - global_position.y + 13.0)
 
 
 ## Dark plate at the top right: icons with numbers (level, map) and the orcs under them. Its labels are metas.
@@ -394,6 +412,8 @@ func _process(delta: float) -> void:
 	_refresh_t += delta
 	if _refresh_t > 0.25:
 		_refresh_t = 0.0
+		if fps_lbl != null:
+			_show_fps()
 		if s.kills < _last_kills:
 			_last_kills = 0
 		if s.kills > _last_kills:
@@ -1116,7 +1136,8 @@ func _squad_stats(d: Dictionary) -> Array:
 	items.append(["range", Game.num(float(ld.range))])
 	if float(d.atk) > 0:
 		var share := int(float(d.share) * 100.0 * gk * k * (1.0 + float(Game.B.prestige.share_per_level) * lv))
-		items.append(["damage", "%s + %d%%" % [Game.fmt(float(d.atk) * mult * k), share], "army"])
+		var own := Game.fmt(float(d.atk) * mult * k)
+		items.append(["damage", "%s + %d%%" % [own, share], "army"] if share > 0 else ["damage", own])
 	if Game.B.get("level_gains", {}).get(str(d.id), {}).has("atk_speed"):
 		items.append(["attackspeed", "%.2f/s" % (1.0 / float(ld.cd))])
 	# what this unit's level adds to the whole army's damage and life right now
@@ -1390,7 +1411,7 @@ func _power(d: Dictionary) -> Array:
 		items.append(["slow", "-" + Game.pct(float(d.slow))])
 	if d.has("spikes"):
 		items.append(["chain", str(int(d.spikes))])  # spikes per volley, each hits an orc
-	if d.has("splash") or d.has("spikes"):
+	if d.has("splash") or (d.has("spikes") and not d.has("slow")):   # the ice only goes to the orcs it hits
 		items.append(["area", Game.num(float(d.get("splash", d.range)))])  # how wide the hit is, in S like the range
 	if d.has("chain"):
 		items.append(["chain", "+%d" % int(d.chain)])
@@ -2044,6 +2065,27 @@ func _menu_popup() -> void:
 	alert.toggled.connect(Alerts.set_wanted)
 	Alerts.changed.connect(alert.set_pressed_no_signal)
 	v.add_child(alert)
+
+	# battery saver: name, what it does and its switch
+	var bat := HBoxContainer.new()
+	bat.add_theme_constant_override("separation", 14)
+	v.add_child(bat)
+	bat.add_child(_icon("battery", 48))
+	var bat_txt := VBoxContainer.new()
+	bat_txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bat_txt.add_theme_constant_override("separation", 2)
+	bat.add_child(bat_txt)
+	bat_txt.add_child(_label(tr("Save battery"), 22))
+	var bat_sub := _label(tr("After %d min without a touch the screen dims, after %d min it goes black. The battle goes on.")
+		% [int(Game.B.battery.dim_s) / 60, int(Game.B.battery.black_s) / 60], 18)
+	bat_sub.modulate = DIM
+	bat_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bat_txt.add_child(bat_sub)
+	var bat_sw := CheckButton.new()
+	bat_sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bat_sw.button_pressed = saver.enabled()
+	bat_sw.toggled.connect(saver.set_enabled)
+	bat.add_child(bat_sw)
 
 	var dbg := CheckButton.new()
 	dbg.text = tr("Show target and movement lines")

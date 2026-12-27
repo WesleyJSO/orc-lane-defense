@@ -28,7 +28,6 @@ const MUZZLE := {
 const SPIKE := ["spike", 14.0, 0.0, 0.42, "hit"]
 const SPIKE_MISS := ["spike", 14.0, 0.0, 0.42, ""]
 const ICE := ["ice", 14.0, 0.0, 0.5, "ice"]
-const ICE_EVERY := 1.8     # s between two throws of a frost tower (it slows all the time)
 const ARROW := ["arrow", 20.0, 0.6, 0.5, "hit"]
 const IMPACT_TIME := {"hit": 0.18, "magic": 0.35, "boom": 0.5, "blast": 0.4, "ice": 0.35, "fire": 0.4, "zap": 0.2, "slam": 0.25, "puff": 0.4}
 const MAX_SHOTS := 80
@@ -81,9 +80,6 @@ func sync(sim: BattleSim, delta: float) -> void:
 			"escape":
 				_impact(Vector2(e.u.x, e.u.y), "puff", float(e.u.def.r) * 1.6)
 	sim.fx.clear()
-	for t in sim.towers:
-		if t.def.id == "frost":
-			_throw_ice(sim, t, delta)
 	for l in [[shots, MAX_SHOTS], [impacts, MAX_IMPACTS], [bodies, MAX_BODIES]]:
 		while l[0].size() > l[1]:
 			l[0].pop_front()
@@ -144,6 +140,9 @@ func _shot(e: Dictionary) -> void:
 	if def.get("explode", false):
 		_impact(to, "boom", e.splash)
 		return
+	if def.id == "frost":
+		_throw_ice(from, e)
+		return
 	if def.role == "m":
 		if e.has("hits"):
 			_spikes(from, e)
@@ -178,22 +177,14 @@ func _spikes(from: Vector2, e: Dictionary) -> void:
 		_fresh.append(s)
 
 
-## A frost tower throws up to three pieces of ice at orcs in reach. Only a picture of the slowing.
-func _throw_ice(sim: BattleSim, t: Dictionary, delta: float) -> void:
-	t.ice = float(t.get("ice", 0.5)) - delta
-	if t.ice > 0.0:
-		return
-	var at := Vector2(t.x, t.y)
-	var n := 0
-	for u in sim.units:
-		if n < 3 and u.team < 0 and u.hp > 0.0 and at.distance_to(Vector2(u.x, u.y)) < float(t.def.range):
-			n += 1
-			var to := Vector2(u.x, u.y)
-			shots.append({"from": at + (to - at).limit_length(float(t.def.r) * 0.7), "to": to, "tg": u, "t": 0.0, "style": ICE,
-				"splash": 0.0, "time": clampf(at.distance_to(to) / float(ICE[1]), 0.08, 0.8)})
-	if n > 0:
-		t.ice = ICE_EVERY
-		t.fired = Time.get_ticks_msec() / 1000.0
+## The ice of a frost tower: one piece for every hit (in the Warlord Hunt all of them on the boss).
+func _throw_ice(at: Vector2, e: Dictionary) -> void:
+	for u in e.hits:
+		var to := Vector2(u.x, u.y)
+		var s := {"from": at + (to - at).limit_length(float(e.def.r) * 0.7), "to": to, "tg": u, "t": 0.0, "style": ICE,
+			"splash": 0.0, "time": clampf(at.distance_to(to) / float(ICE[1]) + 0.05 * (_fresh.size() % 3), 0.08, 0.8)}
+		shots.append(s)
+		_fresh.append(s)
 
 
 func _jump(a: Vector2, b: Vector2) -> void:

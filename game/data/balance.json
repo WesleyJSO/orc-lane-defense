@@ -8,6 +8,7 @@
   "walk": 1.33
  },
  "base_hp": 100,
+ "battery": {"dim_s": 180, "black_s": 600, "fps": 15},
  "route_switch": 1.5,
  "layouts": [
   {"id": "twin", "w": 34, "base": [10, 24], "gates": [[17, 12]], "routes": [{"gate": 0, "w": 6, "pts": [[17, 1.4], [17, 5.5], [7.8, 13.9], [7.8, 31.9], [17, 43], [17, 47]]}, {"gate": 0, "w": 6, "pts": [[17, 1.4], [17, 5.5], [26.2, 13.9], [26.2, 31.9], [17, 43], [17, 47]]}], "extra": []},
@@ -28,6 +29,9 @@
   "map_gold": 1.07,
   "progress_strength": 0.3,
   "_doc_late": "Main lane: orcs grow late_strength more per map after map late_from, to balance the Glory upgrades; the first run stays as it was (approved by Wesley, 2026-12-24).",
+  "_doc_ramp": "Main lane: orcs grow ramp more per map up to map ramp_to, since every troop is now worth its gold (approved by Wesley, 2026-12-27).",
+  "ramp": 1.02,
+  "ramp_to": 38,
   "late_strength": 1.015,
   "late_from": 35
  },
@@ -45,6 +49,10 @@
  },
  "map_clear_gold": 40,
  "tower_gap": 6.0,
+ "gold_chest": {
+  "_doc": "Gold chests pay gold_minutes of the best average income of this run (Game.chest_rate). avg_minutes = how long that average looks back.",
+  "avg_minutes": 5
+ },
  "offline": {
   "cap_hours": 4,
   "efficiency": 0.5,
@@ -88,10 +96,10 @@
    "r": 0.35,
    "range": 0.9,
    "speed": 2.0,
-   "hp": 11,
-   "atk": 2.4,
+   "hp": 16,
+   "atk": 3.5,
    "cd": 1.0,
-   "cost": 25,
+   "cost": 14,
    "rate": 0.7
   },
   {
@@ -102,10 +110,10 @@
    "r": 0.3,
    "range": 4.0,
    "speed": 1.7,
-   "hp": 6,
-   "atk": 1.8,
+   "hp": 9,
+   "atk": 2.6,
    "cd": 0.9,
-   "cost": 40,
+   "cost": 14,
    "rate": 0.6
   },
   {
@@ -116,10 +124,10 @@
    "r": 0.4,
    "range": 0.4,
    "speed": 2.0,
-   "hp": 14,
-   "atk": 3.2,
+   "hp": 22,
+   "atk": 5,
    "cd": 0.9,
-   "cost": 80,
+   "cost": 16,
    "rate": 0.6
   },
   {
@@ -130,10 +138,10 @@
    "r": 0.5,
    "range": 0.3,
    "speed": 1.7,
-   "hp": 30,
-   "atk": 1.5,
+   "hp": 67,
+   "atk": 3.4,
    "cd": 1.2,
-   "cost": 150,
+   "cost": 18,
    "rate": 0.35
   },
   {
@@ -144,10 +152,10 @@
    "r": 0.35,
    "range": 6.0,
    "speed": 1.6,
-   "hp": 8,
-   "atk": 4,
+   "hp": 14,
+   "atk": 6.8,
    "cd": 1.4,
-   "cost": 300,
+   "cost": 20,
    "rate": 0.4
   },
   {
@@ -158,10 +166,10 @@
    "r": 0.45,
    "range": 0.4,
    "speed": 2.4,
-   "hp": 16,
-   "atk": 3.0,
+   "hp": 34,
+   "atk": 6.3,
    "cd": 0.5,
-   "cost": 600,
+   "cost": 22,
    "rate": 0.4
   },
   {
@@ -172,11 +180,11 @@
    "r": 0.35,
    "range": 5.0,
    "speed": 1.6,
-   "hp": 7,
-   "atk": 3.0,
+   "hp": 8,
+   "atk": 3.3,
    "cd": 1.3,
    "splash": 1.0,
-   "cost": 1200,
+   "cost": 25,
    "rate": 0.3
   },
   {
@@ -187,10 +195,10 @@
    "r": 0.7,
    "range": 0.5,
    "speed": 2.6,
-   "hp": 45,
-   "atk": 6,
+   "hp": 100,
+   "atk": 13.5,
    "cd": 1.0,
-   "cost": 2500,
+   "cost": 30,
    "rate": 0.2
   }
  ],
@@ -283,14 +291,14 @@
    "range": 9,
    "speed": 1.6,
    "hp": 35,
-   "atk": 7,
-   "cd": 0.6,
-   "share": 0.09,
+   "atk": 17.5,
+   "cd": 1.5,
+   "share": 0.225,
    "cost": 3000,
    "respawn": 15,
    "diamonds": 600,
    "hp_share": 0.05,
-   "castle": {"hp": 300, "atk": 35, "share": 0.07}
+   "castle": {"hp": 300, "atk": 117, "share": 0.07, "cd": 2.0}
   },
   {
    "id": "sage",
@@ -376,16 +384,17 @@
  ],
  "haste_cap": 1.5,
  "level_gains": {
-  "_doc": "Besides damage, each level adds `per` to the stat (on top of the base; atk_speed = fraction faster), up to `max`. Damage per hit gives part back: it is divided by 1 + worth x gain / base. Main game and event alike. Supports (drum, frost, healers) only grow their effect. Once every stat of a no-attack tower is at max the level button shows Max.",
-  "arrow": {"atk_speed": {"per": 0.03, "max": 1.0, "worth": 1.0}},
-  "spike": {"spikes": {"per": 0.25, "max": 10, "worth": 0.5}},
-  "ballista": {"range": {"per": 0.12, "max": 4.0, "worth": 0.5}},
-  "catapult": {"splash": {"per": 0.03, "max": 1.0, "worth": 0.8}},
-  "cannon": {"splash": {"per": 0.025, "max": 0.8, "worth": 0.8}},
-  "fire": {"splash": {"per": 0.02, "max": 0.65, "worth": 0.8}},
-  "lightning": {"chain": {"per": 0.15, "max": 5, "worth": 0.6}},
+  "_doc": "Besides damage, each level adds `per` to the stat (on top of the base; atk_speed = fraction faster), up to `max`. Damage per hit gives part back: it is divided by 1 + worth x gain / base. Main game and event alike. Supports (drum, healers) only grow their effect. Heroes give nothing back. Range and attack speed of the towers stop at shown Lv 41 (Wesley, 2026-12-27). Once every stat of a no-attack tower is at max the level button shows Max.",
+  "arrow": {"atk_speed": {"per": 0.03, "max": 1.0, "worth": 1.0}, "range": {"per": 0.04, "max": 1.6, "worth": 0.5}},
+  "spike": {"spikes": {"per": 0.25, "max": 10, "worth": 0.5}, "atk_speed": {"per": 0.03, "max": 1.2, "worth": 1.0}, "range": {"per": 0.03, "max": 1.2, "worth": 0.5}},
+  "ballista": {"range": {"per": 0.12, "max": 4.0, "worth": 0.5}, "atk_speed": {"per": 0.016, "max": 0.64, "worth": 1.0}},
+  "catapult": {"splash": {"per": 0.03, "max": 1.0, "worth": 0.8}, "atk_speed": {"per": 0.022, "max": 0.88, "worth": 1.0}, "range": {"per": 0.06, "max": 2.4, "worth": 0.5}},
+  "cannon": {"splash": {"per": 0.025, "max": 0.8, "worth": 0.8}, "atk_speed": {"per": 0.02, "max": 0.8, "worth": 1.0}, "range": {"per": 0.05, "max": 2.0, "worth": 0.5}},
+  "fire": {"splash": {"per": 0.02, "max": 0.65, "worth": 0.8}, "atk_speed": {"per": 0.018, "max": 0.72, "worth": 1.0}, "range": {"per": 0.04, "max": 1.6, "worth": 0.5}},
+  "lightning": {"chain": {"per": 0.15, "max": 5, "worth": 0.6}, "atk_speed": {"per": 0.024, "max": 0.96, "worth": 1.0}, "range": {"per": 0.05, "max": 2.0, "worth": 0.5}},
   "drum": {"haste": {"per": 0.003, "max": 0.15}, "range": {"per": 0.06, "max": 3.0}},
-  "frost": {"slow": {"per": 0.004, "max": 0.2}, "range": {"per": 0.06, "max": 3.0}},
+  "frost": {"slow": {"per": 0.004, "max": 0.2}, "atk_speed": {"per": 0.027, "max": 1.08, "worth": 1.0}, "range": {"per": 0.06, "max": 3.0}},
+  "sharpshooter": {"atk_speed": {"per": 0.01, "max": 0.3}},
   "chaplain": {"heal": {"per": 0.001, "max": 0.04}},
   "sage": {"haste": {"per": 0.0024, "max": 0.12}},
   "oracle": {"shield": {"per": 0.003, "max": 0.15}, "heal": {"per": 0.0008, "max": 0.03}}
@@ -472,12 +481,13 @@
    "h": 3.0,
    "r": 1.2,
    "range": 8,
-   "atk": 0,
-   "cd": 1.0,
-   "share": 0.0,
+   "atk": 4,
+   "cd": 1.8,
+   "share": 0.006,
    "cost": 8000,
    "slow": 0.4,
-   "diamonds": 720
+   "diamonds": 720,
+   "spikes": 3
   },
   {
    "id": "cannon",
@@ -907,7 +917,7 @@
   "cost_per_tier": 2,
   "army_per_level": 0.04,
   "level_pow": 1.5,
-  "_doc_upgrades": "Glory upgrades of the Prestige tab, kept forever: each level adds step, price = cost x growth^level (9 upgrades and growth 1.5 approved by Wesley, 2026-12-24). start = troop levels after a Prestige, away = hours, speed = the whole battle.",
+  "_doc_upgrades": "Glory upgrades of the Prestige tab, kept forever: each level adds step, price = cost x growth^level (9 upgrades and growth 1.5 approved by Wesley, 2026-12-24). start = troop levels at once and after each Prestige (first = what level 1 gives, then step), away = hours, speed = the whole battle.",
   "upgrades": [
    {"id": "atk", "step": 0.1, "cost": 2, "growth": 1.5},
    {"id": "hp", "step": 0.1, "cost": 2, "growth": 1.5},
@@ -915,7 +925,7 @@
    {"id": "heroes", "step": 0.1, "cost": 2, "growth": 1.5},
    {"id": "walls", "step": 0.1, "cost": 2, "growth": 1.5},
    {"id": "rate", "step": 0.05, "cost": 4, "growth": 1.5, "max": 10},
-   {"id": "start", "step": 5, "cost": 10, "growth": 1.5, "max": 5},
+   {"id": "start", "first": 4, "step": 5, "cost": 10, "growth": 1.5, "max": 5},
    {"id": "away", "step": 1, "cost": 6, "growth": 1.5, "max": 8},
    {"id": "speed", "step": 0.02, "cost": 6, "growth": 1.5, "max": 10}
   ]
@@ -1164,7 +1174,7 @@
   "offline_eff": 0.5,
   "away_x2_diamonds": 20,
   "offer_popup": {"_doc": "Event offer card: shown on entering the event and after idle_s without a tap; takes turns between the multiplier offers the player can still buy.", "items": ["ev_x2g", "ev_x2", "ev_x3", "ev_x5"], "idle_s": 300},
-  "offline_cap_h": 4,
+  "offline_cap_h": 2,
   "live_doc": "Ranking (Wesley, 2026-12-23): with the event open the database pushes every change of the room (live) and the phone sends its own score at most every upload_s; live_show_s = redraw at most this often. poll_s = asking instead when the live connection is refused; poll_bg_s = send and ask outside the event screen.",
   "upload_s": 15,
   "live_show_s": 1,
@@ -1350,6 +1360,7 @@
     },
     {
      "id": "start",
+     "first": 4,
      "step": 5,
      "cost": 25,
      "growth": 1.6,
@@ -1357,7 +1368,7 @@
     },
     {
      "id": "away",
-     "step": 2,
+     "step": 1,
      "cost": 10,
      "growth": 1.5,
      "max": 10

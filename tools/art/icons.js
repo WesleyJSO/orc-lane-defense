@@ -361,8 +361,10 @@ const soul=fit(B('M24 1c2 7 16 11 16 26 0 11-7 18-14 20 1-3 0-5-2-6-3 2-4 4-9 5 
 const ringG=O(32.500,34,6.500), ringF='M27.200 30.300A6.500 6.500 0 0 0 33.600 40.400';
 const ear=L(ringG,'ink',7)+L(ringG,'gold',3)+B('M7 43C1 30 4 16 15 12c10-3 21-3 31-9-1 8-3 13-6 17l-6-1 2 6c-3 3-6 5-8 8-4 9-12 15-21 10z','orc')+F('M12 34c-2-9 2-15 8-16 5-1 9-2 14-4-2 5-7 8-11 11-3 3-3 5-4 8-2 4-5 4-7 1z','#3d6b2c')+L('M13 27c4-2 6 0 6 4','ink',2.400)+F(O(27.200,30.300,3),'ink')+L(ringF,'ink',7).replace('stroke-width','stroke-linecap="butt" stroke-width')+L(ringF,'gold',3);
 const flipX=g=>`<g transform="translate(48 0) scale(-1 1)">${g}</g>`;
-for(const[k,n,g,a]of[['hunt','Warlord Souls',soul,soul],['horde','Orc Ears',fit(ear,.93,1),fit(flipX(ear),.93,1)]]){   // the ear turns so the arrow does not cover the ring
+for(const[k,n,g,a]of[['hunt','Warlord Souls',soul,soul],['horde','Orc Ears',fit(ear,.93,1),fit(ear,.93,1)]]){
  FLAT['crest_'+k]=[n,g,'Event money.'];FLAT['prestige_'+k]=['Event Prestige',minis(a,loopS,.9,.62),'Start the event over.']}
+// the ear faces the same way as in the tab (Wesley, 2026-12-27): smaller, so the arrow leaves its ring in sight
+FLAT.prestige_horde[1]=at(ear,-3,-1,.82)+at(loopS,25.500,25,.48,2.600);
 // the event upgrade "gate" protects the bonfire at the camp and gives time in the hunt
 FLAT.up_fire=['Dry wood',at(fireI,-3,-2,.9)+at(heart,23,25,.5,2.600)+at(up,27,-1,.42,2.600),'The bonfire has more life.'];
 FLAT.up_hunt=['Longer hunt',at(FLAT.hunt_boss[1],-2,-2,.86)+sub(clock,.56),'More time to beat each boss.'];
@@ -401,6 +403,8 @@ const mural=B('M7 26C5 12 14 7 24 7s19 5 17 19z','red')+band('M21.500 7h5v18h-5z
 const fc2=B('M6 38C2 29 2 20 6 11c1 4 3 6 6 8 0-7 6-11 11-18 5 6 12 10 12 18 3-2 5-4 6-8 5 9 6 18 1 27z','ember',{li:1.800,sh:2.500})+F('M9 36C6 30 6 25 7.500 20c2 4 5 5 8 6 0-6 5-9 8.500-15 4 6 8.500 9 8.500 15 3-1 6-2 8-6 1.500 5 1.500 10-1.500 16z','#ffb43a')+F('M14 36c-1-5 2-6 4-7 0-4 4-6 6-10 2 4 6 6 6 10 2 1 5 2 4 7z','#fff0a8')+B('M3 33c13 4 29 4 42 0v9c-13 4.500-29 4.500-42 0z','gold',{li:1.500,sh:2.200})+B(P([[24,33.500],[29,39.300],[24,45],[19,39.300]]),'red',{li:1,sh:1.300})+B(O(11.500,38.800,2.600)+O(36.500,38.800,2.600),'red',{li:.8,sh:1});
 const crestI=FLAT.crest[1],crests=at(crestI,-3,5,.62)+at(crestI,21,5,.62)+at(crestI,6,-1,.76);
 for(const[e,l]of Object.entries({hunt:[pouch,flask,bossBox,throne],horde:[nsack,earPot,cart2,fc2],siege:[D2.gold2,crests,royal,mural]}))l.forEach((g,i)=>FLAT['offer_'+e+(i+1)]=['Offer',g,'']);}
+// battery saver (Settings and the dimmed screen); not in the glossary
+FLAT.battery=['Save battery',B(R(18,3,12,8,2),'steel')+B(R(9,8,30,37,5),'iron')+F(R(15,14,18,25,2),'ink')+F(R(16.500,26,15,11.500,1),'green')+F(P([[27,14.500],[16.500,28.500],[23,28.500],[20.500,38],[31.500,24],[25,24]]),'gold'),''];
 const icon=(k,s=24)=>{if(!FLAT[k])throw Error('icon '+k);return raw(FLAT[k][1],s)};
 const raw=(g,s)=>{const u='u'+(++n)+'_';return `<svg width="${s}" height="${s}" viewBox="0 0 48 48" stroke="#0d0f12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" style="flex:none;display:block;overflow:visible">${g.replace(/id="k/g,`id="${u}k`).replace(/url\(#k/g,`url(#${u}k`)}</svg>`};
 module.exports={IC,FLAT,icon,C,D2,ALT,raw};

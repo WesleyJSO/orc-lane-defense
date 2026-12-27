@@ -1,7 +1,0 @@
-# name|parts|env|script args
-horde-sharp2|sharpshooter|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- horde 120 1
-horde-both|sharpshooter towers|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- horde 120 1
-siege-sharp2|sharpshooter|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- siege 120 1
-siege-both|sharpshooter towers|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- siege 120 1
-hunt-sharp2|sharpshooter|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- hunt 120 1
-hunt-both|sharpshooter towers|EV_PICKS=ranger,sharpshooter,stormcaller,arrow,spike,ballista,catapult,cannon,lightning|res://tools/event_sim.gd -- hunt 120 1

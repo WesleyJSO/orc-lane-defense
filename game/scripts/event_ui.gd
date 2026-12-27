@@ -93,7 +93,7 @@ func _ready() -> void:
 		_away_popup.call_deferred(gained)
 	else:
 		if gained >= 1.0:
-			_toast.call_deferred(tr("+%s event gold") % ("● " + Game.fmt(gained)))
+			_away_pill.call_deferred(gained)
 		_offer_popup.call_deferred()
 	Events.away_gold.connect(_on_away_gold)
 	if Events.playing() and Events.st.pads.is_empty():
@@ -107,7 +107,36 @@ func _on_away_gold(got: float) -> void:
 	if got >= Events.away_card_min() and m.popup == null:
 		_away_popup(got)
 	else:
-		_toast(tr("+%s event gold") % ("● " + Game.fmt(got)))
+		_away_pill(got)
+
+
+## Small return to the event: the gold earned meanwhile in a dark pill just below the clock, so it
+## covers neither the clock, the title nor the counters (Wesley's pick, 2026-12-27).
+func _away_pill(got: float) -> void:
+	var p := PanelContainer.new()
+	var sb: StyleBoxFlat = m._box(Color(0.05, 0.06, 0.07, 0.9), 26, m.GOLD)
+	sb.content_margin_left = 16
+	sb.content_margin_right = 20
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	p.add_theme_stylebox_override("panel", sb)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(h)
+	h.add_child(m._icon("gold", 32))
+	var l: Label = m._label(tr("+%s while away") % Game.fmt(got), 26)
+	h.add_child(l)
+	stage.add_child(p)
+	p.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.offset_top = view.top + 66.0
+	p.set_meta("away_pill", true)
+	var tw := create_tween()
+	tw.tween_interval(2.2)
+	tw.tween_property(p, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(p.queue_free)
 
 
 ## Back in the event after a while: the gold earned meanwhile, big, with an offer to double it
@@ -700,7 +729,7 @@ func _build_hunt_ups() -> void:
 		b.button_up.connect(Callable(m, "_on_hold_end"))
 		v.add_child(b)
 		_dyn.append(func():
-			lv.text = tr("Lv %d") % (Events.hunt_up_level(uid) + 1)
+			lv.text = tr("Lv %d") % Events.hunt_up_level(uid)   # from 0: nothing bought yet (Wesley, 2026-12-25)
 			var x := Events.hunt_up_value(uid)
 			val.text = {"break": "x%.1f" % x, "dodge": "%d%%" % int(round(x * 100)), "time": "+%d s" % int(x)}[uid]
 			var cost := Events.hunt_up_cost(uid)
@@ -765,7 +794,7 @@ func _build_fire_ups() -> void:
 		b.button_up.connect(Callable(m, "_on_hold_end"))
 		v.add_child(b)
 		_dyn.append(func():
-			lv.text = tr("Lv %d") % (Events.level(id) + 1)
+			lv.text = tr("Lv %d") % Events.level(id)   # from 0, like the Hunt's
 			val.text = str(_fire_stats(id)[0][1]).split("  ")[0]
 			var maxed := Events.fire_maxed(id)
 			var cost := Events.fire_cost(id)
@@ -997,7 +1026,7 @@ func _build_fire() -> void:
 		_dyn.append(func():
 			var maxed := Events.fire_maxed(id)
 			var cost := Events.fire_cost(id)
-			name_l.text = _fire_name(id) + "   " + tr("Lv %d") % (Events.level(id) + 1)
+			name_l.text = _fire_name(id) + "   " + tr("Lv %d") % Events.level(id)
 			m._fill_stats(stats, _fire_stats(id), 22)
 			b.text = tr("Max") if maxed else Game.fmt(cost)
 			b.disabled = maxed or float(Events.st.gold) < cost)
@@ -1057,7 +1086,7 @@ func _up_name(id: String) -> String:
 
 ## What an upgrade gives at its level now, and the next step: [[stat icon, text]].
 func _up_stats(id: String) -> Array:
-	var step := float(Events.up_def(id).step)
+	var step := Events.up_next(id)
 	var now := Events.up_value(id)
 	if id == "start":
 		return [["levelup", "+%d  (+%d)" % [int(now), int(step)]]]

@@ -270,7 +270,7 @@ static func _boss(s: BattleSim, dt: float) -> void:
 		b.tg = tg
 		b.t -= pace
 		if b.t <= 0.0:
-			b.t = b.cd
+			b.t = BattleSim._wait(b.cd, b.t)
 			tg.hp -= float(b.atk) * (1.0 - float(tg.shield))
 			if s.fx_on:
 				s._log({"k": "power", "x": tg.x, "y": tg.y, "r": 0.9})
@@ -421,7 +421,7 @@ static func _hero(s: BattleSim, u: Dictionary, dt: float) -> void:
 	u.tg = tg
 	u.t -= dt * (1.0 + float(u.haste))
 	if u.t <= 0.0:
-		u.t = u.cd
+		u.t = BattleSim._wait(u.cd, u.t)
 		s._strike(u, tg, float(u.atk))
 
 
@@ -445,7 +445,7 @@ static func _goblin(s: BattleSim, u: Dictionary, dt: float) -> void:
 	u.tg = tg
 	u.t -= dt * (1.0 - float(u.slow))
 	if u.t <= 0.0:
-		u.t = u.cd
+		u.t = BattleSim._wait(u.cd, u.t)
 		tg.hp -= float(u.atk) * (1.0 - float(tg.shield))
 
 
@@ -461,13 +461,13 @@ static func _towers(s: BattleSim, dt: float) -> void:
 		t.t -= dt
 		if t.t > 0.0:
 			continue
-		t.t = float(def.cd) / s._shot_haste(def)
+		t.t = BattleSim._wait(float(def.cd) / s._shot_haste(def), t.t)
 		var dmg: float = float(def.atk) * float(s.cc.tower_atk) * BattleSim.castle_mult(s.cc, int(s.tower_levels.get(def.id, 0))) * (1.0 + s.tower_bonus)
 		dmg *= float(def.get("dmg_k", 1.0)) * float(h.boss_x.get(def.id, 1.0))
 		if def.has("spikes"):
 			dmg *= float(def.spikes)
 			if s.fx_on:
-				s._log({"k": "shot", "def": def, "team": 1, "x": t.x, "y": t.y, "tg": b, "splash": 0.0, "hits": [b]})
+				s._log({"k": "shot", "def": def, "team": 1, "x": t.x, "y": t.y, "tg": b, "splash": 0.0, "hits": [b, b, b] if def.role == "s" else [b]})   # a frost tower throws all its ice at him
 		else:
 			s._log_shot(t, 1, b)
 		s._hit(b, dmg, float(def.get("splash", 0.0)), 1, int(def.get("chain", 0)), true)

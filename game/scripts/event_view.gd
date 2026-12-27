@@ -20,6 +20,9 @@ func _process(delta: float) -> void:
 		fx.clear()
 		hunt.clear()
 	sim = Events.sim
+	if is_covered():
+		rest()
+		return
 	_sync_ground()
 	if sim != null:
 		if sim.is_hunt():
@@ -65,10 +68,10 @@ func _draw_over(now: float) -> void:
 	Art.draw_prop(self, "flame", c - Vector2(0, r * 0.25), r * (1.0 + 0.05 * sin(now * 9.0)), Color.WHITE, 1.0 + 0.06 * sin(now * 13.0))
 	for t in sim.camp.torches:
 		if t.air > 0.0:
-			var k := 1.0 - float(t.air) / float(t.fly)
+			var k := 1.0 - minf(1.0, (float(t.air) + sim.lag) / float(t.fly))
 			var p := mid.lerp(Vector2(t.x, t.y), k) - Vector2(0, 2.5 * sin(PI * k))
 			Art.draw_turned(self, "brand", to_screen(p.x, p.y), 0.8 * sc, k * TAU * 1.5)
-	var ring := float(sim.camp.ring)
+	var ring := maxf(0.0, float(sim.camp.ring) - float(sim.cc.camp.flame_speed) * sim.lag)
 	if ring > 0.0:
 		var a := clampf(5.0 * (1.0 - ring / float(sim.cc.camp.flame_r)), 0.0, 1.0)
 		draw_arc(c, ring * sc, 0.0, TAU, 72, Color(FLAME, 0.55 * a), 2.2 * sc)

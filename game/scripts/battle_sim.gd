@@ -7,6 +7,11 @@ const CELL := 2.0
 var _army_atk := 0.0         # the army's attack per second this step (support heroes' bolts)
 const NUDGE := 0.12         # S a wall may push a unit in one step
 const LOOK_EVERY := 0.25    # s between looks for someone to attack
+const STEP := 1.0 / 30.0    # s of battle worked out at once (advance)
+const MAX_WAIT := 0.1       # s of real time one frame may catch up; what a slow phone can't do is dropped
+const BUSY := 0.6           # share of a frame's time the steps may take before the rest waits for the next one
+const SEE_EVERY := 0.1      # s a unit keeps its target, or its "nobody in reach", before it looks again
+const LEAP := 1.5           # S in one step: a jump, not a walk (no places in between are shown)
 
 var B: Dictionary            # balance.json
 var W := 18.0
@@ -36,6 +41,7 @@ var kill_target := 100       # orcs to defeat to clear the map
 var spawned := 0             # orcs spawned so far this map
 var escaped := 0             # orcs that reached the base (they are replaced)
 var spawn_timer := 0.0
+static var _waits := {}        # _wait: seconds asked for -> seconds it takes
 var end_reason := ""         # "kills" or "top" when cleared
 var base_hp := 20.0
 var field: Dictionary = {}     # w, h, base_row, hero_row, walk: balance.lane, or the castle's own
@@ -78,6 +84,11 @@ const FX_MAX := 160
 var fx_on := false
 var fx: Array = []
 var _grid: Dictionary = {}
+var _of_team: Array = [{}, {}]   # the same grid with only the orcs, only the player's units
+var _due := 0.0              # s of battle not worked out yet
+var _between := false        # units stand at their shown places, the real ones are in tx, ty
+var step_ms := 0.0           # ms one step takes on this phone, smoothed (the counter of test builds)
+var lag := 0.0               # s the picture is behind the last step (drawing only: clocks of a blow, rings)
 var _next_id := 0
 var _spawn_acc: Dictionary = {}
 var _hero_dead: Dictionary = {}  # id -> respawn time left
@@ -580,6 +591,9 @@ func army_attack() -> float:
 
 func start_map(m: int) -> void:
 	map_index = m
+	_between = false
+	_due = 0.0
+	lag = 0.0
 	units.clear()
 	_use_layout(layout_for(m))
 	_hero_dead.clear()
@@ -672,8 +686,17 @@ func is_hunt() -> bool:
 
 
 ## Castle: towers built or levels bought while it runs.
-func castle_refresh() -> void:
+## fresh: the tower just levelled up. It fires at once (Wesley liked that); every other tower
+## keeps its attack timer, so one upgrade no longer makes all of them fire (Wesley, 2026-12-25).
+func castle_refresh(fresh := "") -> void:
+	var timers := {}
+	for t in towers:
+		timers[str(t.def.id) + "@%.1f,%.1f" % [t.x, t.y]] = float(t.t)
 	place_towers()
+	for t in towers:
+		var key := str(t.def.id) + "@%.1f,%.1f" % [t.x, t.y]
+		if timers.has(key) and str(t.def.id) != fresh:
+			t.t = timers[key]
 	var old := gate_max
 	gate_max = float(cc.gate_hp) * pow(float(cc.gate_growth), map_index - 1) * (1.0 + float(cc.get("gate_bonus", 0.0)))
 	if gate_max > old:
@@ -983,10 +1006,66 @@ func orcs_alive() -> int:
 
 # ---------- step ----------
 
+## Runs the battle for `real` seconds at `speed`: always steps of STEP, as many as are due, whatever
+## the frame rate is. With show, units then stand where they are between the last two steps, so they
+## move smoothly on any screen; the next step puts them back first. Returns the steps done.
+func advance(real: float, speed := 1.0, show := true) -> int:
+	_due = minf(_due + real * speed, MAX_WAIT * speed + STEP)
+	var n := 0
+	var t0 := Time.get_ticks_usec()
+	while _due >= STEP and state == "running":
+		if n > 0 and Time.get_ticks_usec() - t0 > maxf(20000.0, real * BUSY * 1e6):
+			break   # a slow phone: draw first, or every frame would come later than the one before
+		_due -= STEP
+		step(STEP)
+		n += 1
+	if n > 0:
+		step_ms = lerpf(step_ms, (Time.get_ticks_usec() - t0) / 1000.0 / n, 0.1)
+	if show:
+		_show_between(clampf(_due / STEP, 0.0, 1.0))
+	else:
+		_real_places()
+		lag = 0.0
+	return n
+
+
+func _show_between(k: float) -> void:
+	_real_places()
+	_between = true
+	lag = (1.0 - k) * STEP
+	for u in units:
+		var x: float = u.x
+		var y: float = u.y
+		u.tx = x
+		u.ty = y
+		var dx: float = u.get("px", x) - x
+		var dy: float = u.get("py", y) - y
+		if absf(dx) + absf(dy) < LEAP:
+			u.x = x + dx * (1.0 - k)
+			u.y = y + dy * (1.0 - k)
+	if not hunt.is_empty() and hunt.has("old_face"):   # the boss turns smoothly too
+		hunt.face = hunt.boss.face
+		hunt.boss.face = lerp_angle(float(hunt.face), float(hunt.old_face), 1.0 - k)
+
+
+func _real_places() -> void:
+	if not _between:
+		return
+	_between = false
+	for u in units:
+		if u.has("tx"):
+			u.x = u.tx
+			u.y = u.ty
+	if not hunt.is_empty() and hunt.has("face"):
+		hunt.boss.face = hunt.face
+
+
 func step(dt: float) -> void:
 	if state != "running":
 		return
+	_real_places()
 	if is_hunt():
+		hunt.old_face = hunt.boss.face
 		HuntBattle.step(self, dt)
 		return
 	_spawn_orcs(dt)
@@ -1022,8 +1101,7 @@ func step(dt: float) -> void:
 	_towers(dt, army)
 	for u in units:
 		_act(u, dt, army)
-	for u in units:
-		_separate(u)
+	_separate()
 	for u in units:
 		_clamp(u)
 		if dt > 0 and u.has("px"):
@@ -1041,7 +1119,7 @@ func _spawn_orcs(dt: float) -> void:
 		return
 	var alive := orcs_alive()
 	# keep a wall of orcs: spawn in a fast burst while few are alive
-	spawn_timer = float(B.orc_burst_interval) if alive < int(B.map_orcs.min_alive) and mode == "" else spawn_interval_for(map_index)
+	spawn_timer = _wait(float(B.orc_burst_interval) if alive < int(B.map_orcs.min_alive) and mode == "" else spawn_interval_for(map_index), spawn_timer)
 	var cap := mini(int(B.map_orcs.max_alive_top), int(float(cc.max_alive) * _cc_crowd())) if mode == "castle" else mini(int(B.map_orcs.max_alive_top), int(float(B.map_orcs.max_alive) * crowd(map_index)))
 	if spawned - escaped < kill_target and alive < cap:
 		_spawn_orc()
@@ -1065,11 +1143,19 @@ func _take_gate(x: float) -> void:
 
 func _build_grid() -> void:
 	_grid.clear()
+	for g in _of_team:
+		g.clear()
 	for u in units:
 		var k := Vector2i(int(floor(u.x / CELL)), int(floor(u.y / CELL)))
-		if not _grid.has(k):
-			_grid[k] = []
-		_grid[k].append(u)
+		if _grid.has(k):
+			_grid[k].append(u)
+		else:
+			_grid[k] = [u]
+		var g: Dictionary = _of_team[1 if u.team > 0 else 0]
+		if g.has(k):
+			g[k].append(u)
+		else:
+			g[k] = [u]
 
 
 func _near(x: float, y: float, rad: float) -> Array:
@@ -1090,14 +1176,47 @@ func _in_dark(o: Dictionary) -> bool:
 func _find_target(x: float, y: float, team: int, reach_extra: float, rng_: float) -> Variant:
 	var best: Variant = null
 	var bd := 1e9
-	for o in _near(x, y, rng_ + reach_extra + 1.5):
-		if o.team == team or o.hp <= 0 or _in_dark(o):
-			continue
-		var d: float = Vector2(o.x - x, o.y - y).length() - o.r  # to its edge: heroes are wider
-		if d <= rng_ + reach_extra and d < bd:
-			bd = d
-			best = o
+	var reach := rng_ + reach_extra
+	var rad := reach + 1.5
+	var foes: Dictionary = _of_team[0 if team > 0 else 1]
+	var dark := team > 0 and not camp.is_empty()
+	var j0 := int(floor((y - rad) / CELL))
+	var j1 := int(floor((y + rad) / CELL)) + 1
+	for i in range(int(floor((x - rad) / CELL)), int(floor((x + rad) / CELL)) + 1):
+		for j in range(j0, j1):
+			var cell: Variant = foes.get(Vector2i(i, j))
+			if cell == null:
+				continue
+			for o in cell:
+				if o.hp <= 0 or (dark and _in_dark(o)):
+					continue
+				var dx: float = o.x - x
+				var dy: float = o.y - y
+				var d: float = sqrt(dx * dx + dy * dy) - o.r  # to its edge: heroes are wider
+				if d <= reach and d < bd:
+					bd = d
+					best = o
 	return best
+
+
+## The enemy a unit fights: the closest one in reach. It looks again every SEE_EVERY s, or at once
+## when that one died, walked out of reach or into the dark. Heroes always look.
+func _foe(u: Dictionary, dt: float) -> Variant:
+	if not u.hero:
+		u.see = float(u.get("see", 0.0)) - dt
+		if u.see > 0.0:
+			var o: Variant = u.tg
+			if o == null:
+				return null
+			if o.hp > 0 and not _in_dark(o):
+				var dx: float = o.x - u.x
+				var dy: float = o.y - u.y
+				if sqrt(dx * dx + dy * dy) - o.r <= u.range + u.r:
+					return o
+	# the first look is shorter for some, so that they don't all look in the same step
+	u.see = SEE_EVERY if u.has("saw") else SEE_EVERY * fposmod(u.id * 0.37, 1.0)
+	u.saw = true
+	return _find_target(u.x, u.y, u.team, u.r, u.range)
 
 
 ## Everyone walks to the closest enemy in sight instead of marching past it.
@@ -1113,10 +1232,22 @@ func _hunt(u: Dictionary, dt: float) -> bool:
 	# an enemy that is already past walks away: let it go
 	if mode != "castle" and (o.y - u.y) * u.team > 1.5:
 		return false
-	if not _way_free(u, o):
+	if not _way_open(u, o, dt):
 		return false  # a wall in between: follow the road
 	_walk_to(u, o.x, o.y, dt * (1.0 - u.slow))
 	return true
+
+
+## _way_free, looked at again every SEE_EVERY s or for another prey. Heroes always look.
+func _way_open(u: Dictionary, o: Dictionary, dt: float) -> bool:
+	if u.hero:
+		return _way_free(u, o)
+	u.way_t = float(u.get("way_t", 0.0)) - dt
+	if u.way_t <= 0.0 or int(u.get("way_to", -1)) != int(o.id):
+		u.way_t = SEE_EVERY
+		u.way_to = o.id
+		u.way = _way_free(u, o)
+	return u.way
 
 
 ## Is there no wall on the straight line from u to o?
@@ -1238,6 +1369,20 @@ func _strike(u: Dictionary, tg: Dictionary, dmg: float) -> void:
 		u.hp = 0.0
 
 
+## Time to the next attack or orc. The numbers were balanced at 60 steps a second, where a wait
+## ended with the first step past it (0.3 s took 19 steps), so it still lasts that long. What a step
+## went past the end of the last wait counts for the next one, or 30 steps a second would be slower.
+static func _wait(cd: float, over: float) -> float:
+	if not _waits.has(cd):
+		var left := cd
+		var n := 0
+		while left > 0.0:
+			left -= 1.0 / 60.0
+			n += 1
+		_waits[cd] = n / 60.0 - 0.0001
+	return _waits[cd] + clampf(over, -STEP, 0.0)
+
+
 func _act(u: Dictionary, dt: float, army: float) -> void:
 	var def: Dictionary = u.def
 	if mode == "castle":
@@ -1252,12 +1397,12 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 		if near == null:
 			_advance(u, dt)
 		return
-	var tg: Variant = _find_target(u.x, u.y, u.team, u.r, u.range)
+	var tg: Variant = _foe(u, dt)
 	u.tg = tg
 	if tg != null:
 		u.t -= dt * (1.0 + u.haste)
 		if u.t <= 0:
-			u.t = u.cd
+			u.t = _wait(u.cd, u.t)
 			var dmg: float = u.atk * (1.0 + float(u.get("dmgb", 0.0)))
 			if u.hero:
 				dmg += u.share * army
@@ -1296,7 +1441,7 @@ func _seek(u: Dictionary, dt: float) -> bool:
 	if o == null:
 		return false
 	var spd: float = dt * (1.0 - float(u.slow))
-	if _way_free(u, o):
+	if _way_open(u, o, dt):
 		_walk_to(u, o.x, o.y, spd)
 		return true
 	if o.y <= u.y:
@@ -1388,7 +1533,9 @@ func _auras() -> void:
 		var rad: float = float(s.get("aura", def.range))
 		var side: int = s.get("team", 1)
 		for o in _near(s.x, s.y, rad):
-			if Vector2(o.x - s.x, o.y - s.y).length() > rad:
+			var dx: float = o.x - s.x
+			var dy: float = o.y - s.y
+			if dx * dx + dy * dy > rad * rad:
 				continue
 			if o.team == side:
 				# troops add up every attack-speed bonus (Wesley, 2026-12-25); orcs keep the strongest one
@@ -1422,12 +1569,12 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 		if u.y < float(cc.gate_y) - 3.0 and _find_target(u.x, u.y, u.team, u.r, u.range * 0.6) == null:
 			_castle_walk(u, dt)
 		return
-	var tg: Variant = _find_target(u.x, u.y, u.team, u.r, u.range)
+	var tg: Variant = _foe(u, dt)
 	u.tg = tg
 	if tg != null:
 		u.t -= dt * (1.0 + u.haste)
 		if u.t <= 0:
-			u.t = u.cd
+			u.t = _wait(u.cd, u.t)
 			_strike(u, tg, u.atk)
 		return
 	if u.team == 1:
@@ -1439,7 +1586,7 @@ func _castle_act(u: Dictionary, dt: float) -> void:
 	if u.y >= float(cc.gate_y) - float(u.range):
 		u.t -= dt
 		if u.t <= 0:
-			u.t = u.cd
+			u.t = _wait(u.cd, u.t)
 			gate_hp -= u.atk
 			if def.get("explode", false):
 				u.hp = 0.0
@@ -1494,7 +1641,7 @@ func _support(u: Dictionary, dt: float) -> void:
 	if foe != null and float(u.atk) > 0.0:
 		u.bolt_t = float(u.get("bolt_t", 0.0)) - dt * (1.0 + u.haste)
 		if u.bolt_t <= 0.0:
-			u.bolt_t = u.cd
+			u.bolt_t = _wait(u.cd, u.bolt_t)
 			var dmg: float = u.atk * (1.0 + float(u.get("dmgb", 0.0)))
 			if u.hero and mode != "castle":
 				dmg += float(u.get("share", 0.0)) * _army_atk
@@ -1502,7 +1649,7 @@ func _support(u: Dictionary, dt: float) -> void:
 	u.t -= dt
 	if u.t > 0:
 		return
-	u.t = u.cd
+	u.t = _wait(u.cd, u.t)
 	if mode == "castle" and u.team == 1:
 		gate_hp = minf(gate_max, gate_hp + gate_max * float(u.def.get("heal", 0.0)) * float(cc.gate_heal_share))
 	for o in _near(u.x, u.y, u.range):
@@ -1593,7 +1740,7 @@ func _towers(dt: float, army: float) -> void:
 			continue
 		t.t -= dt
 		if t.t <= 0:
-			t.t = float(def.cd) / _shot_haste(def)
+			t.t = _wait(float(def.cd) / _shot_haste(def), t.t)
 			var lv := float(tower_levels.get(def.id, 0))
 			var dmg: float = def.atk * squad_mult(B, int(lv)) + def.share * (1.0 + float(B.prestige.share_per_level) * lv) * army
 			dmg *= 1.0 + float(glory_up.get("walls", 0.0))
@@ -1607,7 +1754,7 @@ func _towers(dt: float, army: float) -> void:
 			_hit(tg, dmg, float(def.get("splash", 0.0)), 1, int(def.get("chain", 0)), true)
 
 
-## Spike post: its spikes fly off all around, each hits one of the closest orcs in range.
+## Spike post and frost tower: spikes or ice, each hits one of the closest orcs in range.
 func _burst(t: Dictionary, dmg: float) -> void:
 	var hits: Array = []
 	for o in _near(t.x, t.y, float(t.def.range) + 1.5):
@@ -1631,30 +1778,82 @@ func _mass(u: Dictionary) -> float:
 	return u.r * u.r * (4.0 if u.tg != null else 1.0)
 
 
-func _separate(e: Dictionary) -> void:
-	for o in _near(e.x, e.y, 1.5):
-		if is_same(o, e):
+## Units that overlap push each other apart, every pair once. It runs on plain number lists: with 300
+## units there are thousands of pairs, and reading the unit dictionaries for each took most of a step.
+func _separate() -> void:
+	var n := units.size()
+	var x := PackedFloat32Array()
+	var y := PackedFloat32Array()
+	var r := PackedFloat32Array()
+	var m := PackedFloat32Array()
+	var side := PackedInt32Array()   # 2 = the player's, +1 = a hero
+	x.resize(n)
+	y.resize(n)
+	r.resize(n)
+	m.resize(n)
+	side.resize(n)
+	var cw := int(W / CELL) + 4
+	var ch := int(H / CELL) + 6
+	var cells: Array[PackedInt32Array] = []
+	cells.resize(cw * ch)
+	for i in n:
+		var u: Dictionary = units[i]
+		x[i] = u.x
+		y[i] = u.y
+		r[i] = u.r
+		m[i] = _mass(u)
+		side[i] = (2 if u.team > 0 else 0) + (1 if u.hero else 0)
+		cells[clampi(int((u.y + 4.0) / CELL), 0, ch - 1) * cw + clampi(int((u.x + 3.0) / CELL), 0, cw - 1)].append(i)
+	for c in cells.size():
+		var own := cells[c]
+		if own.is_empty():
 			continue
-		var dx: float = o.x - e.x
-		var dy: float = o.y - e.y
-		var d: float = max(0.01, sqrt(dx * dx + dy * dy))
-		var same: bool = o.team == e.team
-		var ov: float = (e.r + o.r) * (0.7 if same else 1.0) - d
-		if ov <= 0:
-			continue
-		var me: float = _mass(e)
-		var mo: float = _mass(o)
-		if same and e.hero != o.hero:
-			# heroes push through their own troops instead of getting stuck behind them
-			if e.hero:
-				me = 1e6
-			else:
-				mo = 1e6
-		var k: float = (0.5 if same else 1.0) * ov / (me + mo) / d
-		e.x -= dx * k * mo
-		e.y -= dy * k * mo
-		o.x += dx * k * me
-		o.y += dy * k * me
+		# the units of this cell, and of the next one and the three below: the others look at this one
+		var near := own.duplicate()
+		var cx := c % cw
+		if cx + 1 < cw:
+			near.append_array(cells[c + 1])
+		if c + cw < cells.size():
+			if cx > 0:
+				near.append_array(cells[c + cw - 1])
+			near.append_array(cells[c + cw])
+			if cx + 1 < cw:
+				near.append_array(cells[c + cw + 1])
+		for a in own.size():
+			var i := own[a]
+			var xi := x[i]
+			var yi := y[i]
+			var ri := r[i]
+			var si := side[i]
+			for b in range(a + 1, near.size()):
+				var o := near[b]
+				var dx := x[o] - xi
+				var dy := y[o] - yi
+				var same := (si ^ side[o]) < 2
+				var full := (ri + r[o]) * (0.7 if same else 1.0)
+				var d2 := dx * dx + dy * dy
+				if d2 >= full * full:
+					continue
+				var d := maxf(0.01, sqrt(d2))
+				var me := m[i]
+				var mo := m[o]
+				if same and si != side[o]:
+					# heroes push through their own troops instead of getting stuck behind them
+					if si & 1:
+						me = 1e6
+					else:
+						mo = 1e6
+				var k := (0.75 if same else 1.0) * (full - d) / (me + mo) / d
+				xi -= dx * k * mo
+				yi -= dy * k * mo
+				x[o] += dx * k * me
+				y[o] += dy * k * me
+			x[i] = xi
+			y[i] = yi
+	for i in n:
+		var u: Dictionary = units[i]
+		u.x = x[i]
+		u.y = y[i]
 
 
 func _cleanup() -> void:

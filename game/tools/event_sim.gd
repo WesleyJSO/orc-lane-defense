@@ -165,7 +165,7 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 			stuck_t = 0.0
 			top = 1
 			gold = float(C.start_gold)
-			var hs := 5 * int(ups.get("start", 0))
+			var hs := maxi(0, 5 * int(ups.get("start", 0)) - 1)
 			for id in fire:
 				levels[id] = 0
 			for id in pads + heroes:
@@ -212,7 +212,7 @@ func _play(type: String, minutes: float, spend: float) -> Dictionary:
 					gold -= float(costs[have.size()])
 					var pick: String = pool[rng.randi() % pool.size()]
 					have.append(pick)
-					levels[pick] = 5 * int(ups.get("start", 0))
+					levels[pick] = maxi(0, 5 * int(ups.get("start", 0)) - 1)
 					changed = true
 		while true:
 			cheapest = ""

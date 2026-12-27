@@ -293,7 +293,7 @@ func buy_level(id: String) -> bool:
 		return false
 	st.gold = float(st.gold) - c
 	st.levels[id] = level(id) + 1
-	_refresh_sim()
+	_refresh_sim(id)
 	changed.emit()
 	return true
 
@@ -464,7 +464,11 @@ func buy_up(id: String) -> bool:
 	if not playing() or c < 0 or int(st.keystones) < c:
 		return false
 	st.keystones = int(st.keystones) - c
+	var gain := int(up_next(id))
 	st.ups[id] = up_level(id) + 1
+	if id == "start":   # Head start works at once, on top of the levels already bought (Wesley, 2026-12-25)
+		for u in st.pads + st.heroes:
+			st.levels[u] = level(u) + gain
 	_refresh_sim()
 	save()
 	changed.emit()
@@ -472,7 +476,12 @@ func buy_up(id: String) -> bool:
 
 
 func up_value(id: String) -> float:
-	return float(up_def(id).step) * up_level(id)
+	return Game.up_total(up_def(id), up_level(id))
+
+
+## What the next level of an upgrade adds.
+func up_next(id: String) -> float:
+	return Game.up_total(up_def(id), up_level(id) + 1) - up_value(id)
 
 
 ## Hours of event gold kept while away: offline_cap_h plus the Offline time upgrade.
@@ -480,7 +489,7 @@ func away_cap_h() -> float:
 	return float(cfg().offline_cap_h) + up_value("away")
 
 
-## Levels every tower and hero starts with after a Rebuild (Head start upgrade).
+## Levels of the Head start upgrade: every tower and hero gets them when it is bought, when built and after a Rebuild.
 func head_start() -> int:
 	return int(up_value("start"))
 
@@ -665,11 +674,11 @@ func _start_sim() -> void:
 	sim = make_sim() if playing() else null
 
 
-func _refresh_sim() -> void:
+func _refresh_sim(fresh := "") -> void:
 	if sim == null:
 		return
 	_setup(sim)
-	sim.castle_refresh()
+	sim.castle_refresh(fresh)
 
 
 ## Runs the castle: every frame while the event plays, on the event screen or not.
@@ -691,12 +700,9 @@ func castle_step(delta: float) -> void:
 				away_pending += got
 	var s := sim
 	s.gold_mult = gold_mult()
-	var d := minf(delta, 0.1) * speed_mult()
-	var steps := clampi(int(ceil(d / 0.034)), 1, 6)
 	var k0 := s.kills
 	var l0 := s.map_index
-	for i in steps:
-		s.step(d / steps)
+	s.advance(delta, speed_mult(), viewing)
 	var got := s.take_gold()
 	st.gold = float(st.gold) + got
 	st.secs = float(st.secs) + delta
@@ -737,7 +743,7 @@ func castle_step(delta: float) -> void:
 ## Words under VICTORY! and DEFEAT; an event with its own mechanic adds its own here.
 func _won_text(s: BattleSim, done: int) -> String:
 	if s.is_hunt():
-		return tr("%s fell!") % boss_name(s, done)
+		return tr("%s defeated!") % boss_name(s, done)
 	if not s.camp.is_empty():
 		return tr("Night %d cleared") % done
 	return tr("Level %d cleared") % done

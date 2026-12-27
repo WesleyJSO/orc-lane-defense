@@ -46,7 +46,9 @@ func _ready() -> void:
 	await _frames(4)
 	main._ads_offer_due = false
 	main._close_popup()
+	main.saver.hold = true   # these runs never touch the screen
 	await _shot("army")
+	await _saver_shots()
 	# event button alarm: 10 minutes before the next start or end, time blinks and the button beats
 	var ei := Events.info()
 	if not ei.is_empty():
@@ -515,6 +517,12 @@ func _hunt_shots() -> void:
 		await _hunt_until(func(): return int(s.hunt.phase) == HuntBattle.FIGHT, 5.0)
 		await _hunt_until(func(): return false, 2.0)
 		await _shot("hunt_boss_%d" % kind)
+		if kind == 1:
+			main.saver.show_stage(BatterySaver.DIM)
+			await _shot("saver_hunt")
+			main.saver.show_stage(BatterySaver.BLACK)
+			await _shot("saver_hunt_black")
+			main.saver.wake()
 		await _hunt_until(func(): return not s.hunt.blow.is_empty() and float(s.hunt.blow.t) < 0.7, 12.0)
 		await _shot("hunt_blow_%d" % kind)
 		await _hunt_until(func(): return s.hunt.blow.is_empty(), 3.0)
@@ -856,6 +864,30 @@ func _hide_test_note(ui) -> void:
 	for l in ui.list.find_children("*", "Label", true, false):
 		if l.text == tr("Test event: made-up players on this phone only, no prizes.") and not l.is_queued_for_deletion():
 			l.hide()
+
+
+## The battery saver over the main game: dimmed, black, and with the battle lost.
+func _saver_shots() -> void:
+	await _fight()
+	main.battle.sim.kill_target = 99999   # no victory in the middle
+	main.saver.show_stage(BatterySaver.DIM)
+	Game.gold += 18200.0
+	await _frames(20)
+	await _shot("saver_dim")
+	main.saver.show_stage(BatterySaver.BLACK)
+	await _shot("saver_black")
+	main.battle.sim.state = "failed"
+	main.saver._update()
+	await _shot("saver_black_fell")
+	main.saver.wake()
+	main.battle.sim.state = "failed"
+	main._defeat_popup()
+	main.saver.show_stage(BatterySaver.DIM)
+	await _shot("saver_dim_fell")
+	main.saver.wake()
+	main._close_popup()
+	Game.gold -= 18200.0
+	main.battle.start()
 
 
 func _frames(k: int) -> void:
