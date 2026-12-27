@@ -1,0 +1,46 @@
++ '[' '!' -f /home/runner/godot-editor/godot ']'
++ sudo apt-get update -qq
++ sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
++ G=/home/runner/godot-editor/godot
++ /home/runner/godot-editor/godot --headless --path game --import
++ grep -iE 'error|warn'
++ head -40
+SCRIPT ERROR: Parse Error: Preload file "res://fonts/BarlowSemiCondensed_600SemiBold.ttf" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Cannot infer the type of "TEXT_FONT" constant because the value doesn't have a set type.
+SCRIPT ERROR: Parse Error: Preload file "res://fonts/Grenze_700Bold.ttf" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Cannot infer the type of "TITLE_FONT" constant because the value doesn't have a set type.
+ERROR: Failed to load script "res://scripts/i18n.gd" with error "Parse error".
+ERROR: Failed to create an autoload, script 'res://scripts/i18n.gd' is not compiling.
+WARNING: Addon 'res://addons/godotx_firebase/plugin.cfg' failed to load. No directory found. Removing from enabled plugins.
+++ echo map12
+++ sed -n 's/^map//p'
++ M=12
++ '[' -n 12 ']'
++ for o in "new 60" "new 30"
++ echo '12 new 60'
++ for o in "new 60" "new 30"
++ echo '12 new 30'
++ xargs -P 2 -L 1 timeout 500 /home/runner/godot-editor/godot --headless --path game --script res://tools/perf/battles.gd --
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+
+PERF battles map 12 new   30 steps/s: won 4/4  mean time 46.8 s  kills 729  most units 186
+PERF step map 12 new   30 steps/s: 0-49 units 0.33 ms (x796), 50-99 units 0.96 ms (x709), 100-149 units 1.66 ms (x1447), 150-199 units 2.34 ms (x2669)
+[analytics] session_start {  }
+PERF battles map 12 new   60 steps/s: won 4/4  mean time 48.6 s  kills 758  most units 195
+PERF step map 12 new   60 steps/s: 0-49 units 0.29 ms (x1548), 50-99 units 0.84 ms (x1396), 100-149 units 1.46 ms (x2217), 150-199 units 2.12 ms (x6497)
+[analytics] session_start {  }
