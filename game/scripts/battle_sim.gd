@@ -464,7 +464,9 @@ func orc_strength(m: int, progress: float = 0.0) -> float:
 	var s: Dictionary = B.scaling
 	# late_strength: extra growth per map past late_from, to balance the Glory upgrades without touching the first run
 	var late := pow(float(s.get("late_strength", 1.0)), maxi(0, m - int(s.get("late_from", 35))))
-	return float(s.strength) * pow(float(s.map_strength), m - 1) * late / crowd(m) * (1.0 + float(s.progress_strength) * progress)
+	# ramp: extra growth per map only up to map ramp_to (1 = none), for armies where every troop counts
+	var ramp := pow(float(s.get("ramp", 1.0)), mini(m, int(s.get("ramp_to", 38))) - 1)
+	return float(s.strength) * pow(float(s.map_strength), m - 1) * ramp * late / crowd(m) * (1.0 + float(s.progress_strength) * progress)
 
 
 ## How often an orc kind shows up on map m: big orcs (weight_growth) get more common every level.

@@ -152,5 +152,15 @@
     }
    }
   }
+ },
+ "orcsA": {
+  "scaling": {
+   "ramp": 1.02
+  }
+ },
+ "orcsB": {
+  "scaling": {
+   "ramp": 1.028
+  }
  }
 }
