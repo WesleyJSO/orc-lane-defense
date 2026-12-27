@@ -128,19 +128,25 @@ func test_terrain(B: Dictionary) -> void:
 
 
 func test_battle(B: Dictionary) -> void:
-	var s := BattleSim.new(B, 7)
-	s.unlocked_troops = ["militia", "archer"]
-	s.start_map(1)
-	var t := 0.0
+	# at the game's own step, over several battles: one battle hangs on luck (about 19 in 20 are won)
+	var won := 0
+	var s: BattleSim
 	var gold := 0.0
 	var peak := 0
-	while s.state == "running" and t < 900.0:
-		s.step(0.05)
-		gold += s.take_gold()
-		peak = max(peak, s.units.size())
-		t += 0.05
-	print("map 1: %s (%s) after %.0fs, gold %.0f, kills %d / %d, peak units %d" % [s.state, s.end_reason, t, gold, s.kills, s.kill_target, peak])
-	ok(s.state == "cleared", "a fresh army clears map 1")
+	for sd in range(1, 11):
+		s = BattleSim.new(B, sd)
+		s.unlocked_troops = ["militia", "archer"]
+		s.start_map(1)
+		var t := 0.0
+		while s.state == "running" and t < 900.0:
+			s.step(BattleSim.STEP)
+			gold += s.take_gold()
+			peak = max(peak, s.units.size())
+			t += BattleSim.STEP
+		won += 1 if s.state == "cleared" else 0
+		print("map 1: %s (%s) after %.0fs, kills %d / %d" % [s.state, s.end_reason, t, s.kills, s.kill_target])
+	print("map 1: won %d/10, gold %.0f, peak units %d" % [won, gold, peak])
+	ok(won >= 8, "a fresh army clears map 1")
 	ok(gold > 0, "kills give gold")
 	ok(peak > 40, "crowd builds up")
 	for u in s.units:

@@ -41,6 +41,7 @@ var kill_target := 100       # orcs to defeat to clear the map
 var spawned := 0             # orcs spawned so far this map
 var escaped := 0             # orcs that reached the base (they are replaced)
 var spawn_timer := 0.0
+static var _waits := {}        # _wait: seconds asked for -> seconds it takes
 var end_reason := ""         # "kills" or "top" when cleared
 var base_hp := 20.0
 var field: Dictionary = {}     # w, h, base_row, hero_row, walk: balance.lane, or the castle's own
@@ -1366,10 +1367,18 @@ func _strike(u: Dictionary, tg: Dictionary, dmg: float) -> void:
 		u.hp = 0.0
 
 
-## Time to the next attack or orc. The part of the step after the wait was over counts (up to half a
-## step), or with 30 steps a second everybody would attack, and orcs come out, slower than with 60.
+## Time to the next attack or orc. The numbers were balanced at 60 steps a second, where a wait
+## ended with the first step past it (0.3 s took 19 steps), so it still lasts that long. What a step
+## went past the end of the last wait counts for the next one, or 30 steps a second would be slower.
 static func _wait(cd: float, over: float) -> float:
-	return cd + clampf(over, -STEP / 2.0, 0.0)
+	if not _waits.has(cd):
+		var left := cd
+		var n := 0
+		while left > 0.0:
+			left -= 1.0 / 60.0
+			n += 1
+		_waits[cd] = n / 60.0 - 0.0001
+	return _waits[cd] + clampf(over, -STEP, 0.0)
 
 
 func _act(u: Dictionary, dt: float, army: float) -> void:
