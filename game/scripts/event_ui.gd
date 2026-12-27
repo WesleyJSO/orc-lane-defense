@@ -24,6 +24,7 @@ var chips: Array = []
 var lvl_lbl: Label
 var orcs_lbl: Label
 var plate: PanelContainer
+var chat: ChatDock             # same chat bar / bubble as the main game's battle
 var gate_bar: ProgressBar
 var gate_lbl: Label
 var hunt_clock: PanelContainer   # Warlord Hunt: time left for this boss, and his three pieces of armour
@@ -260,6 +261,8 @@ func _build_stage() -> void:
 	m._place_icon(acts_btn, "activities", Rect2(9, 7, 54, 54))
 	acts_dot = m._dot(acts_btn)
 	acts_btn.pressed.connect(_activities_popup)
+	chat = ChatDock.new(m)
+	stage.add_child(chat)
 
 
 ## Gate health, the list of the open tab, the tabs. Same sizes as the main game's panel.
@@ -391,6 +394,7 @@ func _update() -> void:
 	var hunting := s != null and s.is_hunt()
 	hunt_clock.visible = hunting
 	armour.visible = hunting
+	chat.lift = 64.0 if hunting else 0.0
 	hunt_bar.visible = hunting
 	gate_lbl.get_parent().visible = not hunting
 	orcs_lbl.get_parent().visible = not hunting   # one boss: nothing to count

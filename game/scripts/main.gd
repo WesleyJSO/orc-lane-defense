@@ -24,6 +24,9 @@ const GEM := Color("f0596a")
 const GREEN := Color("8fc673")
 const DIM := Color(0.75, 0.77, 0.8)
 const RED := Color("d85a48")
+## Top boxes of the battle (money left, level and orcs right): see-through so the fight shows (Wesley 2026-12-27).
+const HUD_PLATE := Color(0.05, 0.06, 0.07, 0.4)
+const HUD_EDGE := Color(1, 1, 1, 0.1)
 const SCROLL_DEADZONE := 28     # px a finger must move before the list scrolls
 const HOLD_DELAY := 0.4         # s before hold-to-buy starts repeating
 const HOLD_GAP_START := 0.3     # first gap between repeated buys
@@ -97,7 +100,7 @@ var _hold_t := 0.0
 var _hold_gap := HOLD_GAP_START
 var chat_bar: Button
 var chat_bar_text: RichTextLabel
-var chat_badge: Label
+var chat_dock: ChatDock      # bar or bubble over the battle (also used by the event screen)
 var _packs: Control = null      # first diamond pack in the shop list
 var chat_ui: ChatUI = null
 var event_ui: EventUI = null
@@ -326,7 +329,7 @@ func _show_fps() -> void:
 ## Dark plate at the top right: icons with numbers (level, map) and the orcs under them. Its labels are metas.
 func _plate(on: Control, y: float, ids: Array) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := _box(Color(0.05, 0.06, 0.07, 0.8), 10)
+	var s := _box(HUD_PLATE, 10, HUD_EDGE)
 	s.set_content_margin_all(8)
 	s.content_margin_left = 14
 	s.content_margin_right = 14
@@ -347,9 +350,11 @@ func _plate(on: Control, y: float, ids: Array) -> PanelContainer:
 	v.add_child(h)
 	for id in ids:
 		var st := _stat_box(id, 28, 36)
+		_outlined(st.get_child(1))
 		h.add_child(st)
 		p.set_meta(id, st.get_child(1))
 	var o := _stat_box("orcs", 24, 34)
+	_outlined(o.get_child(1))
 	o.alignment = BoxContainer.ALIGNMENT_END
 	v.add_child(o)
 	p.set_meta("orcs", o.get_child(1))
@@ -405,8 +410,6 @@ func _process(delta: float) -> void:
 	boost_btn.visible = left > 0 or _now() < _boost_offer_until
 	daily_dot.visible = Game.daily_ready()
 	banner.visible = not Game.no_ads()
-	chat_bar.visible = Chat.show_chat
-	chat_badge.get_parent().visible = Chat.unread > 0
 	_process_hold(delta)
 	_pulse_event_btn()
 	_refresh_t += delta
@@ -456,59 +459,15 @@ func _process(delta: float) -> void:
 
 ## Live chat bar over the bottom of the lane: the last 2 messages and an unread count. Tap to open.
 func _build_chat_bar() -> void:
-	chat_bar = _button("", 20)
-	chat_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	chat_bar.offset_left = 12
-	chat_bar.offset_right = -12
-	chat_bar.offset_top = -104
-	chat_bar.offset_bottom = -10
-	for st in ["normal", "hover", "pressed", "focus"]:
-		chat_bar.add_theme_stylebox_override(st, _box(Color(0.05, 0.06, 0.07, 0.8), 14))
-	chat_bar.pressed.connect(open_chat)
-	battle.add_child(chat_bar)
-	_place_icon(chat_bar, "chat", Rect2(14, 25, 44, 44))
-	chat_bar_text = RichTextLabel.new()
-	chat_bar_text.bbcode_enabled = true
-	chat_bar_text.scroll_active = false
-	chat_bar_text.autowrap_mode = TextServer.AUTOWRAP_OFF
-	chat_bar_text.clip_contents = true
-	chat_bar_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chat_bar_text.add_theme_font_size_override("normal_font_size", 22)
-	chat_bar_text.add_theme_font_size_override("bold_font_size", 22)
-	chat_bar_text.set_anchors_preset(Control.PRESET_FULL_RECT)
-	chat_bar_text.offset_left = 70
-	chat_bar_text.offset_right = -64
-	chat_bar_text.offset_top = 14
-	chat_bar_text.offset_bottom = -8
-	chat_bar.add_child(chat_bar_text)
-	var dot := Panel.new()
-	dot.add_theme_stylebox_override("panel", _box(RED, 20))
-	dot.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	dot.position = Vector2(-56, -20)
-	dot.size = Vector2(44, 40)
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chat_bar.add_child(dot)
-	chat_badge = _label("", 20)
-	chat_badge.set_anchors_preset(Control.PRESET_FULL_RECT)
-	chat_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	chat_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	dot.add_child(chat_badge)
-	Chat.messages_changed.connect(_update_chat_bar)
-	_update_chat_bar()
+	chat_dock = ChatDock.new(self)
+	battle.add_child(chat_dock)
+	chat_bar = chat_dock.bar
+	chat_bar_text = chat_dock.text
 
 
 func _update_chat_bar() -> void:
-	if chat_bar_text == null:
-		return
-	chat_badge.text = str(Chat.unread) if Chat.unread < 99 else "99+"
-	var shown := Chat.visible_msgs().filter(func(x): return not x.get("hidden", false))
-	var lines: Array = []
-	for msg in shown.slice(maxi(0, shown.size() - 2)):
-		lines.append("[b][color=%s]%s[/color][/b] %s" % [ChatUI.name_color(str(msg.u)), ChatUI.esc(str(msg.n)), ChatUI.esc(Chat.mask(str(msg.t)))])
-	if lines.is_empty():
-		lines.append(tr("Chat is offline") if not Chat.online else (tr("Connecting...") if not Chat.connected else tr("No messages yet. Say hello!")))
-		lines.append("[color=#9ea3aa]%s[/color]" % tr("Tap to open the chat"))
-	chat_bar_text.text = "\n".join(lines)
+	if chat_dock != null:
+		chat_dock.refresh()
 
 
 func open_chat() -> void:
@@ -2747,7 +2706,7 @@ func set_price(b: Button, text: String) -> void:
 ## Dark plate with an icon and a number, over the battle.
 func _chip(id: String, l: Label) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := _box(Color(0.05, 0.06, 0.07, 0.8), 10)
+	var s := _box(HUD_PLATE, 10, HUD_EDGE)
 	s.set_content_margin_all(6)
 	s.content_margin_right = 16
 	p.add_theme_stylebox_override("panel", s)
@@ -2758,6 +2717,7 @@ func _chip(id: String, l: Label) -> PanelContainer:
 	p.add_child(h)
 	h.add_child(_icon(id, 40))
 	l.remove_theme_font_override("font")
+	_outlined(l)
 	h.add_child(l)
 	return p
 

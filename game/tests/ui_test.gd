@@ -454,6 +454,9 @@ func _ready() -> void:
 	await get_tree().process_frame
 	# the free spots glow on the field; Back keeps the choice and the gold; a tap near a spot places it
 	var eui = main.event_ui
+	ok(eui.chat != null and eui.chat.bar.visible == Chat.show_chat, "event battle shows the chat bar too")
+	var ev_sb: StyleBoxFlat = eui.plate.get_theme_stylebox("panel")
+	ok(ev_sb.bg_color.a <= 0.45, "event top boxes are see-through")
 	var gold_before: float = float(Events.st.gold)
 	eui._pad_popup(Events.st.offer.ids[0])
 	await get_tree().process_frame
@@ -1125,6 +1128,27 @@ func test_chat(main: Control) -> void:
 	# screens
 	main._update_chat_bar()
 	ok(main.chat_bar.visible and main.chat_bar_text.text.contains("Rude"), "chat bar shows the last messages")
+	# minimise: bar -> bubble with a red dot and an @ count, remembered
+	var dock: ChatDock = main.chat_dock
+	dock.min_btn.pressed.emit()
+	ok(Chat.minimized and not dock.bar.visible and dock.bubble.visible and main.chat_ui == null, "minimise button leaves only the bubble")
+	Chat.unread = 3
+	Chat.mentions = 0
+	dock._sync()
+	ok(dock.dot.visible and dock.at_lbl.text == "", "bubble: red dot for new messages")
+	Chat.my_name = "IronTusk_482"
+	ok(Chat.mentions_me("hi @irontusk_482 help") and not Chat.mentions_me("hi IronTusk"), "mention = @name, any case")
+	Chat.mentions = 2
+	dock._sync()
+	ok(dock.dot.visible and dock.at_lbl.text == "@2", "bubble: @ count for mentions")
+	Chat.unread = 0
+	Chat.mentions = 0
+	dock._sync()
+	ok(not dock.dot.visible, "bubble: no dot without news")
+	var plate_sb: StyleBoxFlat = main.gold_lbl.get_parent().get_parent().get_theme_stylebox("panel")
+	ok(plate_sb.bg_color.a <= 0.45, "top boxes are see-through")
+	Chat.set_minimized(false)
+	ok(dock.bar.visible and not dock.bubble.visible, "un-minimised shows the bar again")
 	main.open_chat()
 	await get_tree().process_frame
 	ok(main.chat_ui != null and main.chat_ui.sheet != null, "chat opens with the chat name card the first time")
