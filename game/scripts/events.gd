@@ -703,9 +703,6 @@ func castle_step(delta: float) -> void:
 				away_gold.emit(got)
 			else:
 				away_pending += got
-	if Ads.pausing:
-		st.last = now()
-		return
 	var s := sim
 	s.gold_mult = gold_mult()
 	var k0 := s.kills
@@ -713,7 +710,7 @@ func castle_step(delta: float) -> void:
 	s.advance(delta, speed_mult(), viewing)
 	var got := s.take_gold()
 	var win := s.take_win()   # a prize: not in the income that offline gold and time skips pay by
-	st.gold = float(st.gold) + got + float(win[0]) + float(win[1]) * (Game.win_mult() - 1.0)
+	st.gold = float(st.gold) + got + float(win[0])
 	st.secs = float(st.secs) + delta
 	st.last = now()
 	_rate_acc += got / gold_mult()
@@ -747,15 +744,6 @@ func castle_step(delta: float) -> void:
 	if s.map_index != l0:
 		save()
 		changed.emit()
-
-
-## The double of a win's gold, after its ad.
-func add_win_gold(amount: float) -> void:
-	if not playing():
-		return
-	st.gold = float(st.gold) + amount
-	save()
-	changed.emit()
 
 
 ## Words under VICTORY! and DEFEAT; an event with its own mechanic adds its own here.

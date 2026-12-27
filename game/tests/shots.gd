@@ -223,12 +223,6 @@ func _ready() -> void:
 		main._on_map_ended(true)
 		await get_tree().create_timer(0.5).timeout
 		await _shot(k[0])
-		if k[0] == "map_cleared":
-			for c in main.battle.get_children():
-				if c is WinGold:
-					c.face.emit_signal("pressed")
-			await get_tree().create_timer(2.4).timeout
-			await _shot("map_cleared_x2")
 		await get_tree().create_timer(2.0).timeout
 	Game.map = 27
 	Game.best_map = 27

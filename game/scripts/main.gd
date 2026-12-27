@@ -1717,9 +1717,10 @@ func _on_map_ended(cleared: bool) -> void:
 		var level := Game.level()
 		Game.map_cleared()
 		var up := Game.level() > level
-		var head := tr("LEVEL %d!") % Game.level() if up else tr("VICTORY!")
-		var make := func(): return ResultBand.new(self, true, head, tr("Map %d cleared") % done, "level" if up else "army")
-		WinGold.show_win(self, battle, make, battle.won_gold, Game.diamonds - gems, 1.5, func(g: float): Game.earn(g, 0.0))
+		var band := ResultBand.new(self, true, tr("LEVEL %d!") % Game.level() if up else tr("VICTORY!"),
+			tr("Map %d cleared") % done, "level" if up else "army")
+		band.add_prize(self, battle.won_gold, Game.diamonds - gems)
+		ResultBand.show_on(battle, band, 1.5)
 		await get_tree().create_timer(1.2).timeout
 		battle.start()
 		_refresh()

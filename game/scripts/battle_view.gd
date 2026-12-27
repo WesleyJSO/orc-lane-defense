@@ -20,7 +20,7 @@ var sim: BattleSim
 var sc := 20.0
 var origin := Vector2.ZERO
 var paused := false
-var won_gold := 0.0        # victory gold of the last map won, before any double
+var won_gold := 0.0        # victory gold of the last map won, for the win band
 var fx := BattleFx.new()
 var powers := Control.new()  # hero abilities: they shine through the night
 
@@ -78,13 +78,13 @@ func _process(delta: float) -> void:
 	sim.gold_mult = Game.gold_mult() * (1.0 + Game.glory_up_value("gold"))
 	var fast := Game.battle_speed()
 	var hidden := is_covered()
-	if not paused and not Ads.pausing and sim.state == "running":
+	if not paused and sim.state == "running":
 		sim.advance(delta, fast, not hidden)
 		Game.earn(sim.take_gold(), delta)
 		if sim.state == "cleared":
 			var win := sim.take_win()
 			won_gold = float(win[1])
-			Game.earn(float(win[0]) + won_gold * (Game.win_mult() - 1.0), 0.0)
+			Game.earn(float(win[0]), 0.0)
 			Analytics.event("level_complete", {"map": Game.map})
 			map_ended.emit(true)
 		elif sim.state == "failed":

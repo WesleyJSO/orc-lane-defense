@@ -49,7 +49,6 @@
  },
  "map_clear_gold": 40,
  "win_bonus": 0.1,
- "win_double_s": 5,
  "tower_gap": 6.0,
  "gold_chest": {
   "_doc": "Gold chests pay gold_minutes of the best average income of this run (Game.chest_rate). avg_minutes = how long that average looks back.",

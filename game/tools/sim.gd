@@ -9,7 +9,6 @@ extends SceneTree
 ##   pay=USD      spends USD on diamonds before playing (starter pack first, then chests: 1200 / $9.99)
 ##   hours=N      game hours to play (default 2.5);  seed=N  another run of the same player
 ##   up=atk,hp    only these Glory upgrades on sale (ids of balance prestige.upgrades; up=none for none);  up_growth=1.3
-##   ad_win=N     share of the wins whose victory gold is doubled by an ad (0 = none, 1 = every win)
 ##   free_gems=N  diamonds per played hour from daily rewards and missions (default 0)
 ## e.g. free player with dailies: -- 60 free_gems=25 ; paying player: -- 60 pay=20 free_gems=25
 
@@ -29,7 +28,6 @@ var squad_lv := {}
 var rng := RandomNumberGenerator.new()
 var pay := 0.0
 var free_gems := 0.0
-var ad_win := 0.0
 var max_hours := 2.5
 var run_seed := 42
 var up_growth := 0.0       # 0 = the growth of each upgrade in balance.json
@@ -66,9 +64,6 @@ func _init() -> void:
 				continue
 			"up":
 				up_on = kv[1].split(",")
-				continue
-			"ad_win":
-				ad_win = float(kv[1])
 				continue
 			"up_growth":
 				up_growth = float(kv[1])
@@ -130,7 +125,7 @@ func _init() -> void:
 		var slow := t > RESET_SLOW
 		if s.state == "cleared":
 			var win := s.take_win()
-			gold += (float(win[0]) + float(win[1]) * ad_win) * (1.0 + _up("gold"))
+			gold += float(win[0]) * (1.0 + _up("gold"))
 			fails_row = 0
 			m += 1
 			if m > best:
