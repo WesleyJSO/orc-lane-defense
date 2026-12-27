@@ -669,15 +669,15 @@ func test_camp(B: Dictionary) -> void:
 		return o
 	# only lit orcs can be hit
 	var near: Dictionary = orc.call(mid + Vector2(5.0, 0))
-	var far: Dictionary = orc.call(mid + Vector2(-10.0, 0))
+	var far: Dictionary = orc.call(mid + Vector2(-12.0, 0))
 	near.tg = null
 	s._build_grid()
 	Camp._mark(s)
 	ok(near.lit and not far.lit, "camp: the bonfire lights a small area at first")
-	ok(s._find_target(mid.x - 8.0, mid.y, 1, 0.0, 6.0) == null, "camp: an orc in the dark can't be hit")
+	ok(s._find_target(mid.x - 10.0, mid.y, 1, 0.0, 6.0) == null, "camp: an orc in the dark can't be hit")
 	s.camp.torches = [{"x": far.x, "y": far.y, "air": 0.0, "fly": 1.0, "left": 3.0}]
 	Camp._mark(s)
-	ok(s._find_target(mid.x - 8.0, mid.y, 1, 0.0, 6.0) != null, "camp: a torch makes it a target")
+	ok(s._find_target(mid.x - 10.0, mid.y, 1, 0.0, 6.0) != null, "camp: a torch makes it a target")
 	# torches go by themselves to the orcs in the dark, one at first and more with levels
 	s.camp.torches = []
 	for i in 6:
@@ -685,9 +685,10 @@ func test_camp(B: Dictionary) -> void:
 	Camp._mark(s)
 	ok(Camp._throw(s) and s.camp.torches.size() == 1, "camp: one torch per throw at level 1")
 	s.camp.torches = []
-	s.tower_levels = {"fire_torches": 2}
+	s.tower_levels = {"fire_torches": 10}
 	Camp._throw(s)
 	ok(s.camp.torches.size() == 3, "camp: more torches with levels")
+	_camp_dark(s, cc, mid, orc)
 	# the light: less when hurt, back to the full reach after a few quiet seconds, more with levels
 	s.units.clear()
 	s.tower_levels = {}
@@ -702,7 +703,8 @@ func test_camp(B: Dictionary) -> void:
 	ok(is_equal_approx(Camp.light(s), full), "camp: left alone it grows back to its full reach")
 	s.tower_levels = {"fire_reach": 10}
 	ok(Camp.light(s) > full + 1.0, "camp: reach levels light more")
-	ok(Camp.maxed(cc, "fire_reach", 100) and Camp.maxed(cc, "fire_torches", 100) and Camp.maxed(cc, "fire_speed", 100) and not Camp.maxed(cc, "fire_flame", 500), "camp: reach and torches end, the Great Flame never does")
+	ok(Camp.maxed(cc, "fire_reach", 100) and Camp.maxed(cc, "fire_speed", 100) and not Camp.maxed(cc, "fire_torches", 500) and not Camp.maxed(cc, "fire_flame", 500), "camp: reach and speed end, More torches and the Great Flame never do")
+	ok([0, 4, 5, 10, 20, 30, 40, 200].map(func(l): return int(Camp.value(cc, "fire_torches", l))) == [1, 1, 2, 3, 4, 5, 6, 6], "camp: another torch at levels 5, 10, 20, 30 and 40")
 	# the Great Flame goes off by itself and burns what its ring passes, once
 	s.tower_levels = {}
 	for i in 8:
@@ -748,6 +750,75 @@ func test_camp(B: Dictionary) -> void:
 		lost.step(0.05)
 		t += 0.05
 	ok(lost.state == "failed", "camp: without defenders the bonfire goes out (%.0f s)" % t)
+
+
+## The dark protects orcs from everything but a burn; heroes don't fight in it (Wesley, 2026-12-26).
+func _camp_dark(s: BattleSim, cc: Dictionary, mid: Vector2, orc: Callable) -> void:
+	s.tower_levels = {}
+	s.units.clear()
+	s.camp.torches = []
+	var r: float = s.camp.light
+	var a: Dictionary = orc.call(mid + Vector2(r - 0.2, 0))    # lit, the others next to it are not
+	var b: Dictionary = orc.call(mid + Vector2(r + 0.6, 0))
+	var c: Dictionary = orc.call(mid + Vector2(r + 0.6, 0.7))
+	for o in [a, b, c]:
+		o.hp = 100.0
+		o.maxhp = 100.0
+	s._build_grid()
+	Camp._mark(s)
+	ok(a.lit and not b.lit and not c.lit, "camp dark: one lit, two not")
+	s._hit(a, 10.0, 3.0, 1)
+	s._hit(a, 10.0, 0.0, 1, 3)
+	s._carry(a, 50.0, 1)
+	s._hit(b, 10.0, 0.0, 1)
+	ok(is_equal_approx(a.hp, 80.0) and b.hp == 100.0 and c.hp == 100.0, "camp dark: no area, chain, carried or direct damage there")
+	s.towers = [{"def": {"id": "x", "role": "s", "range": 5.0, "slow": 0.5, "atk": 0.0}, "x": a.x, "y": a.y, "tg": null}]
+	s._auras()
+	ok(a.slow > 0.0 and b.slow == 0.0, "camp dark: nothing slows an orc there")
+	s.towers = []
+	# a torch's light burns, and goes on for burn_s after the orc left it; torches don't add up
+	s.camp.torches = [{"x": b.x + 3.6, "y": b.y, "air": 0.0, "fly": 1.0, "left": 9.0}, {"x": b.x + 3.6, "y": b.y, "air": 0.0, "fly": 1.0, "left": 9.0}]
+	Camp._mark(s)
+	ok(b.lit and b.burn > 0.0 and not a.has("burn"), "camp burn: a torch sets orcs on fire, the bonfire does not")
+	for i in 20:
+		Camp._mark(s)
+		Camp._burn(s, 0.1)
+	var one: float = 100.0 - b.hp
+	ok(absf(one - 2.0 * float(cc.camp.burn)) < 0.15, "camp burn: %.2f in 2 s from two torches" % one)
+	s.camp.torches = []
+	for i in 60:
+		Camp._mark(s)
+		Camp._burn(s, 0.1)
+	ok(not b.lit and absf(100.0 - b.hp - one - float(cc.camp.burn_s) * float(cc.camp.burn)) < 0.15, "camp burn: goes on %.0f s in the dark, then stops" % float(cc.camp.burn_s))
+	ok(Camp.value(cc, "burn", 1) > float(cc.camp.burn) and is_equal_approx(Camp.value(cc, "burn", 25) * 20.0, Camp.value(cc, "fire_flame", 25)), "camp burn: grows with every level, 1/20 of the Great Flame")
+	# a hero in the dark with an orc on it walks back to the light without a blow
+	s.units.clear()
+	s.heroes = [_def(s.B.heroes, "captain")]
+	s._spawn_hero(s.heroes[0])
+	var h: Dictionary = s.units[0]
+	ok(Vector2(h.x, h.y).distance_to(mid) < 5.0 and Camp.lit(s, Vector2(h.x, h.y)), "camp: a hero waits near the fire, in the light")
+	h.x = mid.x + r + 2.0
+	h.y = mid.y
+	h.maxhp = 1e9
+	h.hp = 1e9
+	var bad: Dictionary = orc.call(Vector2(h.x + 0.9, h.y))
+	bad.hp = 1000.0
+	bad.spd = 0.0
+	var struck := false
+	for i in 200:
+		s._build_grid()
+		Camp._mark(s)
+		Camp.act(s, h, 0.05)
+		struck = struck or h.tg != null
+	ok(not struck and bad.hp == 1000.0 and Camp.lit(s, Vector2(h.x, h.y)), "camp: a hero in the dark goes back to the light and does not fight")
+	bad.x = mid.x + r - 1.0
+	for i in 200:
+		s._build_grid()
+		Camp._mark(s)
+		Camp.act(s, h, 0.05)
+	ok(bad.hp < 1000.0, "camp: it attacks the orc once that one is lit")
+	s.heroes = []
+	s.units.clear()
 
 
 ## Three-gate castle: a hero on the middle road reaches an archer shooting at it from a side road,

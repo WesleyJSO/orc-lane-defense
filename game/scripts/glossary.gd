@@ -111,7 +111,7 @@ func groups() -> Array:
 		]],
 		[tr("Bonfire upgrades"), [
 			["up_reach", tr("Bonfire reach"), tr("The bonfire lights a bigger area.")],
-			["up_torches", tr("More torches"), tr("More torches in each throw.")],
+			["up_torches", tr("More torches"), tr("Torches burn orcs. More damage per level, and more torches at some levels.")],
 			["up_torchfast", tr("Faster torches"), tr("Less time between throws.")],
 			["up_flame", tr("Great Flame"), tr("A ring of fire that goes off by itself when enough orcs fall.")],
 		]],

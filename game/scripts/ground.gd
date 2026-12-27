@@ -11,12 +11,15 @@ const CAMP_DARK := Color(0.02, 0.035, 0.085, 0.87)
 const CAMP_EARTH := [Color("6f5a45"), Color("5f4c3a")]
 const CAMP_LIGHTS := 16    # size of the light list in camp_night.gdshader
 ## Horde Night: trails from the edges to the bonfire and tents, [x, y] / [x, y, turn, look] in S.
-const TRAILS := [[[-1.0, 2.0], [6.0, 8.5]], [[29.0, 3.0], [21.5, 9.0]], [[-1.0, 31.0], [7.0, 26.5]], [[29.0, 32.0], [21.5, 27.0]], [[14.8, -1.0], [13.2, 8.0]], [[13.5, 35.0], [14.8, 27.5]]]
-const TENTS := [[6.6, 14.2, -0.5, "tent1"], [21.4, 14.0, 0.5, "tent2"], [7.0, 23.4, 0.45, "tent3"], [21.0, 23.6, -0.45, "tent1"]]
+const TRAILS := [[[-1.1, 2.2], [6.9, 9.7]], [[33.1, 3.4], [24.6, 10.3]], [[-1.1, 35.5], [8.0, 30.4]], [[33.1, 36.7], [24.6, 30.9]], [[16.9, -1.2], [15.1, 9.1]], [[15.4, 40.1], [16.9, 31.5]]]
+const TENTS := [[5.9, 15.7, -0.5, "tent1"], [26.1, 15.4, 0.5, "tent2"], [6.4, 27.6, 0.45, "tent3"], [25.6, 27.9, -0.45, "tent1"]]
+const CLEARING := 9.0      # S around the bonfire without trees, wide enough for the towers
 const MASK_PX := 6        # mask pixels per S
 const DECO := 110         # trees, rocks and grass per map
 const BANNERS := preload("res://art/banners.png")
 const BANNER_GAP := 2.2    # banners closer than this (S) share one spot
+const CAMP_DECO := 135     # ... at the camp, which shows more ground
+const PAD_GAP := 2.9       # S around an event tower spot without trees: room for a big tower
 const TORCH_TOP := 11.0    # first row (S) with road torches
 const TORCH_STEP := 8.0    # rows between them
 const TORCH_GAP := 9.0     # least distance between two
@@ -176,7 +179,7 @@ static func on_camp_ground(s: BattleSim, p: Vector2, more: float) -> bool:
 	var mid := Camp.centre(s)
 	var d := p - mid
 	var a := d.angle()
-	if d.length() < 7.2 + 0.5 * sin(3.0 * a + 1.0) + 0.4 * sin(5.0 * a) + more:
+	if d.length() < CLEARING + 0.5 * sin(3.0 * a + 1.0) + 0.4 * sin(5.0 * a) + more:
 		return true
 	for t in TRAILS:
 		var a0 := Vector2(t[0][0], t[0][1])
@@ -221,6 +224,8 @@ func _draw_camp_glow(l: Control, s: BattleSim) -> void:
 		Art.draw_prop(l, "glow", c, float(g[2]) * 0.8 * sc, Color(1.0, 0.5, 0.18, 0.27 * f))
 		Art.draw_prop(l, "glow", c, float(g[2]) * 0.4 * f * sc, Color(1.0, 0.66, 0.28, 0.22 * f))
 	for u in s.units:
+		if u.team < 0 and float(u.get("burn", 0.0)) > 0.0:
+			_draw_burn(l, u, now)
 		if u.team > 0 or _lights.any(func(g): return Vector2(u.x - g[0], u.y - g[1]).length() < g[2] * 0.85):
 			continue
 		var c: Vector2 = _view.to_screen(u.x, u.y)
@@ -230,6 +235,16 @@ func _draw_camp_glow(l: Control, s: BattleSim) -> void:
 		Art.draw_prop(l, "glow", at, 0.55 * sc, Color(1.0, 0.25, 0.08, 0.5))
 		for d in [-1.0, 1.0]:
 			Art.draw_prop(l, "dot", at + side * d, 0.11 * sc, Color(1.0, 0.7, 0.2))
+
+
+## Small flames on an orc that a torch set on fire: above the darkness, so they also show in it.
+func _draw_burn(l: Control, u: Dictionary, now: float) -> void:
+	var sc: float = _view.sc
+	var c: Vector2 = _view.to_screen(u.x, u.y)
+	var k := minf(1.0, float(u.burn) * 2.0) * float(u.r) / 0.5
+	for f in [[-0.3, 0.0, 0.3, 0.0], [0.28, -0.2, 0.36, 2.1]]:
+		var r: float = f[2]
+		Fire.draw(l, c + Vector2(f[0], f[1]) * sc * k, r * sc * k, now, f[3] + float(u.id) * 0.13)
 
 
 ## Road tiles as a small smooth texture: blur once (1 2 1), then scale up.
@@ -259,12 +274,17 @@ func _place_deco(s: BattleSim) -> void:
 	var camp := not s.camp.is_empty()
 	var bottom: float = y0 + size.y / _view.sc if camp else _view.wall_row() - 0.8
 	var tries := 0
-	while _deco.size() < DECO and tries < 1500:
+	var pads: Array = s.cc.pads if s.mode == "castle" else []
+	while _deco.size() < (CAMP_DECO if camp else DECO) and tries < 2500:
 		tries += 1
 		var p := Vector2(rng.randf_range(x0, x1), rng.randf_range(y0, bottom))
 		if on_camp_ground(s, p, 0.9) if camp else _near_road(s, p, 1.15):
 			continue
 		if s.towers.any(func(t): return Vector2(t.x, t.y).distance_to(p) < float(t.def.r) + 1.0):
+			continue
+		if pads.any(func(q): return Vector2(q[0], q[1]).distance_to(p) < PAD_GAP):
+			continue
+		if camp and TENTS.any(func(t): return Vector2(t[0], t[1]).distance_to(p) < 2.0):
 			continue
 		if _torches.any(func(t): return t.distance_to(p) < 1.6) or _banners.any(func(b): return Vector2(b[0], b[1]).distance_to(p) < 1.9):
 			continue

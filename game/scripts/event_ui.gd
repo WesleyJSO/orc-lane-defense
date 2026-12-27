@@ -770,21 +770,39 @@ func _build_fire_ups() -> void:
 		nl.resized.connect(_fit_one_line.bind(nl, 19))   # long names (pt "Tochas mais rápidas") get a smaller font
 		v.add_child(nl)
 		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 18)
+		h.add_theme_constant_override("separation", 6)
 		v.add_child(h)
 		var icon_id: String = {"fire_reach": "up_reach", "fire_torches": "up_torches", "fire_speed": "up_torchfast", "fire_flame": "up_flame"}[id]
 		var icon: TextureRect = m._icon(icon_id, 60)
-		h.add_child(icon)
+		var iv := VBoxContainer.new()   # Lv below the picture, so it does not cover the ruler or the sword
+		iv.add_theme_constant_override("separation", -4)
+		iv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(iv)
+		iv.add_child(icon)
 		m._hint_on(h, icon_id)
-		var lv: Label = _up_level(icon)
+		var lv: Label = m._outlined(m._label("", 19))
+		lv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		iv.add_child(lv)
 		var tv := VBoxContainer.new()
 		tv.add_theme_constant_override("separation", -2)
 		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(tv)
-		var val: Label = m._label("", 24)
-		val.add_theme_color_override("font_color", GREEN)
-		tv.add_child(val)
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var vals: Array = []
+		for st in _fire_stats(id):   # torches: how many, and their burn with a small sword
+			var row := HBoxContainer.new()
+			row.alignment = BoxContainer.ALIGNMENT_END
+			row.add_theme_constant_override("separation", 3)
+			row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tv.add_child(row)
+			if not vals.is_empty():
+				row.add_child(m._icon(st[0], 20))
+			var val: Label = m._label("", 24 if vals.is_empty() else 21)
+			val.add_theme_color_override("font_color", GREEN)
+			row.add_child(val)
+			vals.append(val)
 		var b: Button = m._button("", 24)
 		b.custom_minimum_size = Vector2(0, 68)
 		m._paint(b, m.BTN_GOLD)
@@ -798,7 +816,9 @@ func _build_fire_ups() -> void:
 		v.add_child(b)
 		_dyn.append(func():
 			lv.text = tr("Lv %d") % Events.level(id)   # from 0, like the Hunt's
-			val.text = str(_fire_stats(id)[0][1]).split("  ")[0]
+			var got := _fire_stats(id)
+			for i in vals.size():
+				vals[i].text = str(got[i][1]).split("  ")[0]
 			var maxed := Events.fire_maxed(id)
 			var cost := Events.fire_cost(id)
 			b.text = tr("Max") if maxed else Game.fmt(cost)
@@ -1056,11 +1076,16 @@ func _fire_stats(id: String) -> Array:
 		"fire_reach":
 			return [["range", "%.1f" % now + ("" if end else "  (+%.2f)" % more)]]
 		"fire_torches":
-			return [["up_torches", "%d" % int(now) + ("" if end else "  (+%d)" % int(more))]]
+			var hot := Camp.value(c, "burn", Events.level(id)) * (1.0 + Events.up_value("walls") + Events.veteran_bonus())
+			return [["up_torches", "%d" % int(now) + ("  (+%d)" % int(more) if more > 0.0 else "")], ["damage", _per_s(hot)]]
 		"fire_speed":
 			return [["timer", "%.1f s" % now + ("" if end else "  (%.1f)" % more)]]
 	var k := 1.0 + Events.up_value("walls") + Events.veteran_bonus()
 	return [["damage", Game.fmt(now * k) + "  (+%s)" % Game.fmt(more * k)]]
+
+
+func _per_s(x: float) -> String:
+	return ("%.1f/s" % x) if x < 100.0 else Game.fmt(x) + "/s"
 
 
 ## The Crest upgrade of the gate's life is the bonfire's life at the camp.

@@ -408,6 +408,8 @@ const crestI=FLAT.crest[1],crests=at(crestI,-3,5,.62)+at(crestI,21,5,.62)+at(cre
 for(const[e,l]of Object.entries({hunt:[pouch,flask,bossBox,throne],horde:[nsack,earPot,cart2,fc2],siege:[D2.gold2,crests,royal,mural]}))l.forEach((g,i)=>FLAT['offer_'+e+(i+1)]=['Offer',g,'']);}
 // battery saver (Settings and the dimmed screen); not in the glossary
 FLAT.battery=['Save battery',B(R(18,3,12,8,2),'steel')+B(R(9,8,30,37,5),'iron')+F(R(15,14,18,25,2),'ink')+F(R(16.500,26,15,11.500,1),'green')+F(P([[27,14.500],[16.500,28.500],[23,28.500],[20.500,38],[31.500,24],[25,24]]),'gold'),''];
+// Horde Night upgrades: a sign says what grows, ruler = reach, sword = damage (Wesley, 2026-12-26)
+FLAT.up_reach[1]=main(fireI)+sub(ruler,.56);FLAT.up_torches[1]=at(brandI,-6,0,.8)+at(brandI,11,-4,.8)+sub(sword,.52);FLAT.up_torches[2]='Torches burn orcs. More damage per level, and more torches at some levels.';FLAT.up_flame[1]=at(FLAT.up_flame[1],-1,-1,.92)+sub(sword,.52);
 const icon=(k,s=24)=>{if(!FLAT[k])throw Error('icon '+k);return raw(FLAT[k][1],s)};
 const raw=(g,s)=>{const u='u'+(++n)+'_';return `<svg width="${s}" height="${s}" viewBox="0 0 48 48" stroke="#0d0f12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none" style="flex:none;display:block;overflow:visible">${g.replace(/id="k/g,`id="${u}k`).replace(/url\(#k/g,`url(#${u}k`)}</svg>`};
 module.exports={IC,FLAT,icon,C,D2,ALT,raw};

@@ -1259,32 +1259,7 @@
   "castle": {
    "field": {"w": 18, "h": 36, "base_row": 31},
    "_doc": "Castle map: pads = wall spots [x, y] in S; heroes wait at hero_row; orcs hit the gate at gate_y.",
-   "pads": [
-    [
-     1.8,
-     31.2
-    ],
-    [
-     4.6,
-     31.2
-    ],
-    [
-     7.0,
-     31.2
-    ],
-    [
-     11.0,
-     31.2
-    ],
-    [
-     13.4,
-     31.2
-    ],
-    [
-     16.2,
-     31.2
-    ]
-   ],
+   "pads": [[2.6, 26.8], [15.4, 26.8], [4.7, 31.4], [13.3, 31.4], [2.6, 22.2], [15.4, 22.2]],
    "pad_costs": [
     0,
     100,
@@ -1462,20 +1437,20 @@
    "max_alive": 60,
    "rate": 10,
    "burst": 300,
-   "field": {"w": 28, "h": 34, "base_row": 34, "open": true},
+   "field": {"w": 32, "h": 39, "base_row": 39, "open": true},
    "layout": {},
-   "pads": [[10.3, 14.4], [17.7, 14.4], [8.5, 18.3], [19.5, 18.3], [10.5, 22.2], [17.5, 22.2]],
-   "hero_row": 21.4,
-   "gate_y": 18.0,
+   "pads": [[12.5, 14.6], [19.5, 14.6], [9.0, 20.6], [23.0, 20.6], [12.5, 26.6], [19.5, 26.6]],
+   "hero_row": 22.7,
+   "gate_y": 20.6,
    "camp": {
-    "_doc": "Sizes in S, times in s. reach = how far the bonfire lights at full life (light_low = share left at 0 life, never under light_min). regen_wait without a hit, then regen of its life per s. Torches: thrown every torch_every, light torch_r for torch_s. Great Flame: flame_kills kills charge it, the ring runs to flame_r; then the light reaches flame_r for flame_glow_s (Wesley, 2026-12-24). hot_share of the orcs comes from one side, another one every hot_s. ups = gold upgrades, reset by Prestige.",
-    "x": 14.0, "y": 18.0, "fire_r": 1.7, "pause": 2.0,
-    "reach": 6.5, "reach_step": 0.25, "reach_max": 14.0, "light_low": 0.4, "light_min": 3.4,
+    "_doc": "Sizes in S, times in s. reach = how far the bonfire lights at full life (light_low = share left at 0 life, never under light_min). regen_wait without a hit, then regen of its life per s. Torches: thrown every torch_every, light torch_r for torch_s; one more per throw at the levels torch_at. An orc in a torch's light burns, burn damage per s (x castle_mult of its level), and burn_s more after leaving, in the dark too. homes = where the heroes wait. Great Flame: flame_kills kills charge it, the ring runs to flame_r; then the light reaches flame_r for flame_glow_s (Wesley, 2026-12-24). hot_share of the orcs comes from one side, another one every hot_s. ups = gold upgrades, reset by Prestige.",
+    "x": 16.0, "y": 20.6, "fire_r": 1.53, "pause": 2.0, "homes": [[16.0, 16.4], [12.4, 22.7], [19.6, 22.7]],
+    "reach": 8.0, "reach_step": 0.3, "reach_max": 17.0, "light_low": 0.4, "light_min": 3.4,
     "regen_wait": 3.0, "regen": 0.1,
-    "torch_first": 2.0, "torch_every": 8.0, "torch_step": 0.08, "torch_min": 3.0, "torches_max": 6, "torch_r": 4.2, "torch_s": 5.0, "torch_fly": 16.0,
-    "flame_atk": 4.0, "flame_kills": 90, "flame_min": 6, "flame_r": 12.0, "flame_speed": 11.0, "flame_glow_s": 4.0,
-    "hero_light": 2.5, "hero_leash": 10.0, "orc_sight": 3.0, "hot_share": 0.4, "hot_s": 9.0,
-    "ups": [{"id": "fire_reach", "cost": 15, "growth": 1.25}, {"id": "fire_torches", "cost": 500, "growth": 5.0}, {"id": "fire_speed", "cost": 150, "growth": 1.3}, {"id": "fire_flame", "cost": 150, "growth": 1.15}]
+    "torch_first": 2.0, "torch_every": 8.0, "torch_step": 0.08, "torch_min": 3.0, "torch_at": [5, 10, 20, 30, 40], "torch_r": 4.2, "torch_s": 5.0, "torch_fly": 16.0, "burn": 0.2, "burn_s": 3.0,
+    "flame_atk": 4.0, "flame_kills": 90, "flame_min": 6, "flame_r": 14.0, "flame_speed": 11.0, "flame_glow_s": 4.0,
+    "hero_leash": 11.5, "orc_sight": 3.0, "hot_share": 0.4, "hot_s": 9.0,
+    "ups": [{"id": "fire_reach", "cost": 15, "growth": 1.25}, {"id": "fire_torches", "cost": 150, "growth": 1.15}, {"id": "fire_speed", "cost": 150, "growth": 1.3}, {"id": "fire_flame", "cost": 150, "growth": 1.15}]
    }
   },
   "shop_doc": "names = the offer's name in each event (Wesley, 2026-12-24); pictures offer_<event><n> in icons.js. first_usd = one-time promotion price of an offer, once per player (Wesley, 2026-12-24). Event shop (Wesley, 2026-12-23). Offers (gold_x) multiply gold, Crests per Prestige and Hero Sigils of this event: only the highest one bought counts, and it takes itself and the smaller ones off the shelf. skip_h = hours of gold at the best rate of the event, from skip_level on. boost_x = short gold boosts for diamonds.",
