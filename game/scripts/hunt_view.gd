@@ -45,6 +45,8 @@ const WAVE_SPEED := 11.0     # S/s
 const LAVA_R := 8.25         # the lava ends here
 const CRUST_R := 1.32        # radius of a tower's base
 const CRACK_S := 0.45        # s the crust takes to break off
+const PLATE_R := 2.15        # the lava plate around it: wide enough to be seen past the biggest towers
+const ARC_R := 2.3           # the orange arc (time left)
 const PLATE_N := 13          # corners of the lava plate
 const HOT := Color("ffb347")
 const BITS_S := 0.8          # s a broken piece flies
@@ -319,7 +321,7 @@ func _sync_crust(sim: BattleSim) -> void:
 			if not _crusted.has(at):
 				_crusted[at] = t
 				_cracked.erase(at)
-				_pop(at - Vector2(0, 2.1), TranslationServer.translate("Slower!"), HOT, 0.85)
+				_pop(at - Vector2(0, 2.5), TranslationServer.translate("Slower!"), HOT, 0.85)
 	if _crust_on and not on:
 		for at in _crusted:
 			_cracked[at] = t
@@ -412,7 +414,7 @@ func draw_under(v: EventView) -> void:
 	v.draw_texture_rect(FLOOR_TEX, Rect2(v.to_screen(c.x, c.y) - Vector2(side, side) / 2.0, Vector2(side, side)), false)
 	for at in _crusted:   # hot light around the towers' feet
 		var a := clampf((t - float(_crusted[at])) * 5.0, 0.0, 1.0) * (0.8 + 0.2 * sin(t * 6.0))
-		Art.draw_prop(v, "glow", v.to_screen(at.x, at.y), CRUST_R * 2.1 * v.sc, Color(1.0, 0.42, 0.12, 0.8 * a))
+		Art.draw_prop(v, "glow", v.to_screen(at.x, at.y), PLATE_R * 1.35 * v.sc, Color(1.0, 0.42, 0.12, 0.8 * a))
 		_draw_plate(v, at, t - float(_crusted[at]), t - float(_hot[at]), 0.0)
 	for at in _cracked:
 		_draw_plate(v, at, 9.0, 9.0, clampf((t - float(_cracked[at])) / CRACK_S, 0.0, 1.0))
@@ -462,14 +464,14 @@ func _draw_plate(v: EventView, at: Vector2, since: float, heat: float, off: floa
 		return
 	var c := v.to_screen(at.x, at.y)
 	var seed_ := at.x * 3.1 + at.y * 1.7
-	var r := CRUST_R * v.sc
+	var r := PLATE_R * v.sc
 	var cool := clampf((heat - 0.4) / 2.4, 0.0, 1.0)
 	var dark := minf(1.0, cool * 1.6)
 	var a := 1.0 - off
 	var rim := PackedVector2Array()
 	for i in PLATE_N:
 		var ang := (i + (_noise(seed_ + i) - 0.5) * 0.5) * TAU / PLATE_N
-		rim.append(Vector2.from_angle(ang) * r * (1.27 + 0.24 * _noise(seed_ + i * 3.0) - (0.14 if i % 2 else 0.0)) * grow)
+		rim.append(Vector2.from_angle(ang) * r * (0.95 + 0.13 * _noise(seed_ + i * 3.0) - (0.09 if i % 2 else 0.0)) * grow)
 	var pieces: Array = [[0, PLATE_N]] if off <= 0.0 else [[0, 3], [3, 6], [6, 9], [9, PLATE_N]]
 	for x in pieces:
 		var pts := PackedVector2Array()
@@ -479,22 +481,22 @@ func _draw_plate(v: EventView, at: Vector2, since: float, heat: float, off: floa
 				pts.append(rim[i % PLATE_N])
 				move += rim[i % PLATE_N]
 			pts.append(Vector2.ZERO)
-			move = move.normalized() * off * r * 0.7
+			move = move.normalized() * off * r * 0.45
 		else:
 			pts = rim.duplicate()
 		var body := PackedVector2Array()   # the lit edge stays free at the top left
 		for i in pts.size():
 			body.append(c + move + pts[i] * 0.93 + Vector2(0.05, 0.07) * v.sc * grow)
 			pts[i] += c + move
-		v.draw_colored_polygon(pts, Color(Color("ff9a3d").lerp(Color("6d5a5a"), dark), a))
-		v.draw_colored_polygon(body, Color(Color("ff6a1f").lerp(Color("4f3e40"), dark), a))
+		v.draw_colored_polygon(pts, Color(Color("ff9a3d").lerp(Color("907a7a"), dark), a))
+		v.draw_colored_polygon(body, Color(Color("ff6a1f").lerp(Color("6e585a"), dark), a))
 		pts.append(pts[0])
 		v.draw_polyline(pts, Color(Art.INK, a), maxf(2.5, 0.14 * v.sc), true)
 		for i in range(int(x[0]), int(x[1])):
 			if i % 2 == 0:
 				var q := rim[i]
 				var side := rim[(i + 1) % PLATE_N].orthogonal() * -0.07
-				var crack := PackedVector2Array([c + move + q * 0.55, c + move + q * 0.78 + side, c + move + q * 0.97])
+				var crack := PackedVector2Array([c + move + q * 0.62, c + move + q * 0.82 + side, c + move + q * 0.97])
 				v.draw_polyline(crack, Color(Color("c23d0c").lerp(Color("1d1414"), cool), a), maxf(2.5, 0.18 * v.sc))
 				v.draw_polyline(crack, Color(Color("fff1b8").lerp(Color("ff8a2a"), cool), a), maxf(1.5, 0.09 * v.sc))
 
@@ -516,7 +518,7 @@ func _draw_crusts(v: EventView) -> void:
 				v.draw_circle(c + (d - Vector2(0, heat * 0.75)) * v.sc, 0.14 * v.sc, Color(Art.INK, 1.0 - heat / 0.5))
 				v.draw_circle(c + (d - Vector2(0, heat * 0.75)) * v.sc, 0.09 * v.sc, Color(HOT if j % 2 else Color("ff6a1f"), 1.0 - heat / 0.5))
 		for l in [[0.27, Art.INK], [0.14, HOT]]:
-			v.draw_arc(c, CRUST_R * 1.62 * v.sc, -PI / 2.0, -PI / 2.0 + TAU * left, 40, l[1], float(l[0]) * v.sc)
+			v.draw_arc(c, ARC_R * v.sc, -PI / 2.0, -PI / 2.0 + TAU * left, 40, l[1], float(l[0]) * v.sc)
 
 
 ## Cracks that a blow leaves in the floor for a moment.
