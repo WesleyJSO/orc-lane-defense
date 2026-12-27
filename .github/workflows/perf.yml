@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [today, "200", "330", battles]
+        part: [today, "200", "330", map12, map24, map36]
     env:
       GH_TOKEN: ${{ github.token }}
       GODOT: 4.8
@@ -42,10 +42,10 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 > /dev/null
           G=~/godot-editor/godot
           $G --headless --path game --import 2>&1 | grep -iE "error|warn" | head -40 || true
-          if [ "${{ matrix.part }}" = battles ]; then
-            # not timed, so they can share the processor
-            for m in 12 24 36; do for o in "none 60" "none 30" "all 60" "all 30"; do echo "$m $o"; done; done |
-              xargs -P 4 -L 1 timeout 500 $G --headless --path game --script res://tools/perf/battles.gd --
+          M=$(echo "${{ matrix.part }}" | sed -n 's/^map//p')
+          if [ -n "$M" ]; then
+            for o in "none 60" "none 30" "all 60" "all 30"; do echo "$M $o"; done |
+              xargs -P 2 -L 1 timeout 500 $G --headless --path game --script res://tools/perf/battles.gd --
           else
             # a small window: drawing calls and script time do not depend on its size
             timeout 500 xvfb-run -a -s "-screen 0 400x800x24" $G --path game --audio-driver Dummy --resolution 360x780 res://tools/perf/perf.tscn -- ${{ matrix.part }}
