@@ -1362,7 +1362,7 @@ func _offers_test(main: Control) -> void:
 	var usd0 := Game.spent_since(100.0)
 	var it := o.item()
 	ok(o.buy() and Game.hero_owned.has("champion") and not o.buy(), "the pack unlocks the hero and is bought once")
-	ok(Game.diamonds == g0 + int(it.diamonds) and Game.sigils == s0 + int(it.sigils) and Game.points == p0 + int(it.glory), "the pack's diamonds, Sigils and Glory")
+	ok(Game.diamonds == g0 + int(it.diamonds) and Game.sigils == s0 + int(it.sigils) and Game.points == p0, "the pack's diamonds and Sigils, no Glory")
 	ok(absf(Game.spent_since(100.0) - usd0 - float(it.usd)) < 0.001, "the payment is recorded once")
 	main.offers_ui.update()
 	ok(not main.offers_ui.btn.visible, "a bought pack leaves the screen")
