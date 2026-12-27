@@ -4,6 +4,7 @@ class_name UpCard
 
 
 ## o: icon, text (Callable -> String), pay (icon of what Prestige gives), gain (Callable -> int), go (Callable).
+## x (Callable -> int, can be left out): what a bought offer multiplies the gain by.
 ## Returns the Callable that keeps it current.
 static func banner(m: Control, list: VBoxContainer, o: Dictionary) -> Callable:
 	var rc := ShopLook.RayPanel.new()
@@ -38,6 +39,8 @@ static func banner(m: Control, list: VBoxContainer, o: Dictionary) -> Callable:
 	b.set_meta("prestige", true)
 	h.add_child(b)
 	return func():
+		if o.has("x"):
+			Glow.corner(m, b, o.x.call())
 		var g: int = o.gain.call()
 		lines[1].text = o.text.call()
 		b.text = "+" + Game.fmt(g)   # what you would get now; off at 0 (Wesley, 2026-12-23)
@@ -103,7 +106,12 @@ static func make(m: Control, g: GridContainer, o: Dictionary) -> Callable:
 	b.custom_minimum_size = Vector2(0, 66)
 	m._side_icon(b, o.pay)
 	b.set_meta("up", o.id)
-	b.pressed.connect(o.buy)
+	b.pressed.connect(func():
+		var had: int = o.level.call()
+		o.buy.call()
+		if int(o.level.call()) > had:   # half a second of light, never in the way of the next tap
+			Glow.shine(p, [now, lv], 12.0)
+			pic.jump())
 	v.add_child(b)
 	return func():
 		var n: int = o.level.call()

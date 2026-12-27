@@ -100,7 +100,7 @@ func open_event(done: Callable) -> void:
 		[["prizes", m.tr("Best level"), "keep_level"], ["diamond", m.tr("Diamonds")], ["up_walls", I18n.coin_tr("Crest upgrades"), "keep_event"], ["coin", I18n.coin_tr("Crests")]],
 		note, func():
 			if Events.rebuild():
-				done.call())
+				done.call(), roundi(Events.offer_x("crest_x")))
 
 
 ## Once, when Prestige first opens.
@@ -130,8 +130,8 @@ func _most(ids: Array, level_of: Callable) -> int:
 	return top
 
 
-## rows: [icon, name, now, after]; keep: [icon, name, its label (left out: the icon's)].
-func _open(look: String, art: String, icon: String, gain: int, caption: String, rows: Array, keep: Array, note: String, go: Callable) -> void:
+## mult: what a bought offer multiplied the gain by. rows: [icon, name, now, after]; keep: [icon, name, its label (left out: the icon's)].
+func _open(look: String, art: String, icon: String, gain: int, caption: String, rows: Array, keep: Array, note: String, go: Callable, mult := 1) -> void:
 	var sum := HBoxContainer.new()
 	sum.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sum.add_theme_constant_override("separation", 10)
@@ -141,6 +141,8 @@ func _open(look: String, art: String, icon: String, gain: int, caption: String, 
 	n.add_theme_constant_override("shadow_offset_y", 4)
 	sum.add_child(n)
 	sum.add_child(m._icon(icon, 62))
+	if mult > 1:   # the gain is already multiplied by the offer of the event shop
+		sum.add_child(Glow.x_label(m, mult, 66))
 	var cap: Label = m._label(caption, 22)
 	cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var v: VBoxContainer = m.look.popup(m.tr("Prestige"), look, art, {"under": [sum, cap], "h": 230.0})

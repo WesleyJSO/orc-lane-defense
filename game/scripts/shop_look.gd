@@ -62,7 +62,7 @@ func _init(main: Control) -> void:
 
 
 ## Light rays from a point over a coloured shape; look = a key of COLORS.
-static func draw_rays(on: CanvasItem, shape: PackedVector2Array, light: Vector2, far: float, look: String, strength := 0.16) -> void:
+static func draw_rays(on: CanvasItem, shape: PackedVector2Array, light: Vector2, far: float, look: String, strength := 0.16, turn := 0.0) -> void:
 	if on is Control and minf(on.size.x, on.size.y) < 34.0:
 		return   # not laid out yet: too small for its corners
 	var uvs := PackedVector2Array()
@@ -70,7 +70,7 @@ static func draw_rays(on: CanvasItem, shape: PackedVector2Array, light: Vector2,
 		uvs.append((p - light) / far * 0.5 + Vector2(0.5, 0.5))
 	on.draw_polygon(shape, PackedColorArray([Color.WHITE]), uvs, _face(look))
 	for k in 18:
-		var a := deg_to_rad(4.0 + k * 20.0)
+		var a := deg_to_rad(4.0 + k * 20.0) + turn
 		var ray := PackedVector2Array([light, light + Vector2.from_angle(a) * far * 1.1, light + Vector2.from_angle(a + PI / 18.0) * far * 1.1])
 		for part in Geometry2D.intersect_polygons(shape, ray):
 			if part.size() >= 3:

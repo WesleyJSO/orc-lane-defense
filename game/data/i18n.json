@@ -6243,5 +6243,173 @@
   "ja": "このイベントのプレステージで得る耳が%d倍になります。",
   "ko": "이 이벤트의 프레스티지마다 귀을(를) %d배로 받습니다.",
   "zh_TW": "本次活動每次聲望重置獲得 %d 倍的耳朵。"
+ },
+ "Star %d earned!": {
+  "pt": "%dª estrela conquistada!",
+  "es": "¡%dª estrella conseguida!",
+  "ja": "%dつ目の星を獲得！",
+  "ko": "%d번째 별 획득!",
+  "zh_TW": "獲得第 %d 顆星！"
+ },
+ "Highest level": {
+  "pt": "Nível máximo",
+  "es": "Nivel máximo",
+  "ja": "最大レベル",
+  "ko": "최대 레벨",
+  "zh_TW": "最高等級"
+ },
+ "Owned bonus": {
+  "pt": "Bônus de posse",
+  "es": "Bono por tenerlo",
+  "ja": "所持ボーナス",
+  "ko": "보유 보너스",
+  "zh_TW": "持有加成"
+ },
+ "New passive": {
+  "pt": "Passiva nova",
+  "es": "Pasiva nueva",
+  "ja": "新しいパッシブ",
+  "ko": "새 패시브",
+  "zh_TW": "新被動"
+ },
+ "Tap to continue": {
+  "pt": "Toque para continuar",
+  "es": "Toca para continuar",
+  "ja": "タップして続ける",
+  "ko": "눌러서 계속하기",
+  "zh_TW": "點一下繼續"
+ },
+ "It's yours!": {
+  "pt": "É seu!",
+  "es": "¡Es tuyo!",
+  "ja": "ゲット！",
+  "ko": "획득!",
+  "zh_TW": "歸你了！"
+ },
+ "Continue": {
+  "pt": "Continuar",
+  "es": "Continuar",
+  "ja": "続ける",
+  "ko": "계속",
+  "zh_TW": "繼續"
+ },
+ "New!": {
+  "pt": "Novo!",
+  "es": "¡Nuevo!",
+  "ja": "新着！",
+  "ko": "신규!",
+  "zh_TW": "新的！"
+ },
+ "No ads": {
+  "pt": "Sem anúncios",
+  "es": "Sin anuncios",
+  "ja": "広告なし",
+  "ko": "광고 없음",
+  "zh_TW": "沒有廣告"
+ },
+ "Thank you! From now on, only battle.": {
+  "pt": "Obrigado! Agora é só batalha.",
+  "es": "¡Gracias! Ahora solo batalla.",
+  "ja": "ありがとうございます！これからはバトルだけです。",
+  "ko": "감사합니다! 이제 전투만 남았습니다.",
+  "zh_TW": "謝謝！從現在起只有戰鬥。"
+ },
+ "Double gold for %d hours, starting now!": {
+  "pt": "Ouro em dobro por %d horas, já valendo!",
+  "es": "¡Oro doble durante %d horas, desde ya!",
+  "ja": "今から%d時間ゴールド2倍！",
+  "ko": "지금부터 %d시간 동안 골드 2배!",
+  "zh_TW": "現在起 %d 小時金幣雙倍！"
+ },
+ "Your diamonds are here!": {
+  "pt": "Seus diamantes chegaram!",
+  "es": "¡Tus diamantes ya están aquí!",
+  "ja": "ダイヤが届きました！",
+  "ko": "다이아가 도착했습니다!",
+  "zh_TW": "你的鑽石到了！"
+ },
+ "Your Hero Sigils are here!": {
+  "pt": "Seus Sigilos de Herói chegaram!",
+  "es": "¡Tus Sellos de Héroe ya están aquí!",
+  "ja": "英雄の紋章が届きました！",
+  "ko": "영웅 인장이 도착했습니다!",
+  "zh_TW": "你的英雄紋章到了！"
+ },
+ "%d waiting for you already!": {
+  "pt": "%d já esperando você!",
+  "es": "¡%d ya te esperan!",
+  "ja": "受け取れる報酬: %d",
+  "ko": "받을 보상 %d개!",
+  "zh_TW": "已有 %d 個在等你！"
+ },
+ "Gold doubled!": {
+  "pt": "Ouro em dobro!",
+  "es": "¡Oro doble!",
+  "ja": "ゴールド2倍！",
+  "ko": "골드 2배!",
+  "zh_TW": "金幣雙倍！"
+ },
+ "Everything doubled!": {
+  "pt": "Tudo em dobro!",
+  "es": "¡Todo doble!",
+  "ja": "すべて2倍！",
+  "ko": "모두 2배!",
+  "zh_TW": "全部雙倍！"
+ },
+ "Everything tripled!": {
+  "pt": "Tudo em triplo!",
+  "es": "¡Todo triple!",
+  "ja": "すべて3倍！",
+  "ko": "모두 3배!",
+  "zh_TW": "全部三倍！"
+ },
+ "Everything x%d!": {
+  "pt": "Tudo x%d!",
+  "es": "¡Todo x%d!",
+  "ja": "すべて x%d！",
+  "ko": "모두 x%d!",
+  "zh_TW": "全部 x%d！"
+ },
+ "All event gold doubled until the event ends!": {
+  "pt": "Todo o ouro em dobro até o fim do evento!",
+  "es": "¡Todo el oro doble hasta el final del evento!",
+  "ja": "イベント終了までゴールド2倍！",
+  "ko": "이벤트가 끝날 때까지 골드 2배!",
+  "zh_TW": "活動結束前金幣全部雙倍！"
+ },
+ "Everything doubled until the event ends!": {
+  "pt": "Tudo em dobro até o fim do evento!",
+  "es": "¡Todo doble hasta el final del evento!",
+  "ja": "イベント終了まですべて2倍！",
+  "ko": "이벤트가 끝날 때까지 모두 2배!",
+  "zh_TW": "活動結束前全部雙倍！"
+ },
+ "Everything tripled until the event ends!": {
+  "pt": "Tudo em triplo até o fim do evento!",
+  "es": "¡Todo triple hasta el final del evento!",
+  "ja": "イベント終了まですべて3倍！",
+  "ko": "이벤트가 끝날 때까지 모두 3배!",
+  "zh_TW": "活動結束前全部三倍！"
+ },
+ "Everything x%d until the event ends!": {
+  "pt": "Tudo x%d até o fim do evento!",
+  "es": "¡Todo x%d hasta el final del evento!",
+  "ja": "イベント終了まですべて x%d！",
+  "ko": "이벤트가 끝날 때까지 모두 x%d!",
+  "zh_TW": "活動結束前全部 x%d！"
+ },
+ "%s of event gold, all at once!": {
+  "pt": "%s de ouro do evento de uma vez!",
+  "es": "¡%s de oro del evento de una vez!",
+  "ja": "イベントのゴールド%s分を一度に！",
+  "ko": "이벤트 골드 %s분을 한 번에!",
+  "zh_TW": "一次獲得 %s 的活動金幣！"
+ },
+ "%s: +%d Hero Sigils": {
+  "pt": "%s: +%d Sigilos a mais",
+  "es": "%s: +%d Sellos extra",
+  "ja": "%s: 英雄の紋章 +%d",
+  "ko": "%s: 영웅 인장 +%d",
+  "zh_TW": "%s：英雄紋章 +%d"
  }
 }

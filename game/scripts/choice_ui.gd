@@ -131,10 +131,23 @@ class Picture extends Control:
 	var icon := ""      # instead of a unit
 	var role := ""      # attack type, in the bottom-left corner
 	var look := "gold"
+	var zoom := 1.0:    # of the icon
+		set(k):
+			zoom = k
+			queue_redraw()
+	var _tw: Tween
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	## The icon jumps: its upgrade was bought.
+	func jump() -> void:
+		if _tw != null:
+			_tw.kill()
+		zoom = 1.25
+		_tw = create_tween()
+		_tw.tween_property(self, "zoom", 1.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	func _draw() -> void:
 		var shape := PackedVector2Array([Vector2(0, size.y)])
@@ -148,6 +161,7 @@ class Picture extends Control:
 		draw_rect(Rect2(0, size.y - 3, size.x, 3), Color("0d0f12"))
 		var s := minf(size.x - 30.0, size.y - 30.0)
 		if icon != "":
+			s *= zoom
 			draw_texture_rect(Art.icon(icon), Rect2(mid - Vector2(s, s) / 2.0, Vector2(s, s)), false)
 			return
 		Art.draw_fitted(self, unit, Rect2(mid - Vector2(s, s) / 2.0, Vector2(s, s)))

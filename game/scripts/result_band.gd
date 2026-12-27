@@ -87,8 +87,8 @@ func open() -> void:
 	tw.tween_property(title, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## What was won, on a plate that hangs from the band: gold and first-clear diamonds.
-func add_prize(main: Control, gold: float, gems := 0) -> void:
+## What was won, on a plate that hangs from the band: gold (already times mult) and first-clear diamonds.
+func add_prize(main: Control, gold: float, gems := 0, mult := 1) -> void:
 	if gold < 1.0 and gems <= 0:
 		return
 	var c := CenterContainer.new()
@@ -96,7 +96,7 @@ func add_prize(main: Control, gold: float, gems := 0) -> void:
 	c.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	c.offset_top = top + h - 1.0
 	c.offset_bottom = c.offset_top + WinGold.PLATE_H
-	c.add_child(WinGold.plate(main, gold, 1, gems))
+	c.add_child(WinGold.plate(main, gold, mult, gems))
 	add_child(c)
 
 

@@ -407,6 +407,7 @@ func _ready() -> void:
 	ok(Game.weekly_week == w0 + 1, "clock set back: weekly missions are not renewed")
 	await _hero_pass_test(main)
 	await _offers_test(main)
+	await _celebrations_test(main)
 	# 3-day events: Tuesday-Thursday and Friday-Sunday (UTC), Monday rest
 	Events.reset_for_tests()
 	var t_now := Game.now()
@@ -672,6 +673,7 @@ func _ready() -> void:
 		main.event_ui._unit_popup(Events.def_of(uid), kind)
 		ok(main.popup != null, "tapping an event %s opens its stat card" % kind)
 	main._close_popup()
+	await _event_thanks_test(main)
 	main.event_ui.close()
 	await get_tree().process_frame
 	ok(main.event_ui == null and not main.battle.paused and not Events.viewing, "back to the main game, main lane runs again")
@@ -1393,6 +1395,230 @@ func _offers_test(main: Control) -> void:
 	Game.tower_selected.assign(keep.tsel)
 	Game.best_map = keep.best
 	o.from_dict({})
+
+
+func _xs(on: Node) -> Array:
+	return on.find_children("*", "Label", true, false).filter(func(l): return l.has_meta("glow_x") and not l.is_queued_for_deletion()).map(func(l): return l.text)
+
+
+## Goes through the card of a purchase: its texts, then Continue; back when the card is gone.
+func _through_card(main: Control, what: String) -> Array:
+	await get_tree().process_frame
+	var card = main.popup
+	ok(card is ThanksCard, "%s: the card opens after the purchase" % what)
+	if not card is ThanksCard:
+		return []
+	var texts: Array = card.find_children("*", "Label", true, false).map(func(l): return l.text)
+	ok(texts.has(tr("It's yours!")), "%s: the card says it is the player's" % what)
+	card.t = 2.0
+	_buttons(card).filter(func(b): return b.has_meta("continue"))[0].pressed.emit()
+	for i in 2000:
+		await get_tree().process_frame
+		if main.popup != card:
+			break
+	ok(main.popup != card, "%s: Continue closes the card" % what)
+	return texts
+
+
+## Lets every effect on the screen run out.
+func _end_fx(main: Control) -> void:
+	for i in 3:
+		for c in main.get_children():
+			if c is Sparkle:
+				c.t = 99.0
+		await get_tree().process_frame
+
+
+## Celebrations of 0.19.40: a new hero star, the shine of Glory upgrades, purchases (approved by Wesley 2026-12-27).
+func _celebrations_test(main: Control) -> void:
+	var was := {"gems": Game.diamonds, "sig": Game.sigils, "pts": Game.points, "stars": Game.hero_stars.duplicate(), "lv": Game.hero_levels.duplicate(),
+		"once": Game.bought_once.duplicate(), "boost": Game.boost_until, "ups": Game.glory_ups.duplicate(), "log": Game.spend_log.duplicate(), "tickets": Game.name_tickets,
+		"pass": Game.hero_pass.bought}
+	# a star: bought at once, celebrated over everything, then the card with the new star
+	var cap: Dictionary = Game.B.heroes[0]
+	Game.hero_stars[cap.id] = 1
+	Game.sigils = 500
+	main._on_tab("heroes")
+	main._squad_popup(cap)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var old_card: Control = main.popup
+	var party: StarParty = main._star_up(cap, main.popup)
+	ok(party != null and Game.stars(cap) == 2 and Game.sigils == 500 - 10, "the star is bought before the celebration")
+	ok(party._rows.size() == 3 and party._rows[0][2] == 19 and party._rows[0][3] == 27 and party._rows[1][2] == 14 and party._rows[1][3] == 23, "the gains: level 19 to 27, owned bonus 14% to 23%")
+	ok(main.popup == old_card, "the card with the old look stays until the screen is dark")
+	party.t = 4.5
+	await get_tree().process_frame
+	ok(main.popup != old_card and main.get_child(-1) == party, "the card is drawn again under the celebration")
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	party._gui_input(tap)
+	party.t += 1.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ok(not is_instance_valid(party) and main.popup != null, "a tap ends it, back on the hero's card")
+	for n in [3, 4, 5]:
+		var p: StarParty = main._star_up(cap, main.popup)
+		ok(p != null and p._rows.size() == 3, "star %d is celebrated too" % n)
+		p.t = 0.7
+		p.leave()   # skipped early: the card behind must still be the new one
+		p.t = 5.0
+		await get_tree().process_frame
+		await get_tree().process_frame
+		ok(main.popup.find_children("*", "HeroStar", true, false).slice(0, 5).filter(func(s): return s.on).size() == n, "the card shows %d stars" % n)
+	ok(main._star_up(cap, main.popup) == null, "no sixth star")
+	# the shine never takes a tap, and quick taps do not pile up
+	Game.points = 1000000
+	main._on_tab("prestige")
+	await get_tree().process_frame
+	var up: Button = _buttons(main.list).filter(func(b): return b.has_meta("up"))[0]
+	var lv := Game.glory_up_level(up.get_meta("up"))
+	for i in 4:
+		up.pressed.emit()
+		await get_tree().process_frame
+	ok(Game.glory_up_level(up.get_meta("up")) == lv + 4, "four quick taps buy four upgrades while it shines")
+	ok(main.list.find_children("*", "ColorRect", true, false).filter(func(c): return c.has_meta("light")).size() == 1, "one light per card, however many taps")
+	# purchases: each item its card, then the screen reacts
+	main._on_tab("shop")
+	for id in ["d_small", "starter", "no_ads", "name_ticket"]:
+		var item: Dictionary = Game.B.shop.filter(func(x): return x.id == id)[0]
+		Game.bought_once.erase(id)
+		var g0 := Game.diamonds
+		main._buy_item(item)
+		main._process(0.0)
+		if id == "d_small":
+			ok(main.gem_lbl.text == Game.grouped(g0) and Game.diamonds == g0 + 100, "the counter waits for the diamonds to fly in")
+		if id == "no_ads":
+			ok(main.banner.visible and Game.no_ads(), "the banner stays until it dissolves")
+		await _through_card(main, id)
+		await _end_fx(main)
+		if id == "d_small":
+			await get_tree().create_timer(1.2).timeout
+			main._process(0.0)
+			ok(main.gem_lbl.text == Game.grouped(Game.diamonds), "then it shows them all")
+		if id == "starter":
+			main._process(0.3)
+			ok(_xs(main.gold_lbl.get_parent()) == ["x2"], "gold plate with x2 while gold is doubled")
+		if id == "no_ads":
+			main._process(0.0)
+			ok(not main.banner.visible, "then the banner is gone")
+	Game.boost_until = 0.0
+	main._process(0.3)
+	ok(_xs(main.gold_lbl.get_parent()).is_empty(), "no x2 once the boost ends")
+	# a card closed by something else leaves nothing waiting
+	main._buy_item(Game.B.shop.filter(func(x): return x.id == "d_small")[0])
+	main._close_popup()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ok(main.thanks.gem_lag == 0, "card closed early: the counter is right")
+	# offer packs: hero, tower and Sigils
+	for k in ["hero", "tower", ""]:
+		main.thanks.pack({"name": "Test", "look": "lux", "unit": {"hero": "oracle", "tower": "cannon", "": ""}[k], "kind": k, "gets": [["sigil", "+5"], ["diamond", "+200", ["a", "b"]]], "sigils": 5})
+		await _through_card(main, "pack " + k)
+		ok(main.thanks.new_tab == {"hero": "heroes", "tower": "towers", "": "heroes"}[k], "the tab of what was bought shines")
+		await _end_fx(main)
+	main._on_tab("heroes")
+	ok(main.thanks.new_tab == "" and not main.tab_btns.heroes.has_meta("glow_lit"), "until it is opened")
+	# Hero Pass: the card, then the track with its locks falling
+	Game.hero_pass.bought = false
+	main.pass_ui.buy_popup()
+	await get_tree().process_frame
+	_buttons(main.popup)[-1].pressed.emit()
+	ok(Game.hero_pass.bought, "pass bought")
+	await _through_card(main, "Hero Pass")
+	for i in 8:
+		await get_tree().process_frame
+	ok(main.popup != null and not main.popup is ThanksCard, "the track opens after the card")
+	await _end_fx(main)
+	main._process(0.3)
+	ok(main.pass_dot.get_parent().has_meta("glow_lit"), "the pass icon shines while the pass is valid")
+	Game.hero_pass.bought = was.pass
+	main._process(0.3)
+	ok(main.pass_dot.get_parent().has_meta("glow_lit") == was.pass, "and stops with it")
+	main._close_popup()
+	Game.diamonds = was.gems
+	Game.sigils = was.sig
+	Game.points = was.pts
+	Game.hero_stars = was.stars
+	Game.hero_levels = was.lv
+	Game.bought_once = was.once
+	Game.boost_until = was.boost
+	Game.glory_ups = was.ups
+	Game.spend_log = was.log
+	Game.name_tickets = was.tickets
+	main._on_tab("army")
+
+
+## The golden xN of the event offers, on all that is multiplied and only there.
+func _event_thanks_test(main: Control) -> void:
+	var ui = main.event_ui
+	var bought: Dictionary = Events.st.bought.duplicate()
+	var log: Array = Game.spend_log.duplicate()
+	var once: Array = Game.bought_once.duplicate()
+	var gems := Game.diamonds
+	var sig := Game.sigils
+	Events.st.boosts = {}
+	Events.st.bought = {}
+	Events.board = []
+	for k in 8:
+		Events.board.append({"n": "P%d" % k, "s": 900 - k * 50, "me": k == 5, "crown": false})
+	ui._update()
+	ok(_xs(ui.stage).is_empty(), "no xN without an offer")
+	for id in ["ev_x2g", "ev_x2", "ev_x3", "ev_x5"]:
+		var it: Dictionary = Events.shop_items().filter(func(x): return x.id == id)[0]
+		var before := _xs(ui.stage)
+		var x := "x%d" % int(it.gold_x)
+		ui._bought_offer(it)
+		ui._update()
+		ok(_xs(ui.stage) == before, "%s: the counters wait for the xN to land" % id)
+		var texts: Array = await _through_card(main, id)
+		ok(texts.count(x) == (2 if id == "ev_x2g" else 4), "%s: the card shows %s on each gain" % [id, x])
+		for i in 8:
+			await get_tree().process_frame
+		await _end_fx(main)
+		ui._update()
+		var shown: Array = ui.stage.find_children("*", "Label", true, false).filter(func(l): return l.has_meta("glow_x") and l.visible and not l.is_queued_for_deletion()).map(func(l): return l.text)
+		ok(shown == ([x] if id == "ev_x2g" else [x, x, x]), "%s: golden %s where it multiplies %s" % [id, x, shown])
+		ui.tab = "ranking"
+		ui.refresh()
+		await get_tree().process_frame
+		ok(_xs(ui.list) == [x], "%s: only the player's own row shows %s" % [id, x])
+	ok(ui.tab == "ranking", "x5 ends on the ranking, with the crown")
+	main.event_ui._prizes_popup()
+	await get_tree().process_frame
+	ok(_xs(main.popup).size() == Events.cfg().ranks.size() and main.popup.find_children("*", "Label", true, false).any(func(l): return l.text == Game.grouped(int(Events.cfg().ranks[0].sigils) * 5)), "prizes: the Hero Sigils already times 5, golden")
+	ui._activities_popup()
+	await get_tree().process_frame
+	ok(not _xs(main.popup).is_empty(), "activities: Hero Sigils with x5")
+	Events.st.top = maxi(int(Events.st.top), 40)
+	main.prestige_ui.open_event(func(): pass)
+	await get_tree().process_frame
+	ok(_xs(main.popup) == ["x5"], "Prestige: the gain with x5")
+	main._close_popup()
+	ui._on_level_ended(true, "Test", 1000.0)
+	await get_tree().process_frame
+	ok(ui.stage.get_children().any(func(c): return c is ResultBand and _xs(c) == ["x5"]), "victory plate with x5")
+	var skip: Dictionary = Events.shop_items().filter(func(x): return x.id == "ev_skip2")[0]
+	main.thanks.event_item(ui, skip, 5000.0)
+	await _through_card(main, "time skip")
+	await _end_fx(main)
+	await get_tree().create_timer(1.2).timeout
+	ok(main.thanks.event_gold_lag == 0.0, "time skip: the gold has landed")
+	Events.results.append({"id": 77, "type": "siege", "score": 3248, "room": "r1", "rank": 2, "claimed": true, "until": 4e9, "relaxed": false, "sigil_x": 2.0})
+	var res := EventUI.results_popup(main, Events.results.size() - 1)
+	main.add_child(res)
+	await get_tree().process_frame
+	ok(_xs(res) == ["x2"] and res.find_children("*", "Label", true, false).any(func(l): return l.text.contains("+%d" % int(Events.cfg().ranks[1].sigils))), "results: golden Sigils and how many the offer gave")
+	res.free()
+	Events.results.pop_back()
+	Events.st.bought = bought
+	Events.board = []
+	Game.spend_log = log
+	Game.bought_once = once
+	Game.diamonds = gems
+	Game.sigils = sig
+	ui._update()
+	ok(_xs(ui.stage).is_empty(), "the gold goes when the offer is over")
 
 
 func _hero_pass_test(main: Control) -> void:

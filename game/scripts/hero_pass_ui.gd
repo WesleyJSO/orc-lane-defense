@@ -322,8 +322,7 @@ func buy_popup(from_track := false) -> void:
 	m.look.pay_buttons(v, m.tr("Later"), float(item().usd), func():
 		if Game.shop_buy(item()):
 			m._refresh()
-			open()
-			m._toast(m.tr("Hero Pass is yours for this season!")))
+			m.thanks.hero_pass())
 
 
 ## The main rewards of the paid side, diamonds last.

@@ -38,12 +38,15 @@ func open() -> void:
 		podium.move_child(podium.get_child(1), 0)   # 2nd, 1st, 3rd
 
 
-## [[icon, amount], ...], without what this place does not get.
+## [[icon, amount (, xN)], ...], without what this place does not get.
 func _gives(r: Dictionary) -> Array:
 	var a: Array = []
 	for k in [["diamond", "diamonds"], ["glory", "glory"], ["sigil", "sigils"]]:
 		if int(r.get(k[1], 0)) > 0:
 			a.append([k[0], Game.grouped(int(r[k[1]]))])
+	var x := roundi(Events.offer_x("sigil_x"))
+	if x > 1 and int(r.get("sigils", 0)) > 0:   # only the Hero Sigils are multiplied
+		a[-1].append(x)
 	return a
 
 
@@ -84,6 +87,9 @@ func _step(place: int, gives: Array) -> Control:
 	box.add_child(list)
 	for g in gives:
 		list.add_child(_amount(g, 36, 28))
+	if gives.any(func(g): return g.size() > 2):
+		sb.content_margin_left = 3   # room for the golden plate
+		sb.content_margin_right = 3
 	return p
 
 
@@ -108,7 +114,12 @@ func _row(place: String, gives: Array) -> Control:
 	return p
 
 
+## g: [icon, amount] and, for an amount multiplied by an offer, its xN.
 func _amount(g: Array, icon: int, fs: int) -> Control:
+	if g.size() > 2:
+		var p := Glow.prize(m, g[0], g[1], g[2], icon, fs)
+		m._hint_on(p, g[0])
+		return p
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 7)
 	h.add_child(m._icon(g[0], icon))
