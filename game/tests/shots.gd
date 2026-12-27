@@ -815,7 +815,7 @@ func _tower_power_shots() -> void:
 				o.gold = 1.0
 				sim.units.append(o)
 			for i in 8:
-				sim.units.append(sim._make_unit(Game.B.troops[i], 1, sim.W / 2.0 + (i - 3.5) * 1.9, t.y + 4.0, 400.0))
+				sim.units.append(sim._make_unit(Game.B.troops[i], 1, sim.W / 2.0 + (i - 3.5) * 1.9, t.y + 2.8, 400.0))
 			t.pcd = 0.3
 			var cast := false
 			for k in 60:

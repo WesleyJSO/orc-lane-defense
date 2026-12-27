@@ -251,6 +251,9 @@ func _blizzard(c: Dictionary) -> void:
 
 
 func _block(u: Dictionary) -> void:
+	for c in casts:   # the wave has not reached it yet
+		if c.hero == "frost" and c.t < 0.5 and c.hits.has(u) and _far(c, u) > c.t / 0.5:
+			return
 	var o: Vector2 = _px(u.x, u.y)
 	var r: float = Art.body_of(u, sim.mode == "castle") * 1.5 * sc * minf(1.0, 0.5 + 4.0 * float(u.ice))
 	var pts := PackedVector2Array()

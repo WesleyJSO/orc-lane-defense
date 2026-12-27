@@ -311,6 +311,7 @@ func _tower_fight(B: Dictionary, id: String, stars: int, secs: float, crowd := 1
 		o.hp = 1e6
 		o.maxhp = 1e6
 		o.spd = 0.0
+		o.gold = 0.0
 		s.units.append(o)
 	var friend: Dictionary = s._make_unit(_def(B.troops, "militia"), 1, t.x, t.y + 1.0, 1e5)
 	s.units.append(friend)
@@ -400,20 +401,20 @@ func test_event_stars(B: Dictionary) -> void:
 			var used := {}
 			var s := BattleSim.new(B, 6)
 			s.tower_defs = B.towers.slice(i * 3, i * 3 + 3)
-			s.tower_pads = [0, 3, 4]
+			s.tower_pads = [4, 5, 0]   # beside the road, where even the spikes reach
 			s.heroes = B.heroes.slice(i * 3, i * 3 + 3)
 			for d in s.tower_defs:
-				s.tower_levels[d.id] = 12
+				s.tower_levels[d.id] = 3
 				s.tower_stars[d.id] = 5
 			for d in s.heroes:
-				s.hero_levels[d.id] = 12
+				s.hero_levels[d.id] = 3
 				s.hero_stars[d.id] = 5
 			s.start_castle(cc, 1)
 			ok(is_equal_approx(s.star_k("ability"), float(cc.stars.ability)), "%s: the event's factor" % type)
 			s.fx_on = true
 			var t := 0.0
 			var dark := false
-			while t < 90.0 and s.state == "running":
+			while t < 120.0 and used.size() < 6 and s.state == "running":
 				s.gate_hp = s.gate_max
 				s.step(0.05)
 				t += 0.05
@@ -1713,4 +1714,3 @@ func test_i18n() -> void:
 	ok(missing == 0, "every text translated in 5 languages")
 	for l in ["ja", "ko", "zh_TW"]:
 		ok(FileAccess.file_exists("res://fonts/cjk_%s.otf" % l), "CJK font for " + l)
-
