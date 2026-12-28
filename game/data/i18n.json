@@ -6775,5 +6775,19 @@
   "ja": "その後は通常価格に戻ります。",
   "ko": "그 후에는 정상 가격으로 돌아갑니다.",
   "zh_TW": "之後恢復原價。"
+ },
+ "New hero": {
+  "pt": "Novo herói",
+  "es": "Nuevo héroe",
+  "ja": "新しい英雄",
+  "ko": "새 영웅",
+  "zh_TW": "新英雄"
+ },
+ "New tower": {
+  "pt": "Nova torre",
+  "es": "Nueva torre",
+  "ja": "新しい塔",
+  "ko": "새 타워",
+  "zh_TW": "新塔"
  }
 }

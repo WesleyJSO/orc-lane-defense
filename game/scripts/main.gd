@@ -84,6 +84,7 @@ var prestige_dot: Panel
 var _glory_seen := -1             # Glory when the Prestige tab was last open: the dot waits for more
 var choice_ui := ChoiceUI.new(self)
 var look := ShopLook.new(self)
+var _party = null   # the last full-screen celebration (StarParty)
 var counters := Counters.new(self)   # what is earned flies to its counter, what is spent runs down
 var thanks := Thanks.new(self)   # card and reaction of the screen after a real-money purchase
 var saver := BatterySaver.new(self)   # dims the screen after minutes without a touch
@@ -1247,10 +1248,11 @@ func _unlock_button(d: Dictionary) -> Button:
 		if not sig and need_gems(cost):
 			return
 		if Game.buy_squad(d):
-			if sig:
-				_toast(tr("The Warden joins your heroes"))
-			_refresh()
-			_squad_popup(d))
+			var party := _celebrate(StarParty.for_new_unit(self, d))
+			party.behind = func():
+				_refresh()
+				_squad_popup(d)
+				move_child(party, -1))
 	return b
 
 
@@ -1355,7 +1357,18 @@ func _rank_party(t: Dictionary, b: Control, pic: Control) -> StarParty:
 func _celebrate(party: StarParty) -> StarParty:
 	add_child(party)
 	party.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_party = party
 	return party
+
+
+## A celebration covers the screen.
+func celebrating() -> bool:
+	return is_instance_valid(_party) and _party.is_inside_tree() and not _party.is_queued_for_deletion()
+
+
+## The name of a number of a unit's card, as its label says it.
+func stat_name(id: String, d: Dictionary) -> String:
+	return _icon_names()[Glossary.stat_place(id, d)][0]
 
 
 func _cost_button(what: String, icon_id: String, cost: int, face: Color, off: bool, fs := 26) -> Button:
@@ -2442,13 +2455,18 @@ func _on_button_in(c: Control, at: Vector2) -> bool:
 	return c.find_children("*", "BaseButton", true, false).any(func(b): return b.is_visible_in_tree() and b.get_global_rect().has_point(at))
 
 
-func _show_hint(at: Control, id: String) -> void:
-	if hint_box != null and is_instance_valid(hint_box):
-		hint_box.queue_free()
+## Icon or place id -> [name, meaning].
+func _icon_names() -> Dictionary:
 	if _names.is_empty():
 		_names = Glossary.new().by_id()
 		_names.merge(Glossary.new().places())
-	var words: Array = at.get_meta("hint_words", _names.get(id, []))
+	return _names
+
+
+func _show_hint(at: Control, id: String) -> void:
+	if hint_box != null and is_instance_valid(hint_box):
+		hint_box.queue_free()
+	var words: Array = at.get_meta("hint_words", _icon_names().get(id, []))
 	if words.is_empty():
 		return
 	var p := PanelContainer.new()

@@ -3,7 +3,7 @@ extends Control
 ## A hero or tower earns a star (model "Full screen" picked by Wesley, 2026-12-27): the Hero Sigils fly into the
 ## star, the hero comes to the front, lights up and shows the new look, the star lands in its place and
 ## the gains count up. It waits for a tap; a tap also skips it. The star is already bought and saved.
-## Also for a troop at every tenth diamond level and for a new troop (Wesley, 2026-12-28).
+## Also for a troop at every tenth diamond level and for a new troop, hero or tower (Wesley, 2026-12-28).
 
 const W := 720.0               # drawn for this screen and scaled to fit
 const H := 1560.0
@@ -64,6 +64,17 @@ static func for_rank(main: Control, d: Dictionary, rank: int) -> StarParty:
 static func for_new_troop(main: Control, d: Dictionary) -> StarParty:
 	return StarParty.new(main, d, 1, {"mark": "", "icon": "", "looks": [Art.stage_of(d.id), Art.stage_of(d.id)], "sub": main.tr("%s joined your army!") % main.tr(str(d.name)), "title": main.tr("New troop"), "start": 0.85,
 		"rows": [["damage", main.tr("Damage"), main._amount(float(d.atk))], ["life", main.tr("Life"), main._amount(float(d.hp))], ["rate", main.tr("Troops per second"), "%.2f/s" % float(d.rate)]]})
+
+
+## A hero or tower just unlocked, with its three main numbers (the army bonus is still 0 at level 1).
+static func for_new_unit(main: Control, d: Dictionary) -> StarParty:
+	var hero := Game.is_hero(d)
+	var now: Array = main._squad_at(d, Game.squad_level(d))
+	var list: Array = main._unit_items(now[0], now[1]).filter(func(x): return str(x[1]) != "+0%").slice(0, 3)\
+		.map(func(x): return [x[0], main.stat_name(x[0], d), str(x[1])])
+	var name: String = main.tr(str(d.name))
+	return StarParty.new(main, d, 1, {"mark": "", "icon": "", "looks": [Art.stage_of(d.id), Art.stage_of(d.id)], "title": main.tr("New hero") if hero else main.tr("New tower"),
+		"sub": (main.tr("%s joined your army!") if hero else main.tr("%s is yours!")) % name, "start": 0.85, "rows": list})
 
 
 ## o: what is not a star: mark, icon, looks, title, sub, start and rows [icon, text, value] or

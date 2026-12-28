@@ -1522,6 +1522,14 @@ func _through_card(main: Control, what: String) -> Array:
 	return texts
 
 
+## Closes the full-screen celebration.
+func _end_party(main: Control) -> void:
+	main._party.leave()
+	main._party.t = 99.0
+	for i in 2:
+		await get_tree().process_frame
+
+
 ## Lets every effect on the screen run out.
 func _end_fx(main: Control) -> void:
 	for i in 3:
@@ -1618,6 +1626,9 @@ func _celebrations_test(main: Control) -> void:
 	for k in ["hero", "tower", ""]:
 		main.thanks.pack({"name": "Test", "look": "lux", "unit": {"hero": "oracle", "tower": "cannon", "": ""}[k], "kind": k, "gets": [["sigil", "+5"], ["diamond", "+200", ["a", "b"]]], "sigils": 5})
 		await _through_card(main, "pack " + k)
+		if k != "":
+			ok(main.celebrating() and main._party._rows.size() == 3, "pack %s: the unit is shown over the whole screen" % k)
+			await _end_party(main)
 		ok(main.thanks.new_tab == {"hero": "heroes", "tower": "towers", "": "heroes"}[k], "the tab of what was bought shines")
 		await _end_fx(main)
 	main._on_tab("heroes")
@@ -1713,6 +1724,23 @@ func _counters_test(main: Control) -> void:
 	var fresh: StarParty = main._celebrate(StarParty.for_new_troop(main, t))
 	ok(fresh._rows.size() == 3 and fresh.mark == "", "a new troop: its numbers, no stars")
 	fresh.queue_free()
+	# a hero, a tower and the Warden: bought in their card, shown over the whole screen, then the card
+	var had := [Game.hero_owned.duplicate(), Game.tower_unlocked.duplicate(), Game.hero_selected.duplicate(), Game.tower_selected.duplicate(), Game.sigils]
+	Game.sigils = 1000
+	for d in [Game.hero_def("oracle"), Game.B.towers.filter(func(x): return x.id == "drum")[0], Game.hero_def("warden")]:
+		Game.hero_owned.erase(d.id)
+		Game.tower_unlocked.erase(d.id)
+		main._squad_popup(d)
+		main._unlock_button(d).pressed.emit()
+		ok(Game.owns(d) and main.celebrating() and main._party._rows.size() >= 2, "%s unlocked: the whole screen, with its numbers" % d.id)
+		await _end_party(main)
+		ok(not main.celebrating() and main.popup != null and not (main.popup.find_children("*", "UnitIcon", true, false)[0] as UnitIcon).locked, "%s: then its card, unlocked" % d.id)
+		main._close_popup()
+	Game.hero_owned = had[0]
+	Game.tower_unlocked = had[1]
+	Game.hero_selected = had[2]
+	Game.tower_selected = had[3]
+	Game.sigils = had[4]
 	Game.troop_ranks = ranks
 	Game.diamonds = gems
 	Game.setup_sim(main.battle.sim)
