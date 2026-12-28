@@ -34,6 +34,8 @@ func _ready() -> void:
 		_hide_controls()
 		await _frames(1)
 		main.event_ui.view._reach_at.clear()   # no reach circles of the new towers
+		if ty == "horde":   # the battle ran on during these frames: the ring just past the towers
+			Events.sim.camp.ring = 8.2
 		await _frames(1)
 		await RenderingServer.frame_post_draw
 		_save(ty)
@@ -64,7 +66,7 @@ func _fight(ty: String) -> void:
 			Events.buy_fire("fire_reach")
 	Events._start_sim()
 	if ty == "siege":   # orcs too strong for these towers crowd the gate
-		Events.sim.start_castle(Events.sim.cc, 5)
+		Events.sim.start_castle(Events.sim.cc, 9)
 		for i in 600:
 			Events.castle_step(0.05)
 			if Events.sim.gate_hp < Events.sim.gate_max * 0.35:
