@@ -66,11 +66,12 @@ static func for_new_troop(main: Control, d: Dictionary) -> StarParty:
 		"rows": [["damage", main.tr("Damage"), main._amount(float(d.atk))], ["life", main.tr("Life"), main._amount(float(d.hp))], ["rate", main.tr("Troops per second"), "%.2f/s" % float(d.rate)]]})
 
 
-## A hero or tower just unlocked, with its three main numbers.
+## A hero or tower just unlocked, with its three main numbers (the army bonus is still 0 at level 1).
 static func for_new_unit(main: Control, d: Dictionary) -> StarParty:
 	var hero := Game.is_hero(d)
 	var now: Array = main._squad_at(d, Game.squad_level(d))
-	var list: Array = main._unit_items(now[0], now[1]).slice(0, 3).map(func(x): return [x[0], main.stat_name(x[0], d), str(x[1])])
+	var list: Array = main._unit_items(now[0], now[1]).filter(func(x): return str(x[1]) != "+0%").slice(0, 3)\
+		.map(func(x): return [x[0], main.stat_name(x[0], d), str(x[1])])
 	var name: String = main.tr(str(d.name))
 	return StarParty.new(main, d, 1, {"mark": "", "icon": "", "looks": [Art.stage_of(d.id), Art.stage_of(d.id)], "title": main.tr("New hero") if hero else main.tr("New tower"),
 		"sub": (main.tr("%s joined your army!") if hero else main.tr("%s is yours!")) % name, "start": 0.85, "rows": list})
