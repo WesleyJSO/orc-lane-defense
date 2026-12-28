@@ -1,7 +1,7 @@
 class_name Ground
 extends Control
-## The still picture of a map, drawn behind the units: ground shader, trees and rocks, orc gates and
-## the castle wall. Its `cover` goes over the units: darkness, light glows and weather.
+## The still picture of a map, drawn behind the units: ground shader, trees and rocks. The orc gates and
+## the castle go over the units (draw_roof), its `cover` over everything: banners, darkness, glows, weather.
 ## BattleView calls sync() every frame; the picture is rebuilt only when the map, look or size changes.
 
 const GROUND := preload("res://shaders/ground.gdshader")
@@ -32,7 +32,7 @@ var _view                 # BattleView
 var _key := ""
 var _quad := Layer.new()
 var _props := Layer.new()
-var _cloth := Layer.new()   # waving banners
+var _cloth := Layer.new()   # waving banners, over the castle wall and the gates
 var _dark := Layer.new()
 var _flames := Layer.new()  # fire of the torches, over the darkness
 var _glow := Layer.new()
@@ -87,8 +87,7 @@ func _init(view) -> void:
 	_weather.draw_fn = _draw_weather
 	add_child(_quad)
 	add_child(_props)
-	add_child(_cloth)
-	for l in [_dark, _flames, _glow, _weather]:
+	for l in [_cloth, _dark, _flames, _glow, _weather]:
 		cover.add_child(l)
 
 
@@ -407,6 +406,20 @@ func _draw_props(l: Control) -> void:
 			Art.draw_turned(l, t[3], _view.to_screen(t[0], t[1]), 1.25 * sc, t[2])
 		_view.draw_wall_extra(l)
 		return
+	for f in _fires:
+		if not _on_castle(f[1]):
+			Art.draw_prop(l, "torch", _view.to_screen(f[0], f[1]), f[2] * sc)
+	if s.mode == "castle":   # its gate stays shut: the orcs beat on it, nobody goes under
+		_draw_castle(l)
+
+
+## What units walk under (Wesley, 2026-12-28): the orc gates and, in the main game, the castle. BattleView
+## draws it over the units and under the shots and life bars.
+func draw_roof(l: Control) -> void:
+	var s: BattleSim = _view.sim
+	if s == null or look == "" or not s.camp.is_empty():
+		return
+	var sc: float = _view.sc
 	# orc gates: stakes, a beam with a skull (a blue flag once taken)
 	for g in _gates(s):
 		var half: float = g[1] / 2.0
@@ -418,13 +431,30 @@ func _draw_props(l: Control) -> void:
 		l.draw_line(a, b, Art.INK, 0.8 * sc)
 		l.draw_line(a, b, Color("7f97b5") if g[2] else Color("7a4232"), 0.5 * sc)
 		Art.draw_prop(l, "flagwon" if g[2] else "totem", _view.to_screen(g[0], 0.75), (0.9 if g[2] else 1.0) * sc)
-	# castle wall
+	if s.mode != "castle":
+		_draw_castle(l)
+
+
+## Is a unit in this row (S) hidden by the castle?
+func under_castle(y: float) -> bool:
+	return visible and _view.sim.mode != "castle" and y > _view.wall_row() - 0.4
+
+
+func _on_castle(y: float) -> bool:
+	return y > _view.wall_row() - 0.5
+
+
+## The castle wall with its torches and flags.
+func _draw_castle(l: Control) -> void:
+	var s: BattleSim = _view.sim
+	var sc: float = _view.sc
 	var wall: float = _view.wall_row()
 	var top: Vector2 = _view.to_screen(s.W / 2.0 - 20.0, wall - 0.8)
 	l.draw_rect(Rect2(Vector2(0, top.y + 5.0 * sc), Vector2(l.size.x, maxf(0.0, l.size.y - top.y))), Looks.ALL[look].base)
 	Art.draw_wall(l, look, Rect2(top, Vector2(40.0, 5.5) * sc))
 	for f in _fires:
-		Art.draw_prop(l, "torch", _view.to_screen(f[0], f[1]), f[2] * sc)
+		if _on_castle(f[1]):
+			Art.draw_prop(l, "torch", _view.to_screen(f[0], f[1]), f[2] * sc)
 	for x in ([] if s.mode == "castle" else [2.0, s.W - 2.0]):  # the castle has tower pads there
 		# the player's side is blue where the orcs have red banners
 		Art.draw_prop(l, "flag" if _banners.is_empty() else "flagwon", _view.to_screen(x, wall + 2.1), 1.1 * sc)

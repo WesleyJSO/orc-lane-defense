@@ -64,19 +64,20 @@ const KIND={militia:[0,'swing'],archer:[0,0,'draw'],spearman:[0,'thrust'],slinge
  goblin:[0,'thrust'],wolf_rider:[0,'thrust'],shield_orc:['push','push','push'],shaman:[0,'raise'],drummer:['beat','beat'],bomber:['push','push','push']};
 // Attack moves of everyone with a melee weapon (approved by Wesley, 2026-12-27): held pictures, the game turns and moves
 // the body in between (scripts/melee.gd, same order: MOVES there names them). A picture = [right, left, middle arm], each
-// [turn, dx, dy, size, length] or 0, and how far the feet are apart.
-const cut=d=>{const a=(q,s)=>d>0?[q,0,0,s]:[0,q,0,s];return[a([d*1.8,d*.05,.1],.3),a([d*.7,0,-.1,1.05],-.1),a([-d*.4,-d*.1,-.32,1.05],-.45),a([-d*1.35,-d*.3,-.2],-.4)]};
+// [turn, dx, dy, size, length] or 0. They have no feet: the game draws those where they stand (prop `boot`), so nobody slides.
+const cut=d=>{const a=q=>d>0?[q,0,0]:[0,q,0];return[a([d*1.8,d*.05,.1]),a([d*.7,0,-.1,1.05]),a([-d*.4,-d*.1,-.32,1.05]),a([-d*1.35,-d*.3,-.2])]};
 const push3=(y,s)=>[[0,0,y],[0,0,y],[0,0,y,s]];
 const MOVES={slash:cut(1),
- back:[[[-1.5,-.3,-.1],0,0,-.3],[[-.6,-.15,-.3,1.05],0,0,.1],[[.35,0,-.3,1.05],0,0,.4],[[1.4,.05,0],0,0,.35]],
- chop:[[[.35,.1,.45,1.3,.6],0,0,.3],[[.1,-.05,-.1,1.35,.8],0,0,-.1],[[-.4,-.35,-.42,1.05,1],0,0,-.5],[[-.42,-.35,-.34],0,0,-.45]],
- thrust:[[[.05,.12,.85],0,0,.35],[[-.05,-.05,-.3],0,0,-.2],[[-.12,-.2,-1.2],0,0,-.55],[[-.08,-.1,-.6],0,0,-.4]],
- push:[[...push3(.3,.95),.3],[...push3(-.1,1.05),-.2],[...push3(-.42,1.12),-.55],[...push3(-.2),-.4]],
+ back:[[[-1.5,-.3,-.1],0,0],[[-.6,-.15,-.3,1.05],0,0],[[.35,0,-.3,1.05],0,0],[[1.4,.05,0],0,0]],
+ chop:[[[.35,.1,.45,1.3,.6],0,0],[[.1,-.05,-.1,1.35,.8],0,0],[[-.4,-.35,-.42,1.05,1],0,0],[[-.42,-.35,-.34],0,0]],
+ thrust:[[[.05,.12,.85],0,0],[[-.05,-.05,-.3],0,0],[[-.12,-.2,-1.2],0,0],[[-.08,-.1,-.6],0,0]],
+ push:[push3(.3,.95),push3(-.1,1.05),push3(-.42,1.12),push3(-.2)],
  // the Captain's ability: he bashes with the shield on his arm
- bash:[[0,[.2,.35,-.35,1.25],0,-.2],[[.5,.1,.25],[.12,.78,-.95,1.65],0,-.5],[0,[.05,.4,-.4,1.25],0,-.3]]};
+ bash:[[0,[.2,.35,-.35,1.25],0],[[.5,.1,.25],[.12,.78,-.95,1.65],0],[0,[.05,.4,-.4,1.25],0]],
+ rest:[[0,0,0]]};   // standing, for the end of a blow
 // The pictures of a unit in the atlas, after the seven poses. The game mirrors the Berserker's for his left axe.
 const MELEE={captain:['slash','thrust','bash'],warlord:['chop'],champion:['slash','back'],militia:['chop'],spearman:['thrust'],swordsman:['slash'],shield:['push'],berserker:['slash'],knight:['thrust']};
-const strikes=id=>(MELEE[id]||[]).flatMap(m=>MOVES[m].map((_,i)=>m+':'+i));
+const strikes=id=>(MELEE[id]?[...MELEE[id],'rest']:[]).flatMap(m=>MOVES[m].map((_,i)=>m+':'+i));
 const NOW={pose:'',id:''};
 const moveNow=()=>{const[m,i]=NOW.pose.split(':');return i&&MOVES[m][i]};
 // draw fn as part of the left (-1), right (1) arm or in front of the body (0)
@@ -109,7 +110,8 @@ const feet=(p,id)=>{const ps=NOW.pose,boot=BARE.includes(id)?'orcD':'leather';
  if(ps=='dead'&&!MOUNT[id]){for(const s of[-1,1]){p.bar(s*.32,.5,s*(s>0?.62:.4),1.55,.3,boot);p.ell(s*(s>0?.68:.42),1.75,.24,.32,'dark',{flat:1})}return}
  const d=ps=='a'?1:ps=='b'?-1:0;
  if(MOUNT[id]){for(const s of[-1,1])for(const y of[-.6,1.2])ps=='dead'?p.bar(.3,y,1.05,y+s*.16+.1,.22,MOUNT[id]):p.ell(s*(ps=='fall'?.62:.46),y-d*s*(y>0?-1:1)*.34,.19,.36,MOUNT[id],{flat:1});return}
- const mv=moveNow(),lunge=mv?mv[3]:ps=='hit'?-.55:ps=='wind'?.3:0,trip=ps=='fall'?.75:0;for(const s of[-1,1])p.ell(s*.42,.1+(d?d*s*.72:s*lunge)+trip,.24,.34,boot,{flat:1})};
+ if(moveNow())return;
+ const lunge=ps=='hit'?-.55:ps=='wind'?.3:0,trip=ps=='fall'?.75:0;for(const s of[-1,1])p.ell(s*.42,.1+(d?d*s*.72:s*lunge)+trip,.24,.34,boot,{flat:1})};
 // the arm of a body on the ground, from the shoulder to where arm() puts the hand
 const limb=(p,x,y,f)=>{if(NOW.pose!='dead'||Math.abs(x)<.56)return;const s=x<0?-1:1,c=Math.cos(1.25),n=Math.sin(1.25),u=x*s-.5,v=y+.25;p.bar(s*.72,.0,s*(.95+u*c-v*n),.55+u*n+v*c,.24,f)};
 const hands=(p,f='skin',lx=-.82,ly=-.4,rx=.82,ry=-.4)=>{limb(p,lx,ly,f);limb(p,rx,ry,f);arm(p,Math.abs(lx)>.55?-1:0,()=>p.circ(lx,ly,.23,f,{flat:1}));arm(p,Math.abs(rx)>.55?1:0,()=>p.circ(rx,ry,.23,f,{flat:1}))};

@@ -1195,14 +1195,14 @@ func test_looks(B: Dictionary) -> void:
 			ok(k == "towers" or (Art.meta().poses.ids.has(d.id) and Art.meta().poses.ids[d.id].at.size() == _pictures(d.id)), "poses of " + d.id)
 
 
-## Seven poses, then four for each of its own attack moves (and three for the Captain's ability).
+## Seven poses, then four for each of its own attack moves (three for the Captain's ability, and one at rest).
 func _pictures(id: String) -> int:
 	if not Melee.UNITS.has(id):
 		return 7
 	var last := 0
 	for s in Melee.UNITS[id]:
 		last = maxi(last, int(s[1]) + 4)
-	return Melee.FIRST + last + (3 if id == "captain" else 0)
+	return Melee.rest(id) + 1 if Melee.rest(id) == Melee.FIRST + last + (3 if id == "captain" else 0) else -1
 
 
 ## The picture of the blow itself is on the screen when the clock says hit, and moves take turns.
@@ -1212,17 +1212,18 @@ func test_melee(B: Dictionary) -> void:
 	var foe := {"x": 0.0, "y": -1.0, "r": 0.5}
 	var cap := _def(B.heroes, "captain")
 	var u := {"def": cap, "cd": 0.8, "t": 0.05, "x": 0.0, "y": 0.0, "tg": foe}
-	var a := Melee.now(u, false, 0.0, 1.0)
+	var a := Melee.now(u, 0.0, 1.0)
 	ok(a.pose == Melee.FIRST + 1 and a.fx == "trail", "the sword comes forward before the hit")
 	u.t = 0.8
-	a = Melee.now(u, false, 0.0, 1.05)
+	a = Melee.now(u, 0.0, 1.05)
 	ok(a.pose == Melee.FIRST + 2 and a.step > 0.0, "the hit is seen at the hit")
 	u.t = 0.4
-	Melee.now(u, false, 0.0, 1.45)
+	Melee.now(u, 0.0, 1.45)
 	u.t = 0.01
-	a = Melee.now(u, false, 0.0, 1.84)
+	a = Melee.now(u, 0.0, 1.84)
 	ok(a.pose == Melee.FIRST + 6 and a.fx == "poke", "the second blow is a thrust")
-	ok(Melee.now(u, true, 0.0, 1.85).is_empty(), "nobody starts a blow while walking")
+	u.tg = null
+	ok(Melee.now(u, 0.0, 1.85).is_empty(), "nobody starts a blow without a target")
 	for id in BattleFx.EVOLVED:
 		ok(BattleFx.EVOLVED[id].size() == 6 and BattleFx.EVOLVED[id].all(func(p): return Art.meta().props.ids.has(p)), "evolved shots of " + id)
 

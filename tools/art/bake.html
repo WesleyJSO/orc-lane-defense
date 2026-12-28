@@ -97,6 +97,7 @@ const SHARED={
  arrow:p=>arrowSh(p),arrow_glow:p=>arrowSh(p,4),arrow_light:p=>arrowSh(p,5),
  bolt:bolt('steel'),bolt_light:bolt('#d49bff'),
  spear:p=>{p.bar(0,.95,0,-.6,.17,'iron');for(const d of[-1,1])p.poly([[d*.07,.55],[d*.3,.78],[d*.3,1.12],[d*.07,.98]],'steel',{lw:.1});p.poly([[-.3,-.5],[0,-1.2],[.3,-.5]],'steel',{lw:.14})},
+ boot:p=>{p.g.scale(2.4,2.4);p.ell(0,0,.24,.34,'leather',{flat:1})},
  stone:p=>p.circ(0,0,1,'stone',{lw:.26}),
  sling_fire:orb('fire'),sling_light:orb('bolt'),
  ball:p=>p.circ(0,0,1,'dark',{lw:.2}),
