@@ -3,7 +3,7 @@
 name: main-sim
 on:
   push:
-    branches: [claude/project-thread-ad5lza]   # only here: a new branch would start them all
+    branches: [claude/project-thread-by3ue3]   # only here: a new branch would start them all
     paths: [game/tools/sim.gd, .github/workflows/main-sim.yml]
   workflow_dispatch:
 permissions:
@@ -17,8 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        seed: [7, 11, 23, 31, 47, 59]
-        args: [""]
+        seed: [7, 23, 47]
+        args: ["", "boosted=1"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
