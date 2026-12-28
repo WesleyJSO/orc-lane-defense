@@ -206,6 +206,7 @@ func _draw_over(_now: float) -> void:
 
 
 ## Castle Siege: orc drummers standing on the earth between the roads (cc.drummers = spots in S).
+const DRUMMER := preload("res://art/drummer.png")
 const DRUM_FAR := 6.0     # S the beat of an orc drummer runs
 
 
@@ -215,7 +216,6 @@ func _draw_drummers(now: float) -> void:
 	var spots: Array = sim.cc.get("drummers", [])
 	if spots.is_empty():
 		return
-	var d := sim._orc_def("drummer")
 	for p in spots:
 		var at := to_screen(float(p[0]), float(p[1]))
 		var beat := fposmod(now, 0.6) / 0.6
@@ -224,10 +224,16 @@ func _draw_drummers(now: float) -> void:
 		var k := fposmod(now, 0.6 * 4.0) / (0.6 * 3.0)
 		if k < 1.0:
 			draw_arc(at, (1.0 + DRUM_FAR * k) * sc, 0.0, TAU, 48, Color(1.0, 0.25, 0.15, 0.8 * (1.0 - k)), maxf(2.0, lerpf(0.2, 0.1, k) * sc))
-		# they face the castle like every orc and stand still: only the arms beat the drum
-		# (attack poses, never the walking ones; Wesley, 2026-12-23)
-		var pose: int = Art.HIT if beat < 0.25 else (Art.WIND if beat >= 0.5 and beat < 0.75 else Art.STAND)
-		Art.draw_unit(self, d, -1, at, sc * 1.25, 0.0, Color.WHITE, pose)
+		# they face the castle and stand still: only the arms beat the drum. Their own picture, drawn for
+		# that side and never turned (Wesley, 2026-12-28)
+		_draw_drummer(at, Art.body("drummer") * 1.25 * sc, 2 if beat < 0.25 else (1 if beat >= 0.5 and beat < 0.75 else 0))
+
+
+func _draw_drummer(at: Vector2, r: float, pic: int) -> void:
+	var m: Dictionary = Art.meta().drummer
+	var cell := float(m.size)
+	var s := cell * r / float(m.k)
+	draw_texture_rect_region(DRUMMER, Rect2(at - Vector2(s, s) / 2.0, Vector2(s, s)), Rect2(pic * cell, 0, cell, cell))
 
 
 ## Circles under healed and buffed units (Wesley picked them, 2026-12-24): green with plus signs =
