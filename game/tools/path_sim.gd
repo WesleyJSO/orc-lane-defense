@@ -1,6 +1,6 @@
 extends SceneTree
 ## How hard are the paths? The same army on the same map number, on every layout:
-##   godot --headless --script res://tools/path_sim.gd -- <map> <troop level> <battles> [part/parts]
+##   godot --headless --script res://tools/path_sim.gd -- <map> <troop level> <battles> [part/parts] [only these: campos1,lava3]
 ## Per layout: battles won, how long they took, castle life left. Balanced = no layout far from the others.
 
 func _init() -> void:
@@ -10,7 +10,10 @@ func _init() -> void:
 	var pick := func(k: String, ids: Array) -> Array: return B[k].filter(func(d): return d.id in ids)
 	var all: Array = B.layouts if B.has("layouts") else BattleSim.new(B, 1).layouts()
 	var part := (a[3] if a.size() > 3 else "0/1").split("/")
+	var only := a[4].split(",") if a.size() > 4 else PackedStringArray()
 	for li in range(int(part[0]), all.size(), int(part[1])):
+		if not only.is_empty() and not all[li].id in only:
+			continue
 		var won := 0
 		var time := 0.0
 		var life := 0.0
