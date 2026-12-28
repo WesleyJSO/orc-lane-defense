@@ -1,4 +1,5 @@
 # Status
+- For 0.20.3 (1f4s2w; Wesley 2026-12-28): an unlocked hero, tower or Warden, also from an offer pack, gets the full-screen effect of a new troop (`StarParty.for_new_unit`). Main game only.
 - v0.20.2 (code 74): celebrations f1c80fc (counters.gd, troop star party) + shop adaadf2 (map_win diamonds, discounts 20/20/30, Warden 40 Sigils); fonts and icons baked again; save-compat OLD = 9c8cf6b (0.20.1).
 - v0.20.1 (code 73): fixes from Wesley's list (release-0-20-1 memory): events thread (drums_full, Choose on the build button, crown on test board + results, event Sigil chip), shop a3de6ff, celebrations c9e7f0e, fire/banners 63c1d04, attacks a960da1, balance 3009cd9.
 - Resources for 0.20.2 (1f4s2w; Wesley 2026-12-28): `scripts/counters.gd` (`main.counters`) watches diamonds, Glory, Sigils, gold and the event currencies: gains fly from the tap to the counter, prices run down with "-N". New rewards or prices need no code; a label that shows an amount uses `counters.text(id)`. Every tenth diamond level of a troop and a new troop use `StarParty.for_rank` / `for_new_troop`.

@@ -195,7 +195,13 @@ func pack(o: Dictionary) -> void:
 	else:
 		c.unit = o.unit
 		c.line = m.tr("The hero is yours for good.") if o.kind == "hero" else m.tr("The tower is yours for good.")
-		_show(c, light_tab.bind("heroes" if o.kind == "hero" else "towers"))
+		_show(c, _unlocked.bind(str(o.unit), "heroes" if o.kind == "hero" else "towers"))
+
+
+## The new hero or tower over the whole screen, as when it is bought with diamonds; then its tab shines.
+func _unlocked(id: String, tab: String) -> void:
+	var d: Dictionary = (Game.B.heroes + Game.B.towers).filter(func(x): return x.id == id)[0]
+	m._celebrate(StarParty.for_new_unit(m, d)).done = light_tab.bind(tab)
 
 
 ## The tab of something new shines, with "New!" over it, until it is opened.

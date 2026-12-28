@@ -170,6 +170,7 @@ func tick(delta: float) -> void:
 	t += delta
 	var card = m.thanks.card
 	var waits: bool = is_instance_valid(card) and card.is_inside_tree() and not card.is_queued_for_deletion()
+	waits = waits or m.celebrating()
 	var busy := false
 	var gained := false
 	for r in rows:
@@ -188,7 +189,7 @@ func tick(delta: float) -> void:
 		elif d > 0.0:
 			if r.flows:
 				r.last += d
-			elif not waits:   # after a purchase: once its card is closed
+			elif not waits:   # after a purchase: once its card or the celebration is closed
 				r.last += d
 				gained = true
 				_gain(r, l, d)

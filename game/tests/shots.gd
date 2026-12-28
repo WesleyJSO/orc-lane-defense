@@ -1104,6 +1104,11 @@ func _card_shot(shot_name: String, at: Array) -> void:
 	card.stop_at(2.0)
 	await _shot("thanks_" + shot_name)
 	card.done.call()
+	if main.celebrating():   # a pack's hero or tower: over the whole screen first
+		main._party.stop_at(4.4)
+		await _shot("thanks_%s_party" % shot_name)
+		main._party.done.call()
+		main._party.queue_free()
 	await _frames(8)
 	for k in at.size():
 		await _fx_shot("thanks_%s_%d" % [shot_name, k + 1], at[k])
@@ -1225,6 +1230,11 @@ func _counter_shots() -> void:
 		party.stop_at(k)
 		await _shot("new_troop_%d" % int(k * 100))
 	party.queue_free()
+	for d in [Game.hero_def("chaplain"), Game.B.towers.filter(func(x): return x.id == "cannon")[0], Game.B.towers.filter(func(x): return x.id == "drum")[0], Game.hero_def("warden")]:
+		party = main._celebrate(StarParty.for_new_unit(main, d))
+		party.stop_at(4.4)
+		await _shot("new_unit_" + d.id)
+		party.queue_free()
 	TranslationServer.set_locale(lang)
 	main._names.clear()
 	main._refresh()
