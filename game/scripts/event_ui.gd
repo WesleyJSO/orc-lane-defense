@@ -1276,8 +1276,13 @@ func _discount_box(v: VBoxContainer, it: Dictionary, own: Dictionary) -> void:
 		bv.add_child(h)
 
 
-func _bought_offer(it: Dictionary) -> void:
+## shown = the price on the button: a promotion that ended meanwhile never charges more than that.
+func _bought_offer(it: Dictionary, shown := -1.0) -> void:
 	m._close_popup()
+	if shown >= 0.0 and Events.price(it) > shown + 0.001:
+		_toast(tr("This offer has ended."))
+		refresh()
+		return
 	var gold := Events.skip_gold(it) if it.has("skip_h") else 0.0
 	m.thanks.hold_x = it.has("gold_x")   # before buying: the counters redraw at once
 	if Events.buy(it):
@@ -1293,7 +1298,8 @@ func _offer_card(it: Dictionary) -> void:
 	var face: String = OFFER_LOOK[it.id][2]
 	var own := Events.top_offer()
 	var cheaper := not Events.upgrade_from(it).is_empty()
-	var under: Array = [m.look.once_tag()] if Events.promo(it) else []
+	var promo := Events.promo(it)
+	var under: Array = [m.look.once_tag(), m.look.timer(Events.promo_left.bind(it), "ends_promo")] if promo else []
 	if cheaper:
 		var off: PanelContainer = m.look.sale_tag(Events.price(it), float(it.usd), 34)
 		off.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -1318,26 +1324,58 @@ func _offer_card(it: Dictionary) -> void:
 		if cheaper:
 			_discount_box(v, it, own)
 		m.look.note(v, tr("The %s takes the place of the %s. They do not add up.") % [_offer_mult(it), _offer_mult(own)])
-	if Events.promo(it):
+	if promo:
+		m._pop_dyn.append(func():
+			if not Events.promo(it):
+				m._close_popup.call_deferred()
+				refresh.call_deferred())
+		var when: Label = m.look.note(v, _promo_when(it))
+		when.modulate = Color.WHITE
+		when.add_theme_color_override("font_color", Color("a9dc8c"))
 		var was := HBoxContainer.new()
 		was.alignment = BoxContainer.ALIGNMENT_CENTER
 		was.add_theme_constant_override("separation", 14)
 		was.add_child(m.look.old_price(float(it.usd), 34))
 		was.add_child(m.look.sale_tag(Events.price(it), float(it.usd), 30))
 		v.add_child(was)
-	m.look.pay_buttons(v, tr("Not now"), Events.price(it), _bought_offer.bind(it))
+	m.look.pay_buttons(v, tr("Not now"), Events.price(it), _bought_offer.bind(it, Events.price(it)))
+
+
+func _promo_when(it: Dictionary) -> String:
+	return tr("Only in the first %d hours of the event.") % int(it.first_hours)
+
+
+## Under a promotion's text in the shop: when it is on sale, once per player, and the time left.
+func _promo_lines(it: Dictionary) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	var l: Label = m._label(_promo_when(it), 22)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_color_override("font_color", Color("a9dc8c"))
+	v.add_child(l)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	v.add_child(h)
+	h.add_child(m.look.once_tag())
+	var time: HBoxContainer = m._stat_box("timer", 24, 30)
+	time.set_meta("hint", "ends_promo")
+	h.add_child(time)
+	var tick := func(): time.get_child(1).text = m._days_clock(Events.promo_left(it))
+	tick.call()
+	_dyn.append(tick)
+	return v
 
 
 func _shop_offer_row(it: Dictionary) -> void:
-	var b: Button = m.look.money_button(Events.price(it), 26)
+	var shown := Events.price(it)
+	var b: Button = m.look.money_button(shown, 26)
 	b.pressed.connect(func():
 		if Events.top_offer().is_empty():
-			_bought_offer(it)
+			_bought_offer(it, shown)
 		else:
 			_offer_card(it))
 	var o := {"badge": "crown", "rim": m.GOLD} if it.get("crown", false) else {}
 	if Events.promo(it):
-		o = {"tag": m.look.sale_tag(Events.price(it), float(it.usd)), "under": m.look.once_tag(), "was": float(it.usd), "rim": Color("ff6a55")}
+		o = {"tag": m.look.sale_tag(Events.price(it), float(it.usd)), "under": _promo_lines(it), "was": float(it.usd), "rim": Color("ff6a55")}
 	var own := Events.upgrade_from(it)
 	if not own.is_empty():
 		var why: Label = m._label(tr("Discount for having the %s") % _offer_mult(own), 22)
@@ -1426,6 +1464,10 @@ func _build_shop() -> void:
 		line.add_child(m._label(tr("Not cumulative: only the highest one counts."), 22))
 	for it in offers:
 		_shop_offer_row(it)
+	for it in items.filter(Events.promo):   # the promotion ends: normal price, the gold offer is back
+		_dyn.append(func():
+			if not Events.promo(it):
+				refresh.call_deferred())
 
 	var open := Events.skips_open()
 	if open:

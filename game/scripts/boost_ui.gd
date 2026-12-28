@@ -37,7 +37,7 @@ func open() -> void:
 			m.tr("This hour of gold x2 is running.") if c.taken else m.tr("Each ad adds 1 hour, up to %d hours.") % hours])
 		row.add_child(c)
 
-	var extra: String = m.tr("While it runs, each map won gives %d diamonds instead of %d.") % [Game.map_diamonds(true), Game.map_diamonds(false)]
+	var extra: String = m.tr("While it runs, maps 10, 20, 30... give %d diamonds instead of %d.") % [Game.map_diamonds(10, true), Game.map_diamonds(10, false)]
 	if not more:
 		m.look.note(v, extra)
 		m.look.note(v, m.tr("Boost is already at the maximum"))

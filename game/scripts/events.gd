@@ -864,16 +864,23 @@ func ads_left(it: Dictionary) -> int:
 	return int(it.day_limit) - int(st.ads)
 
 
-## One-time promotion: the first purchase of an offer with first_usd costs that, once per player
-## (Wesley, 2026-12-24). The real store needs its own product for it.
+## Promotion: the first purchase of an offer with first_usd costs that, once per player and only in the
+## first hours of the event (Wesley, 2026-12-28). The real store needs its own product for it.
 func promo(it: Dictionary) -> bool:
-	return it.has("first_usd") and not Game.bought_once.has(str(it.id) + "_first")
+	return it.has("first_usd") and not Game.bought_once.has(str(it.id) + "_first") and promo_left(it) > 0.0
 
 
-## The smaller offer of this event that makes this one cheaper, {} = none. Never on top of the promotion.
+func promo_left(it: Dictionary) -> float:
+	return maxf(0.0, float(st.start) + float(it.first_hours) * 3600.0 - now())
+
+
+## The smaller offer of this event that makes this one cheaper, {} = none: never on top of the promotion
+## nor after an x2 bought on it.
 func upgrade_from(it: Dictionary) -> Dictionary:
 	var own := top_offer()
-	return own if not own.is_empty() and not promo(it) and it.get("from_usd", {}).has(str(own.id)) else {}
+	if own.is_empty() or promo(it) or bought(str(own.id) + "_first") > 0 or not it.get("from_usd", {}).has(str(own.id)):
+		return {}
+	return own
 
 
 func price(it: Dictionary) -> float:
@@ -914,6 +921,7 @@ func buy(it: Dictionary) -> bool:
 	Game.record_spend(price(it))
 	if promo(it):
 		Game.bought_once.append(str(it.id) + "_first")
+		st.bought[str(it.id) + "_first"] = 1   # this event: no discount on the bigger ones
 	var sigils_before := offer_x("sigil_x")
 	st.bought[it.id] = bought(it.id) + 1
 	if it.get("ad", false):
