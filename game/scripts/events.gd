@@ -159,8 +159,9 @@ func _test_board() -> void:
 	for k in 29:
 		var pace := 0.35 + 1.5 * fposmod(sin(float(k) * 12.9898) * 43758.5453, 1.0)   # fixed per player
 		var s := int(100.0 + (float(mine) - 100.0) * pace + age / 60.0 * pace)
-		rows["test%02d" % k] = {"n": "Test %02d" % (k + 1), "s": s, "t": float(k)}
-	rows[Chat.uid] = {"n": Chat.my_name, "s": mine, "t": 1e12}
+		# one made-up player has the x5 crown, to see how others show it
+		rows["test%02d" % k] = {"n": "Test %02d" % (k + 1), "s": s, "t": float(k), "g": "t+" if k == 3 else "t"}
+	rows[Chat.uid] = {"n": Chat.my_name, "s": mine, "t": 1e12, "g": _tag()}   # own crown too (Wesley 2026-12-28)
 	_rows = rows
 	_show_rows()
 	_test_made = board
@@ -188,7 +189,7 @@ func _archive() -> void:
 	if (st.room != "" or score() > 100) and not st.get("test", false):
 		results.append({"id": st.id, "type": st.type, "score": score(), "room": st.room, "rank": -1 if st.room != "" else 0,
 			"claimed": false, "until": float(st.end) + float(cfg().reward_days) * 86400.0, "relaxed": st.relaxed,
-			"sigil_x": offer_x("sigil_x")})
+			"sigil_x": offer_x("sigil_x"), "crown": has_crown()})
 		history.append({"id": st.id, "rank": -1, "secs": float(st.secs)})
 		while history.size() > 4:
 			history.pop_front()
@@ -636,6 +637,12 @@ func speed_mult() -> float:
 	return float(cfg().drums_mult) if drums_left() > 0 else 1.0
 
 
+## Speed boost at its limit: buying it again would pay for time that is cut off (Wesley 2026-12-28:
+## refuse and say so). Like the main game's ad boost, the whole time must still fit.
+func drums_full(it: Dictionary) -> bool:
+	return it.has("drums_s") and not st.is_empty() and drums_left() + float(it.drums_s) > float(cfg().drums_max_s) + 1.0
+
+
 func drums_left() -> float:
 	return 0.0 if st.is_empty() else maxf(0.0, float(st.drums_until) - now())
 
@@ -887,6 +894,8 @@ func can_buy(it: Dictionary, check_gems := true) -> bool:
 			if promo(o) and float(o.usd) > float(it.usd) and price(o) <= price(it):
 				return false
 	if it.has("skip_h") and not skips_open():
+		return false
+	if drums_full(it):
 		return false
 	if it.has("day_limit") and ads_left(it) <= 0:
 		return false

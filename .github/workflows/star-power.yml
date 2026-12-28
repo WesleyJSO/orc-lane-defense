@@ -3,7 +3,7 @@
 name: star-power
 on:
   push:
-    branches: ["claude/**"]
+    branches: [claude/project-thread-ad5lza]   # only here: a new branch would start them all
     paths: [.github/workflows/star-power.yml]
 permissions:
   contents: read
@@ -18,9 +18,11 @@ jobs:
       fail-fast: false
       matrix:
         type: [siege, horde, hunt]
+        code: [new]   # or commits too, to compare the LIMIT lines of the same seeds
         seeds: ["1 2 3 4", "5 6 7 8", "9 10 11 12", "13 14 15 16"]
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
       - uses: actions/cache@v4
         with:
           path: ~/godot-editor
@@ -29,9 +31,10 @@ jobs:
           VERSIONS: p1.35 s5
         run: |
           G=~/godot-editor/godot
+          if [ ${{ matrix.code }} != new ]; then git checkout ${{ matrix.code }} -- game/scripts; fi
           cd game && ($G --headless --import > /dev/null 2>&1 || true)
           for n in ${{ matrix.seeds }}; do
             timeout 3300 $G --headless --script res://tools/star_power.gd -- ${{ matrix.type }} $n $VERSIONS > /tmp/$n.log 2>&1 &
           done
           wait
-          echo "::notice::$(grep -hE 'POWER|SCRIPT ERROR|Parse Error' /tmp/*.log | tr '\n' ';' | cut -c1-3900)"
+          echo "::notice::${{ matrix.code }} $(grep -hE 'LIMIT|POWER|SCRIPT ERROR|Parse Error' /tmp/*.log | tr '\n' ';' | cut -c1-3900)"

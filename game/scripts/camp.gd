@@ -339,6 +339,8 @@ static func _hero(s: BattleSim, u: Dictionary, dt: float) -> void:
 					bd = d
 					o = e
 		u.prey = o
+	if s._turns(u, o, place.x, place.y, dt):
+		return
 	if o == null:
 		s._walk_to(u, place.x, place.y, dt)
 	elif u.def.role != "s" or Vector2(o.x - u.x, o.y - u.y).length() > float(u.range) * 0.7:

@@ -4137,13 +4137,6 @@
   "ko": "이 상품은 종료되었습니다.",
   "zh_TW": "此優惠已結束。"
  },
- "Sigils come from events, the Hero Pass and offers. The Warden takes a 4th hero spot.": {
-  "pt": "Sigilos vêm dos eventos, do Passe de Herói e das ofertas. O Guardião ocupa uma 4ª vaga de herói.",
-  "es": "Los Sellos vienen de los eventos, el Pase de Héroe y las ofertas. El Guardián ocupa un 4.º puesto de héroe.",
-  "ja": "紋章はイベント、ヒーローパス、オファーで手に入る。守護者は4人目の英雄枠に入る。",
-  "ko": "인장은 이벤트, 영웅 패스, 특가 상품에서 얻습니다. 수호자는 4번째 영웅 자리를 차지합니다.",
-  "zh_TW": "紋章來自活動、英雄通行證與優惠。守護者佔用第 4 個英雄位置。"
- },
  "Double gold: you removed the ads": {
   "pt": "Ouro em dobro: você removeu os anúncios",
   "es": "Oro doble: quitaste los anuncios",
@@ -6719,6 +6712,20 @@
   "ja": "炎から出ても%d秒燃え続ける。",
   "ko": "불에서 나와도 %d초 동안 계속 탐.",
   "zh_TW": "離開火焰後仍持續燃燒 %d 秒。"
+ },
+ "Diamond level %d!": {
+  "pt": "Nível %d de diamante!",
+  "es": "¡Nivel %d de diamante!",
+  "ja": "ダイヤレベル%d達成！",
+  "ko": "다이아 레벨 %d!",
+  "zh_TW": "鑽石等級 %d！"
+ },
+ "Sigils come from events, the Hero Pass and offers. The Warden takes a 4th hero spot.": {
+  "pt": "Sigilos vêm dos eventos, do Passe de Herói e das ofertas. O Guardião ocupa uma 4ª vaga de herói.",
+  "es": "Los Sellos vienen de los eventos, el Pase de Héroe y las ofertas. El Guardián ocupa un 4.º puesto de héroe.",
+  "ja": "紋章はイベント、ヒーローパス、オファーで手に入る。守護者は4人目の英雄枠に入る。",
+  "ko": "인장은 이벤트, 영웅 패스, 특가 상품에서 얻습니다. 수호자는 4번째 영웅 자리를 차지합니다.",
+  "zh_TW": "紋章來自活動、英雄通行證與優惠。守護者佔用第 4 個英雄位置。"
  },
  "Doubles all gold and the diamonds of each map won.": {
   "pt": "Dobra todo o ouro e os diamantes de cada mapa vencido.",

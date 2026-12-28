@@ -645,6 +645,8 @@ func _ready() -> void:
 		if it.id == "ev_drums":
 			drums = it
 	ok(Events.buy(drums) and Events.drums_left() > 3000 and Game.diamonds == 1000 - int(drums.cost_diamonds), "War Drums bought with diamonds")
+	var gems_full := Game.diamonds
+	ok(Events.drums_full(drums) and not Events.buy(drums) and Game.diamonds == gems_full, "War Drums at the 4 h limit: refused, no diamonds taken (Wesley 2026-12-28)")
 	# first castle visit after the app was away: the gold paid meanwhile shows on the card, never +0
 	# (Wesley saw "+0" on 0.19.11)
 	var away_g: float = maxf(5000.0, Events.away_card_min() * 2.0)
@@ -726,7 +728,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	ok(main.event_ui == null and main.popup != null, "between events the button opens the next event's pop-up")
 	var texts: Array = main.popup.find_children("*", "Label", true, false).map(func(l): return l.text)
-	ok(texts.has(Events.type_name(Events.next_info().type)) and texts.has(main._days_clock(float(Events.next_info().start) - Events.now())), "it names the next event and the time left")
+	ok(texts.has(Events.type_name(Events.next_info().type)) and [0.0, 60.0].any(func(late): return texts.has(main._days_clock(float(Events.next_info().start) - Events.now() + late))), "it names the next event and the time left")
 	var claims: Array = _buttons(main.popup).filter(func(b): return b.text == tr("Claim"))
 	ok(claims.size() == 1, "the past result can be claimed there")
 	claims[0].pressed.emit()
@@ -765,12 +767,19 @@ func _ready() -> void:
 	main.open_events()
 	await get_tree().process_frame
 	ok(not main.event_ui.tab_btns.fire.visible, "Castle Siege has no bonfire tab")
+	ok(main.event_ui.chips.size() == 4 and main.event_ui.chips[3].get_child_count() > 0, "event top shows gold, diamonds, Prestige currency and Sigils")
 	main.event_ui.close()
 	await get_tree().process_frame
 	Events.test_event("horde")
 	Events.tick()
 	ok(Events.st.id == "test", "test event is not replaced by the schedule")
 	ok(Events.board.size() == 30 and Events.my_rank > 0, "test event: made-up ranking with the player in it (%d rows)" % Events.board.size())
+	Events.st.bought["ev_x5"] = 1
+	Events._test_board_at = -INF
+	Events.tick()
+	var mine_row: Dictionary = Events.board[Events.my_rank - 1]
+	ok(mine_row.get("crown", false) and Events.board.filter(func(e): return e.crown).size() == 2, "x5 crown on the own row of the test ranking, and on one made-up player")
+	Events.st.bought.erase("ev_x5")
 	# Warlord Hunt: its three upgrades sit above the rows, cost event gold and go back with a Prestige
 	Events.test_event("hunt")
 	main.open_events()
@@ -1205,7 +1214,7 @@ func test_chat(main: Control) -> void:
 	Chat.mentions = 0
 	dock._sync()
 	ok(not dock.dot.visible, "bubble: no dot without news")
-	var plate_sb: StyleBoxFlat = main.gem_lbl.get_parent().get_parent().get_theme_stylebox("panel")
+	var plate_sb: StyleBoxFlat = main.gold_lbl.get_parent().get_parent().get_theme_stylebox("panel")   # also while gold is x2
 	ok(plate_sb.bg_color.a <= 0.45, "top boxes are see-through")
 	Chat.set_minimized(false)
 	ok(dock.bar.visible and not dock.bubble.visible, "un-minimised shows the bar again")
@@ -1565,6 +1574,7 @@ func _celebrations_test(main: Control) -> void:
 		var item: Dictionary = Game.B.shop.filter(func(x): return x.id == id)[0]
 		Game.bought_once.erase(id)
 		var g0 := Game.diamonds
+		main.counters.still()   # the tests before set amounts by hand
 		main._buy_item(item)
 		main._process(0.0)
 		if id == "d_small":
@@ -1574,7 +1584,7 @@ func _celebrations_test(main: Control) -> void:
 		await _through_card(main, id)
 		await _end_fx(main)
 		if id == "d_small":
-			await get_tree().create_timer(1.2).timeout
+			await get_tree().create_timer(1.8).timeout
 			main._process(0.0)
 			ok(main.gem_lbl.text == Game.grouped(Game.diamonds), "then it shows them all")
 		if id == "starter":
@@ -1589,9 +1599,9 @@ func _celebrations_test(main: Control) -> void:
 	# a card closed by something else leaves nothing waiting
 	main._buy_item(Game.B.shop.filter(func(x): return x.id == "d_small")[0])
 	main._close_popup()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	ok(main.thanks.gem_lag == 0, "card closed early: the counter is right")
+	await get_tree().create_timer(1.8).timeout
+	ok(main.gem_lbl.text == Game.grouped(Game.diamonds), "card closed early: the counter is right")
+	await _counters_test(main)
 	# offer packs: hero, tower and Sigils
 	for k in ["hero", "tower", ""]:
 		main.thanks.pack({"name": "Test", "look": "lux", "unit": {"hero": "oracle", "tower": "cannon", "": ""}[k], "kind": k, "gets": [["sigil", "+5"], ["diamond", "+200", ["a", "b"]]], "sigils": 5})
@@ -1613,6 +1623,7 @@ func _celebrations_test(main: Control) -> void:
 	await _end_fx(main)
 	main._process(0.3)
 	ok(main.pass_dot.get_parent().has_meta("glow_lit"), "the pass icon shines while the pass is valid")
+	ok(main.pass_dot.get_index() == main.pass_dot.get_parent().get_child_count() - 1, "with the red dot above the gold")
 	Game.hero_pass.bought = was.pass
 	main._process(0.3)
 	ok(main.pass_dot.get_parent().has_meta("glow_lit") == was.pass, "and stops with it")
@@ -1628,6 +1639,74 @@ func _celebrations_test(main: Control) -> void:
 	Game.spend_log = was.log
 	Game.name_tickets = was.tickets
 	main._on_tab("army")
+
+
+## Earned: flies to the counter and is counted when it lands. Spent: runs down with "-N". Any resource.
+func _counters_test(main: Control) -> void:
+	var c: Counters = main.counters
+	for r in [["diamond", main.gem_lbl, "diamonds"], ["sigil", main.sigil_lbl, "sigils"], ["glory", main.glory_lbl, "points"]]:
+		var had: int = Game.get(r[2])
+		c.still()
+		await _end_fx(main)
+		Game.set(r[2], had + 40)
+		main._process(0.0)
+		ok(r[1].text == Game.grouped(had) and main.get_children().any(func(x): return x is Sparkle), "%s earned: icons on their way, the counter waits" % r[0])
+		for i in 40:
+			main._process(0.05)
+		ok(r[1].text == Game.grouped(had + 40), "%s: counted when they land" % r[0])
+		Game.set(r[2], had)
+		main._process(0.0)
+		ok(r[1].text == Game.grouped(had + 40) and c._row(r[0]).minus == 40.0, "%s spent: the counter starts to run down" % r[0])
+		for i in 40:
+			main._process(0.05)
+		ok(r[1].text == Game.grouped(had) and c._row(r[0]).minus == 0.0 and r[1].self_modulate == Color.WHITE, "%s: down to the new amount" % r[0])
+	await _end_fx(main)
+	# gold: a hold on a buy button pays many times a second, with one "-N" and no new nodes
+	var gold := Game.gold
+	Game.gold = 100000.0
+	c.still()
+	var nodes := main.get_child_count()
+	for i in 30:
+		Game.gold -= 100.0
+		main._process(0.03)
+	ok(main.get_child_count() == nodes and c._row("gold").minus > 2500.0, "gold by holding: one running total, nothing piles up")
+	Game.gold += 50000.0
+	main._process(0.0)
+	ok(main.get_child_count() == nodes, "gold coming in has no effect of its own")
+	Game.gold = gold
+	c.still()
+	# a troop's tenth diamond level and a new troop: the whole screen, like a star
+	var t: Dictionary = Game.troop_def(Game.owned_troops[0])
+	var ranks: Dictionary = Game.troop_ranks.duplicate()
+	var gems := Game.diamonds
+	Game.diamonds = 100000
+	Game.troop_ranks[t.id] = 8
+	main._on_tab("army")
+	main._troop_popup(t)
+	await get_tree().process_frame
+	var buy: Button = _buttons(main.popup).filter(func(b): return b.find_children("*", "Label", true, false).any(func(l): return l.text == str(Game.rank_cost(t.id))))[0]
+	buy.pressed.emit()
+	ok(Game.troop_rank(t.id) == 9 and not main.get_children().any(func(x): return x is StarParty), "diamond level 9: only the short shine")
+	buy.pressed.emit()
+	var parties: Array = main.get_children().filter(func(x): return x is StarParty)
+	ok(Game.troop_rank(t.id) == 10 and parties.size() == 1 and parties[0]._rows.size() == 3 and parties[0]._rows[0][3] == 20, "diamond level 10: the whole screen, damage +20%")
+	parties[0].t = 4.5
+	await get_tree().process_frame
+	parties[0].leave()
+	parties[0].t = 9.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ok(main.popup != null and not main.get_children().any(func(x): return x is StarParty), "then back on the troop's card")
+	main._close_popup()
+	var fresh: StarParty = main._celebrate(StarParty.for_new_troop(main, t))
+	ok(fresh._rows.size() == 3 and fresh.mark == "", "a new troop: its numbers, no stars")
+	fresh.queue_free()
+	Game.troop_ranks = ranks
+	Game.diamonds = gems
+	Game.setup_sim(main.battle.sim)
+	main._on_tab("shop")
+	c.still()
+	await _end_fx(main)
 
 
 ## The golden xN of the event offers, on all that is multiplied and only there.
@@ -1659,7 +1738,8 @@ func _event_thanks_test(main: Control) -> void:
 		await _end_fx(main)
 		ui._update()
 		var shown := _hud_xs(ui)
-		ok(shown == ([x] if id == "ev_x2g" else [x, x, x]), "%s: golden %s where it multiplies %s" % [id, x, shown])
+		ok(ui.chips.all(func(c): return (c.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a <= 0.45), "%s: the golden boxes stay see-through" % id)
+		ok(shown == ([x] if id == "ev_x2g" else [x, x, x, x]), "%s: golden %s where it multiplies %s" % [id, x, shown])
 		ui.tab = "ranking"
 		ui.refresh()
 		await get_tree().process_frame

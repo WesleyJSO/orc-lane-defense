@@ -15,7 +15,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GODOT: 4.8
-      OLD: ac6fc46   # 0.19.40
+      OLD: 9c8cf6b   # 0.20.1
     steps:
       - uses: actions/checkout@v4
         with:

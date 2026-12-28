@@ -3,7 +3,7 @@
 name: main-sim
 on:
   push:
-    branches: ["claude/**"]
+    branches: [claude/project-thread-ad5lza]   # only here: a new branch would start them all
     paths: [game/tools/sim.gd, .github/workflows/main-sim.yml]
   workflow_dispatch:
 permissions:
@@ -32,3 +32,4 @@ jobs:
           timeout 3300 $G --headless --script res://tools/sim.gd -- 200 hours=2.5 free_gems=25 seed=${{ matrix.seed }} ${{ matrix.args }} > /tmp/sim.log 2>&1 || true
           grep -E "SCRIPT ERROR|Parse Error" /tmp/sim.log | head -3 | sed 's/^/::error::/' || true
           echo "::notice::$(sed 's/^/[${{ matrix.args }} ${{ matrix.seed }}] /' /tmp/sim.log | grep -E 'RESET|SUMMARY|ranks' | sed 's/%/pct/g' | tr '\n' ';' | cut -c1-3500)"
+# last run: 0.20.1

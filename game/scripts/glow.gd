@@ -75,6 +75,9 @@ static func _cover(on: Control, r: Control, resized: Callable) -> void:
 	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hold.add_child(r)
 	on.add_child(hold)
+	for c in on.get_children():
+		if c.has_meta("on_top"):   # the red dot is never under the gold (Wesley, 2026-12-28)
+			c.move_to_front()
 	var place := func():
 		r.position = -hold.position
 		r.size = on.size
@@ -87,31 +90,39 @@ static func _cover(on: Control, r: Control, resized: Callable) -> void:
 	place.call()
 
 
-## A money plate of the HUD (main._chip): golden with its xN while the money is multiplied.
+## Golden rim with its light around a control and the light that crosses it; the inside stays see-through.
+## Returns the node to free when it ends.
+static func _rim(on: Control, radius: float, light_px: int, strength: float) -> Control:
+	var rim := Panel.new()
+	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var s := box(int(radius), 0.0, light_px)
+	s.draw_center = false
+	rim.add_theme_stylebox_override("panel", s)
+	_cover(on, rim, func(): pass)
+	light(rim, radius, -1.0, strength)
+	return rim.get_parent()
+
+
+## A money plate of the HUD (main._chip): golden rim and xN while the money is multiplied. It stays as
+## see-through as the plates around it, so the battle shows behind it (Wesley, 2026-12-28).
 static func chip(m: Control, p: PanelContainer, mult: int) -> void:
 	if int(p.get_meta("glow", 1)) == mult:
 		return
 	p.set_meta("glow", mult)
 	var row: Control = p.get_child(0)
 	var number: Label = row.get_child(1)
-	if not p.has_meta("plain"):
-		p.set_meta("plain", p.get_theme_stylebox("panel"))
 	for k in ["glow_x_label", "glow_light"]:
 		if p.has_meta(k):
 			(p.get_meta(k) as Node).queue_free()
 			p.remove_meta(k)
 	if mult <= 1:
-		p.add_theme_stylebox_override("panel", p.get_meta("plain"))
 		number.remove_theme_color_override("font_color")
 	else:
-		var s := box(10)
-		s.content_margin_right = 14
-		p.add_theme_stylebox_override("panel", s)
 		number.add_theme_color_override("font_color", NUMBER)
 		var x := x_label(m, mult, 32)
 		row.add_child(x)
 		p.set_meta("glow_x_label", x)
-		p.set_meta("glow_light", light(p, 10.0).get_parent())
+		p.set_meta("glow_light", _rim(p, 10.0, 9, 0.35))
 	p.reset_size()
 
 
@@ -164,14 +175,7 @@ static func lit(b: Control, on: bool, radius := 10.0) -> void:
 		(b.get_meta("glow_lit") as Node).queue_free()
 		b.remove_meta("glow_lit")
 		return
-	var rim := Panel.new()
-	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var s := box(int(radius), 0.0, 10)
-	s.draw_center = false
-	rim.add_theme_stylebox_override("panel", s)
-	_cover(b, rim, func(): pass)
-	light(rim, radius, -1.0, 0.55)
-	b.set_meta("glow_lit", rim.get_parent())
+	b.set_meta("glow_lit", _rim(b, radius, 10, 0.55))
 
 
 # ---------- the short shine of a Prestige upgrade ----------

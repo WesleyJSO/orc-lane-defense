@@ -47,4 +47,8 @@ jobs:
         if: always()
         run: |
           cd shots && git init -q && git add . && git -c user.name=ci -c user.email=ci@local commit -qm "shots ${{ github.sha }} ${{ job.status }}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:ci-shots
+          for i in 1 2 3 4 5; do   # two branches may publish at the same moment
+            git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:ci-shots && exit 0
+            sleep $((i * 3))
+          done
+          exit 1

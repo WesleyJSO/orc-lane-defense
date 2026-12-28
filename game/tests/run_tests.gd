@@ -19,6 +19,9 @@ func _init() -> void:
 	test_event_stars(B)
 	test_hero_balance(B)
 	test_seek(B)
+	test_other_road(B)
+	test_heroes_rest(B)
+	test_tower_by_road(B)
 	test_map_end(B)
 	test_orcs(B)
 	test_no_jumps(B)
@@ -27,7 +30,7 @@ func _init() -> void:
 	test_hunt(B)
 	test_layouts(B)
 	test_road_torches(B)
-	test_banner_spots()
+	test_banner_spots(B)
 	test_looks(B)
 	test_stages(B)
 	test_melee(B)
@@ -409,7 +412,7 @@ func test_event_stars(B: Dictionary) -> void:
 			for d in s.heroes:
 				s.hero_levels[d.id] = 3
 				s.hero_stars[d.id] = 5
-			s.start_castle(cc, 1 if type != "siege" else 10)   # enough orcs that they reach everyone
+			s.start_castle(cc, 1 if type != "siege" else 14)   # enough orcs that they reach everyone
 			ok(is_equal_approx(s.star_k("ability"), float(cc.stars.ability)), "%s: the event's factor" % type)
 			s.fx_on = true
 			var t := 0.0
@@ -485,6 +488,79 @@ func test_seek(B: Dictionary) -> void:
 		s._clamp(me)
 	var d1: float = Vector2(o.x - me.x, o.y - me.y).length()
 	ok(d1 < d0 - 1.0, "a troop walks back to an orc behind it (%.1f -> %.1f S)" % [d0, d1])
+
+
+## An orc on the next road, level with a troop: it walks around to it, and does not turn back and forth.
+func test_other_road(B: Dictionary) -> void:
+	for dy in [-0.3, 0.0, 0.3, 1.5]:
+		var s := BattleSim.new(B, 6)
+		s.force_layout = 0   # two roads side by side
+		s.start_map(2)
+		s.units.clear()
+		var me: Dictionary = s._make_unit(s._troop_def("militia"), 1, 7.8, 24.0, 1.0)
+		var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, 26.2, 24.0 + dy, 1.0)
+		me.route = 0
+		o.route = 1
+		o.hp = 1e9
+		s.units.append_array([me, o])
+		var turns := 0
+		var last := 0.0
+		var t := 0.0
+		while me.tg == null and t < 60.0:
+			t += BattleSim.STEP
+			me.px = me.x
+			me.py = me.y
+			s._path_due = true
+			o.y = 24.0 + dy + 0.4 * sin(t * 3.0)   # it is pushed about in its crowd
+			s._build_grid()
+			s._measure_routes()
+			s._act(me, BattleSim.STEP, 0.0)
+			s._clamp(me)
+			var vy: float = me.y - me.py
+			if absf(vy) > 0.02:
+				turns += 1 if vy * last < 0.0 else 0
+				last = vy
+		ok(me.tg != null and turns <= 3, "a troop walks around to an orc on the next road (%.1f S lower: %.0f s, %d turns)" % [dy, t, turns])
+
+
+## Event heroes with nobody to fight stand still, also right after a new hero came.
+func test_heroes_rest(B: Dictionary) -> void:
+	var s := BattleSim.new(B, 4)
+	s.heroes = [_def(B.heroes, "captain"), _def(B.heroes, "champion")]
+	s.start_castle(B.events.castle, 1)
+	s.spawn_timer = 1e9
+	s.heroes = s.heroes + [_def(B.heroes, "chaplain")]
+	s.castle_refresh()
+	for i in 150:
+		s.step(BattleSim.STEP)
+	var moved := 0.0
+	for i in 90:
+		s.step(BattleSim.STEP)
+		for u in s.units:
+			moved += Vector2(u.vx, u.vy).length() * BattleSim.STEP
+	ok(s.units.size() == 3 and moved < 0.05, "event heroes stand still at their places (%.2f S in 3 s)" % moved)
+
+
+## Towers stand beside the road, and the ring of a drum or a Frost spire covers a good part of it.
+func test_tower_by_road(B: Dictionary) -> void:
+	var worst := 1e9
+	var gap := 0.0
+	for m in range(1, 21):
+		for seed_v in 3:
+			var s := BattleSim.new(B, 300 + seed_v)
+			s.tower_defs = [_def(B.towers, "drum"), _def(B.towers, "frost"), _def(B.towers, "cannon")]
+			s.start_map(m)
+			for t in s.towers:
+				var near := 99.0
+				for y in int(B.lane.base_row):
+					for x in int(s.W):
+						if not s.is_high(x + 0.5, y + 0.5):
+							near = minf(near, Vector2(x + 0.5 - t.x, y + 0.5 - t.y).length())
+				gap = maxf(gap, near - float(t.r))
+				if t.def.role == "s":
+					worst = minf(worst, s._road_in(Vector2(t.x, t.y), float(t.def.range)) / (PI * pow(float(t.def.range), 2.0)))
+	ok(gap < 2.0, "every tower stands beside the road (%.1f S from it at most)" % gap)
+	ok(worst > 0.3, "auras cover the road (at least %.0f%% of the ring)" % (worst * 100.0))
 
 
 ## New troops and heroes come in below the screen edge on every layout, and can walk up.
@@ -1195,14 +1271,14 @@ func test_looks(B: Dictionary) -> void:
 			ok(k == "towers" or (Art.meta().poses.ids.has(d.id) and Art.meta().poses.ids[d.id].at.size() == _pictures(d.id)), "poses of " + d.id)
 
 
-## Seven poses, then four for each of its own attack moves (and three for the Captain's ability).
+## Seven poses, then four for each of its own attack moves (three for the Captain's ability, and one at rest).
 func _pictures(id: String) -> int:
 	if not Melee.UNITS.has(id):
 		return 7
 	var last := 0
 	for s in Melee.UNITS[id]:
 		last = maxi(last, int(s[1]) + 4)
-	return Melee.FIRST + last + (3 if id == "captain" else 0)
+	return Melee.rest(id) + 1 if Melee.rest(id) == Melee.FIRST + last + (3 if id == "captain" else 0) else -1
 
 
 ## The picture of the blow itself is on the screen when the clock says hit, and moves take turns.
@@ -1212,17 +1288,18 @@ func test_melee(B: Dictionary) -> void:
 	var foe := {"x": 0.0, "y": -1.0, "r": 0.5}
 	var cap := _def(B.heroes, "captain")
 	var u := {"def": cap, "cd": 0.8, "t": 0.05, "x": 0.0, "y": 0.0, "tg": foe}
-	var a := Melee.now(u, false, 0.0, 1.0)
+	var a := Melee.now(u, 0.0, 1.0)
 	ok(a.pose == Melee.FIRST + 1 and a.fx == "trail", "the sword comes forward before the hit")
 	u.t = 0.8
-	a = Melee.now(u, false, 0.0, 1.05)
+	a = Melee.now(u, 0.0, 1.05)
 	ok(a.pose == Melee.FIRST + 2 and a.step > 0.0, "the hit is seen at the hit")
 	u.t = 0.4
-	Melee.now(u, false, 0.0, 1.45)
+	Melee.now(u, 0.0, 1.45)
 	u.t = 0.01
-	a = Melee.now(u, false, 0.0, 1.84)
+	a = Melee.now(u, 0.0, 1.84)
 	ok(a.pose == Melee.FIRST + 6 and a.fx == "poke", "the second blow is a thrust")
-	ok(Melee.now(u, true, 0.0, 1.85).is_empty(), "nobody starts a blow while walking")
+	u.tg = null
+	ok(Melee.now(u, 0.0, 1.85).is_empty(), "nobody starts a blow without a target")
 	for id in BattleFx.EVOLVED:
 		ok(BattleFx.EVOLVED[id].size() == 6 and BattleFx.EVOLVED[id].all(func(p): return Art.meta().props.ids.has(p)), "evolved shots of " + id)
 
@@ -1686,15 +1763,40 @@ func test_road_torches(B: Dictionary) -> void:
 		ok(spots.all(func(p): return s.is_high(p.x, p.y)), "%s: road torches stay off the road" % id)
 
 
-## Banners of the bright maps: at every gate and the castle, never one over another.
-func test_banner_spots() -> void:
-	var far := Ground.banner_spots([[6.5, 7.2, false], [27.5, 7.2, true]], 34.0, 40.0)
-	ok(far.size() == 6, "two banners at each gate and two at the castle")
-	ok(far.filter(func(b): return b[3]).size() == 4, "a taken gate shows the player's banners")
-	var near := Ground.banner_spots([[2.4, 2.8, false], [9.0, 4.4, false], [15.6, 2.8, false]], 18.0, 30.0)
-	ok(near.size() == 6, "gates side by side share the banner between them (%d)" % near.size())
-	var mixed := Ground.banner_spots([[2.4, 2.8, true], [9.0, 4.4, false], [15.6, 2.8, false]], 18.0, 30.0)
-	ok(mixed.size() == 7 and absf(mixed[2][0] - mixed[1][0]) > 2.0, "banners of both sides stand apart")
+## Banners of the bright maps: at every gate and the castle, off the road and never one over another.
+func test_banner_spots(B: Dictionary) -> void:
+	for li in range(-1, B.layouts.size()):
+		for taken in 4:   # none, the first, all but the first, all
+			var s := BattleSim.new(B, 3)
+			s.force_layout = li
+			s.start_map(1 if li < 0 else 12)
+			var r := s.row(0)
+			var gates: Array = [[(float(r[0]) + float(r[1])) / 2.0, float(r[1]) - float(r[0]), taken == 3]]
+			if li >= 0:
+				gates = []
+				for g in s.layout.gates:
+					gates.append([float(g[0]), float(g[1]), taken == 3 or (taken == 1) == gates.is_empty() and taken > 0])
+			_check_banners(s, gates, "%s/%d" % [s.layout.get("id", "lane"), taken])
+	var s := BattleSim.new(B, 3)
+	var cc: Dictionary = B.events.castle.duplicate(true)
+	cc.merge(B.events.siege, true)
+	s.start_castle(cc, 1)
+	var gates: Array = s.layout.gates.map(func(g): return [float(g[0]), float(g[1]), false])
+	_check_banners(s, gates, "siege")
+
+
+func _check_banners(s: BattleSim, gates: Array, id: String) -> void:
+	var wall: float = float(s.cc.gate_y if s.mode == "castle" else s.field.base_row) + 0.4
+	var spots := Ground.banner_spots(s, gates, wall)
+	ok(spots.size() >= gates.size() + 3, "%s: banners at the gates and the castle (%d)" % [id, spots.size()])
+	ok(spots.filter(func(b): return absf(b[1] - wall) < 0.01 and b[3]).size() == 2, "%s: two banners at the castle" % id)
+	for g in gates:
+		ok(spots.any(func(b): return b[1] < wall - 1.0 and b[3] == g[2] and absf(b[0] - g[0]) < g[1] / 2.0 + 6.0), "%s: a gate shows whose it is" % id)
+	for i in spots.size():
+		var a := Rect2(Ground.BANNER_BOX.position + Vector2(spots[i][0], spots[i][1]), Ground.BANNER_BOX.size)
+		ok(not Ground._on_road(s, a), "%s: banner %d stands off the road" % [id, i])
+		for j in i:
+			ok(not a.intersects(Rect2(Ground.BANNER_BOX.position + Vector2(spots[j][0], spots[j][1]), a.size)), "%s: banners apart" % id)
 
 
 func _def(arr: Array, id: String) -> Dictionary:
