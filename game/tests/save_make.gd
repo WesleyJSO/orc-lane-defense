@@ -27,7 +27,12 @@ func _ready() -> void:
 			Events.pick_offer(Events.st.offer.ids[0])
 	if Events.build("hero"):
 		Events.pick_offer(Events.st.offer.ids[0])
+	for it in Events.shop_items():   # an x2 bought in this event: its discount on the x3 and x5 must stay
+		if str(it.id) == "ev_x2":
+			Game.bought_once.append("ev_x2_first")   # the promotion was used before: full price
+			Events.buy(it)
+	Game.diamonds = 4321   # the offer gave diamonds too
 	Game.save_game()
 	Events.save()
-	print("SAVE MADE map %d heroes %s towers %s event pads %s heroes %s" % [Game.map, Game.hero_owned, Game.tower_unlocked, Events.st.pads, Events.st.heroes])
+	print("SAVE MADE map %d heroes %s towers %s event pads %s heroes %s x%s" % [Game.map, Game.hero_owned, Game.tower_unlocked, Events.st.pads, Events.st.heroes, Events.offer_x("gold_x")])
 	get_tree().quit()

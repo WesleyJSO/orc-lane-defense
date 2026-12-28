@@ -3,10 +3,10 @@ extends RefCounted
 ## Pictures of the Warlord Hunt (HuntBattle): the lava crater, the boss in layers, the red areas of
 ## his big blow, falling armour, "Dodged!" and damage numbers. EventView (v below) calls sync() every
 ## frame, draw_under() before the units, draw_boss() in their order and draw_over() after them.
-## The pictures are baked by tools/art/bake_hunt.js.
+## The pictures are baked by tools/art/bake_hunt.js (bosses) and bake_places.js (crater, floor).
 
-const CRATER_TEX := preload("res://art/hunt_crater.png")
-const FLOOR_TEX := preload("res://art/hunt_floor.png")
+const CRATER_TEX := preload("res://art/hunt_crater.webp")
+const FLOOR_TEX := preload("res://art/hunt_floor.webp")
 const BOSSES := preload("res://art/hunt_bosses.png")
 const CRATER := Rect2(-5.0, -4.0, 28.0, 29.0)   # what the crater picture covers, in S
 const FLOOR_S := 14.4        # side of the floor picture in S; its floor has the radius FLOOR_R

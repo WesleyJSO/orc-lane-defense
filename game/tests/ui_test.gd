@@ -244,8 +244,12 @@ func _ready() -> void:
 	var bonus_before := Game.owned_bonus()
 	var warden: Dictionary = Game.hero_def("warden")
 	ok(not warden.is_empty() and Game.is_hero(warden) and not Game.owns(warden), "Warden is a hero, locked")
-	ok(not Game.unlock_warden(), "Warden needs 10 Sigils")
-	Game.sigils = 10
+	Game.sigils = 39
+	main._squad_popup(warden)
+	ok(_buttons(main.popup).any(func(b): return b.disabled and b.find_children("*", "Label", true, false).any(func(l): return l.text == "40")), "the Warden's button is off with 39 Sigils and says 40")
+	main._close_popup()
+	ok(not Game.unlock_warden() and Game.sigils == 39, "Warden needs 40 Sigils")
+	Game.sigils = 40
 	ok(Game.buy_squad(warden) and Game.owns(warden) and Game.sigils == 0, "Warden unlocked with Sigils, not diamonds")
 	ok(Game.owned_bonus() > bonus_before, "owning a hero raises the owned bonus")
 	ok(Game.heroes_in_battle().size() == 4 and not Game.toggle_select(warden), "Warden takes a 4th spot")
@@ -264,6 +268,7 @@ func _ready() -> void:
 	for t in main.battle.sim.towers:
 		ok(main.battle.sim.is_high(t.x, t.y), "tower on high ground")
 	ok(main.boost_btn.visible or Game.boost_left() > 0, "boost button shows after opening")
+	await _hud_test(main)
 	for t in ["army", "heroes", "prestige", "towers", "shop"]:
 		main._on_tab(t)
 		await get_tree().process_frame
@@ -641,6 +646,8 @@ func _ready() -> void:
 		if it.id == "ev_drums":
 			drums = it
 	ok(Events.buy(drums) and Events.drums_left() > 3000 and Game.diamonds == 1000 - int(drums.cost_diamonds), "War Drums bought with diamonds")
+	var gems_full := Game.diamonds
+	ok(Events.drums_full(drums) and not Events.buy(drums) and Game.diamonds == gems_full, "War Drums at the 4 h limit: refused, no diamonds taken (Wesley 2026-12-28)")
 	# first castle visit after the app was away: the gold paid meanwhile shows on the card, never +0
 	# (Wesley saw "+0" on 0.19.11)
 	var away_g: float = maxf(5000.0, Events.away_card_min() * 2.0)
@@ -761,12 +768,19 @@ func _ready() -> void:
 	main.open_events()
 	await get_tree().process_frame
 	ok(not main.event_ui.tab_btns.fire.visible, "Castle Siege has no bonfire tab")
+	ok(main.event_ui.chips.size() == 4 and main.event_ui.chips[3].get_child_count() > 0, "event top shows gold, diamonds, Prestige currency and Sigils")
 	main.event_ui.close()
 	await get_tree().process_frame
 	Events.test_event("horde")
 	Events.tick()
 	ok(Events.st.id == "test", "test event is not replaced by the schedule")
 	ok(Events.board.size() == 30 and Events.my_rank > 0, "test event: made-up ranking with the player in it (%d rows)" % Events.board.size())
+	Events.st.bought["ev_x5"] = 1
+	Events._test_board_at = -INF
+	Events.tick()
+	var mine_row: Dictionary = Events.board[Events.my_rank - 1]
+	ok(mine_row.get("crown", false) and Events.board.filter(func(e): return e.crown).size() == 2, "x5 crown on the own row of the test ranking, and on one made-up player")
+	Events.st.bought.erase("ev_x5")
 	# Warlord Hunt: its three upgrades sit above the rows, cost event gold and go back with a Prestige
 	Events.test_event("hunt")
 	main.open_events()
@@ -993,6 +1007,32 @@ func _ready() -> void:
 	Game.setup_sim(main.battle.sim)
 	main._on_tab("army")
 	await get_tree().process_frame
+	# diamonds: maps 10, 20, 30... pay 5 in every run, 10 while gold x2 runs; 25 more the first time
+	var gems_was := Game.diamonds
+	var best_was := Game.best_map
+	var boost_was := Game.boost_until
+	var map_now := Game.map
+	Game.best_map = 40
+	Game.map = 9
+	Game.boost_until = 0.0
+	Game.map_cleared()
+	ok(Game.diamonds == gems_was and Game.pays_diamonds(Game.map), "map 9 pays no diamonds, 10 does")
+	Game.map_cleared()
+	ok(Game.diamonds == gems_was + 5 and Game.map == 11 and Game.best_map == 40, "map 10 pays 5 diamonds again after a Prestige")
+	Game.map = 20
+	Game.boost_until = Game.now() + 600.0
+	Game.map_cleared()
+	ok(Game.diamonds == gems_was + 15, "10 diamonds while gold x2 runs")
+	main.boost_ui.open()
+	ok(main.popup.find_children("*", "Label", true, false).any(func(l): return l.text == tr("While it runs, maps 10, 20, 30... give %d diamonds instead of %d.") % [10, 5]), "the gold x2 card says so")
+	main._close_popup()
+	Game.map = 40
+	Game.map_cleared()
+	ok(Game.diamonds == gems_was + 25 + int(Game.B.diamonds.level_up) and Game.best_map == 41, "a new map 40: 25 more, not doubled")
+	Game.diamonds = gems_was
+	Game.best_map = best_was
+	Game.boost_until = boost_was
+	Game.map = map_now
 	# gold chests: the record of the average income, so they only rise until a Prestige
 	var chest := {"gold_minutes": 60}
 	var gold_was := Game.gold
@@ -1088,13 +1128,17 @@ func _ready() -> void:
 	_buttons(main.popup)[0].emit_signal("pressed")
 	ok(main.popup == null and main.battle.sim.state == "running", "Retry starts the map again")
 	# every layout runs and draws in the real scene
-	for i in Game.B.layouts.size():
+	for i in BattleSim.layouts().size():
 		main.battle.sim.force_layout = i
 		main.battle.start()
-		for k in 10:
+		for k in 4:
 			await get_tree().process_frame
-		ok(main.battle.sim.layout.id == Game.B.layouts[i].id and main.battle.sim.units.size() > 0, "layout %s runs" % Game.B.layouts[i].id)
-	for lk in Looks.ORDER:
+		ok(main.battle.sim.layout.id == BattleSim.layouts()[i].id and main.battle.sim.units.size() > 0, "layout %s runs" % BattleSim.layouts()[i].id)
+	var looks: Array = []
+	for place in Looks.ORDER:
+		for sky in ["clear"] + Looks.SKIES[place]:
+			looks.append_array(["%s-day-%s" % [place, sky], "%s-night-%s" % [place, sky]])
+	for lk in looks:
 		main.battle.force_look = lk
 		for k in 3:
 			await get_tree().process_frame
@@ -1103,6 +1147,19 @@ func _ready() -> void:
 	main.battle.sim.force_layout = -1
 	main.battle.start()
 	ok(main.battle.sim.layout.get("id", "") == main.battle.sim.layout_for(main.battle.sim.map_index).get("id", ""), "back to the map's own layout")
+	# the next map is drawn during the battle: it opens complete, without the dark of an unfinished one
+	var gr: Ground = main.battle.ground
+	for k in 600:
+		await get_tree().process_frame
+		if gr._ahead <= 0.0 and gr._next.ready_now() and gr._next_sheet == "" and not gr._veil.visible:
+			break
+	var ahead := gr._next
+	Game.map += 1
+	main.battle.start()
+	main.battle._sync_ground()
+	ok(gr._ground == ahead and gr._ground.ready_now() and not gr._veil.visible, "the next map opens complete")
+	Game.map -= 1
+	main.battle.start()
 	await test_chat(main)
 	Game.reset()
 	print("UI TEST %s (%d failed)" % ["PASSED" if fails == 0 else "FAILED", fails])
@@ -1177,7 +1234,7 @@ func test_chat(main: Control) -> void:
 	Chat.mentions = 0
 	dock._sync()
 	ok(not dock.dot.visible, "bubble: no dot without news")
-	var plate_sb: StyleBoxFlat = main.gem_lbl.get_parent().get_parent().get_theme_stylebox("panel")
+	var plate_sb: StyleBoxFlat = main.gold_lbl.get_parent().get_parent().get_theme_stylebox("panel")   # also while gold is x2
 	ok(plate_sb.bg_color.a <= 0.45, "top boxes are see-through")
 	Chat.set_minimized(false)
 	ok(dock.bar.visible and not dock.bubble.visible, "un-minimised shows the bar again")
@@ -1287,13 +1344,20 @@ func _event_shop_test(main: Control) -> void:
 	Events.st.bought = {}
 	# promotion: the first x2 for less, once per player; no dearer gold offer beside it
 	var x2 := _shop_item("ev_x2")
+	Events.st.start = Events.now() - 23.0 * 3600.0
 	var log0: Array = Game.spend_log.duplicate()
 	Game.bought_once.erase("ev_x2_first")
 	ok(Events.promo(x2) and Events.price(x2) == 2.99 and not Events.can_buy(_shop_item("ev_x2g")), "first x2 on promotion, the gold offer waits")
 	main.event_ui._offer_card(x2)
+	ok(main.popup.find_children("*", "Label", true, false).any(func(l): return l.text == tr("Only in the first %d hours of the event.") % 24), "the promotion says it is for the first 24 hours")
 	main._close_popup()
+	Events.st.start = Events.now() - 25.0 * 3600.0
+	ok(not Events.promo(x2) and Events.price(x2) == 9.99 and Events.can_buy(_shop_item("ev_x2g")), "after 24 hours: normal price, the gold offer is back")
+	main.event_ui._bought_offer(x2, 2.99)
+	ok(Events.bought("ev_x2") == 0, "a card with the old promotion price buys nothing")
+	Events.st.start = Events.now() - 23.0 * 3600.0
 	ok(Events.buy(x2) and is_equal_approx(float(Game.spend_log[-1][1]), 2.99) and Events.offer_x("sigil_x") == 2.0, "the promotion gives the whole x2 offer")
-	ok(Events.price(_shop_item("ev_x3")) == 28.99 and Events.price(_shop_item("ev_x5")) == 68.99, "an x2 from the promotion takes little off the bigger ones")
+	ok(Events.price(_shop_item("ev_x3")) == 29.99 and Events.price(_shop_item("ev_x5")) == 69.99 and Events.upgrade_from(_shop_item("ev_x3")).is_empty(), "no discount after an x2 from the promotion")
 	Events.st.bought = {}
 	ok(not Events.promo(x2) and Events.price(x2) == 9.99 and Events.can_buy(_shop_item("ev_x2g")), "the next event has the full price again")
 	Game.spend_log = log0
@@ -1314,7 +1378,7 @@ func _event_shop_test(main: Control) -> void:
 	Events.st.top = 30
 	Events.st.best = 3000
 	var crests := Events.rebuild_gain()
-	ok(["ev_x2", "ev_x3", "ev_x5"].map(func(id): return Events.price(_shop_item(id))) == [6.99, 26.99, 66.99], "discounts for the gold offer")
+	ok(_prices(["ev_x2", "ev_x3", "ev_x5"], [6.99, 25.99, 65.99]), "discounts for the gold offer")
 	ok(Events.offer_x("crest_x") == 1.0 and not Events.buy(_shop_item("ev_x2g")), "Gold offer: once, no Crests")
 	Events.st.claimed = [2]   # an activity with Sigils claimed before the offer
 	var s1 := Game.sigils
@@ -1325,16 +1389,20 @@ func _event_shop_test(main: Control) -> void:
 	var txt := ""
 	for l in main.popup.find_children("*", "Label", true, false):
 		txt += l.text + "\n"
-	ok(txt.contains(tr("The %s takes the place of the %s. They do not add up.") % ["x5", "x3"]) and txt.contains(tr("Discount for having the %s") % "x3") and txt.contains("-28%"), "the card says why it is cheaper and that offers do not add up")
+	ok(txt.contains(tr("The %s takes the place of the %s. They do not add up.") % ["x5", "x3"]) and txt.contains(tr("Discount for having the %s") % "x3") and txt.contains("-%d%%" % roundi((1.0 - Events.price(_shop_item("ev_x5")) / 69.99) * 100.0)), "the card says why it is cheaper and that offers do not add up")
 	main._close_popup()
-	ok(Events.price(_shop_item("ev_x5")) == 49.99, "discount for the x3")
-	Events.st.bought = {"ev_x2": 1}
-	ok(Events.price(_shop_item("ev_x3")) == 23.99 and Events.price(_shop_item("ev_x5")) == 63.99, "discounts for the x2")
-	# buying step by step always costs more than the bigger offer at once
-	for path in [["ev_x2g", "ev_x2"], ["ev_x2g", "ev_x3"], ["ev_x2g", "ev_x5"], ["ev_x2_first", "ev_x3"], ["ev_x2_first", "ev_x5"], ["ev_x2", "ev_x3"], ["ev_x2", "ev_x5"], ["ev_x3", "ev_x5"]]:
-		var last := _shop_item(path[1])
-		var before: float = float(x2.first_usd) if path[0] == "ev_x2_first" else float(_shop_item(path[0]).usd)
-		ok(before + float(last.from_usd[path[0]]) > float(last.usd) and float(last.usd) - float(last.from_usd[path[0]]) < before, "step by step costs more: %s" % [path])
+	# every way of buying (prices approved by Wesley, 2026-12-28): never more off than was paid before, and
+	# steps always cost more than the bigger offer at once. [offers owned, paid for them, x3, x5]
+	for w in [[["ev_x2"], 9.99, 20.99, 60.99], [["ev_x2g"], 4.99, 25.99, 65.99], [["ev_x2g", "ev_x2"], 11.98, 20.99, 60.99], [["ev_x2", "ev_x2_first"], 2.99, 29.99, 69.99],
+			[["ev_x3"], 29.99, 0.0, 41.99], [["ev_x2", "ev_x3"], 30.98, 0.0, 41.99], [["ev_x2g", "ev_x3"], 30.98, 0.0, 41.99], [["ev_x2", "ev_x2_first", "ev_x3"], 32.98, 0.0, 41.99]]:
+		Events.st.bought = {}
+		for id in w[0]:
+			Events.st.bought[id] = 1
+		for k in 2:
+			var big := _shop_item(["ev_x3", "ev_x5"][k])
+			if w[2 + k] > 0.0:
+				var now_usd := Events.price(big)
+				ok(is_equal_approx(now_usd, w[2 + k]) and float(big.usd) - now_usd < w[1] and w[1] + now_usd > float(big.usd), "%s after %s costs %.2f" % [big.id, w[0], w[2 + k]])
 	Events.st.bought = {"ev_x2g": 1, "ev_x3": 1}
 	ok(not Events.has_crown() and Events.buy(_shop_item("ev_x5")) and Events.has_crown() and Events._tag().ends_with("+"), "Supreme offer gives the crown")
 	ok(Events.result_reward({"rank": 1, "score": 3000, "sigil_x": 5.0}).sigils == 100 and Events.result_reward({"rank": 1, "score": 3000}).sigils == 20, "first place: 100 Sigils with x5, 20 without")
@@ -1347,6 +1415,15 @@ func _event_shop_test(main: Control) -> void:
 	Events.st.best_rate = 20.0
 	Events.st.gold = 0.0
 	ok(Events.skips_open() and Events.buy(_shop_item("ev_skip2")) and is_equal_approx(float(Events.st.gold), 20.0 * 7200.0 * Events.lasting_gold_mult()), "2 h skip pays 2 h of the best rate")
+	# away: War chest and the offer count, the short boosts do not
+	var ups0: Dictionary = Events.st.ups.duplicate()
+	Events.st.ups["chest"] = 2
+	Events.st.gold = 0.0
+	Events.st.last = Events.now() - 3600.0
+	var away_g := Events.apply_offline()
+	var away_x := (1.0 + Events.up_value("chest")) * Events.offer_x("gold_x")
+	ok(Events.up_value("chest") > 0.0 and Events.offer_x("gold_x") == 5.0 and absf(away_g / (10.0 * float(Events.cfg().offline_eff) * 3600.0 * away_x) - 1.0) < 0.01, "gold while away counts War chest and the offer (%.0f)" % away_g)
+	Events.st.ups = ups0
 	# boosts: the bigger one runs first, no paid minute is lost
 	Game.diamonds = 1000
 	var lasting := Events.lasting_gold_mult()
@@ -1449,7 +1526,7 @@ func _xs(on: Node) -> Array:
 ## The visible xN of the event's counters. The victory band of a level won meanwhile has its own.
 func _hud_xs(ui: Control) -> Array:
 	var bands: Array = ui.stage.find_children("*", "ResultBand", true, false)
-	return ui.stage.find_children("*", "Label", true, false).filter(func(l):
+	return (ui.stage.find_children("*", "Label", true, false) + ui.money_row.find_children("*", "Label", true, false)).filter(func(l):
 		return l.has_meta("glow_x") and l.visible and not l.is_queued_for_deletion() and not bands.any(func(b): return b.is_ancestor_of(l))).map(func(l): return l.text)
 
 
@@ -1470,6 +1547,14 @@ func _through_card(main: Control, what: String) -> Array:
 			break
 	ok(not is_instance_valid(card), "%s: Continue closes the card" % what)
 	return texts
+
+
+## Closes the full-screen celebration.
+func _end_party(main: Control) -> void:
+	main._party.leave()
+	main._party.t = 99.0
+	for i in 2:
+		await get_tree().process_frame
 
 
 ## Lets every effect on the screen run out.
@@ -1536,6 +1621,7 @@ func _celebrations_test(main: Control) -> void:
 		var item: Dictionary = Game.B.shop.filter(func(x): return x.id == id)[0]
 		Game.bought_once.erase(id)
 		var g0 := Game.diamonds
+		main.counters.still()   # the tests before set amounts by hand
 		main._buy_item(item)
 		main._process(0.0)
 		if id == "d_small":
@@ -1545,7 +1631,7 @@ func _celebrations_test(main: Control) -> void:
 		await _through_card(main, id)
 		await _end_fx(main)
 		if id == "d_small":
-			await get_tree().create_timer(1.2).timeout
+			await get_tree().create_timer(1.8).timeout
 			main._process(0.0)
 			ok(main.gem_lbl.text == Game.grouped(Game.diamonds), "then it shows them all")
 		if id == "starter":
@@ -1560,13 +1646,16 @@ func _celebrations_test(main: Control) -> void:
 	# a card closed by something else leaves nothing waiting
 	main._buy_item(Game.B.shop.filter(func(x): return x.id == "d_small")[0])
 	main._close_popup()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	ok(main.thanks.gem_lag == 0, "card closed early: the counter is right")
+	await get_tree().create_timer(1.8).timeout
+	ok(main.gem_lbl.text == Game.grouped(Game.diamonds), "card closed early: the counter is right")
+	await _counters_test(main)
 	# offer packs: hero, tower and Sigils
 	for k in ["hero", "tower", ""]:
 		main.thanks.pack({"name": "Test", "look": "lux", "unit": {"hero": "oracle", "tower": "cannon", "": ""}[k], "kind": k, "gets": [["sigil", "+5"], ["diamond", "+200", ["a", "b"]]], "sigils": 5})
 		await _through_card(main, "pack " + k)
+		if k != "":
+			ok(main.celebrating() and main._party._rows.size() == 3, "pack %s: the unit is shown over the whole screen" % k)
+			await _end_party(main)
 		ok(main.thanks.new_tab == {"hero": "heroes", "tower": "towers", "": "heroes"}[k], "the tab of what was bought shines")
 		await _end_fx(main)
 	main._on_tab("heroes")
@@ -1583,10 +1672,11 @@ func _celebrations_test(main: Control) -> void:
 	ok(main.popup != null and not main.popup is ThanksCard, "the track opens after the card")
 	await _end_fx(main)
 	main._process(0.3)
-	ok(main.pass_dot.get_parent().has_meta("glow_lit"), "the pass icon shines while the pass is valid")
+	ok(main.pass_dot.get_parent().has_meta("glow_rim"), "the pass icon has a golden rim while the pass is valid")
+	ok(main.pass_dot.get_index() == main.pass_dot.get_parent().get_child_count() - 1, "with the red dot above the gold")
 	Game.hero_pass.bought = was.pass
 	main._process(0.3)
-	ok(main.pass_dot.get_parent().has_meta("glow_lit") == was.pass, "and stops with it")
+	ok(main.pass_dot.get_parent().has_meta("glow_rim") == was.pass, "and stops with it")
 	main._close_popup()
 	Game.diamonds = was.gems
 	Game.sigils = was.sig
@@ -1599,6 +1689,91 @@ func _celebrations_test(main: Control) -> void:
 	Game.spend_log = was.log
 	Game.name_tickets = was.tickets
 	main._on_tab("army")
+
+
+## Earned: flies to the counter and is counted when it lands. Spent: runs down with "-N". Any resource.
+func _counters_test(main: Control) -> void:
+	var c: Counters = main.counters
+	for r in [["diamond", main.gem_lbl, "diamonds"], ["sigil", main.sigil_lbl, "sigils"], ["glory", main.glory_lbl, "points"]]:
+		var had: int = Game.get(r[2])
+		c.still()
+		await _end_fx(main)
+		Game.set(r[2], had + 40)
+		main._process(0.0)
+		ok(r[1].text == Game.grouped(had) and main.get_children().any(func(x): return x is Sparkle), "%s earned: icons on their way, the counter waits" % r[0])
+		for i in 40:
+			main._process(0.05)
+		ok(r[1].text == Game.grouped(had + 40), "%s: counted when they land" % r[0])
+		Game.set(r[2], had)
+		main._process(0.0)
+		ok(r[1].text == Game.grouped(had + 40) and c._row(r[0]).minus == 40.0, "%s spent: the counter starts to run down" % r[0])
+		for i in 40:
+			main._process(0.05)
+		ok(r[1].text == Game.grouped(had) and c._row(r[0]).minus == 0.0 and r[1].self_modulate == Color.WHITE, "%s: down to the new amount" % r[0])
+	await _end_fx(main)
+	# gold: a hold on a buy button pays many times a second, with one "-N" and no new nodes
+	var gold := Game.gold
+	Game.gold = 100000.0
+	c.still()
+	var nodes := main.get_child_count()
+	for i in 30:
+		Game.gold -= 100.0
+		main._process(0.03)
+	ok(main.get_child_count() == nodes and c._row("gold").minus > 2500.0, "gold by holding: one running total, nothing piles up")
+	Game.gold += 50000.0
+	main._process(0.0)
+	ok(main.get_child_count() == nodes, "gold coming in has no effect of its own")
+	Game.gold = gold
+	c.still()
+	# a troop's tenth diamond level and a new troop: the whole screen, like a star
+	var t: Dictionary = Game.troop_def(Game.owned_troops[0])
+	var ranks: Dictionary = Game.troop_ranks.duplicate()
+	var gems := Game.diamonds
+	Game.diamonds = 100000
+	Game.troop_ranks[t.id] = 8
+	main._on_tab("army")
+	main._troop_popup(t)
+	await get_tree().process_frame
+	var buy: Button = _buttons(main.popup).filter(func(b): return b.find_children("*", "Label", true, false).any(func(l): return l.text == str(Game.rank_cost(t.id))))[0]
+	buy.pressed.emit()
+	ok(Game.troop_rank(t.id) == 9 and not main.get_children().any(func(x): return x is StarParty), "diamond level 9: only the short shine")
+	buy.pressed.emit()
+	var parties: Array = main.get_children().filter(func(x): return x is StarParty)
+	ok(Game.troop_rank(t.id) == 10 and parties.size() == 1 and parties[0]._rows.size() == 3 and parties[0]._rows[0][3] == 20, "diamond level 10: the whole screen, damage +20%")
+	parties[0].t = 4.5
+	await get_tree().process_frame
+	parties[0].leave()
+	parties[0].t = 9.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ok(main.popup != null and not main.get_children().any(func(x): return x is StarParty), "then back on the troop's card")
+	main._close_popup()
+	var fresh: StarParty = main._celebrate(StarParty.for_new_troop(main, t))
+	ok(fresh._rows.size() == 3 and fresh.mark == "", "a new troop: its numbers, no stars")
+	fresh.queue_free()
+	# a hero, a tower and the Warden: bought in their card, shown over the whole screen, then the card
+	var had := [Game.hero_owned.duplicate(), Game.tower_unlocked.duplicate(), Game.hero_selected.duplicate(), Game.tower_selected.duplicate(), Game.sigils]
+	Game.sigils = 1000
+	for d in [Game.hero_def("oracle"), Game.B.towers.filter(func(x): return x.id == "drum")[0], Game.hero_def("warden")]:
+		Game.hero_owned.erase(d.id)
+		Game.tower_unlocked.erase(d.id)
+		main._squad_popup(d)
+		main._unlock_button(d).pressed.emit()
+		ok(Game.owns(d) and main.celebrating() and main._party._rows.size() >= 2, "%s unlocked: the whole screen, with its numbers" % d.id)
+		await _end_party(main)
+		ok(not main.celebrating() and main.popup != null and not (main.popup.find_children("*", "UnitIcon", true, false)[0] as UnitIcon).locked, "%s: then its card, unlocked" % d.id)
+		main._close_popup()
+	Game.hero_owned = had[0]
+	Game.tower_unlocked = had[1]
+	Game.hero_selected = had[2]
+	Game.tower_selected = had[3]
+	Game.sigils = had[4]
+	Game.troop_ranks = ranks
+	Game.diamonds = gems
+	Game.setup_sim(main.battle.sim)
+	main._on_tab("shop")
+	c.still()
+	await _end_fx(main)
 
 
 ## The golden xN of the event offers, on all that is multiplied and only there.
@@ -1630,7 +1805,8 @@ func _event_thanks_test(main: Control) -> void:
 		await _end_fx(main)
 		ui._update()
 		var shown := _hud_xs(ui)
-		ok(shown == ([x] if id == "ev_x2g" else [x, x, x]), "%s: golden %s where it multiplies %s" % [id, x, shown])
+		ok(ui.chips.all(func(c): return (c.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a <= 0.45), "%s: the golden boxes stay see-through" % id)
+		ok(shown == ([x] if id == "ev_x2g" else [x, x, x, x]), "%s: golden %s where it multiplies %s" % [id, x, shown])
 		ui.tab = "ranking"
 		ui.refresh()
 		await get_tree().process_frame
@@ -1671,6 +1847,42 @@ func _event_thanks_test(main: Control) -> void:
 	Game.sigils = sig
 	ui._update()
 	ok(_hud_xs(ui).is_empty(), "the gold goes when the offer is over")
+
+
+## The battle screen (Wesley, 2026-12-28): the order of the buttons, the moneys on every tab, the orcs
+## still to come, and no tower behind a button.
+func _hud_test(main: Control) -> void:
+	var right: Array = [main.missions_dot.get_parent(), main.daily_dot.get_parent(), main.pass_dot.get_parent(), main.offers_ui.btn]
+	for i in right.size() - 1:
+		ok(right[i].get_rect().end.y <= right[i + 1].position.y, "right side, button %d above the next" % i)
+	ok(main.boost_btn.get_rect().end.y <= main.event_btn.position.y and is_equal_approx(main.event_btn.position.y, main.offers_ui.btn.position.y), "boost above the event button, which is level with the offer")
+	main.event_btn.set_time("21:00:27")
+	ok(main.event_btn.size.y > main.event_btn.size.x and main.event_btn.time_lbl.is_visible_in_tree(), "with a time: taller than wide, the time in it")
+	main.event_btn.set_time("")
+	ok(main.event_btn.size.y == main.event_btn.size.x, "without a time: a square")
+	for t in ["army", "heroes", "prestige", "towers", "shop"]:
+		main._on_tab(t)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		ok([main.gem_lbl, main.glory_lbl, main.sigil_lbl].all(func(l): return l.is_visible_in_tree()), "tab %s: diamonds, Glory and Sigils in view" % t)
+		ok(main.head_box.get_combined_minimum_size().x <= main.size.x, "tab %s: the row fits" % t)
+	main._on_tab("army")
+	var s: BattleSim = main.battle.sim
+	s.spawned = 5
+	s.escaped = 2
+	ok(s.orcs_to_come() == s.kill_target - 3, "orcs to come: one that reached the base is replaced")
+	s.spawned = s.kill_target + 2
+	main._process(0.0)
+	ok(main.orcs_lbl.text == "0", "0 when all are in the battle")
+	main.battle.start()
+	ok(s.covered.size() == main.battle.hud.size(), "the battle knows where the buttons are")
+	for m in range(1, 61):
+		s.start_map(m)
+		for t in s.towers:
+			var hid := s.covered.any(func(c: Rect2) -> bool: return c.has_point(Vector2(t.x, t.y)))
+			if hid:
+				ok(false, "map %d: a tower behind a button" % m)
+	main.battle.start()
 
 
 func _hero_pass_test(main: Control) -> void:
@@ -1941,3 +2153,7 @@ func _pack_buy_test(main: Control) -> void:
 	Game.diamonds = kept.dm
 	Game.boost_until = kept.bu
 	Game.bought_once = kept.bo
+
+
+func _prices(ids: Array, usd: Array) -> bool:
+	return range(ids.size()).all(func(i): return is_equal_approx(Events.price(_shop_item(ids[i])), usd[i]))

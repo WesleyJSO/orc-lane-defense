@@ -159,8 +159,9 @@ func _test_board() -> void:
 	for k in 29:
 		var pace := 0.35 + 1.5 * fposmod(sin(float(k) * 12.9898) * 43758.5453, 1.0)   # fixed per player
 		var s := int(100.0 + (float(mine) - 100.0) * pace + age / 60.0 * pace)
-		rows["test%02d" % k] = {"n": "Test %02d" % (k + 1), "s": s, "t": float(k)}
-	rows[Chat.uid] = {"n": Chat.my_name, "s": mine, "t": 1e12}
+		# one made-up player has the x5 crown, to see how others show it
+		rows["test%02d" % k] = {"n": "Test %02d" % (k + 1), "s": s, "t": float(k), "g": "t+" if k == 3 else "t"}
+	rows[Chat.uid] = {"n": Chat.my_name, "s": mine, "t": 1e12, "g": _tag()}   # own crown too (Wesley 2026-12-28)
 	_rows = rows
 	_show_rows()
 	_test_made = board
@@ -188,7 +189,7 @@ func _archive() -> void:
 	if (st.room != "" or score() > 100) and not st.get("test", false):
 		results.append({"id": st.id, "type": st.type, "score": score(), "room": st.room, "rank": -1 if st.room != "" else 0,
 			"claimed": false, "until": float(st.end) + float(cfg().reward_days) * 86400.0, "relaxed": st.relaxed,
-			"sigil_x": offer_x("sigil_x")})
+			"sigil_x": offer_x("sigil_x"), "crown": has_crown()})
 		history.append({"id": st.id, "rank": -1, "secs": float(st.secs)})
 		while history.size() > 4:
 			history.pop_front()
@@ -246,7 +247,7 @@ func apply_offline() -> float:
 	st.last = now()
 	if away < 60.0:
 		return 0.0
-	var got := float(st.rate) * offer_x("gold_x") * float(cfg().offline_eff) * away
+	var got := float(st.rate) * lasting_gold_mult() * float(cfg().offline_eff) * away
 	if got >= 1.0:
 		st.gold = float(st.gold) + got
 		save()
@@ -575,7 +576,7 @@ func gold_mult() -> float:
 	return lasting_gold_mult() * boost_x()
 
 
-## Without the short diamond boosts: War chest and the offer. Time skips and chests use this one.
+## Without the short diamond boosts: War chest and the offer. Time skips, chests and gold earned while away use this one.
 func lasting_gold_mult() -> float:
 	return (1.0 + up_value("chest")) * offer_x("gold_x")
 
@@ -634,6 +635,12 @@ func _add_boost(x: int, secs: float) -> void:
 
 func speed_mult() -> float:
 	return float(cfg().drums_mult) if drums_left() > 0 else 1.0
+
+
+## Speed boost at its limit: buying it again would pay for time that is cut off (Wesley 2026-12-28:
+## refuse and say so). Like the main game's ad boost, the whole time must still fit.
+func drums_full(it: Dictionary) -> bool:
+	return it.has("drums_s") and not st.is_empty() and drums_left() + float(it.drums_s) > float(cfg().drums_max_s) + 1.0
 
 
 func drums_left() -> float:
@@ -857,28 +864,29 @@ func ads_left(it: Dictionary) -> int:
 	return int(it.day_limit) - int(st.ads)
 
 
-## One-time promotion: the first purchase of an offer with first_usd costs that, once per player
-## (Wesley, 2026-12-24). The real store needs its own product for it.
+## Promotion: the first purchase of an offer with first_usd costs that, once per player and only in the
+## first hours of the event (Wesley, 2026-12-28). The real store needs its own product for it.
 func promo(it: Dictionary) -> bool:
-	return it.has("first_usd") and not Game.bought_once.has(str(it.id) + "_first")
+	return it.has("first_usd") and not Game.bought_once.has(str(it.id) + "_first") and promo_left(it) > 0.0
 
 
-## The smaller offer of this event that makes this one cheaper, {} = none. Never on top of the promotion.
+func promo_left(it: Dictionary) -> float:
+	return maxf(0.0, float(st.start) + float(it.first_hours) * 3600.0 - now())
+
+
+## The smaller offer of this event that makes this one cheaper, {} = none: never on top of the promotion
+## nor after an x2 bought on it.
 func upgrade_from(it: Dictionary) -> Dictionary:
 	var own := top_offer()
-	return own if not own.is_empty() and not promo(it) and it.get("from_usd", {}).has(_paid_key(own)) else {}
-
-
-## Key of an offer the player has, in from_usd: the x2 bought on promotion takes less off.
-func _paid_key(own: Dictionary) -> String:
-	var first := str(own.id) + "_first"
-	return first if bought(first) > 0 else str(own.id)
+	if own.is_empty() or promo(it) or bought(str(own.id) + "_first") > 0 or not it.get("from_usd", {}).has(str(own.id)):
+		return {}
+	return own
 
 
 func price(it: Dictionary) -> float:
 	var own := upgrade_from(it)
 	if not own.is_empty():
-		return float(it.from_usd[_paid_key(own)])
+		return float(it.from_usd[str(own.id)])
 	return float(it.first_usd if promo(it) else it.get("usd", 0.0))
 
 
@@ -893,6 +901,8 @@ func can_buy(it: Dictionary, check_gems := true) -> bool:
 			if promo(o) and float(o.usd) > float(it.usd) and price(o) <= price(it):
 				return false
 	if it.has("skip_h") and not skips_open():
+		return false
+	if drums_full(it):
 		return false
 	if it.has("day_limit") and ads_left(it) <= 0:
 		return false
@@ -911,7 +921,7 @@ func buy(it: Dictionary) -> bool:
 	Game.record_spend(price(it))
 	if promo(it):
 		Game.bought_once.append(str(it.id) + "_first")
-		st.bought[str(it.id) + "_first"] = 1
+		st.bought[str(it.id) + "_first"] = 1   # this event: no discount on the bigger ones
 	var sigils_before := offer_x("sigil_x")
 	st.bought[it.id] = bought(it.id) + 1
 	if it.get("ad", false):

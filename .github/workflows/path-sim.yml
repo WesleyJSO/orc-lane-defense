@@ -1,0 +1,37 @@
+# How hard is each of the 90 paths (game/tools/path_sim.gd)? The same army on the same map number, 10 machines.
+# Result: the lines "PATH ..." in the job logs. Runs when the paths change, or by hand.
+name: path-sim
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [game/data/layouts.json, game/tools/path_sim.gd, .github/workflows/path-sim.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GODOT: 4.8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/godot-editor
+          key: godot-editor-${{ env.GODOT }}-stable
+      - run: |
+          if [ ! -f ~/godot-editor/godot ]; then
+            mkdir -p ~/godot-editor && (cd ~/godot-editor && gh release download $GODOT-stable --repo godotengine/godot-builds -p "Godot_v$GODOT-stable_linux.x86_64.zip" && unzip -q *.zip && mv Godot_v$GODOT-stable_linux.x86_64 godot && rm -f *.zip)
+          fi
+          G=~/godot-editor/godot; cd game
+          $G --headless --import > /dev/null 2>&1 || true
+          for a in "12 3 8 0" "12 3 8 1" "12 4 8 0" "12 4 8 1"; do
+            set -- $a
+            timeout 1500 $G --headless --script res://tools/path_sim.gd -- $1 $2 $3 $((${{ matrix.part }} + 10 * $4))/20 2>&1 | grep -E "^PATH|SCRIPT ERROR" | sed "s/^/L$2 /" > /tmp/p$2$4.log &
+          done
+          wait; cat /tmp/p*.log

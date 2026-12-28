@@ -6,7 +6,7 @@ class_name WinGold
 const PLATE_H := 86.0
 
 
-## Gold (already multiplied, the golden xN beside it) and first-clear diamonds.
+## Gold (already multiplied, the golden xN beside it) and diamonds.
 static func plate(main: Control, gold: float, mult: int, gems: int) -> Control:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE

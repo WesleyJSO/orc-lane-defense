@@ -37,12 +37,15 @@ func open() -> void:
 			m.tr("This hour of gold x2 is running.") if c.taken else m.tr("Each ad adds 1 hour, up to %d hours.") % hours])
 		row.add_child(c)
 
+	var extra: String = m.tr("While it runs, maps 10, 20, 30... give %d diamonds instead of %d.") % [Game.map_diamonds(10, true), Game.map_diamonds(10, false)]
 	if not more:
+		m.look.note(v, extra)
 		m.look.note(v, m.tr("Boost is already at the maximum"))
 		var shut: Button = m._close_button()
 		shut.custom_minimum_size = Vector2(0, 84)
 		v.add_child(shut)
 	else:
+		m.look.note(v, extra)
 		m.look.note(v, m.tr("Each ad adds 1 hour, up to %d hours.") % hours if left > 0.0 else m.tr("Watch an ad to double all gold for 1 hour."))
 		var ad: Button = m._button(m.tr("Watch ad: +1 hour") if left > 0.0 else m.tr("Watch ad"), 28)
 		m._paint(ad, m.BTN_AD)

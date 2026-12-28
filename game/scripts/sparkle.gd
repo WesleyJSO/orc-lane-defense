@@ -64,7 +64,7 @@ func burst(t0: float, p: Vector2, n: int, r: float, secs := 0.9, cols: Array = G
 	_add(t0 + secs, func(): draw_burst(self, seg(t, t0, secs), p, n, r, cols, int(p.x)))
 
 
-## n icons, one after the other, from a to b in an arc. Returns when the first one arrives.
+## n icons, one after the other, from the point a to the point b, each in its own arc. Returns when the first one arrives.
 func fly(t0: float, icon: String, n: int, px: float, from: Vector2, to: Vector2, secs := 0.6, gap := 0.045, lift := 200.0) -> float:
 	_add(t0 + secs + n * gap, func(): draw_fly(self, t - t0, icon, n, px, from, to, secs, gap, lift))
 	return t0 + secs
@@ -182,7 +182,7 @@ static func draw_fly(on: CanvasItem, u: float, icon: String, n: int, px: float, 
 		if k <= 0.0 or k >= 1.0:
 			continue
 		var e := k * k * (3.0 - 2.0 * k)
-		var p := from.lerp(to, e) + Vector2((rnd(i) - 0.5) * 90.0 * (1.0 - e), -lift * sin(PI * e) * (0.6 + 0.6 * rnd(i + 9)))
+		var p := from.lerp(to, e) + Vector2((rnd(i) - 0.5) * 130.0 * sin(PI * e), -lift * sin(PI * e) * (0.6 + 0.6 * rnd(i + 9)))
 		var s := px * (1.1 - 0.4 * e)
 		on.draw_texture_rect(Art.icon(icon), Rect2(p - Vector2(s, s) / 2.0, Vector2(s, s)), false)
 

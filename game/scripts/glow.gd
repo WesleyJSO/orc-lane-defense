@@ -75,6 +75,9 @@ static func _cover(on: Control, r: Control, resized: Callable) -> void:
 	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hold.add_child(r)
 	on.add_child(hold)
+	for c in on.get_children():
+		if c.has_meta("on_top"):   # the red dot is never under the gold (Wesley, 2026-12-28)
+			c.move_to_front()
 	var place := func():
 		r.position = -hold.position
 		r.size = on.size
@@ -87,31 +90,52 @@ static func _cover(on: Control, r: Control, resized: Callable) -> void:
 	place.call()
 
 
-## A money plate of the HUD (main._chip): golden with its xN while the money is multiplied.
+## Golden rim with its light around a control and the light that crosses it; the inside stays see-through.
+## Returns the node to free when it ends.
+static func _rim(on: Control, radius: float, light_px: int, strength: float) -> Control:
+	var rim := Panel.new()
+	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var s := box(int(radius), 0.0, light_px)
+	s.draw_center = false
+	rim.add_theme_stylebox_override("panel", s)
+	_cover(on, rim, func(): pass)
+	light(rim, radius, -1.0, strength)
+	return rim.get_parent()
+
+
+## Size and place of the xN on a number of the HUD: small, a little see-through, over the lower right
+## corner (Wesley, 2026-12-28).
+const CORNER_PX := 24
+const CORNER_A := 0.75
+
+
+## A money of the HUD (main._chip): the golden xN hangs on the lower right corner of its number while
+## the money is multiplied. No golden plate: the battle shows behind it (Wesley, 2026-12-28).
 static func chip(m: Control, p: PanelContainer, mult: int) -> void:
 	if int(p.get_meta("glow", 1)) == mult:
 		return
 	p.set_meta("glow", mult)
-	var row: Control = p.get_child(0)
-	var number: Label = row.get_child(1)
-	if not p.has_meta("plain"):
-		p.set_meta("plain", p.get_theme_stylebox("panel"))
-	for k in ["glow_x_label", "glow_light"]:
-		if p.has_meta(k):
-			(p.get_meta(k) as Node).queue_free()
-			p.remove_meta(k)
-	if mult <= 1:
-		p.add_theme_stylebox_override("panel", p.get_meta("plain"))
-		number.remove_theme_color_override("font_color")
-	else:
-		var s := box(10)
-		s.content_margin_right = 14
-		p.add_theme_stylebox_override("panel", s)
-		number.add_theme_color_override("font_color", NUMBER)
-		var x := x_label(m, mult, 32)
-		row.add_child(x)
+	var number: Label = p.get_child(0).get_child(1)
+	if p.has_meta("glow_x_label"):
+		(p.get_meta("glow_x_label") as Node).queue_free()
+		p.remove_meta("glow_x_label")
+	var sb: StyleBox = p.get_theme_stylebox("panel")
+	if not p.has_meta("margin"):
+		p.set_meta("margin", sb.content_margin_right)
+	var room := 0.0
+	if mult > 1:
+		var x := x_label(m, mult, CORNER_PX)
+		x.modulate.a = CORNER_A
+		number.add_child(x)
 		p.set_meta("glow_x_label", x)
-		p.set_meta("glow_light", light(p, 10.0).get_parent())
+		x.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE)
+		var w := x.get_combined_minimum_size()
+		x.offset_left = -7
+		x.offset_right = w.x - 7
+		x.offset_top = -w.y * 0.5 - 3
+		x.offset_bottom = w.y * 0.5 - 3
+		room = maxf(0.0, w.x - 9.0)
+	sb.content_margin_right = float(p.get_meta("margin")) + room
 	p.reset_size()
 
 
@@ -137,23 +161,48 @@ static func prize(m: Control, icon: String, text: String, mult: int, icon_px: in
 	return p
 
 
-## xN on the corner of a square button.
-static func corner(m: Control, b: Control, mult: int) -> void:
+## xN on the corner of a square button: lower left, or lower right as on the numbers of the HUD.
+static func corner(m: Control, b: Control, mult: int, hud := false) -> void:
 	var l: Label = b.get_meta("glow_corner") if b.has_meta("glow_corner") else null
 	if l == null:
 		if mult <= 1:
 			return
-		l = x_label(m, mult, 32)
+		l = x_label(m, mult, CORNER_PX if hud else 32)
 		b.add_child(l)
 		b.set_meta("glow_corner", l)
-		l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-		l.offset_left = -12
-		l.offset_right = 34
-		l.offset_top = -34
-		l.offset_bottom = 6
+		if hud:
+			l.modulate.a = CORNER_A
+			l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+			l.offset_left = -26
+			l.offset_right = 8
+			l.offset_top = -16
+			l.offset_bottom = 16
+		else:
+			l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+			l.offset_left = -12
+			l.offset_right = 34
+			l.offset_top = -34
+			l.offset_bottom = 6
 	l.visible = mult > 1
 	if mult > 1 and int(l.get_meta("mult")) != mult:
 		set_x(l, mult)
+
+
+## Only a thin golden rim, without light: the Hero Pass button while the pass is valid.
+static func rim(b: Control, on: bool, radius := 10.0) -> void:
+	if b.has_meta("glow_rim") == on:
+		return
+	if not on:
+		(b.get_meta("glow_rim") as Node).queue_free()
+		b.remove_meta("glow_rim")
+		return
+	var p := Panel.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var s := box(int(radius), 0.0, 0)
+	s.draw_center = false
+	p.add_theme_stylebox_override("panel", s)
+	_cover(b, p, func(): pass)
+	b.set_meta("glow_rim", p.get_parent())
 
 
 ## Golden rim and passing light on a button for as long as something bought lasts.
@@ -164,14 +213,7 @@ static func lit(b: Control, on: bool, radius := 10.0) -> void:
 		(b.get_meta("glow_lit") as Node).queue_free()
 		b.remove_meta("glow_lit")
 		return
-	var rim := Panel.new()
-	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var s := box(int(radius), 0.0, 10)
-	s.draw_center = false
-	rim.add_theme_stylebox_override("panel", s)
-	_cover(b, rim, func(): pass)
-	light(rim, radius, -1.0, 0.55)
-	b.set_meta("glow_lit", rim.get_parent())
+	b.set_meta("glow_lit", _rim(b, radius, 10, 0.55))
 
 
 # ---------- the short shine of a Prestige upgrade ----------

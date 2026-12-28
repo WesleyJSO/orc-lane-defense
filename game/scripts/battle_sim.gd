@@ -13,8 +13,6 @@ const BUSY := 0.6           # share of a frame's time the steps may take before 
 const SEE_EVERY := 0.1      # s a unit keeps its target, or its "nobody in reach", before it looks again
 const BACK := 1.0           # S an orc behind a wall must be past a unit before the unit turns back for it
 const HOME_GAP := 2.2       # S between the places where the event heroes wait
-const TOWER_EDGE := 1.2     # S at most between a tower's foot and the road, so that its reach covers the road
-const TOWER_TRIES := 20     # spots compared for a tower with an aura
 const TURN_WAIT := 0.25     # s an event hero stands before it turns around for another orc or goes home
 const HOLD_GROUND := 16.0   # a unit that fights is that much harder to push: who walks up from behind gives way
 const LEAP := 1.5           # S in one step: a jump, not a walk (no places in between are shown)
@@ -24,16 +22,19 @@ var W := 18.0
 var H := 36.0
 var rows: Array = []         # per row [lo, hi): low ground (walkable) span
 
-# Maps with several paths and orc gates (balance.layouts): one per level from level 2 on.
+# Paths and orc gates of the 90 maps (data/layouts.json, ten for each of the nine places).
 # Every route runs from an orc gate to the base; units follow its flow field (_flow).
+const LANE := -2             # force_layout: the plain single lane, for tests
 var layout: Dictionary = {}  # {} = the single lane above
-var force_layout := -1       # development: always use this layout
+var force_layout := -1       # development: always use this one of layouts(), or LANE
+var places: Array = Looks.ORDER   # the nine places in the order of this run, ten maps each (Game.places)
 var routes: Array = []       # layout.routes
 var gates_taken: Array = []  # per gate: a troop reached it, no more orcs come out
 var runs: Array = []         # [y, x0, x1): low-ground spans, for drawing
 var _low := PackedByteArray()     # per tile: 1 = low ground
 var _edge := PackedByteArray()    # per tile: 1 = high ground next to it
 var _fork := PackedByteArray()    # per tile: 1 = troops may change route here
+var _on: Array = []               # per route: 1 = the tile belongs to it
 var _flow: Array = []             # per route: [troop directions, orc directions] per tile
 var _paths := {}                  # goal tile -> steps to it from every low tile (_path_to)
 var _links: Array = []            # per tile: the low tiles one step away
@@ -42,6 +43,7 @@ var _enemy_power: Array = []      # per route: summed power of its orcs
 var _own_power: Array = []        # per route: summed power of its troops and heroes
 
 var units: Array = []        # Dictionaries, see _make_unit
+var covered: Array[Rect2] = []  # field places behind the buttons of the screen (S): no tower goes there
 var towers: Array = []       # placed towers (random spots on high ground each map)
 var tower_defs: Array = []   # selected tower defs, placed by start_map
 var map_index := 1           # 1-based map number
@@ -149,19 +151,42 @@ func _build_terrain() -> void:
 			rows.append([a, min(wi - 1, max(a + 8, b))])
 
 
-## Layout of map m: the 10 maps of a level go through the 10 layouts (the look stays for the
-## whole level); the very first map of the game is the single lane.
+static var _layouts: Array = []
+
+
+## All maps: the ten of the first place of Looks.ORDER, then the ten of the second ... Written by tools/art/bake_places.js.
+static func layouts() -> Array:
+	if _layouts.is_empty():
+		_layouts = JSON.parse_string(FileAccess.get_file_as_string("res://data/layouts.json"))
+	return _layouts
+
+
+## Place of map m: ten maps in each, in the order of this run; after the last place the same order again.
+static func place_of(order: Array, m: int) -> String:
+	return order[(maxi(m, 1) - 1) / 10 % order.size()]
+
+
+## Which of the ten layouts of its place map m has, 0 to 9: each time the player comes to a place, its ten maps
+## come in a new order (Wesley, 2026-12-28).
+static func path_of(order: Array, m: int) -> int:
+	var i := maxi(m, 1) - 1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%s paths %d" % [",".join(order), i / 10])
+	var left := range(10)
+	for k in i % 10:
+		left.remove_at(rng.randi() % left.size())
+	return left[rng.randi() % left.size()]
+
+
+## Layout of map m: one of the ten of its place.
 func layout_for(m: int) -> Dictionary:
-	var ls: Array = B.get("layouts", [])
 	if mode == "castle":
 		return cc.get("layout", {})  # the castle road: one or more orc gates
-	if ls.is_empty():
+	if force_layout == LANE:
 		return {}
 	if force_layout >= 0:
-		return ls[force_layout % ls.size()]
-	if m <= 1:
-		return {}
-	return ls[(m - 1) % 10 % ls.size()]
+		return layouts()[force_layout % layouts().size()]
+	return layouts()[Looks.ORDER.find(place_of(places, m)) * 10 + path_of(places, m)]
 
 
 func _use_layout(l: Dictionary) -> void:
@@ -212,11 +237,13 @@ func _build_layout() -> void:
 		for x in wi:
 			var i := y * wi + x
 			var c := Vector2(x + 0.5, y + 0.5)
+			# the ground drawn before the castle begins two rows above it on the maps of the places
+			if y >= base_row - (2 if layout.has("place") else 0) and x >= int(layout.base[0]) and x < int(layout.base[1]):
+				_low[i] = 1
+				for k in routes.size():
+					on[k][i] = 1
+				continue
 			if y >= base_row:
-				if x >= int(layout.base[0]) and x < int(layout.base[1]):
-					_low[i] = 1
-					for k in routes.size():
-						on[k][i] = 1
 				continue
 			for k in routes.size():
 				var g: Array = layout.gates[int(routes[k].gate)]
@@ -268,6 +295,7 @@ func _build_layout() -> void:
 	_links.clear()
 	for i in n:
 		_links.append(PackedInt32Array(_steps_from(i, wi) if _low[i] == 1 else []))
+	_on = on
 	_flow.clear()
 	for k in routes.size():
 		var g: Array = layout.gates[int(routes[k].gate)]
@@ -410,6 +438,29 @@ func _rethink_route(u: Dictionary, dt: float) -> void:
 		u.route = r
 
 
+## Orcs stand in a queue where roads meet: some of them take another road, as long as fewer orcs walk
+## there (Wesley, 2026-12-28).
+func _leave_jam(u: Dictionary, dt: float) -> void:
+	var v := Vector2(float(u.get("vx", 0.0)), float(u.get("vy", 0.0)))
+	if v.length() > float(B.orc_jam.speed) * float(u.spd):
+		u.jam = 0.0
+		return
+	u.jam = float(u.get("jam", 0.0)) + dt
+	var t := _tile(u.x, u.y)
+	if u.jam < float(B.orc_jam.wait) or _fork[t] == 0 or u.y < 0.0:
+		return
+	u.jam = 0.0
+	var pw := power_of(u)
+	var best: int = u.route
+	for r in routes.size():
+		if _on[r][t] == 1 and _enemy_power[r] + pw < float(B.orc_jam.less) * _enemy_power[u.route] and (best == u.route or _enemy_power[r] < _enemy_power[best]):
+			best = r
+	if best != u.route:
+		_enemy_power[u.route] -= pw
+		_enemy_power[best] += pw
+		u.route = best
+
+
 ## Single lane: walk d along the road. Where it bends or gets narrower a few rows ahead, turn early
 ## and walk around the corner.
 func _march(u: Dictionary, d: float, back := false) -> void:
@@ -441,8 +492,11 @@ func _advance(u: Dictionary, dt: float) -> void:
 	if routes.is_empty():
 		_march(u, d)
 		return
-	if u.team > 0 and mode != "castle":
-		_rethink_route(u, dt)
+	if mode != "castle" and routes.size() > 1:
+		if u.team > 0:
+			_rethink_route(u, dt)
+		else:
+			_leave_jam(u, dt)
 	var v: Vector2 = _flow[u.route][0 if u.team > 0 else 1][_tile(u.x, u.y)]
 	if v.length() < 0.1:
 		# shoved onto high ground (a crowd above the gate): step back toward its gate
@@ -463,16 +517,6 @@ func is_high(x: float, y: float) -> bool:
 		return _low[_tile(x, y)] == 0
 	var r := row(y)
 	return x < r[0] or x >= r[1]
-
-
-func tower_fits(x: float, y: float, rad: float) -> bool:
-	for d in [Vector2(0, 0), Vector2(rad, 0), Vector2(-rad, 0), Vector2(0, rad), Vector2(0, -rad * 0.99)]:
-		if not is_high(x + d.x, y + d.y):
-			return false
-	for t in towers:
-		if Vector2(t.x, t.y).distance_to(Vector2(x, y)) < t.r + rad:
-			return false
-	return true
 
 
 # ---------- scaling ----------
@@ -796,8 +840,15 @@ func _castle_level_up() -> void:
 	gate_hp = minf(gate_max, gate_hp * gate_max / old + gate_max * float(cc.gate_heal))
 
 
-## Put the selected towers on random free high-ground spots of the battle zone
-## (castle: on their wall pads).
+## Orcs still to come out on this map: 0 = all of them are in the battle. One that reaches the base is
+## replaced, so it counts again (Wesley, 2026-12-28).
+func orcs_to_come() -> int:
+	return maxi(0, kill_target - (spawned - escaped))
+
+
+## Put the selected towers on random clearings of the map (layout.clear: open ground beside the road, never
+## on trees or rocks; Wesley, 2026-12-28), not behind the buttons of the screen if that is possible.
+## Castle: on their wall pads.
 func place_towers() -> void:
 	towers.clear()
 	if mode == "castle":
@@ -807,34 +858,20 @@ func place_towers() -> void:
 			towers.append({"def": d, "base": d, "lv": -1, "x": float(pad[0]), "y": float(pad[1]), "r": float(d.r) * 0.8, "t": 0.0, "tg": null})
 		_level_towers()
 		return
+	var free: Array = layout.get("clear", []).map(func(c): return Vector2(c[0], c[1]))
 	for d in tower_defs:
-		var rad := float(d.r) * 0.9
-		var spots: Array = []
-		for y in range(6, int(field.base_row) - 1):
-			for x in int(W):
-				if tower_fits(x + 0.5, y + 0.5, rad) and _tower_near_path(x + 0.5, y + 0.5, d):
-					spots.append(Vector2(x + 0.5, y + 0.5))
+		if free.is_empty():
+			break
+		var rad := float(d.r) * 1.08
+		var spots := free.filter(func(q: Vector2) -> bool: return not covered.any(func(c: Rect2) -> bool: return c.grow(rad).has_point(q)))
 		if spots.is_empty():
-			continue
-		# keep towers apart: the full gap if any spot allows it, else a smaller one
-		var gap := float(B.get("tower_gap", 6.0))
-		var far: Array = []
-		while far.is_empty():
-			far = spots.filter(func(q: Vector2) -> bool:
-				for t in towers:
-					if q.distance_to(Vector2(t.x, t.y)) < gap:
-						return false
-				return true)
-			gap = 0.0 if gap < 1.0 else gap * 0.75
-		var p: Vector2 = far[_rng.randi() % far.size()]
+			spots = free
+		var p: Vector2 = spots[_rng.randi() % spots.size()]
 		if d.role == "s":   # an aura helps only who walks through it: the spot that covers most road
-			var most := _road_in(p, float(d.range))
-			for k in TOWER_TRIES:
-				var q: Vector2 = far[_rng.randi() % far.size()]
-				var n := _road_in(q, float(d.range))
-				if n > most:
-					most = n
+			for q in spots:
+				if _road_in(q, float(d.range)) > _road_in(p, float(d.range)):
 					p = q
+		free.erase(p)
 		towers.append({"def": d, "base": d, "lv": -1, "x": p.x, "y": p.y, "r": float(d.r), "t": 0.0, "tg": null})
 	_level_towers()
 
@@ -850,19 +887,6 @@ func _level_towers() -> void:
 			t.lv = lv
 			t.stars = st
 			t.def = TowerPowers.starred(B, leveled(B, base, lv, is_hunt()), st, is_hunt(), star_k("passive"))
-
-
-## Keep towers beside a road, so that what they do reaches the ones who walk there.
-func _tower_near_path(x: float, y: float, d: Dictionary) -> bool:
-	if x < 2.0 or x > W - 2.0:
-		return false
-	var reach := float(d.r) + TOWER_EDGE
-	for dy in range(-4, 5):
-		for dx in range(-4, 5):
-			var p := Vector2(x + dx, y + dy)
-			if Vector2(dx, dy).length() <= reach + 0.5 and p.y < float(field.base_row) and not is_high(p.x, p.y):
-				return true
-	return false
 
 
 ## Tiles of road within rad of p.
@@ -1051,7 +1075,7 @@ func _spawn_orc() -> void:
 	var at := Vector2(r[0] + 0.5 + _rng.randf() * (r[1] - r[0] - 1), sy)
 	if not camp.is_empty():
 		at = Camp.spawn_point(self)
-	var u := _make_unit(def, -1, at.x, at.y, orc_strength(map_index, progress()))
+	var u := _make_unit(def, -1, at.x, at.y, orc_strength(map_index, progress()) * float(B.get("path_ease", {}).get(layout.get("id", ""), 1.0)))
 	u.gold = def.gold * orc_gold_mult(map_index) * (float(cc.get("orc_gold", 1.0)) if mode == "castle" else 1.0)
 	if mode == "castle":  # event tuning (default 1): orc walk speed and life
 		u.spd = float(u.spd) * float(cc.get("orc_speed", 1.0))

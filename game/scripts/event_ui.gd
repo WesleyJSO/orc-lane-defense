@@ -13,6 +13,7 @@ const HEAD_H := 84.0          # title row over the castle
 var m: Control                 # main.gd
 var view: EventView
 var title_lbl: Label
+var head: HBoxContainer      # title and clock
 var time_lbl: Label
 var back_btn: Button
 var acts_btn: Button
@@ -20,9 +21,13 @@ var acts_dot: Control
 var gold_lbl: Label
 var ks_lbl: Label
 var gem_lbl: Label
+var sigil_lbl: Label   # Sigils at the top like in the main game (Wesley 2026-12-28)
 var chips: Array = []
 var lvl_lbl: Label
 var orcs_lbl: Label
+var drums_box: HBoxContainer
+var money_row: HBoxContainer   # diamonds, the event's own currency and Sigils in head_box, on every tab
+var rank_box: HBoxContainer    # under it on the ranking tab: prizes and the own place
 var plate: PanelContainer
 var chat: ChatDock             # same chat bar / bubble as the main game's battle
 var gate_bar: ProgressBar
@@ -132,7 +137,7 @@ func _away_pill(got: float) -> void:
 	stage.add_child(p)
 	p.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	p.offset_top = view.top + 66.0
+	p.offset_top = view.top + 66.0 + view.title_down
 	p.set_meta("away_pill", true)
 	var tw := create_tween()
 	tw.tween_interval(2.2)
@@ -198,7 +203,7 @@ func _build_stage() -> void:
 	stage.add_child(view)
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var head := HBoxContainer.new()
+	head = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
 	stage.add_child(head)
 	head.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -219,46 +224,42 @@ func _build_stage() -> void:
 	tm.alignment = BoxContainer.ALIGNMENT_CENTER
 	tm.set_meta("hint", "ends_event")
 	time_lbl = m._outlined(tm.get_child(1))
-	tv.add_child(tm)
-	# back to the main game: a red square where the main game has its castle button
+	# while the battle runs faster (drums): its own time beside the event's
+	drums_box = m._stat_box("drums", 22, 28)
+	drums_box.set_meta("hint", "ev_drums")
+	m._outlined(drums_box.get_child(1))
+	drums_box.visible = false
+	var times := HBoxContainer.new()
+	times.alignment = BoxContainer.ALIGNMENT_CENTER
+	times.add_theme_constant_override("separation", 12)
+	times.add_child(tm)
+	times.add_child(drums_box)
+	tv.add_child(times)
+	# back to the main game: a red square where the main game has its event button
 	back_btn = Button.new()
 	back_btn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	back_btn.custom_minimum_size = Vector2(92, 92)
-	back_btn.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	back_btn.position = Vector2(16, 44)
-	back_btn.size = Vector2(92, 92)
+	back_btn.custom_minimum_size = Vector2(m.HUD_SQUARE, m.HUD_SQUARE)
+	back_btn.position = Vector2(16, y + m.HUD_MID_Y)
+	back_btn.size = back_btn.custom_minimum_size
 	m._paint(back_btn, Color("9a3a30"))
 	back_btn.pressed.connect(close)
 	stage.add_child(back_btn)
-	m._place_icon(back_btn, "back", Rect2(17, 12, 58, 58))
+	m._place_icon(back_btn, "back", Rect2(11, 9, 42, 42))
 
 	# same places and sizes as the main game's HUD (main._build_hud), so nothing jumps
 	gold_lbl = m._label("", 34)
-	gem_lbl = m._label("", 30)
-	ks_lbl = m._label("", 30)
-	var cy := y + 12.0
-	for c in [["gold", gold_lbl], ["diamond", gem_lbl], ["coin", ks_lbl]]:
-		var chip: PanelContainer = m._chip(c[0], c[1])
-		if c[0] == "gold":
-			chip.set_meta("hint", "ev_gold")
-		chip.position = Vector2(16, cy)
-		cy += 66.0
-		stage.add_child(chip)
-		chips.append(chip)
+	var gold_chip: PanelContainer = m._chip("gold", gold_lbl)
+	gold_chip.set_meta("hint", "ev_gold")
+	gold_chip.position = Vector2(16, y + m.HUD_TOP)
+	stage.add_child(gold_chip)
+	chips.append(gold_chip)
 
-	plate = m._plate(stage, y + 12.0, ["level"])
+	plate = m._plate(stage, y + m.HUD_PLATE_Y, ["level"])
 	lvl_lbl = plate.get_meta("level")
 	lvl_lbl.get_parent().set_meta("hint", "ev_level")
 	orcs_lbl = plate.get_meta("orcs")
 	_build_hunt_stage()
-	acts_btn = m._button("", 20)
-	acts_btn.custom_minimum_size = Vector2(72, 72)
-	acts_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	acts_btn.position = Vector2(-88, y + 126.0)
-	acts_btn.size = Vector2(72, 72)
-	m._paint(acts_btn, m.BTN_OFF)
-	stage.add_child(acts_btn)
-	m._place_icon(acts_btn, "activities", Rect2(9, 7, 54, 54))
+	acts_btn = m._square(stage, "activities", y + m.HUD_TOP)
 	acts_dot = m._dot(acts_btn)
 	acts_btn.pressed.connect(_activities_popup)
 	chat = ChatDock.new(m)
@@ -283,6 +284,14 @@ func _build_panel() -> void:
 
 	head_box = m._head_bar()
 	pv.add_child(head_box)
+	gem_lbl = m._label("", 25)
+	ks_lbl = m._label("", 25)
+	sigil_lbl = m._label("", 25)
+	money_row = m._money_row([["diamond", gem_lbl], ["coin", ks_lbl], ["sigil", sigil_lbl]])
+	head_box.add_child(money_row)
+	chips += money_row.get_children()
+	rank_box = m._head_bar()
+	pv.add_child(rank_box)
 	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -377,26 +386,33 @@ func _update() -> void:
 	title_lbl.text = Events.type_name(st.type)
 	title_lbl.add_theme_font_size_override("font_size", clampi(680 / maxi(1, title_lbl.text.length()), 22, 34))  # long names stay between the buttons
 	time_lbl.text = m._days_clock(float(st.play_end) - Events.now())
+	var y := view.top - HEAD_H
+	view.title_down = maxf(0.0, Ground.GATE_LOW * view.sc - y - 10.0) if str(st.type) == "siege" else 0.0
+	head.offset_top = y + 10.0 + view.title_down
+	head.offset_bottom = y + HEAD_H - 10.0 + view.title_down
 	acts_dot.visible = _activity_ready()
-	gem_lbl.text = Game.grouped(Game.diamonds)
+	gem_lbl.text = m.counters.text("diamond")
+	sigil_lbl.text = m.counters.text("sigil")
 	# the main game's banner stays in view, so both panels have the same height
 	root.offset_bottom = -m.banner.size.y if m.banner.visible else 0.0
 	bg.offset_bottom = root.offset_bottom
 	stage.custom_minimum_size.y = view.top
 	var s := Events.sim
-	gold_lbl.text = Game.fmt(maxf(0.0, float(st.gold) - m.thanks.event_gold_lag))
+	gold_lbl.text = m.counters.text("ev_gold")
 	if not m.thanks.hold_x:   # what is multiplied shines as long as the offer or the boost lasts
 		var sx := roundi(Events.offer_x("sigil_x"))
 		Glow.chip(m, chips[0], roundi(Events.offer_x("gold_x") * Events.boost_x()))
 		Glow.chip(m, chips[2], roundi(Events.offer_x("crest_x")))
-		Glow.lit(acts_btn, sx > 1)
-		Glow.corner(m, acts_btn, sx)
-	ks_lbl.text = str(int(st.keystones))
+		Glow.chip(m, chips[3], sx)
+		Glow.corner(m, acts_btn, sx, true)
+	ks_lbl.text = m.counters.text("ev_coin")
+	m._fit_money(money_row)
 	lvl_lbl.text = str(int(st.level) if s == null else s.map_index)
-	if Events.drums_left() > 0:
-		time_lbl.text += "  x2 " + m._clock(Events.drums_left())
+	drums_box.visible = Events.drums_left() > 0
+	if drums_box.visible:
+		drums_box.get_child(1).text = m._clock(Events.drums_left())
 	if s != null:
-		orcs_lbl.text = "%d / %d" % [s.kills, s.kill_target]
+		orcs_lbl.text = str(s.orcs_to_come())
 	var hunting := s != null and s.is_hunt()
 	hunt_clock.visible = hunting
 	armour.visible = hunting
@@ -433,9 +449,10 @@ func refresh() -> void:
 	if tab == "fire":
 		tab = "towers"
 	_bar_icon("campfire" if camp else "base")
-	for c in list.get_children() + head_box.get_children():
+	for c in list.get_children() + rank_box.get_children():
 		c.queue_free()
-	head_box.visible = false
+	m._clear_row(head_box)
+	rank_box.visible = tab == "ranking"
 	for k in tab_btns:
 		m._paint_tab(tab_btns[k], k == tab)
 	if not Events.playing():
@@ -454,6 +471,7 @@ func refresh() -> void:
 			_build_shop()
 		"ranking":
 			_build_ranking()
+	m._place_money(head_box, money_row)
 	m._let_touches_scroll(list)
 	_update()
 
@@ -509,9 +527,7 @@ func _build_units(kind: String) -> void:
 	var n: HBoxContainer = m._stat_box("towers" if kind == "tower" else "heroes", 28, 42)
 	n.set_meta("hint", "towers_on" if kind == "tower" else "heroes_on")
 	n.get_child(1).text = "%d / %d" % [ids.size(), total]
-	head_box.visible = true
 	head_box.add_child(n)
-	head_box.add_child(m._spacer())
 	var offer: Dictionary = st.offer
 	# a choice of the other kind left open (tap outside) comes back first, so the build button
 	# never looks stuck (Wesley 2026-12-24)
@@ -521,7 +537,13 @@ func _build_units(kind: String) -> void:
 			_show_offer()
 		elif Events.build(kind):
 			_show_offer()
-	if not offer.is_empty() and offer.kind == kind:
+	if not offer.is_empty() and offer.kind == kind and not ids.is_empty():
+		# a choice left open stays where the build button was, so nothing jumps (Wesley 2026-12-28)
+		var ch: Button = m._top_button(["plus"], m.BTN_ON, func(): return tr("Choose"), func(): return false, _show_offer, _dyn)
+		ch.set_meta("choose", true)
+		head_box.add_child(m._spacer())
+		head_box.add_child(ch)
+	elif not offer.is_empty() and offer.kind == kind:
 		var c := _card(_offer_title(kind), 22)
 		var ob: Button = m._button(tr("Choose"), 24)
 		m._paint(ob, m.BTN_ON)
@@ -544,6 +566,7 @@ func _build_units(kind: String) -> void:
 		var b: Button = m._top_button(["plus", "gold"], m.BTN_GOLD, func(): return Game.fmt(Events.build_cost(kind)),
 			func(): return Events.st.offer.is_empty() and (Events.build_cost(kind) < 0 or float(Events.st.gold) < Events.build_cost(kind)), build, _dyn)
 		b.set_meta("build", true)
+		head_box.add_child(m._spacer())
 		head_box.add_child(b)
 	var ups := _is_hunt() or not Events.fire_ups().is_empty()
 	if ups:
@@ -579,9 +602,9 @@ func _build_units(kind: String) -> void:
 			list.add_child(line)
 		list.add_child(row)
 		for c in head_box.get_children():
-			head_box.remove_child(c)
-			row.add_child(c)
-		head_box.visible = false
+			if c != money_row and not c.is_queued_for_deletion():
+				head_box.remove_child(c)
+				row.add_child(c)
 	for id in ids:
 		list.add_child(_unit_row(id, kind))
 
@@ -1206,7 +1229,7 @@ func _by_event(siege: String, hunt: String, horde: String) -> String:
 ## What an offer gives, most important first (Wesley, 2026-12-23): Sigils, Crests, gold, diamonds.
 func _offer_items(it: Dictionary, with_gems := true) -> Array:
 	var a: Array = []
-	for k in [["sigil", "sigil_x", tr("Hero Sigils"), tr("The Hero Sigils you win in this event count x%d.")],
+	for k in [["sigil", "sigil_x", tr("Sigils"), tr("The Sigils you win in this event count x%d.")],
 			["coin", "crest_x", I18n.coin_tr("Crests"), I18n.coin_tr("Each Prestige in this event gives x%d Crests.")],
 			["gold", "gold_x", tr("Event gold"), tr("All the gold of this event counts x%d.")]]:
 		if it.has(k[1]):
@@ -1267,8 +1290,13 @@ func _discount_box(v: VBoxContainer, it: Dictionary, own: Dictionary) -> void:
 		bv.add_child(h)
 
 
-func _bought_offer(it: Dictionary) -> void:
+## shown = the price on the button: a promotion that ended meanwhile never charges more than that.
+func _bought_offer(it: Dictionary, shown := -1.0) -> void:
 	m._close_popup()
+	if shown >= 0.0 and Events.price(it) > shown + 0.001:
+		_toast(tr("This offer has ended."))
+		refresh()
+		return
 	var gold := Events.skip_gold(it) if it.has("skip_h") else 0.0
 	m.thanks.hold_x = it.has("gold_x")   # before buying: the counters redraw at once
 	if Events.buy(it):
@@ -1284,7 +1312,8 @@ func _offer_card(it: Dictionary) -> void:
 	var face: String = OFFER_LOOK[it.id][2]
 	var own := Events.top_offer()
 	var cheaper := not Events.upgrade_from(it).is_empty()
-	var under: Array = [m.look.once_tag()] if Events.promo(it) else []
+	var promo := Events.promo(it)
+	var under: Array = [m.look.once_tag(), m.look.timer(Events.promo_left.bind(it), "ends_promo")] if promo else []
 	if cheaper:
 		var off: PanelContainer = m.look.sale_tag(Events.price(it), float(it.usd), 34)
 		off.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -1309,26 +1338,58 @@ func _offer_card(it: Dictionary) -> void:
 		if cheaper:
 			_discount_box(v, it, own)
 		m.look.note(v, tr("The %s takes the place of the %s. They do not add up.") % [_offer_mult(it), _offer_mult(own)])
-	if Events.promo(it):
+	if promo:
+		m._pop_dyn.append(func():
+			if not Events.promo(it):
+				m._close_popup.call_deferred()
+				refresh.call_deferred())
+		var when: Label = m.look.note(v, _promo_when(it))
+		when.modulate = Color.WHITE
+		when.add_theme_color_override("font_color", Color("a9dc8c"))
 		var was := HBoxContainer.new()
 		was.alignment = BoxContainer.ALIGNMENT_CENTER
 		was.add_theme_constant_override("separation", 14)
 		was.add_child(m.look.old_price(float(it.usd), 34))
 		was.add_child(m.look.sale_tag(Events.price(it), float(it.usd), 30))
 		v.add_child(was)
-	m.look.pay_buttons(v, tr("Not now"), Events.price(it), _bought_offer.bind(it))
+	m.look.pay_buttons(v, tr("Not now"), Events.price(it), _bought_offer.bind(it, Events.price(it)))
+
+
+func _promo_when(it: Dictionary) -> String:
+	return tr("Only in the first %d hours of the event.") % int(it.first_hours)
+
+
+## Under a promotion's text in the shop: when it is on sale, once per player, and the time left.
+func _promo_lines(it: Dictionary) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	var l: Label = m._label(_promo_when(it), 22)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_color_override("font_color", Color("a9dc8c"))
+	v.add_child(l)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	v.add_child(h)
+	h.add_child(m.look.once_tag())
+	var time: HBoxContainer = m._stat_box("timer", 24, 30)
+	time.set_meta("hint", "ends_promo")
+	h.add_child(time)
+	var tick := func(): time.get_child(1).text = m._days_clock(Events.promo_left(it))
+	tick.call()
+	_dyn.append(tick)
+	return v
 
 
 func _shop_offer_row(it: Dictionary) -> void:
-	var b: Button = m.look.money_button(Events.price(it), 26)
+	var shown := Events.price(it)
+	var b: Button = m.look.money_button(shown, 26)
 	b.pressed.connect(func():
 		if Events.top_offer().is_empty():
-			_bought_offer(it)
+			_bought_offer(it, shown)
 		else:
 			_offer_card(it))
 	var o := {"badge": "crown", "rim": m.GOLD} if it.get("crown", false) else {}
 	if Events.promo(it):
-		o = {"tag": m.look.sale_tag(Events.price(it), float(it.usd)), "under": m.look.once_tag(), "was": float(it.usd), "rim": Color("ff6a55")}
+		o = {"tag": m.look.sale_tag(Events.price(it), float(it.usd)), "under": _promo_lines(it), "was": float(it.usd), "rim": Color("ff6a55")}
 	var own := Events.upgrade_from(it)
 	if not own.is_empty():
 		var why: Label = m._label(tr("Discount for having the %s") % _offer_mult(own), 22)
@@ -1417,6 +1478,10 @@ func _build_shop() -> void:
 		line.add_child(m._label(tr("Not cumulative: only the highest one counts."), 22))
 	for it in offers:
 		_shop_offer_row(it)
+	for it in items.filter(Events.promo):   # the promotion ends: normal price, the gold offer is back
+		_dyn.append(func():
+			if not Events.promo(it):
+				refresh.call_deferred())
 
 	var open := Events.skips_open()
 	if open:
@@ -1454,9 +1519,11 @@ func _build_shop() -> void:
 		var secs := int(it.drums_s if drums else it.boost_s)
 		var time := _shop_tile(bg_, ["attackspeed" if drums else "gold", "x%d" % x], "timer",
 			[tr("Speed x%d") % x, tr("The event battle runs x%d as fast for the time shown.") % x] if drums
-			else ["%s x%d" % [tr("Event gold"), x], tr("All event gold counts x%d for the time shown.") % x], b)
+			else ["%s x%d" % [tr("Battle gold"), x], tr("Gold from the event battles counts x%d for the time shown.") % x], b)
 		b.pressed.connect(func():
-			if ad:
+			if Events.drums_full(it):
+				_toast(tr("Boost is already at the maximum"))
+			elif ad:
 				if Events.can_buy(it):
 					Ads.show_rewarded("event_speed", func(ok: bool):
 						if ok and Events.buy(it):
@@ -1471,8 +1538,11 @@ func _build_shop() -> void:
 			# running: the clock, in green; the ad shows how many are left today
 			time.text = m._days_clock(left) if left > 0.0 and not ad else length + ("  %d/%d" % [Events.ads_left(it), int(it.day_limit)] if ad else "")
 			time.modulate = GREEN if left > 0.0 and not ad else Color.WHITE
-			b.disabled = not Events.can_buy(it, false)
-			m._dim_poor(b, int(it.get("cost_diamonds", 0))))
+			var full := Events.drums_full(it)   # stays tappable to say why
+			b.disabled = not full and not Events.can_buy(it, false)
+			m._dim_poor(b, int(it.get("cost_diamonds", 0)))
+			if full:
+				b.modulate = Color(1, 1, 1, 0.5))
 	_note(tr("Event items are gone when the event ends. Fixed contents, no random boxes."))
 
 
@@ -1481,17 +1551,16 @@ func _build_shop() -> void:
 ## (picked by Wesley, 2026-12-24), and it opens with the player's own row in the middle.
 func _build_ranking() -> void:
 	var st: Dictionary = Events.st
-	head_box.visible = true
 	var pz: Button = m._button("", 20)
 	pz.custom_minimum_size = Vector2(72, 72)
 	m._paint(pz, m.BTN_GLORY)
 	m._place_icon(pz, "ranking", Rect2(10, 8, 52, 52))  # the medal: what each place wins
 	pz.pressed.connect(_prizes_popup)
-	head_box.add_child(pz)
+	rank_box.add_child(pz)
 	var tv := VBoxContainer.new()
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.add_theme_constant_override("separation", -4)
-	head_box.add_child(tv)
+	rank_box.add_child(tv)
 	var place: Label = m._label(tr("Ranking"), 32)
 	place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tv.add_child(place)
@@ -1989,6 +2058,14 @@ static func results_popup(main: Control, i: int) -> Control:
 	p.add_child(ResultBand.new(main, true, "#%d" % rank if rank > 0 else tr_.call("RESULTS"),
 		"%s · %s" % [Events.type_name(r.type), Events.score_text(int(r.score))],
 		"prizes", rank))
+	if r.get("crown", false):   # the x5 crown beside the final place (Wesley 2026-12-28)
+		var cp := PanelContainer.new()
+		var csb: StyleBoxFlat = main._box(main.PANEL, 12)
+		csb.set_content_margin_all(8)
+		cp.add_theme_stylebox_override("panel", csb)
+		cp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cp.add_child(main._icon("crown", 64))
+		p.add_child(cp)
 	var side := MarginContainer.new()
 	side.add_theme_constant_override("margin_left", 60)
 	side.add_theme_constant_override("margin_right", 60)
@@ -2034,7 +2111,7 @@ static func results_popup(main: Control, i: int) -> Control:
 		nh.add_child(Glow.x_label(main, x, 46))
 		Glow.light(box, 12.0)
 		var names: Array = Events.cfg().shop.filter(func(e): return roundi(float(e.get("sigil_x", 0))) == x).map(func(e): return tr_.call(str(e.names[r.type])))
-		var more: Label = main._outlined(main._label(tr_.call("%s: +%d Hero Sigils") % [names[0] if not names.is_empty() else "x%d" % x, int(it[1]) - int(it[1]) / x], 26))
+		var more: Label = main._outlined(main._label(tr_.call("%s: +%d Sigils") % [names[0] if not names.is_empty() else "x%d" % x, int(it[1]) - int(it[1]) / x], 26))
 		more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		more.add_theme_color_override("font_color", Glow.X_FACE)
 		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -80,8 +80,6 @@ const wallspot=seed=>p=>{const g=p.g,R=rng(seed*7919+13),rr=(a,b)=>a+R()*(b-a),n
 const SHARED={
  skull:p=>{p.circ(0,0,.5,'bone');for(const d of[-1,1])p.circ(d*.2,.05,.12,'dark',{flat:1,lw:.02})},
  crack0:crack(4),crack1:crack(9),crack2:crack(17),
- stake:p=>p.poly([[-.45,.95],[-.38,-.35],[0,-1.15],[.38,-.35],[.45,.95]],'leather',{lw:.16}),
- totem:p=>{p.circ(0,.1,.6,'bone');for(const d of[-1,1]){p.circ(d*.22,.08,.13,'dark',{flat:1,lw:.03});p.poly([[d*.5,-.1],[d*1.15,-.5],[d*.6,.2]],'bone',{lw:.09})}},
  // an iron basket seen from above; the fire in it is drawn by the game (scripts/fire.gd)
  torch:p=>{const g=p.g;g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(.15,.25,.95,.85,0,0,7);g.fill();g.fillStyle=INK;g.beginPath();g.arc(0,0,.82,0,7);g.fill();g.strokeStyle='#6b737d';g.lineWidth=.16;g.beginPath();g.arc(0,0,.68,0,7);g.stroke()},
  flag:p=>{p.bar(-.6,1,-.6,-.9,.14,'wood');p.poly([[-.6,-.9],[.7,-.7],[.4,-.3],[.7,.1],[-.6,0]],'red',{lw:.12})},
@@ -97,6 +95,7 @@ const SHARED={
  arrow:p=>arrowSh(p),arrow_glow:p=>arrowSh(p,4),arrow_light:p=>arrowSh(p,5),
  bolt:bolt('steel'),bolt_light:bolt('#d49bff'),
  spear:p=>{p.bar(0,.95,0,-.6,.17,'iron');for(const d of[-1,1])p.poly([[d*.07,.55],[d*.3,.78],[d*.3,1.12],[d*.07,.98]],'steel',{lw:.1});p.poly([[-.3,-.5],[0,-1.2],[.3,-.5]],'steel',{lw:.14})},
+ boot:p=>{p.g.scale(2.4,2.4);p.ell(0,0,.24,.34,'leather',{flat:1})},
  stone:p=>p.circ(0,0,1,'stone',{lw:.26}),
  sling_fire:orb('fire'),sling_light:orb('bolt'),
  ball:p=>p.circ(0,0,1,'dark',{lw:.2}),
@@ -120,32 +119,51 @@ const SHARED={
 window.props=()=>{const S=128,COL=8,k=45,items=[];for(const l of LOOKS)for(const n in P)items.push([l+'_'+n,p=>P[n](p,C[l])]);for(const n in SHARED)items.push([n,SHARED[n]]);
  const[c,g]=cv(S*COL,S*Math.ceil(items.length/COL)),m={size:S,k,ids:{}};
  items.forEach(([n,f],i)=>{const x=i%COL*S,y=(i/COL|0)*S;g.save();g.beginPath();g.rect(x+1,y+1,S-2,S-2);g.clip();g.translate(x+S/2,y+S/2);g.scale(k,k);f(new Pen(g,'ember'));g.restore();m.ids[n]=[x,y]});return[c.toDataURL(),m]};
-// castle wall strip per look: 40 S wide x 5.6 S tall, 32 px per S; the wall line is 0.8 S below the top
-window.base=()=>{const s=32,w=40*s,h=Math.round(5.5*s),[c,g]=cv(w,h*6);LOOKS.forEach((l,i)=>{const t=C[l],y0=i*h,by=.8*s;g.save();g.beginPath();g.rect(0,y0,w,h);g.clip();g.translate(0,y0);
-  g.fillStyle=INK;g.fillRect(0,by-.2*s,w,.2*s);g.fillStyle=t.base;g.fillRect(0,by,w,h);g.fillStyle='rgba(13,15,18,.16)';for(let y=0;y<7;y++)for(let x=0;x<26;x++)if((x+y)%2)g.fillRect(x*1.6*s,by+(.9+y*.8)*s,1.5*s,.72*s);
-  for(let x=20.05-1.35*15;x<40;x+=1.35){if(x>17.2&&x<22)continue;g.fillStyle=INK;g.fillRect((x-.1)*s,by-.65*s,1*s,1.35*s);g.fillStyle=t.base;g.fillRect(x*s,by-.55*s,.8*s,1.15*s);g.fillStyle=t.cap?'#f4f8fb':'rgba(255,255,255,.22)';g.fillRect(x*s,by-.55*s,.8*s,.28*s)}
-  g.fillStyle=INK;g.fillRect(17.7*s,by-.3*s,4.6*s,.95*s);g.fillStyle='#8a6a4b';for(let k=0;k<7;k++)g.fillRect((17.85+k*.62)*s,by-.15*s,.52*s,.65*s);g.restore()});return[c.toDataURL(),{h}]};
-// ground pattern (tiles): R = darker stones, G = stone outlines and blood, B = grass patches; noise: R = smooth, G = second smooth
-window.pattern=()=>{const N=512,R=rng(5),out=[0,1,2].map(()=>{const a=cv(N,N);a[1].fillStyle='#000';a[1].fillRect(0,0,N,N);a[1].fillStyle=a[1].strokeStyle='#fff';return a}),s=32,wrap=(g,f)=>{for(const x of[-N,0,N])for(const y of[-N,0,N]){g.save();g.translate(x,y);f(g);g.restore()}};
- for(let i=0;i<150;i++){const x=R()*N,y=R()*N,a=(.35+R()*.7)*s,b=(.25+R()*.35)*s,f=R()<.75;wrap(out[f?0:1][1],g=>{g.beginPath();g.roundRect(x,y,a,b,4);if(f)g.fill();else{g.lineWidth=2;g.stroke()}})}
- for(let i=0;i<26;i++){const x=R()*N,y=R()*N,a=(.5+R()*1.8)*s,b=(.3+R()*.9)*s;wrap(out[2][1],g=>{g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.fill()})}
- const[c,g]=cv(N,N),im=g.createImageData(N,N),d=out.map(o=>o[1].getImageData(0,0,N,N).data);for(let i=0;i<N*N;i++){for(let k=0;k<3;k++)im.data[i*4+k]=d[k][i*4];im.data[i*4+3]=255}g.putImageData(im,0,0);return c.toDataURL()};
-window.noise=()=>{const N=256,[c,g]=cv(N,N),im=g.createImageData(N,N);for(let ch=0;ch<2;ch++){const R=rng(11+ch),L=[];for(let k=0;k<26;k++){let u=Math.round((R()-.5)*12),v=Math.round((R()-.5)*12);if(!u&&!v)u=3;L.push([u,v,R()*6.283,1/Math.sqrt(Math.hypot(u,v)+1)])}
-  const f=new Float32Array(N*N);let a=1e9,b=-1e9;for(let y=0;y<N;y++)for(let x=0;x<N;x++){let s=0;for(const[u,v,p,w]of L)s+=w*Math.sin(6.28318*(u*x+v*y)/N+p);f[y*N+x]=s;a=Math.min(a,s);b=Math.max(b,s)}for(let i=0;i<N*N;i++)im.data[i*4+ch]=(f[i]-a)/(b-a)*255}
- for(let i=0;i<N*N;i++)im.data[i*4+3]=255;g.putImageData(im,0,0);return c.toDataURL()};
 // one loop of the fire: 16 frames in a 4 x 4 sheet; k = pixels per radius
 window.fire=()=>{const S=160,k=42,[c,g]=cv(S*4,S*4);for(let i=0;i<16;i++){g.save();g.beginPath();g.rect(i%4*S,(i>>2)*S,S,S);g.clip();g.translate((i%4+.5)*S,((i>>2)+.5)*S);g.scale(k,k);softFire(g,i/16);g.restore()}return[c.toDataURL(),{size:S,k,frames:16}]};
 window.fire_blue=()=>{const S=160,k=42,[c,g]=cv(S*4,S*4);for(let i=0;i<16;i++){g.save();g.beginPath();g.rect(i%4*S,(i>>2)*S,S,S);g.clip();g.translate((i%4+.5)*S,((i>>2)+.5)*S);g.scale(k,k);softFire(g,i/16);g.restore()}swapRB(g,S*4,S*4);return c.toDataURL()};
 // banners of the bright maps (Wesley, 2026-12-27): red with a skull = orcs, blue with a tower = player. One flat shade, like the units.
-const banner=(g,orc,ph)=>{const wave=d=>Math.sin(6.2832*(ph+d));g.lineJoin=g.lineCap='round';g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(.25,1.35,.6,.2,0,0,7);g.fill();
- const bar=(a,b,c,d)=>{for(const[w,s]of[[.48,INK],[.2,'#8a6a4b']]){g.strokeStyle=s;g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}},t=.13*wave(-.3),m=.07*wave(0),X=.62,Y=-1;
- bar(0,1.25,0,-1.2);g.beginPath();g.moveTo(-X,Y);g.lineTo(X,Y);g.quadraticCurveTo(X+m,-.3,X+t,.42);if(orc){g.lineTo(.3+t,.2);g.lineTo(t,.55);g.lineTo(-.3+t,.2)}else g.lineTo(t,.74);g.lineTo(-X+t,.42);g.quadraticCurveTo(-X+m,-.3,-X,Y);g.closePath();
- g.strokeStyle=INK;g.lineWidth=.3;g.stroke();g.fillStyle=orc?'#a85147':'#7f97b5';g.fill();g.save();g.clip();g.fillStyle='rgba(13,15,18,.26)';g.fillRect(-2,-.12,4,2);g.restore();bar(-.75,Y,.75,Y);
- const x=m*.8,y=-.28;g.strokeStyle=INK;g.lineWidth=.14;g.beginPath();
- if(orc){g.fillStyle='#e4ddc8';g.arc(x,y,.27,0,7);g.stroke();g.fill();g.fillStyle=INK;for(const s of[-1,1]){g.beginPath();g.arc(x+s*.11,y+.03,.075,0,7);g.fill()}}
- else{g.fillStyle='#dfe1e2';for(const p of[[-.27,.27],[-.27,-.27],[-.1,-.27],[-.1,-.12],[.1,-.12],[.1,-.27],[.27,-.27],[.27,.27]])g.lineTo(x+p[0],y+p[1]);g.closePath();g.stroke();g.fill()}};
+// The cloth is drawn flat with its symbol, then bent pixel by pixel, so the picture moves with the folds (Wesley, 2026-12-28).
+const CLOTH_K=160,clothFlat=orc=>{const[c,g]=cv(3*CLOTH_K,3*CLOTH_K);g.scale(CLOTH_K,CLOTH_K);g.translate(1.5,1.3);g.lineJoin=g.lineCap='round';
+ g.beginPath();g.moveTo(-.62,-1);g.lineTo(.62,-1);g.lineTo(.62,.42);if(orc){g.lineTo(.3,.2);g.lineTo(0,.55);g.lineTo(-.3,.2)}else g.lineTo(0,.74);g.lineTo(-.62,.42);g.closePath();
+ g.strokeStyle=INK;g.lineWidth=.3;g.stroke();g.fillStyle=orc?'#a85147':'#7f97b5';g.fill();
+ const y=-.28;g.lineWidth=.14;g.beginPath();
+ if(orc){g.fillStyle='#e4ddc8';g.arc(0,y,.27,0,7);g.stroke();g.fill();g.fillStyle=INK;for(const s of[-1,1]){g.beginPath();g.arc(s*.11,y+.03,.075,0,7);g.fill()}}
+ else{g.fillStyle='#dfe1e2';for(const p of[[-.27,.27],[-.27,-.27],[-.1,-.27],[-.1,-.12],[.1,-.12],[.1,-.27],[.27,-.27],[.27,.27]])g.lineTo(p[0],y+p[1]);g.closePath();g.stroke();g.fill()}
+ return g.getImageData(0,0,3*CLOTH_K,3*CLOTH_K)};
+const clothBent=(flat,ph)=>{const W=flat.width,K=CLOTH_K,[c,g]=cv(W,W),out=g.createImageData(W,W),a=out.data,b=flat.data;
+ for(let j=0;j<W;j++)for(let i=0;i<W;i++){const x=(i+.5)/K-1.5,y=(j+.5)/K-1.3,t=Math.max(0,Math.min(1.2,(y+1)/1.6)),q=Math.sqrt(t);
+  const f=6.2832*(ph-.8*x-.25*t),sx=x-.15*t*Math.sin(6.2832*(ph-.3-.35*t)),sy=y-.1*q*Math.sin(f),u=Math.floor((sx+1.5)*K),v=Math.floor((sy+1.3)*K);
+  if(u<0||v<0||u>=W||v>=W)continue;const o=(v*W+u)*4,p=(j*W+i)*4,z=Math.max(0,Math.min(1,.5+3*Math.cos(f))),d=1-.24*z*Math.min(1,q*1.5);a[p]=b[o]*d;a[p+1]=b[o+1]*d;a[p+2]=b[o+2]*d;a[p+3]=b[o+3]}
+ g.putImageData(out,0,0);return c};
+const banner=(g,flat,ph)=>{g.lineCap='round';g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(.25,1.35,.6,.2,0,0,7);g.fill();
+ const bar=(a,b,c,d)=>{for(const[w,s]of[[.48,INK],[.2,'#8a6a4b']]){g.strokeStyle=s;g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}};
+ bar(0,1.25,0,-1.2);g.imageSmoothingQuality='high';g.drawImage(clothBent(flat,ph),-1.5,-1.3,3,3);bar(-.75,-1,.75,-1)};
 // 24 frames of each: the orcs' in rows 1-3, the player's in rows 4-6
-window.banners=()=>{const S=128,k=40,[c,g]=cv(S*8,S*6);for(let i=0;i<48;i++){g.save();g.translate((i%8+.5)*S,((i>>3)+.5)*S);g.scale(k,k);banner(g,i<24,i%24/24);g.restore()}return[c.toDataURL(),{size:S,k,frames:24}]};
+window.banners=()=>{const S=128,k=40,F=[clothFlat(true),clothFlat(false)],[c,g]=cv(S*8,S*6);for(let i=0;i<48;i++){g.save();g.translate((i%8+.5)*S,((i>>3)+.5)*S);g.scale(k,k);banner(g,F[i<24?0:1],i%24/24);g.restore()}return[c.toDataURL(),{size:S,k,frames:24}]};
+// The orc gate, a giant's bones (picked by Wesley, 2026-12-28), in parts: Ground._draw_gate puts them together for any road
+// width. Cells of 4 S, k = px per S, the part's own spot in the middle and 0.5 S below the top of the cell:
+// 0 the right rib with ropes and stones (its spot is 0.45 S beside the road), 1 one bone of the spine, 2 dragon skull,
+// 3 the player's shield (a taken gate), 4 red and 5 blue strip of cloth.
+window.gate=()=>{const S=256,k=64,[c,g]=cv(S*6,S),B='#e4ddc8',B2='#c9bd9d',F={flat:1,lw:.16};
+ const rope=(p,x0,x1,y)=>{p.bar(x0,y,x1,y,.24,'#c4ad82');g.strokeStyle='rgba(13,15,18,.55)';g.lineWidth=.05;for(let x=x0+.08;x<x1;x+=.17){g.beginPath();g.moveTo(x-.05,y+.12);g.lineTo(x+.05,y-.12);g.stroke()}};
+ const cloth=col=>p=>{const w=.25,h=.95;p.poly([[-w,0],[w,0],[w*.9,h],[w*.4,h*.72],[0,h*1.1],[-w*.5,h*.75],[-w*.95,h*.95]],col)};
+ const PARTS=[p=>{g.fillStyle='rgba(0,0,0,.32)';g.beginPath();g.ellipse(.28,2.75,.85,.3,0,0,7);g.fill();
+   p.sh(g=>{g.moveTo(.95,2.7);g.quadraticCurveTo(1.15,1.1,.3,.45);g.quadraticCurveTo(.75,1.4,.5,2.7);g.closePath()},B2,F);
+   p.sh(g=>{g.moveTo(.4,2.95);g.bezierCurveTo(.75,1.5,.3,.3,-1.6,.12);g.bezierCurveTo(-.35,.75,-.2,1.7,-.38,2.95);g.closePath()},B,F);
+   g.fillStyle='rgba(13,15,18,.14)';g.beginPath();g.moveTo(.33,2.88);g.bezierCurveTo(.65,1.5,.2,.45,-.9,.2);g.bezierCurveTo(.1,.8,.25,1.8,.05,2.88);g.fill();
+   rope(p,-.5,.55,2.35);rope(p,-.42,.62,1.45);p.circ(-.05,2.98,.3,'stoneD',{flat:1,lw:.13});p.circ(.5,2.95,.34,'stone',{flat:1,lw:.13});p.circ(-.42,3,.22,'stone',{flat:1,lw:.13})},
+  p=>{p.poly([[-.12,-.2],[0,-.8],[.12,-.2]].map(([x,y])=>[x,y+.8]),B2,{lw:.13});p.sh(g=>g.roundRect(-.274,.5,.548,.6,.16),B,{flat:1,lw:.14});g.fillStyle='rgba(13,15,18,.15)';g.fillRect(-.216,.85,.432,.18)},
+  p=>{for(const d of[-1,1]){p.sh(g=>{g.moveTo(d*.45,.25);g.quadraticCurveTo(d*1.3,.55,d*1.75,-.02);g.quadraticCurveTo(d*1.65,1.15,d*.5,.95);g.closePath()},B2,F);p.poly([[d*.55,.95],[d*1.12,1.25],[d*.5,1.35]],B2,{lw:.14})}
+   p.sh(g=>{g.moveTo(-.55,.2);g.quadraticCurveTo(0,-.08,.55,.2);g.quadraticCurveTo(.92,.75,.55,1.2);g.lineTo(.4,2);g.quadraticCurveTo(0,2.3,-.4,2);g.lineTo(-.55,1.2);g.quadraticCurveTo(-.92,.75,-.55,.2);g.closePath()},B,F);
+   g.fillStyle='rgba(13,15,18,.15)';g.beginPath();g.moveTo(.1,.1);g.quadraticCurveTo(1.1,.4,.5,1.2);g.lineTo(.36,1.98);g.lineTo(.12,2.1);g.closePath();g.fill();
+   for(const d of[-1,1]){g.fillStyle=INK;g.beginPath();g.moveTo(d*.16,.98);g.lineTo(d*.6,.55);g.lineTo(d*.56,1.02);g.closePath();g.fill();g.beginPath();g.ellipse(d*.15,1.75,.07,.13,d*.3,0,7);g.fill();p.poly([[d*.42,1.75],[d*.26,2],[d*.38,2.35]],'white',{lw:.1});g.fillStyle='#ff9b2f';g.beginPath();g.arc(d*.45,.86,.09,0,7);g.fill()}},
+  p=>{g.translate(0,1.05);p.sh(g=>{g.moveTo(-.75,-.8);g.lineTo(.75,-.8);g.quadraticCurveTo(.8,.45,0,1);g.quadraticCurveTo(-.8,.45,-.75,-.8);g.closePath()},'blue',F);
+   p.sh(g=>{for(const q of[[-.36,.38],[-.36,-.42],[-.15,-.42],[-.15,-.2],[.15,-.2],[.15,-.42],[.36,-.42],[.36,.38]])g.lineTo(...q);g.closePath()},'cloth',{flat:1,lw:.12})},
+  cloth('#a85147'),cloth('blue')];
+ PARTS.forEach((f,i)=>{g.save();g.beginPath();g.rect(i*S+1,1,S-2,S-2);g.clip();g.translate((i+.5)*S,.5*k);g.scale(k,k);const p=new Pen(g,'ember');p.k=.7;f(p);g.restore()});return[c.toDataURL(),{size:S,k}]};
+// the standing drummer: rest, sticks up, strike; k = pixels per body radius
+window.drummer=()=>{const S=192,k=50,[c,g]=cv(S*3,S);['','wind','hit'].forEach((q,i)=>{g.save();g.translate((i+.5)*S,.36*S);g.scale(k,k);g.fillStyle='rgba(13,15,18,.42)';g.beginPath();g.ellipse(.14,1.25,1.2,.62,0,0,7);g.fill();drummerBig(new Pen(g,'ember'),q);g.restore()});return[c.toDataURL(),{size:S,k}]};
 // The light of the melee attacks (scripts/melee.gd): 32 held pictures in 8 columns, facing up around the fighter, k = px per
 // radius. 0-5 gold trail and 6-11 cream trail (radius = reach of the blade), 12-15 thrust (radius 1.3 S), 16-20 shield wave
 // (1.65 S), 21-25 dust of a club (1.1 S, around the spot it hits), 26-31 cracks and dust of the Warlord's axe (1.8 S).

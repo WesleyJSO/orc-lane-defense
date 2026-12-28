@@ -10,6 +10,8 @@ extends SceneTree
 ##   hours=N      game hours to play (default 2.5);  seed=N  another run of the same player
 ##   up=atk,hp    only these Glory upgrades on sale (ids of balance prestige.upgrades; up=none for none);  up_growth=1.3
 ##   stars=N      every tower bought has N stars (0 by default; Sigils come from events, not from this sim)
+##   boosted=1    gold x2 always on, counted only in the diamonds of maps 10, 20, 30...
+##   old_gems=5   the diamonds of maps before 0.20.2 (N for each new best map)
 ##   free_gems=N  diamonds per played hour from daily rewards and missions (default 0)
 ## e.g. free player with dailies: -- 60 free_gems=25 ; paying player: -- 60 pay=20 free_gems=25
 
@@ -29,6 +31,8 @@ var squad_lv := {}
 var rng := RandomNumberGenerator.new()
 var pay := 0.0
 var free_gems := 0.0
+var boosted := false       # gold x2 always on, only for the diamonds of maps 10, 20, 30...
+var old_gems := 0          # the rule before 0.20.2: this many for each new best map, nothing for others
 var max_hours := 2.5
 var run_seed := 42
 var stars := 0             # of every tower
@@ -53,6 +57,12 @@ func _init() -> void:
 			continue
 		if kv[0] == "free_gems":
 			free_gems = float(kv[1])
+			continue
+		if kv[0] == "boosted":
+			boosted = kv[1] == "1"
+			continue
+		if kv[0] == "old_gems":
+			old_gems = int(kv[1])
 			continue
 		if kv[0].begins_with("step."):
 			steps[kv[0].trim_prefix("step.")] = float(kv[1])
@@ -94,6 +104,8 @@ func _init() -> void:
 	var resets := 0
 	var reached := {}
 	var tries := 0
+	var wins := 0
+	var map_gems: Array = []   # diamonds from maps in each played hour
 	var peak := 0      # most units on the lane at once
 	while m <= target and total < max_hours * 3600.0 and tries < 3000:
 		tries += 1
@@ -135,13 +147,22 @@ func _init() -> void:
 			var win := s.take_win()
 			gold += float(win[0]) * (1.0 + _up("gold"))
 			fails_row = 0
+			var got := 0
+			if old_gems == 0 and m % int(B.diamonds.pay_every) == 0:
+				got = int(B.diamonds.pay) * (int(B.diamonds.pay_boost) if boosted else 1)
 			m += 1
+			wins += 1
 			if m > best:
 				best = m
-				gems += int(B.diamonds.first_clear)
+				got += old_gems
 				if (m - 1) % 10 == 0:
-					gems += int(B.diamonds.level_up)
+					got += int(B.diamonds.level_up)
 					reached[m - 1] = total / 60.0
+			gems += got
+			var hour := int(total / 3600.0)
+			while map_gems.size() <= hour:
+				map_gems.append(0)
+			map_gems[hour] += got
 		else:
 			fails += 1
 			fails_row += 1
@@ -174,7 +195,7 @@ func _init() -> void:
 	for k in keys:
 		parts.append("map %d @ %.0f min" % [k, reached[k]])
 	print("SUMMARY %s paid $%.0f  best map %d  played %.1f h  resets %d  fails %d  |  %s" % [" ".join(args), pay, best - 1, total / 3600.0, resets, fails, ", ".join(parts)])
-	print("ranks: ", ranks, "  squad levels: ", squad_lv, "  troops: ", owned, "  upgrades: ", up_lv, "  peak: ", peak)
+	print("ranks: ", ranks, "  squad levels: ", squad_lv, "  troops: ", owned, "  upgrades: ", up_lv, "  peak: ", peak, "  wins: ", wins, "  map diamonds per hour: ", map_gems)
 	quit()
 
 

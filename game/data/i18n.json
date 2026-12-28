@@ -266,13 +266,6 @@
   "ko": "석궁병",
   "zh_TW": "弩手"
  },
- "Diamonds unlock new troops, heroes and towers. You earn them by clearing new maps.": {
-  "pt": "Diamantes desbloqueiam novas tropas, heróis e torres. Você ganha diamantes ao concluir mapas novos.",
-  "es": "Los diamantes desbloquean nuevas tropas, héroes y torres. Los ganas al superar mapas nuevos.",
-  "ja": "ダイヤで新しい部隊・英雄・塔を解放できます。新しいマップをクリアすると手に入ります。",
-  "ko": "다이아몬드로 새 부대, 영웅, 타워를 해금합니다. 새 맵을 클리어하면 얻을 수 있습니다.",
-  "zh_TW": "鑽石可解鎖新部隊、英雄和塔。通關新地圖即可獲得。"
- },
  "Dmg": {
   "pt": "Dano",
   "es": "Daño",
@@ -2492,13 +2485,6 @@
   "ko": "체력 +%d%%",
   "zh_TW": "生命 +%d%%"
  },
- "Hero Sigils to unlock": {
-  "pt": "Sigilos de Herói para desbloquear",
-  "es": "Sellos de Héroe para desbloquear",
-  "ja": "解放に必要な英雄の紋章",
-  "ko": "해금에 필요한 영웅 인장",
-  "zh_TW": "解鎖所需英雄紋章"
- },
  "Level %d / %d": {
   "pt": "Nível %d / %d",
   "es": "Nivel %d / %d",
@@ -2730,13 +2716,6 @@
   "ko": "체력 +%s",
   "zh_TW": "生命 +%s"
  },
- "Hero Sigils for star %d": {
-  "pt": "Sigilos de Herói para a estrela %d",
-  "es": "Sellos de Héroe para la estrella %d",
-  "ja": "星%dに必要な英雄の紋章",
-  "ko": "별 %d까지 영웅 인장",
-  "zh_TW": "升到 %d 星的英雄紋章"
- },
  "Next level: %s.": {
   "pt": "Próximo nível: %s.",
   "es": "Siguiente nivel: %s.",
@@ -2771,13 +2750,6 @@
   "ja": "栄光 %s",
   "ko": "영광 %s",
   "zh_TW": "榮耀 %s"
- },
- "Hero Sigils %d": {
-  "pt": "Sigilos de Herói %d",
-  "es": "Sellos de Héroe %d",
-  "ja": "英雄の紋章 %d",
-  "ko": "영웅 인장 %d",
-  "zh_TW": "英雄紋章 %d"
  },
  "Go back to map 1 with gold at 0. You choose your troops again, 1 of 3 for each slot, at level 1. You keep diamonds, slots, ranks, heroes and towers, and get %d glory (★) to level up heroes and towers.": {
   "pt": "Volte ao mapa 1 com o ouro em 0. Você escolhe suas tropas de novo, 1 de 3 para cada vaga, no nível 1. Você mantém diamantes, vagas, ranks, heróis e torres, e ganha %d de glória (★) para subir heróis e torres de nível.",
@@ -2996,13 +2968,6 @@
   "ko": "영광",
   "zh_TW": "榮耀"
  },
- "Hero Sigils": {
-  "pt": "Sigilos de Herói",
-  "es": "Sellos de Héroe",
-  "ja": "英雄の紋章",
-  "ko": "영웅 인장",
-  "zh_TW": "英雄紋章"
- },
  "Crests": {
   "pt": "Brasões",
   "es": "Blasones",
@@ -3065,13 +3030,6 @@
   "ja": "ゴールド2倍",
   "ko": "골드 x2",
   "zh_TW": "金幣 x2"
- },
- "Doubles all gold for 1 hour.": {
-  "pt": "Dobra todo o ouro por 1 hora.",
-  "es": "Duplica todo el oro durante 1 hora.",
-  "ja": "1時間、すべてのゴールドが2倍。",
-  "ko": "1시간 동안 모든 골드가 두 배.",
-  "zh_TW": "1 小時內所有金幣加倍。"
  },
  "Castle event": {
   "pt": "Evento do castelo",
@@ -3199,12 +3157,12 @@
   "ko": "오크",
   "zh_TW": "獸人"
  },
- "Orcs beaten and orcs to beat.": {
-  "pt": "Orcs derrotados e orcs a derrotar.",
-  "es": "Orcos vencidos y orcos por vencer.",
-  "ja": "倒した数と倒す数。",
-  "ko": "쓰러뜨린 오크와 쓰러뜨릴 오크.",
-  "zh_TW": "已擊敗和需擊敗的獸人數。"
+ "Orcs still to come out. At 0, all of them are in the battle.": {
+  "pt": "Orcs que ainda vão entrar. No 0, todos já estão na batalha.",
+  "es": "Orcos que faltan por salir. En 0, todos están ya en la batalla.",
+  "ja": "これから出てくるオークの数。0なら全員が戦場にいる。",
+  "ko": "아직 나올 오크 수. 0이면 모두 전투 중.",
+  "zh_TW": "尚未出現的獸人數。0代表全部都在戰鬥中。"
  },
  "Troops": {
   "pt": "Tropas",
@@ -4178,13 +4136,6 @@
   "ja": "このオファーは終了しました。",
   "ko": "이 상품은 종료되었습니다.",
   "zh_TW": "此優惠已結束。"
- },
- "Hero Sigils come from event ranks, event activities and the Hero Pass. The Warden takes a 4th hero spot.": {
-  "pt": "Sigilos de Herói vêm das posições e atividades dos eventos e do Passe de Herói. O Guardião ocupa uma 4ª vaga de herói.",
-  "es": "Los Sellos de Héroe vienen de los puestos y actividades de los eventos y del Pase de Héroe. El Guardián ocupa un 4.º puesto de héroe.",
-  "ja": "英雄の紋章はイベントの順位とイベント活動、ヒーローパスで手に入る。守護者は4人目の英雄枠に入る。",
-  "ko": "영웅 인장은 이벤트 순위와 이벤트 활동, 영웅 패스에서 얻습니다. 수호자는 4번째 영웅 자리를 차지합니다.",
-  "zh_TW": "英雄紋章來自活動排名、活動任務與英雄通行證。守護者佔用第 4 個英雄位置。"
  },
  "Double gold: you removed the ads": {
   "pt": "Ouro em dobro: você removeu os anúncios",
@@ -5570,63 +5521,63 @@
   "es": "Blasones, Sellos y oro al doble.",
   "ja": "盾章、紋章、ゴールドが2倍。",
   "ko": "문장, 인장, 골드가 2배.",
-  "zh_TW": "徽章、英雄紋章和金幣加倍。"
+  "zh_TW": "徽章、紋章和金幣加倍。"
  },
  "Crests, Sigils and gold tripled.": {
   "pt": "Brasões, Sigilos e ouro em triplo.",
   "es": "Blasones, Sellos y oro al triple.",
   "ja": "盾章、紋章、ゴールドが3倍。",
   "ko": "문장, 인장, 골드가 3배.",
-  "zh_TW": "徽章、英雄紋章和金幣變三倍。"
+  "zh_TW": "徽章、紋章和金幣變三倍。"
  },
  "Crests, Sigils and gold x5, and a crown in the ranking.": {
   "pt": "Brasões, Sigilos e ouro x5, e uma coroa no ranking.",
   "es": "Blasones, Sellos y oro x5, y una corona en la clasificación.",
   "ja": "盾章、紋章、ゴールドが5倍。ランキングに王冠も付きます。",
   "ko": "문장, 인장, 골드가 5배. 순위표에 왕관도 붙습니다.",
-  "zh_TW": "徽章、英雄紋章和金幣變五倍，排行榜上還有王冠。"
+  "zh_TW": "徽章、紋章和金幣變五倍，排行榜上還有王冠。"
  },
  "Souls, Sigils and gold doubled.": {
   "pt": "Almas, Sigilos e ouro em dobro.",
   "es": "Almas, Sellos y oro al doble.",
   "ja": "魂、紋章、ゴールドが2倍。",
   "ko": "영혼, 인장, 골드가 2배.",
-  "zh_TW": "靈魂、英雄紋章和金幣加倍。"
+  "zh_TW": "靈魂、紋章和金幣加倍。"
  },
  "Souls, Sigils and gold tripled.": {
   "pt": "Almas, Sigilos e ouro em triplo.",
   "es": "Almas, Sellos y oro al triple.",
   "ja": "魂、紋章、ゴールドが3倍。",
   "ko": "영혼, 인장, 골드가 3배.",
-  "zh_TW": "靈魂、英雄紋章和金幣變三倍。"
+  "zh_TW": "靈魂、紋章和金幣變三倍。"
  },
  "Souls, Sigils and gold x5, and a crown in the ranking.": {
   "pt": "Almas, Sigilos e ouro x5, e uma coroa no ranking.",
   "es": "Almas, Sellos y oro x5, y una corona en la clasificación.",
   "ja": "魂、紋章、ゴールドが5倍。ランキングに王冠も付きます。",
   "ko": "영혼, 인장, 골드가 5배. 순위표에 왕관도 붙습니다.",
-  "zh_TW": "靈魂、英雄紋章和金幣變五倍，排行榜上還有王冠。"
+  "zh_TW": "靈魂、紋章和金幣變五倍，排行榜上還有王冠。"
  },
  "Ears, Sigils and gold doubled.": {
   "pt": "Orelhas, Sigilos e ouro em dobro.",
   "es": "Orejas, Sellos y oro al doble.",
   "ja": "耳、紋章、ゴールドが2倍。",
   "ko": "귀, 인장, 골드가 2배.",
-  "zh_TW": "耳朵、英雄紋章和金幣加倍。"
+  "zh_TW": "耳朵、紋章和金幣加倍。"
  },
  "Ears, Sigils and gold tripled.": {
   "pt": "Orelhas, Sigilos e ouro em triplo.",
   "es": "Orejas, Sellos y oro al triple.",
   "ja": "耳、紋章、ゴールドが3倍。",
   "ko": "귀, 인장, 골드가 3배.",
-  "zh_TW": "耳朵、英雄紋章和金幣變三倍。"
+  "zh_TW": "耳朵、紋章和金幣變三倍。"
  },
  "Ears, Sigils and gold x5, and a crown in the ranking.": {
   "pt": "Orelhas, Sigilos e ouro x5, e uma coroa no ranking.",
   "es": "Orejas, Sellos y oro x5, y una corona en la clasificación.",
   "ja": "耳、紋章、ゴールドが5倍。ランキングに王冠も付きます。",
   "ko": "귀, 인장, 골드가 5배. 순위표에 왕관도 붙습니다.",
-  "zh_TW": "耳朵、英雄紋章和金幣變五倍，排行榜上還有王冠。"
+  "zh_TW": "耳朵、紋章和金幣變五倍，排行榜上還有王冠。"
  },
  "Save battery": {
   "pt": "Economizar bateria",
@@ -6111,13 +6062,6 @@
   "ko": "%d시간 골드 2배",
   "zh_TW": "金幣兩倍，%d 小時"
  },
- "Doubles all the gold of the main game for %d hours.": {
-  "pt": "Dobra todo o ouro do jogo principal por %d horas.",
-  "es": "Duplica todo el oro del juego principal durante %d horas.",
-  "ja": "メインゲームのゴールドが%d時間すべて2倍になります。",
-  "ko": "%d시간 동안 메인 게임의 모든 골드가 2배가 됩니다.",
-  "zh_TW": "%d 小時內主遊戲的所有金幣加倍。"
- },
  "The gold of %d h of battle, at once.": {
   "pt": "O ouro de %d h de batalha, na hora.",
   "es": "El oro de %d h de batalla, al instante.",
@@ -6125,12 +6069,12 @@
   "ko": "전투 %d시간 분량의 골드를 바로 받습니다.",
   "zh_TW": "立即獲得 %d 小時戰鬥的金幣。"
  },
- "The Hero Sigils you win in this event count x%d.": {
-  "pt": "Os Sigilos de Herói que você ganhar neste evento valem x%d.",
-  "es": "Los Sellos de Héroe que ganes en este evento valen x%d.",
-  "ja": "このイベントで得る英雄の紋章が%d倍になります。",
-  "ko": "이 이벤트에서 얻는 영웅 인장이 %d배가 됩니다.",
-  "zh_TW": "本次活動中獲得的英雄紋章變為 %d 倍。"
+ "The Sigils you win in this event count x%d.": {
+  "pt": "Os Sigilos que você ganhar neste evento valem x%d.",
+  "es": "Los Sellos que ganes en este evento valen x%d.",
+  "ja": "このイベントで得る紋章が%d倍になります。",
+  "ko": "이 이벤트에서 얻는 인장이 %d배가 됩니다.",
+  "zh_TW": "本次活動中獲得的紋章變為 %d 倍。"
  },
  "All the gold of this event counts x%d.": {
   "pt": "Todo o ouro deste evento vale x%d.",
@@ -6167,12 +6111,19 @@
   "ko": "표시된 시간 동안 이벤트 전투가 %d배 빨라집니다.",
   "zh_TW": "在顯示的時間內，活動戰鬥以 %d 倍速進行。"
  },
- "All event gold counts x%d for the time shown.": {
-  "pt": "Todo o ouro do evento vale x%d pelo tempo mostrado.",
-  "es": "Todo el oro del evento vale x%d durante el tiempo indicado.",
-  "ja": "表示時間の間、イベントのゴールドが%d倍になります。",
-  "ko": "표시된 시간 동안 이벤트 골드가 %d배가 됩니다.",
-  "zh_TW": "在顯示的時間內，活動金幣變為 %d 倍。"
+ "Battle gold": {
+  "pt": "Ouro das batalhas",
+  "es": "Oro de las batallas",
+  "ja": "戦闘のゴールド",
+  "ko": "전투 골드",
+  "zh_TW": "戰鬥金幣"
+ },
+ "Gold from the event battles counts x%d for the time shown.": {
+  "pt": "O ouro das batalhas do evento vale x%d pelo tempo mostrado.",
+  "es": "El oro de las batallas del evento vale x%d durante el tiempo indicado.",
+  "ja": "表示時間の間、イベントの戦闘で得るゴールドが%d倍になります。",
+  "ko": "표시된 시간 동안 이벤트 전투에서 얻는 골드가 %d배가 됩니다.",
+  "zh_TW": "在顯示的時間內，活動戰鬥獲得的金幣變為 %d 倍。"
  },
  "Each Prestige in this event gives x%d Crests.": {
   "pt": "Cada Prestígio neste evento dá x%d Brasões.",
@@ -6363,12 +6314,12 @@
   "ko": "다이아가 도착했습니다!",
   "zh_TW": "你的鑽石到了！"
  },
- "Your Hero Sigils are here!": {
-  "pt": "Seus Sigilos de Herói chegaram!",
-  "es": "¡Tus Sellos de Héroe ya están aquí!",
-  "ja": "英雄の紋章が届きました！",
-  "ko": "영웅 인장이 도착했습니다!",
-  "zh_TW": "你的英雄紋章到了！"
+ "Your Sigils are here!": {
+  "pt": "Seus Sigilos chegaram!",
+  "es": "¡Tus Sellos ya están aquí!",
+  "ja": "紋章が届きました！",
+  "ko": "인장이 도착했습니다!",
+  "zh_TW": "你的紋章到了！"
  },
  "%d waiting for you already!": {
   "pt": "%d já esperando você!",
@@ -6440,12 +6391,12 @@
   "ko": "이벤트 골드 %s분을 한 번에!",
   "zh_TW": "一次獲得 %s 的活動金幣！"
  },
- "%s: +%d Hero Sigils": {
+ "%s: +%d Sigils": {
   "pt": "%s: +%d Sigilos a mais",
   "es": "%s: +%d Sellos extra",
-  "ja": "%s: 英雄の紋章 +%d",
-  "ko": "%s: 영웅 인장 +%d",
-  "zh_TW": "%s：英雄紋章 +%d"
+  "ja": "%s: 紋章 +%d",
+  "ko": "%s: 인장 +%d",
+  "zh_TW": "%s：紋章 +%d"
  },
  "%d more spikes": {
   "pt": "+%d espinhos",
@@ -6768,5 +6719,82 @@
   "ja": "炎から出ても%d秒燃え続ける。",
   "ko": "불에서 나와도 %d초 동안 계속 탐.",
   "zh_TW": "離開火焰後仍持續燃燒 %d 秒。"
+ },
+ "Diamond level %d!": {
+  "pt": "Nível %d de diamante!",
+  "es": "¡Nivel %d de diamante!",
+  "ja": "ダイヤレベル%d達成！",
+  "ko": "다이아 레벨 %d!",
+  "zh_TW": "鑽石等級 %d！"
+ },
+ "Sigils come from events, the Hero Pass and offers. The Warden takes a 4th hero spot.": {
+  "pt": "Sigilos vêm dos eventos, do Passe de Herói e das ofertas. O Guardião ocupa uma 4ª vaga de herói.",
+  "es": "Los Sellos vienen de los eventos, el Pase de Héroe y las ofertas. El Guardián ocupa un 4.º puesto de héroe.",
+  "ja": "紋章はイベント、ヒーローパス、オファーで手に入る。守護者は4人目の英雄枠に入る。",
+  "ko": "인장은 이벤트, 영웅 패스, 특가 상품에서 얻습니다. 수호자는 4번째 영웅 자리를 차지합니다.",
+  "zh_TW": "紋章來自活動、英雄通行證與優惠。守護者佔用第 4 個英雄位置。"
+ },
+ "Doubles all gold and the diamonds of maps 10, 20, 30...": {
+  "pt": "Dobra todo o ouro e os diamantes dos mapas 10, 20, 30...",
+  "es": "Duplica todo el oro y los diamantes de los mapas 10, 20, 30...",
+  "ja": "すべてのゴールドと、マップ10、20、30…のダイヤが2倍。",
+  "ko": "모든 골드와 맵 10, 20, 30...의 다이아가 2배.",
+  "zh_TW": "所有金幣與地圖10、20、30…的鑽石加倍。"
+ },
+ "Doubles all the gold of the main game and the diamonds of maps 10, 20, 30... for %d hours.": {
+  "pt": "Dobra todo o ouro do jogo principal e os diamantes dos mapas 10, 20, 30... por %d horas.",
+  "es": "Duplica todo el oro del juego principal y los diamantes de los mapas 10, 20, 30... durante %d horas.",
+  "ja": "メインゲームのゴールドとマップ10、20、30…のダイヤが%d時間2倍になります。",
+  "ko": "메인 게임의 모든 골드와 맵 10, 20, 30...의 다이아가 %d시간 동안 2배가 됩니다.",
+  "zh_TW": "主遊戲的所有金幣與地圖10、20、30…的鑽石加倍，持續 %d 小時。"
+ },
+ "While it runs, maps 10, 20, 30... give %d diamonds instead of %d.": {
+  "pt": "Enquanto estiver ativo, os mapas 10, 20, 30... dão %d diamantes em vez de %d.",
+  "es": "Mientras está activo, los mapas 10, 20, 30... dan %d diamantes en vez de %d.",
+  "ja": "有効な間、マップ10、20、30…のダイヤは%d個（通常%d個）。",
+  "ko": "활성화된 동안 맵 10, 20, 30...의 다이아 %d개 (평소 %d개).",
+  "zh_TW": "啟用期間，地圖10、20、30…可得 %d 顆鑽石（平時 %d 顆）。"
+ },
+ "Diamonds unlock new troops, heroes and towers. You earn them on maps 10, 20, 30 and so on.": {
+  "pt": "Diamantes desbloqueiam novas tropas, heróis e torres. Você ganha diamantes nos mapas 10, 20, 30 e assim por diante.",
+  "es": "Los diamantes desbloquean tropas, héroes y torres nuevos. Los ganas en los mapas 10, 20, 30 y así sucesivamente.",
+  "ja": "ダイヤで新しい部隊・英雄・塔を解放できます。マップ10、20、30…に勝つと手に入ります。",
+  "ko": "다이아로 새 부대, 영웅, 타워를 해금합니다. 맵 10, 20, 30...에서 승리하면 얻습니다.",
+  "zh_TW": "鑽石可解鎖新部隊、英雄和塔。贏得地圖10、20、30…即可獲得。"
+ },
+ "Only in the first %d hours of the event.": {
+  "pt": "Só nas primeiras %d horas do evento.",
+  "es": "Solo en las primeras %d horas del evento.",
+  "ja": "イベント開始から%d時間限定。",
+  "ko": "이벤트 시작 후 %d시간 동안만.",
+  "zh_TW": "僅限活動開始後 %d 小時內。"
+ },
+ "End of the promotion": {
+  "pt": "Fim da promoção",
+  "es": "Fin de la promoción",
+  "ja": "プロモーション終了まで",
+  "ko": "프로모션 종료",
+  "zh_TW": "促銷結束"
+ },
+ "After that the normal price is back.": {
+  "pt": "Depois disso volta o preço normal.",
+  "es": "Después vuelve el precio normal.",
+  "ja": "その後は通常価格に戻ります。",
+  "ko": "그 후에는 정상 가격으로 돌아갑니다.",
+  "zh_TW": "之後恢復原價。"
+ },
+ "New hero": {
+  "pt": "Novo herói",
+  "es": "Nuevo héroe",
+  "ja": "新しい英雄",
+  "ko": "새 영웅",
+  "zh_TW": "新英雄"
+ },
+ "New tower": {
+  "pt": "Nova torre",
+  "es": "Nueva torre",
+  "ja": "新しい塔",
+  "ko": "새 타워",
+  "zh_TW": "新塔"
  }
 }

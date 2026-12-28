@@ -7,6 +7,7 @@ const ROWS := 34.0     # rows of the field in view: from the orc gate to the foo
 
 var hunt := HuntView.new()   # pictures of the Warlord Hunt
 var top := 0.0         # px kept free above the orc gate for the title
+var title_down := 0.0  # px title and clock sit lower than that, below the gate of Castle Siege
 
 
 func _ready() -> void:
@@ -74,37 +75,6 @@ func _draw_over(now: float) -> void:
 	if ring > 0.0:
 		var a := clampf(5.0 * (1.0 - ring / float(sim.cc.camp.flame_r)), 0.0, 1.0)
 		Fire.ring(self, c, ring * sc, sc, now, a)
-
-
-## The big wooden gate and the tower spots.
-func draw_wall_extra(l: Control) -> void:
-	var c: Dictionary = sim.cc
-	if not sim.camp.is_empty():
-		_draw_pads(l, c)
-		return
-	var wall := wall_row()
-	var g := Rect2(to_screen(sim.W / 2.0 - 2.0, wall - 0.5), Vector2(4.0, 3.6) * sc)
-	l.draw_rect(g, Art.INK)
-	for i in 5:
-		l.draw_rect(Rect2(g.position + Vector2(0.2 + i * 0.74, 0.2) * sc, Vector2(0.64, 3.2) * sc), Color("8a6a4b"))
-	for y in [0.7, 2.4]:
-		l.draw_rect(Rect2(g.position + Vector2(0.2, y) * sc, Vector2(3.6, 0.35) * sc), Color("5a6069"))
-	_draw_pads(l, c)
-
-
-func _draw_pads(l: Control, c: Dictionary) -> void:
-	# every tower spot, also under the built ones: flat field stones at the camp, the round stone foot of
-	# a turret at the castle (Wesley, 2026-12-27)
-	var used := {}
-	for i in sim.towers.size():
-		used[int(sim.tower_pads[i]) if i < sim.tower_pads.size() else i] = true
-	for i in c.pads.size():
-		var p: Array = c.pads[i]
-		var at := to_screen(float(p[0]), float(p[1]))
-		if sim.camp.is_empty():
-			Art.draw_prop(l, "wallspot%d" % (i % 2), at, 1.15 * sc)
-		else:
-			Art.draw_turned(l, "campspot%d" % (i % 2), at, (1.2 if used.has(i) else 1.1) * sc, i * 1.3)
 
 
 ## The Warlord Hunt has its own ground (HuntView): no road, trees, wall or darkness.

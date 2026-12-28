@@ -11,7 +11,7 @@ func groups() -> Array:
 			["gold", tr("Gold"), tr("Earned in battle. Buys troop levels.")],
 			["diamond", tr("Diamonds"), tr("Premium money. Buys ranks, slots, heroes and towers.")],
 			["glory", tr("Glory"), tr("You get it from Prestige. Buys upgrades, hero and tower levels.")],
-			["sigil", tr("Hero Sigils"), tr("From events, the Hero Pass and offers. Buys hero and tower stars.")],
+			["sigil", tr("Sigils"), tr("From events, the Hero Pass and offers. Buys hero and tower stars.")],
 			["crest", tr("Crests"), tr("Event money. Buys castle upgrades.")],
 			["crest_hunt", tr("Warlord Souls"), tr("Money of the Warlord Hunt. Buys event upgrades.")],
 			["crest_horde", tr("Orc Ears"), tr("Money of Horde Night. Buys event upgrades.")],
@@ -23,7 +23,7 @@ func groups() -> Array:
 			["missions", tr("Missions"), tr("Daily and weekly tasks with rewards.")],
 			["heropass", tr("Hero Pass"), tr("Rewards for every 10 maps you clear, new each month.")],
 			["offer", tr("Special offer"), tr("A pack for real money. A new one comes every 2 days.")],
-			["boost", tr("Gold x2"), tr("Doubles all gold for 1 hour.")],
+			["boost", tr("Gold x2"), tr("Doubles all gold and the diamonds of maps 10, 20, 30...")],
 			["castle", tr("Castle event"), tr("A castle to defend for 60 hours, with a ranking.")],
 			["activities", tr("Event activities"), tr("Rewards for reaching levels in the event.")],
 			["chat", tr("Chat"), tr("Talk to other players.")],
@@ -43,7 +43,7 @@ func groups() -> Array:
 			["ranking", tr("Prizes"), tr("What each place in the ranking wins.")],
 		]],
 		[tr("Battle"), [
-			["orcs", tr("Orcs"), tr("Orcs beaten and orcs to beat.")],
+			["orcs", tr("Orcs"), tr("Orcs still to come out. At 0, all of them are in the battle.")],
 			["troops", tr("Troops"), tr("Troops in the battle now.")],
 			["map", tr("Map"), tr("The map you are on.")],
 			["level", tr("Level"), tr("How far you are. The main game goes up every 10 maps.")],
@@ -174,12 +174,14 @@ func places() -> Dictionary:
 		"ends_event": [tr("End of the event"), tr("How long until the event ends.")],
 		"hunt_clock": [tr("Time for the boss"), tr("Beat the boss before it gets to zero.")],
 		"ends_offer": [tr("End of the offer"), tr("After that this offer leaves the shop.")],
+		"ends_promo": [tr("End of the promotion"), tr("After that the normal price is back.")],
 		"ends_season": [tr("End of the season"), tr("Take your rewards before then.")],
 		"boost_left": [tr("Gold x2 is on"), tr("How long until the bonus ends.")],
 		"hunt_more_time": [tr("Time"), tr("More seconds to beat each boss.")],
 		"ev_level": [tr("Event level"), tr("How far you got. The best level counts in the ranking.")],
 		"heroes_on": [tr("Heroes in battle"), tr("How many are fighting and how many fit.")],
 		"towers_on": [tr("Towers in battle"), tr("How many towers are fighting and how many fit.")],
+		"ev_drums": [tr("Speed x%d") % int(Events.cfg().drums_mult), tr("The event battle runs x%d as fast for the time shown.") % int(Events.cfg().drums_mult)],
 		"ev_gold": [tr("Event gold"), tr("Buys towers, heroes and levels. It only counts in this event.")],
 		"gate": [tr("Gate health"), tr("At 0 you lose the level and try again.")],
 	}
@@ -196,4 +198,4 @@ static func stat_place(id: String, def: Dictionary) -> String:
 
 ## The own label of hours of double gold in a pack or a pass.
 static func boost_words(hours: int) -> Array:
-	return [TranslationServer.translate("Gold x2 for %d h") % hours, TranslationServer.translate("Doubles all the gold of the main game for %d hours.") % hours]
+	return [TranslationServer.translate("Gold x2 for %d h") % hours, TranslationServer.translate("Doubles all the gold of the main game and the diamonds of maps 10, 20, 30... for %d hours.") % hours]

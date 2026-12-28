@@ -20,6 +20,8 @@ var sim: BattleSim
 var sc := 20.0
 var origin := Vector2.ZERO
 var paused := false
+var hud: Array = []        # buttons and plates over the battle: towers are not placed behind them
+var _hud_known := false
 var won_gold := 0.0        # victory gold of the last map won, for the win band
 var fx := BattleFx.new()
 var powers := Control.new()  # hero abilities: they shine through the night
@@ -52,9 +54,9 @@ func fx_look(ci: CanvasItem) -> Dictionary:
 	return {"ci": ci, "sim": sim, "sc": sc, "origin": origin, "area": size}
 
 
-## Look of the current map: it changes with every level.
+## Look of the current map: its place, light and weather.
 func look() -> String:
-	return force_look if force_look != "" else Looks.for_level(sim.level_of_map(sim.map_index))
+	return force_look if force_look != "" else Looks.for_map(sim.places, sim.map_index)
 
 
 ## Row (S) of the top edge of the castle wall.
@@ -62,19 +64,34 @@ func wall_row() -> float:
 	return float(sim.field.base_row) + 0.4
 
 
-## Drawn over the castle wall (the castle event adds its gate and tower pads).
-func draw_wall_extra(_l: Control) -> void:
-	pass
-
-
 func start() -> void:
 	fx.clear()
 	Game.setup_map(sim)
+	_find_covered()
 	sim.start_map(Game.map)
 	Analytics.event("level_start", {"map": Game.map})
 
 
+## The buttons moved (camera cutout known): the towers are placed again.
+func hud_moved() -> void:
+	_hud_known = false
+
+
+## Where the buttons are, in field units. Unknown until the screen has its size.
+func _find_covered() -> void:
+	sim.covered.clear()
+	if size.x <= 0.0 or hud.is_empty():
+		return
+	_hud_known = true
+	_layout()
+	for c in hud:
+		sim.covered.append(Rect2((c.position - origin) / sc, c.size.max(c.get_combined_minimum_size()) / sc))
+
+
 func _process(delta: float) -> void:
+	if not _hud_known and size.x > 0.0 and not hud.is_empty() and sim.mode != "castle":   # the first map started before the screen had its size
+		_find_covered()
+		sim.place_towers()
 	# the War chest upgrade counts for offline gold too (it stays in gold_rate); a boost does not
 	sim.gold_mult = Game.gold_mult() * (1.0 + Game.glory_up_value("gold"))
 	var fast := Game.battle_speed()
@@ -151,6 +168,8 @@ func _draw() -> void:
 	for u in sim.units:  # on the ground: below every unit
 		_draw_rings(u, now)
 	var in_air: Array = []  # a leaping Warlord: above everyone
+	var roofed := ground.visible  # units pass under the orc gates and the castle (Wesley, 2026-12-28)
+	var on_wall: Array = []
 	for u in items:
 		if u.has("team"):
 			if u.hero and u.team > 0 and not fx.heroes.leap(u).is_empty():
@@ -158,7 +177,14 @@ func _draw() -> void:
 				continue
 			_draw_unit(u, now)
 		else:
-			_draw_tower(u, now)
+			if roofed and u.y + float(u.def.r) > wall_row() - 0.8:
+				on_wall.append(u)
+			else:
+				_draw_tower(u, now)
+	if roofed:
+		ground.draw_roof(self)
+	for t in on_wall:
+		_draw_tower(t, now)
 	for u in in_air:
 		_draw_unit(u, now)
 	_reach_ready = true
@@ -197,21 +223,34 @@ func _draw_over(_now: float) -> void:
 
 
 ## Castle Siege: orc drummers standing on the earth between the roads (cc.drummers = spots in S).
+const DRUMMER := preload("res://art/drummer.png")
+const DRUM_FAR := 6.0     # S the beat of an orc drummer runs
+
+
 func _draw_drummers(now: float) -> void:
 	if sim.mode != "castle":
 		return
 	var spots: Array = sim.cc.get("drummers", [])
 	if spots.is_empty():
 		return
-	var d := sim._orc_def("drummer")
 	for p in spots:
 		var at := to_screen(float(p[0]), float(p[1]))
 		var beat := fposmod(now, 0.6) / 0.6
-		draw_arc(at, (1.0 + 1.6 * beat) * sc, 0.0, TAU, 28, Color(1.0, 0.25, 0.15, 0.8 * (1.0 - beat)), maxf(2.0, 0.15 * sc))
-		# they face the castle like every orc and stand still: only the arms beat the drum
-		# (attack poses, never the walking ones; Wesley, 2026-12-23)
-		var pose: int = Art.HIT if beat < 0.25 else (Art.WIND if beat >= 0.5 and beat < 0.75 else Art.STAND)
-		Art.draw_unit(self, d, -1, at, sc * 1.25, 0.0, Color.WHITE, pose)
+		# a ring runs far and fades, only one at a time: every 4th beat sends one, 3 beats long, then a
+		# rest (Wesley, 2026-12-28: fewer waves, the range is right); look only
+		var k := fposmod(now, 0.6 * 4.0) / (0.6 * 3.0)
+		if k < 1.0:
+			draw_arc(at, (1.0 + DRUM_FAR * k) * sc, 0.0, TAU, 48, Color(1.0, 0.25, 0.15, 0.8 * (1.0 - k)), maxf(2.0, lerpf(0.2, 0.1, k) * sc))
+		# they face the castle and stand still: only the arms beat the drum. Their own picture, drawn for
+		# that side and never turned (Wesley, 2026-12-28)
+		_draw_drummer(at, Art.body("drummer") * 1.25 * sc, 2 if beat < 0.25 else (1 if beat >= 0.5 and beat < 0.75 else 0))
+
+
+func _draw_drummer(at: Vector2, r: float, pic: int) -> void:
+	var m: Dictionary = Art.meta().drummer
+	var cell := float(m.size)
+	var s := cell * r / float(m.k)
+	draw_texture_rect_region(DRUMMER, Rect2(at - Vector2(s, s) / 2.0, Vector2(s, s)), Rect2(pic * cell, 0, cell, cell))
 
 
 ## Circles under healed and buffed units (Wesley picked them, 2026-12-24): green with plus signs =
@@ -296,11 +335,11 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	var tint: Color = COLD if u.slow > 0.0 or _frozen(u) else Color.WHITE  # slowed and frozen ones are icy
 	var at := to_screen(u.x, u.y)
 	var pose := _pose(u, walking)
-	var turn := 0.0    # the body turns and steps forward in a blow (Melee), the unit itself stays put
+	var turn := 0.0    # in a blow (Melee) the body turns and one foot steps forward, the other stays put
 	var step := 0.0
 	var blow := Melee.NOTHING
 	if u.team > 0 and Melee.has(u.def):
-		blow = Melee.now(u, walking, sim.lag, now)
+		blow = Melee.now(u, sim.lag, now)
 		if not blow.is_empty():
 			pose = blow.pose
 			turn = blow.twist
@@ -333,7 +372,9 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	if blow.is_empty() and step == 0.0:
 		Art.draw_unit(self, u.def, u.team, at, sc * grow, u.ang, tint, pose)
 	else:
-		var there := at + Vector2.UP.rotated(u.ang) * step * sc
+		var left: bool = blow.get("left", true)   # the Captain's bash: his shield arm leads
+		Melee.feet(self, u, at, body * sc, step, left, v.length() > 0.12, sc)
+		var there := at + Vector2.UP.rotated(u.ang) * step * Melee.LEAN * sc
 		Art.draw_unit(self, u.def, u.team, there, sc * grow, u.ang + turn, tint, pose, blow.get("flip", false))
 		if not blow.is_empty():
 			Melee.draw(self, u, blow, there, at, body, sc)
@@ -428,6 +469,8 @@ func _draw_marks(now: float) -> void:
 	var flashes := 0
 	for u in sim.units:
 		if u.has("boss"):   # his life is in the bar under the field
+			continue
+		if ground.under_castle(u.y):
 			continue
 		var c := to_screen(u.x, u.y)
 		var since := now - float(u.get("hit_at", -9.0))

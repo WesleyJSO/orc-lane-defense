@@ -46,13 +46,14 @@ func _ready() -> void:
 	await _frames(4)
 	main._ads_offer_due = false
 	main._close_popup()
+	main.counters.quiet = true   # money is set by hand here: no icons flying over every picture
 	main.saver.hold = true   # these runs never touch the screen
 	await _shot("army")
 	await _saver_shots()
 	# event button alarm: 10 minutes before the next start or end, time blinks and the button beats
 	var ei := Events.info()
 	if not ei.is_empty():
-		main.battle.force_look = "snow"   # the lightest look: the time must stay readable, with no box behind it
+		main.battle.force_look = "montanha-day-snow"   # the lightest look: the time must stay readable, with no box behind it
 		await _fight()
 		var at := (float(ei.play_end) if ei.phase == "play" else float(ei.start)) - 600.0
 		Events.time_shift = at - Game.now()
@@ -119,7 +120,10 @@ func _ready() -> void:
 	await _shot("icon_hint")
 	main._squad_popup(Game.hero_def("champion"))
 	await _shot("hero_card")
+	main.counters.quiet = false
 	await _celebration_shots()
+	await _counter_shots()
+	main.counters.quiet = true
 	main._squad_popup(Game.hero_def("chaplain"))
 	await _shot("hero_locked")
 	main._squad_popup(Game.B.towers.filter(func(d): return d.id == "fire")[0])
@@ -245,6 +249,8 @@ func _ready() -> void:
 	main._on_map_ended(false)
 	await _shot("defeat")
 	main._close_popup()
+	Game.map = 30
+	await _shot("map_with_diamond")
 	# win bands; the map's end starts the next battle 1.2 s later, so wait before going on
 	for k in [["map_cleared", 27], ["level_up", 30]]:
 		Game.map = k[1]
@@ -426,23 +432,39 @@ func _ready() -> void:
 			Events.st.best = 1200
 			Events.st.best_rate = 11.0
 			main.event_ui.tab = "shop"
+			var start_was: float = Events.st.start
+			Events.st.start = Events.now() - 5.0 * 3600.0   # the promotion of the x2 is on
 			main.event_ui.refresh()
+			main.event_ui.scroll.scroll_vertical = 0
 			await _shot("event_shop")
 			for k in [["event_shop_2", 430], ["event_shop_time", 870], ["event_shop_3", 5000]]:
 				main.event_ui.scroll.scroll_vertical = k[1]
 				await _shot(k[0])
+			var shop_lang := TranslationServer.get_locale()
+			TranslationServer.set_locale("pt")
+			main.event_ui.refresh()
+			await get_tree().process_frame
+			main.event_ui.scroll.scroll_vertical = 5000
+			var boost_card: Array = main.event_ui.list.find_children("*", "PanelContainer", true, false).filter(func(p): return str(p.get_meta("hint_words", [""])[0]).begins_with(tr("Battle gold")))
+			main._show_hint(boost_card[0], "gold")
+			await _shot("event_shop_boost_hint")
+			TranslationServer.set_locale(shop_lang)
+			main.event_ui.refresh()
 			for it in Events.shop_items():
 				if it.has("gold_x"):
 					main.event_ui._offer_card(it)
 					await _shot("event_offer_" + str(it.id))
 					main._close_popup()
+			Events.st.start = start_was - 86400.0
+			main.event_ui.scroll.scroll_vertical = 0
+			main.event_ui.refresh()
+			await _shot("event_shop_no_promo")
 			main.event_ui._away_popup(76500.0)
 			await _shot("event_welcome_back")
 			main._close_popup()
 			for it in Events.shop_items():
 				if it.id == "ev_x2":
 					Events.buy(it)
-			Events.st.bought.erase("ev_x2_first")   # as bought at the full price
 			main.event_ui.refresh()
 			main.event_ui.scroll.scroll_vertical = 0
 			await _shot("event_shop_x2")
@@ -451,6 +473,7 @@ func _ready() -> void:
 					main.event_ui._offer_card(it)
 					await _shot("event_offer_replace")
 					main._close_popup()
+			Events.st.start = start_was
 			Events.st.bought["ev_x3"] = 1
 			main.event_ui.refresh()
 			await _shot("event_shop_x3")
@@ -482,7 +505,9 @@ func _ready() -> void:
 			main.event_ui.refresh()
 			await _frames(4)
 			await _shot("event_live_ranking")
+			main.counters.quiet = false
 			await _event_thanks_shots()
+			main.counters.quiet = true
 			_hide_test_note(main.event_ui)
 			main.event_ui.scroll.scroll_vertical = 0
 			await _shot("event_live_ranking_top")
@@ -509,24 +534,23 @@ func _ready() -> void:
 		await _shot("event_results" if rank == 3 else "event_results_%d" % rank)
 		res.queue_free()
 	Events.results = []
-	# every map, each in another look, then every look on the Fork
+	# every place in every light and weather, each picture on another of its ten maps
 	main.battle.paused = true
-	var n := 0
-	for i in Game.B.layouts.size() + 1:
-		main.battle.sim.force_layout = i - 1
-		if i == 0:
-			Game.map = 1
-		main.battle.force_look = Looks.ORDER[i % 6]
-		await _fight()
-		await _shot("map_%02d" % i)
-		main.battle.force_look = "night"
-		await _shot("night_%02d" % i)
-		main.battle.paused = true
-		if i > 0 and Game.B.layouts[i - 1].id == "fork":
-			for lk in Looks.ORDER:
-				main.battle.force_look = lk
-				await _shot("look_" + lk)
-		Game.map = 55
+	Game.map = 55
+	for place in Looks.ORDER:
+		var n := 0
+		for sky in ["clear"] + Looks.SKIES[place]:
+			for time in ["day", "night"]:
+				main.battle.sim.force_layout = Looks.ORDER.find(place) * 10 + n % 10
+				main.battle.force_look = "%s-%s-%s" % [place, time, sky]
+				n += 3
+				await _fight()
+				await _shot("place_%s_%s_%s" % [place, time, sky])
+	main.battle.sim.force_layout = 0
+	main.battle.force_look = "campos-day-clear"
+	await _fight()
+	main.battle.sim.gates_taken[0] = true   # blue shield and cloth on the gate
+	await _shot("gate_taken")
 	Game.reset()
 	Game.prestige_told = true
 	print("SHOTS DONE")
@@ -742,12 +766,13 @@ func _power_shots() -> void:
 			["sage", 0.4, 1.3], ["champion", 0.6, 1.5], ["stormcaller", 0.5, 1.2], ["oracle", 0.3, 1.5, 5.15], ["warden", 0.2, 1.2]]:
 		for st in [1, 5]:
 			var id: String = h[0]
-			view.force_look = "day" if st == 1 else "night"
+			view.force_look = "campos-day-clear" if st == 1 else "campos-night-clear"
 			Game.hero_stars = {id: st}
 			view.fx.clear()
 			Game.setup_map(sim)
 			sim.hero_stars = {id: st}
 			sim.heroes = []
+			sim.force_layout = 1   # one wide road
 			sim.start_map(1)
 			sim.units.clear()
 			var mid := sim.W / 2.0
@@ -786,6 +811,7 @@ func _power_shots() -> void:
 				if h[i] > 0.0:
 					await _power_shot(view, "%s_%d_%d" % [id, st, i])
 	view.force_look = ""
+	view.sim.force_layout = -1
 	Game.hero_stars = stars
 	view.set_process(true)
 	view.start()
@@ -800,18 +826,24 @@ func _tower_power_shots() -> void:
 			["frost", 0.25, 1.0], ["cannon", 0.2, 0.55, 1.0], ["fire", 0.4, 1.8], ["lightning", 0.25, 0.55]]:
 		for st in [1, 5]:
 			var id: String = h[0]
-			view.force_look = "day" if st == 1 else "night"
+			view.force_look = "campos-day-clear" if st == 1 else "campos-night-clear"
 			Game.tower_stars = {id: st}
 			view.fx.clear()
 			Game.setup_map(sim)
 			sim.tower_stars = {id: st}
 			sim.tower_defs = Game.B.towers.filter(func(d): return d.id == id)
 			sim.heroes = []
+			sim.force_layout = 1   # one wide road
 			sim.start_map(1)
 			sim.units.clear()
 			var t: Dictionary = sim.towers[0]
+			var road := sim.W / 2.0   # the road beside the tower
+			for x in int(sim.W):
+				if not sim.is_high(x + 0.5, t.y) and (sim.is_high(road, t.y) or absf(x + 0.5 - t.x) < absf(road - t.x)):
+					road = x + 0.5
+			road += signf(road - t.x) * 2.5
 			for i in 24:
-				var o := sim._make_unit(sim._orc_def(["grunt", "goblin", "brute", "orc_archer", "grunt"][i % 5]), -1, sim.W / 2.0 + (i % 6 - 2.5) * 1.8 + 0.4 * (i % 2), t.y + 1.0 - 1.7 * (i / 6), 400.0)
+				var o := sim._make_unit(sim._orc_def(["grunt", "goblin", "brute", "orc_archer", "grunt"][i % 5]), -1, road + (i % 6 - 2.5) * 1.2 + 0.4 * (i % 2), t.y + 1.0 - 1.7 * (i / 6), 400.0)
 				o.gold = 1.0
 				sim.units.append(o)
 			for i in 8:
@@ -832,6 +864,7 @@ func _tower_power_shots() -> void:
 					at += 0.033
 				await _power_shot(view, "tower_%s_%d_%d" % [id, st, i])
 	view.force_look = ""
+	view.sim.force_layout = -1
 	Game.tower_stars = {}
 	view.set_process(true)
 	view.start()
@@ -845,7 +878,7 @@ func _melee_shots() -> void:
 	var ranks: Dictionary = Game.troop_ranks
 	var stars: Dictionary = Game.hero_stars
 	view.set_process(false)
-	view.force_look = "day"
+	view.force_look = "campos-day-clear"
 	var ids := ["militia", "spearman", "swordsman", "shield", "berserker", "knight", "captain", "warlord", "champion"]
 	for st in [0, 5]:
 		Game.troop_ranks = {}
@@ -858,6 +891,7 @@ func _melee_shots() -> void:
 		view.fx.clear()
 		Game.setup_map(sim)
 		sim.heroes = []
+		sim.force_layout = 1   # one wide road
 		sim.start_map(1)
 		sim.units.clear()
 		sim.lag = 0.0
@@ -886,6 +920,7 @@ func _melee_shots() -> void:
 				await _power_shot(view, "melee_%d_%d" % [st, k])
 				k += 1
 	view.force_look = ""
+	view.sim.force_layout = -1
 	Game.troop_ranks = ranks
 	Game.hero_stars = stars
 	view.set_process(true)
@@ -900,13 +935,14 @@ func _axe_shots() -> void:
 	var ranks: Dictionary = Game.troop_ranks
 	var stars: Dictionary = Game.hero_stars
 	view.set_process(false)
-	view.force_look = "day"
+	view.force_look = "campos-day-clear"
 	for st in [0, 5]:
 		Game.troop_ranks = {"berserker": st * 10}
 		Game.hero_stars = {"warlord": st}
 		view.fx.clear()
 		Game.setup_map(sim)
 		sim.heroes = []
+		sim.force_layout = 1   # one wide road
 		sim.start_map(1)
 		sim.units.clear()
 		var mid := sim.W / 2.0
@@ -931,6 +967,7 @@ func _axe_shots() -> void:
 				_step(view, 0.033)
 			await _power_shot(view, "axes_%d_%d" % [st * 10, i])
 	view.force_look = ""
+	view.sim.force_layout = -1
 	Game.troop_ranks = ranks
 	Game.hero_stars = stars
 	view.set_process(true)
@@ -1099,6 +1136,11 @@ func _card_shot(shot_name: String, at: Array) -> void:
 	card.stop_at(2.0)
 	await _shot("thanks_" + shot_name)
 	card.done.call()
+	if main.celebrating():   # a pack's hero or tower: over the whole screen first
+		main._party.stop_at(4.4)
+		await _shot("thanks_%s_party" % shot_name)
+		main._party.done.call()
+		main._party.queue_free()
 	await _frames(8)
 	for k in at.size():
 		await _fx_shot("thanks_%s_%d" % [shot_name, k + 1], at[k])
@@ -1153,7 +1195,9 @@ func _celebration_shots() -> void:
 	Game.bought_once.clear()
 	main._on_tab("army")
 	for u in [["hero", "oracle"], ["sigils", ""]]:
-		main.thanks.pack({"name": tr("Oracle") if u[1] != "" else tr("Hero Sigils"), "look": "supreme" if u[1] != "" else "lux", "unit": u[1], "kind": u[0], "gets": [["sigil", "+10"], ["boost", "4 h"], ["diamond", "+500"]], "sigils": 10})
+		Game.sigils += 10
+		Game.diamonds += 500 if u[1] != "" else 0
+		main.thanks.pack({"name": tr("Oracle") if u[1] != "" else tr("Sigils"), "look": "supreme" if u[1] != "" else "lux", "unit": u[1], "kind": u[0], "gets": [["sigil", "+10"], ["boost", "4 h"], ["diamond", "+500"]], "sigils": 10})
 		await _card_shot("pack_" + u[0], [0.4, 0.9])
 	main._on_tab("army")
 	Game.hero_pass.roll()
@@ -1175,6 +1219,59 @@ func _celebration_shots() -> void:
 
 
 ## Event offers: card, seals and crown; then the time a frame takes with and without the golden signs.
+## Diamonds earned by a tap, every resource spent, a troop's tenth diamond level, a new troop (0.20.2).
+func _counter_shots() -> void:
+	var lang := TranslationServer.get_locale()
+	TranslationServer.set_locale("pt")
+	main._names.clear()
+	main._on_tab("army")
+	await _fx_clear()
+	Game.diamonds = 5000
+	Game.points = 500
+	Game.sigils = 80
+	main.counters.still()
+	main.counters.aim(Vector2(560, 1150))
+	Game.diamonds += 100
+	await _frames(2)
+	await _fx_shot("earn_1", 0.4)
+	await _fx_shot("earn_2", 0.75)
+	await _fx_clear()
+	await get_tree().create_timer(1.6).timeout
+	Game.gold -= 52000.0
+	Game.diamonds -= 450
+	Game.points -= 120
+	Game.sigils -= 40
+	await get_tree().create_timer(0.25).timeout
+	await _shot("spend")
+	await get_tree().create_timer(1.3).timeout
+	var t := Game.troop_def("mage")
+	var had: Dictionary = Game.troop_ranks.duplicate()
+	Game.troop_ranks["mage"] = 19
+	main._troop_popup(t)
+	await _frames(4)
+	Game.troop_ranks["mage"] = 20
+	var party: StarParty = main._rank_party(t, main.popup.find_children("*", "Button", true, false)[-1], main.popup.find_children("*", "UnitIcon", true, false)[0])
+	for k in [0.7, 2.45, 4.4]:
+		party.stop_at(k)
+		await _shot("rank_party_%d" % int(k * 100))
+	party.queue_free()
+	Game.troop_ranks = had
+	main._close_popup()
+	party = main._celebrate(StarParty.for_new_troop(main, t))
+	for k in [1.5, 4.4]:
+		party.stop_at(k)
+		await _shot("new_troop_%d" % int(k * 100))
+	party.queue_free()
+	for d in [Game.hero_def("chaplain"), Game.B.towers.filter(func(x): return x.id == "cannon")[0], Game.B.towers.filter(func(x): return x.id == "drum")[0], Game.hero_def("warden")]:
+		party = main._celebrate(StarParty.for_new_unit(main, d))
+		party.stop_at(4.4)
+		await _shot("new_unit_" + d.id)
+		party.queue_free()
+	TranslationServer.set_locale(lang)
+	main._names.clear()
+	main._refresh()
+
+
 func _event_thanks_shots() -> void:
 	var ui = main.event_ui
 	var bought: Dictionary = Events.st.bought.duplicate()
@@ -1183,6 +1280,11 @@ func _event_thanks_shots() -> void:
 		ui._bought_offer(Events.shop_items().filter(func(x): return x.id == e[0])[0])
 		await _card_shot(e[0], e[1])
 		await _shot(e[0] + "_on")
+	Events.st.gold = float(Events.st.gold) - 1250000.0
+	Game.diamonds -= 60
+	await get_tree().create_timer(0.25).timeout
+	await _shot("ev_spend")
+	await get_tree().create_timer(1.2).timeout
 	main.thanks.event_item(ui, Events.shop_items().filter(func(x): return x.id == "ev_skip12")[0], 475000.0)
 	await _card_shot("skip", [0.9])
 	Events.st.bought = {}

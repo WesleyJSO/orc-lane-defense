@@ -41,7 +41,7 @@ static func open(parent: Control, ui: Node, field: BattleView, free: Array, ids:
 	var band := PanelContainer.new()
 	band.add_theme_stylebox_override("panel", ui._box(Color(0.06, 0.07, 0.08, 0.86), 14))
 	p.add_child(band)
-	band.position = Vector2((parent.size.x - 600.0) / 2.0, field.top + 16.0 if "top" in field else 16.0)
+	band.position = Vector2((parent.size.x - 600.0) / 2.0, field.top + field.title_down + 16.0 if "top" in field else 16.0)
 	band.custom_minimum_size = Vector2(600, 0)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
