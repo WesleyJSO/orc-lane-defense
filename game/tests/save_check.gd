@@ -22,6 +22,8 @@ func _ready() -> void:
 	ok(int(Game.tower_stars.get(str(t.id), 0)) == 0, "old save: towers start with no stars")
 	ok(int(Game.troop_levels.get(str(Game.owned_troops[0]), 0)) == 23, "old save: troop level")
 	ok(Events.st.get("pads", []).size() == 2 and Events.st.get("heroes", []).size() == 1, "old save: event towers and hero")
+	var x3: Dictionary = Events.shop_items().filter(func(it): return str(it.id) == "ev_x3")[0]
+	ok(Events.offer_x("gold_x") == 2.0 and Events.price(x3) < float(x3.usd), "old save: the event x2 stays, and the x3 costs less (%s)" % Events.price(x3))
 	var main: Control = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	for i in 300:
