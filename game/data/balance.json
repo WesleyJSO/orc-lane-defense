@@ -1292,8 +1292,8 @@
    "milestone_every": 10,
    "milestone_bonus": 1.0,
    "tower_atk": 3.0,
-   "_doc_stars": "How much of the star rows of heroes and towers counts in the events: ability = damage, buffs, healing and stun time of abilities and their improvements, passive = stars 2 and 4. 1 = as in the main game. A full 5-star team must stay at most 35% stronger (Wesley, 2026-12-27). An event may have its own block. blow / blow3 / blow5: in the Hunt a tower ability has one target, so it hits as this share of the damage the tower does between two abilities, more with stars 3 and 5; control = hits of damage for each second of stun or freeze, which do not work on the boss (a push counts as push_s).",
-   "stars": {"ability": 0.35, "passive": 0.35, "blow": 0.5, "blow3": 0.25, "blow5": 0.5, "control": 1.0, "push_s": 1.0},
+   "_doc_stars": "How much of the star rows of heroes and towers counts in the events: ability = damage, buffs, healing and stun time of abilities and their improvements, passive = stars 2 and 4. 1 = as in the main game. A full 5-star team must stay at most 35% stronger (Wesley, 2026-12-27). An event may have its own block. Measure with tools/star_power.gd; under passive 0.25 the Lightning tower gets no extra jump from star 2. blow / blow3 / blow5: in the Hunt a tower ability has one target, so it hits as this share of the damage the tower does between two abilities, more with stars 3 and 5; control = hits of damage for each second of stun or freeze, which do not work on the boss (a push counts as push_s).",
+   "stars": {"ability": 0.2, "passive": 0.28, "blow": 0.5, "blow3": 0.25, "blow5": 0.5, "control": 1.0, "push_s": 1.0},
    "hero_row": 27.5,
    "hero_top": 16.0,
    "gate_y": 29.6, "spawn_above": 2.0,
@@ -1368,6 +1368,7 @@
    "orc_hp": 0.75
   },
   "hunt": {
+   "stars": {"ability": 0.28, "passive": 0.28, "blow": 0.5, "blow3": 0.25, "blow5": 0.5, "control": 1.0, "push_s": 1.0},
    "_doc": "Warlord Hunt (Wesley, 2026-12-24): one boss at a time in a lava crater, against a clock; plays by itself. Battle rules in scripts/hunt_battle.gd. pads = spots on the lava rocks.",
    "_doc_growth": "own growth, so castle changes do not move the hunt. Wesley 2026-12-24: a free player's first Prestige near level 15 (0.19.31: level 1 boss back to hp 4000 / atk 7, growth 1.16->1.22 so level 1-5 stay quick (Wesley could not pass level 1 with x2); sim: L5 in 2 min, free first Prestige L16 at ~25-33 min, x5 L28)", "strength_growth": 1.22, "gold_growth": 1.11, "rate": 10,
    "burst": 300,
