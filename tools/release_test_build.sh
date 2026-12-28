@@ -17,5 +17,7 @@ VER=$(basename "$APK" .apk | sed 's/^orc-lane-defense-//')
 # Wesley (group "owner") gets every build; outside testers (group "testers") get only x.x.0 versions.
 GROUPS_TO=owner
 [[ "$VER" =~ ^[0-9]+\.[0-9]+\.0$ ]] && GROUPS_TO=owner,testers
+# OWNER_ONLY=1: an x.x.0 that Wesley checks first; the testers get it later (Wesley, 2026-12-27)
+[[ "${OWNER_ONLY:-}" == 1 ]] && GROUPS_TO=owner
 python3 "$ROOT/tools/firebase_distribute.py" "$APK" "$ROOT/docs/test-notes/$VER.md" --groups "$GROUPS_TO"
 mkdir -p "$B/apk" && cp "$APK" "$B/apk/"
