@@ -541,6 +541,9 @@ func _ready() -> void:
 			for lk in Looks.ORDER:
 				main.battle.force_look = lk
 				await _shot("look_" + lk)
+			main.battle.force_look = "day"
+			main.battle.sim.gates_taken[0] = true   # blue shield and cloth on the gate
+			await _shot("gate_taken")
 		Game.map = 55
 	Game.reset()
 	Game.prestige_told = true

@@ -17,6 +17,9 @@ const CLEARING := 9.0      # S around the bonfire without trees, wide enough for
 const MASK_PX := 6        # mask pixels per S
 const DECO := 110         # trees, rocks and grass per map
 const BANNERS := preload("res://art/banners.png")
+const GATE := preload("res://art/gate.png")
+const GATE_SHADE := [[-1.0, 0.71, 0.92, 0.7], [0.71, 2.1, 0.7, 0.0], [1.6, 2.45, 0.42, 0.0]]   # dark entrance, shadow on the road
+const GATE_LOW := 2.5      # rows (S) the skull reaches down
 const BANNER_GAP := 2.2    # banners of one side closer than this (S) share one spot
 const BANNER_BOX := Rect2(-0.95, -1.35, 1.9, 2.75)   # room a banner takes around its spot, waving
 const TORCH_BOX := Rect2(-0.6, -0.6, 1.2, 1.2)
@@ -422,19 +425,48 @@ func draw_roof(l: Control) -> void:
 	if s == null or look == "" or not s.camp.is_empty():
 		return
 	var sc: float = _view.sc
-	# orc gates: stakes, a beam with a skull (a blue flag once taken)
 	for g in _gates(s):
-		var half: float = g[1] / 2.0
-		for d in [-1.0, 1.0]:
-			for i in 3:
-				Art.draw_prop(l, "stake", _view.to_screen(g[0] + d * (half + 0.15), 0.9 + i * 0.8), 0.55 * sc)
-		var a: Vector2 = _view.to_screen(g[0] - half, 0.75)
-		var b: Vector2 = _view.to_screen(g[0] + half, 0.75)
-		l.draw_line(a, b, Art.INK, 0.8 * sc)
-		l.draw_line(a, b, Color("7f97b5") if g[2] else Color("7a4232"), 0.5 * sc)
-		Art.draw_prop(l, "flagwon" if g[2] else "totem", _view.to_screen(g[0], 0.75), (0.9 if g[2] else 1.0) * sc)
+		_draw_gate(l, _view.to_screen(g[0], 0.0), g[1], g[2], sc)
 	if s.mode != "castle":
 		_draw_castle(l)
+
+
+## The orc gate, a giant's bones across the road (picked by Wesley, 2026-12-28): two ribs, a spine with strips
+## of cloth and a dragon skull, or the player's shield and blue cloth once it is taken. The orcs come out of
+## the dark under it. at = middle of the road in the top row, w = width of the road in S.
+static func _draw_gate(l: CanvasItem, at: Vector2, w: float, taken: bool, sc: float) -> void:
+	var half := w / 2.0
+	for q in GATE_SHADE:   # [from row, to row, darkness there and there]
+		var c0 := Color(0.03, 0.035, 0.047, q[2])
+		var c1 := Color(0.03, 0.035, 0.047, q[3])
+		var a := at + Vector2(-half, q[0]) * sc
+		var b := at + Vector2(half, q[1]) * sc
+		l.draw_polygon(PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]), PackedColorArray([c0, c0, c1, c1]))
+	l.draw_line(at + Vector2(-half, 1.0) * sc, at + Vector2(half, 1.0) * sc, Art.INK, 0.36 * sc)
+	l.draw_line(at + Vector2(-half, 1.0) * sc, at + Vector2(half, 1.0) * sc, Color("c9bd9d"), 0.16 * sc)
+	var n := maxi(6, roundi(w / 0.72))
+	var step := (w + 0.4) / n
+	for i in n:
+		var x := -half - 0.2 + step * (i + 0.5)
+		if absf(x) >= 0.85 * minf(1.0, w / 4.0):   # the skull hangs there
+			_gate_part(l, 1, at + Vector2(x, 0.2 - 0.12 * cos(x / half * 1.4)) * sc, Vector2(step / 0.72, 1.0) * sc)
+	for k in ([0.2, 0.36] if w > 8.0 else [0.31]):
+		for d in [-1.0, 1.0]:
+			_gate_part(l, 5 if taken else 4, at + Vector2(d * w * k, 1.2) * sc, Vector2(sc, sc))
+	for d in [-1.0, 1.0]:
+		_gate_part(l, 0, at + Vector2(d * (half + 0.45), 0.0) * sc, Vector2(d * sc, sc))
+	var z := minf(1.0, w / 4.0)   # smaller on the narrow roads of Castle Siege
+	_gate_part(l, 3 if taken else 2, at + Vector2(0.0, (1.05 if taken else 0.15) * (1.0 - z)) * sc, Vector2(z, z) * sc)
+
+
+## One part of the gate (cells of gate.png in bake.html) with its spot at `at`; k = px per S, negative = mirrored.
+static func _gate_part(l: CanvasItem, i: int, at: Vector2, k: Vector2) -> void:
+	var m: Dictionary = Art.meta().gate
+	var cell := float(m.size)
+	var px := float(m.k)
+	l.draw_set_transform(at, 0.0, k / px)
+	l.draw_texture_rect_region(GATE, Rect2(-cell / 2.0, -0.5 * px, cell, cell), Rect2(i * cell, 0, cell, cell))
+	l.draw_set_transform(Vector2.ZERO)
 
 
 ## Is a unit in this row (S) hidden by the castle?

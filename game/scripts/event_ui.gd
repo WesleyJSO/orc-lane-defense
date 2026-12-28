@@ -13,6 +13,8 @@ const HEAD_H := 84.0          # title row over the castle
 var m: Control                 # main.gd
 var view: EventView
 var title_lbl: Label
+var head: HBoxContainer      # title and clock
+var head_down := 0.0         # px they sit lower than usual, below the orc gate of Castle Siege
 var time_lbl: Label
 var back_btn: Button
 var acts_btn: Button
@@ -133,7 +135,7 @@ func _away_pill(got: float) -> void:
 	stage.add_child(p)
 	p.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	p.offset_top = view.top + 66.0
+	p.offset_top = view.top + 66.0 + head_down
 	p.set_meta("away_pill", true)
 	var tw := create_tween()
 	tw.tween_interval(2.2)
@@ -199,7 +201,7 @@ func _build_stage() -> void:
 	stage.add_child(view)
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var head := HBoxContainer.new()
+	head = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
 	stage.add_child(head)
 	head.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -379,6 +381,10 @@ func _update() -> void:
 	title_lbl.text = Events.type_name(st.type)
 	title_lbl.add_theme_font_size_override("font_size", clampi(680 / maxi(1, title_lbl.text.length()), 22, 34))  # long names stay between the buttons
 	time_lbl.text = m._days_clock(float(st.play_end) - Events.now())
+	var y := view.top - HEAD_H
+	head_down = maxf(0.0, Ground.GATE_LOW * view.sc - y - 10.0) if str(st.type) == "siege" else 0.0
+	head.offset_top = y + 10.0 + head_down
+	head.offset_bottom = y + HEAD_H - 10.0 + head_down
 	acts_dot.visible = _activity_ready()
 	gem_lbl.text = m.counters.text("diamond")
 	sigil_lbl.text = m.counters.text("sigil")
