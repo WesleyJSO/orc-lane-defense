@@ -11,7 +11,7 @@ const COUNT_S := 0.7
 const MINUS_S := 0.6           # "-N" stays this long after the last price paid
 const MINUS_FADE := 0.35
 const TAP_S := 1.5             # a gain this soon after a tap comes from that tap
-const SPENT := Color("ff9c8c")
+const SPENT := Color("ffb3a6")
 const SPARKS := {"diamond": [Color("ffd0d6"), Color("ff8a9a"), Color.WHITE], "sigil": [Color("e9dcff"), Color("a986f5"), Color.WHITE]}
 
 
@@ -44,12 +44,15 @@ var _aim_wait := 0.0
 var _tap := Vector2.ZERO
 var _tap_t := -9.0
 var _busy := false
+var _back := StyleBoxFlat.new()   # behind "-N"
 
 
 func _init(main: Control) -> void:
 	m = main
 	name = "Counters"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_back.bg_color = Color("14171b")
+	_back.set_corner_radius_all(10)
 	z_index = 1                # a price is often paid in a pop-up
 	for r in [["gold", "gold", true], ["ev_gold", "gold", true], ["diamond", "diamond", false], ["glory", "glory", false], ["sigil", "sigil", false], ["ev_coin", "coin", false]]:
 		var x := Row.new()
@@ -242,5 +245,7 @@ func _draw() -> void:
 		var px := 34.0 * (1.0 + 0.3 * (1.0 - Sparkle.seg(t, r.born, 0.18)))
 		var w: float = m.title_font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
 		var plate: Rect2 = m.thanks._rect(l.get_parent().get_parent())
-		var mid := Vector2(plate.end.x + 14.0 + w / 2.0, plate.get_center().y - 16.0 * gone)
+		var mid := Vector2(plate.end.x + 20.0 + w / 2.0, plate.get_center().y - 16.0 * gone)
+		_back.bg_color.a = 0.85 * (1.0 - gone)   # readable over any map and over the event's title
+		draw_style_box(_back, Rect2(mid - Vector2(w / 2.0 + 12.0, 23.0), Vector2(w + 24.0, 46.0)))
 		Sparkle.draw_word(self, m.title_font, words, mid, px, SPENT, Color("0d0f12"), 1.0 - gone)
