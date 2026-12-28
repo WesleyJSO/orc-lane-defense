@@ -3,6 +3,7 @@ extends Node
 
 var out := "user://"
 var view: BattleView
+var speeds: Array = []
 
 
 func _ready() -> void:
@@ -30,30 +31,20 @@ func _ready() -> void:
 	add_child(view)
 	await _frames(2)
 	view.force_look = "day"
-	view.size = Vector2(1200, 2225)   # 50 px per S; the window shows a part of it
-	await _run(14.0)
-	await _film("fight", 7.0, false)
-	view.size = Vector2(700, 1298)
-	await _frames(2)
-	view.position = Vector2(0, 720 - 1298)
-	await _film("castle", 3.5, true)
-	view.position = Vector2.ZERO
-	await _film("gate", 3.5, true)
-	var i := 0
-	for m in [3, 8, 14, 19, 26, 33, 41, 52]:
-		Game.map = m
-		view.force_look = ["day", "night", "lava", "snow", "swamp", "desert"][i % 6]
-		view.size = Vector2(720, 1335)
-		view.position = Vector2.ZERO
-		view.start()
-		view.sim.start_map(m)
-		await _run(9.0 + i)
-		if view.sim.gates_taken.size() > 1:
-			view.sim.gates_taken[0] = true
-		await _still("top_%d" % i)
-		view.position = Vector2(0, 720 - 1335)
-		await _still("low_%d" % i)
-		i += 1
+	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	view.size = Vector2(1680, 3115)   # 70 px per S; the window shows a part of it
+	await _run(8.0)
+	await _film("fight", 6.0, false)
+	Game.troop_levels = {}
+	for id in Game.owned_troops:
+		Game.troop_levels[id] = 0
+	Game.map = 4
+	view.start()
+	view.sim.start_map(4)
+	await _run(12.0)
+	await _film("castle", 6.0, false)
+	get_tree().quit()
+	return
 	view.queue_free()
 	for kind in ["siege", "horde", "hunt"]:
 		Events.test_event(kind)
@@ -108,13 +99,17 @@ func _film(id: String, s: float, still: bool) -> void:
 			var c := Vector2.ZERO
 			var n := 0
 			for u in view.sim.units:
-				if u.team > 0 and u.tg != null:
+				if u.team > 0 and u.tg != null and (n == 0 or view.to_screen(u.x, u.y).distance_to(c / n) < 350.0):
 					c += view.to_screen(u.x, u.y)
 					n += 1
 			if n > 0:
 				var want: Vector2 = Vector2(360, 360) - c / n
 				at = want if pics.is_empty() else at.lerp(want, 0.03)
 			view.position = at.round()
+		for u in view.sim.units:   # how far the feet of a fighter go on the ground in a blow
+			if u.team > 0 and Melee.has(u.def) and u.tg != null:
+				var v := Vector2(float(u.get("vx", 0.0)), float(u.get("vy", 0.0))).length()
+				speeds.append(v)
 		await RenderingServer.frame_post_draw
 		pics.append([get_viewport().get_texture().get_image(), Time.get_ticks_msec() - t0])
 	var log := ""
@@ -122,4 +117,7 @@ func _film(id: String, s: float, still: bool) -> void:
 		pics[i][0].save_jpg("%s/%s_%04d.jpg" % [out, id, i], 0.85)
 		log += "file '%s_%04d.jpg'\nduration %.3f\n" % [id, i, ((pics[i + 1][1] if i + 1 < pics.size() else pics[i][1] + 40) - pics[i][1]) / 1000.0]
 	FileAccess.open("%s/%s.txt" % [out, id], FileAccess.WRITE).store_string(log)
+	speeds.sort()
+	print("speed of fighters, S/s: half under %.2f, 80%% under %.2f, 95%% under %.2f" % [speeds[speeds.size() / 2], speeds[speeds.size() * 4 / 5], speeds[speeds.size() * 19 / 20]])
+	speeds.clear()
 	print(id, " pictures ", pics.size(), " in ", s)
