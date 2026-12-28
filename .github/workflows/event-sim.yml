@@ -16,9 +16,9 @@ env:
   BASE: ""            # commit to compare with; "" = only this commit
   # versions to run per event: old new, or a what-if as g1.2 (strength_growth) or g1.2_h0.4 (hp_mult too),
   # s5 (all heroes and towers with 5 stars; s5x0.5 = with events.castle.stars ability and passive 0.5; s5x0.5_0.3_0.4 = ability, passive, blow), p1.35 (all of them 35% stronger), o2 (the x2 offer)
-  siege: "new s5"
-  horde: "new s5"
-  hunt: "new s5"
+  siege: "new"
+  horde: "new"
+  hunt: "new"
 jobs:
   sim:
     runs-on: ubuntu-latest

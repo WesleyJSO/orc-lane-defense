@@ -1431,6 +1431,7 @@
    }
   },
   "horde": {
+   "stars": {"ability": 0.15, "passive": 0.25, "blow": 0.5, "blow3": 0.25, "blow5": 0.5, "control": 1.0, "push_s": 1.0},
    "_doc": "Horde Night (Wesley, 2026-12-24): a camp in the open, orcs from every side, see scripts/camp.gd. gate_hp = life of the bonfire. No taps in the battle.",
    "count_mult": 2.0,
    "shot_haste": 3.0,
