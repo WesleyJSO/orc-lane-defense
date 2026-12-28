@@ -11,7 +11,7 @@ func groups() -> Array:
 			["gold", tr("Gold"), tr("Earned in battle. Buys troop levels.")],
 			["diamond", tr("Diamonds"), tr("Premium money. Buys ranks, slots, heroes and towers.")],
 			["glory", tr("Glory"), tr("You get it from Prestige. Buys upgrades, hero and tower levels.")],
-			["sigil", tr("Hero Sigils"), tr("From events, the Hero Pass and offers. Buys hero and tower stars.")],
+			["sigil", tr("Sigils"), tr("From events, the Hero Pass and offers. Buys hero and tower stars.")],
 			["crest", tr("Crests"), tr("Event money. Buys castle upgrades.")],
 			["crest_hunt", tr("Warlord Souls"), tr("Money of the Warlord Hunt. Buys event upgrades.")],
 			["crest_horde", tr("Orc Ears"), tr("Money of Horde Night. Buys event upgrades.")],

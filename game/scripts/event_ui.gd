@@ -1215,7 +1215,7 @@ func _by_event(siege: String, hunt: String, horde: String) -> String:
 ## What an offer gives, most important first (Wesley, 2026-12-23): Sigils, Crests, gold, diamonds.
 func _offer_items(it: Dictionary, with_gems := true) -> Array:
 	var a: Array = []
-	for k in [["sigil", "sigil_x", tr("Hero Sigils"), tr("The Hero Sigils you win in this event count x%d.")],
+	for k in [["sigil", "sigil_x", tr("Sigils"), tr("The Sigils you win in this event count x%d.")],
 			["coin", "crest_x", I18n.coin_tr("Crests"), I18n.coin_tr("Each Prestige in this event gives x%d Crests.")],
 			["gold", "gold_x", tr("Event gold"), tr("All the gold of this event counts x%d.")]]:
 		if it.has(k[1]):
@@ -2056,7 +2056,7 @@ static func results_popup(main: Control, i: int) -> Control:
 		nh.add_child(Glow.x_label(main, x, 46))
 		Glow.light(box, 12.0)
 		var names: Array = Events.cfg().shop.filter(func(e): return roundi(float(e.get("sigil_x", 0))) == x).map(func(e): return tr_.call(str(e.names[r.type])))
-		var more: Label = main._outlined(main._label(tr_.call("%s: +%d Hero Sigils") % [names[0] if not names.is_empty() else "x%d" % x, int(it[1]) - int(it[1]) / x], 26))
+		var more: Label = main._outlined(main._label(tr_.call("%s: +%d Sigils") % [names[0] if not names.is_empty() else "x%d" % x, int(it[1]) - int(it[1]) / x], 26))
 		more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		more.add_theme_color_override("font_color", Glow.X_FACE)
 		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

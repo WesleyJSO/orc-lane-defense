@@ -1183,7 +1183,7 @@ func _squad_popup(d: Dictionary) -> void:
 	if not owned:
 		v.add_child(_unlock_button(d))
 		if Game.is_warden(d):
-			look.note(v, tr("Hero Sigils come from event ranks, event activities and the Hero Pass. The Warden takes a 4th hero spot.")).add_theme_font_size_override("font_size", 19)
+			look.note(v, tr("Sigils come from event ranks, event activities and the Hero Pass. The Warden takes a 4th hero spot.")).add_theme_font_size_override("font_size", 19)
 		_update_dynamic()
 		return
 	var up := _button("", 32)

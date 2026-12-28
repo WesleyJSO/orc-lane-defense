@@ -1153,7 +1153,7 @@ func _celebration_shots() -> void:
 	Game.bought_once.clear()
 	main._on_tab("army")
 	for u in [["hero", "oracle"], ["sigils", ""]]:
-		main.thanks.pack({"name": tr("Oracle") if u[1] != "" else tr("Hero Sigils"), "look": "supreme" if u[1] != "" else "lux", "unit": u[1], "kind": u[0], "gets": [["sigil", "+10"], ["boost", "4 h"], ["diamond", "+500"]], "sigils": 10})
+		main.thanks.pack({"name": tr("Oracle") if u[1] != "" else tr("Sigils"), "look": "supreme" if u[1] != "" else "lux", "unit": u[1], "kind": u[0], "gets": [["sigil", "+10"], ["boost", "4 h"], ["diamond", "+500"]], "sigils": 10})
 		await _card_shot("pack_" + u[0], [0.4, 0.9])
 	main._on_tab("army")
 	Game.hero_pass.roll()
