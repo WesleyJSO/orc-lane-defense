@@ -1023,9 +1023,13 @@ func _slot_button() -> Button:
 			_advance_tip(3)
 			_refresh()
 			_troop_choice_popup()
-	var b := _top_button(["plus", "diamond"], BTN_GEM, func(): return str(Game.troop_slot_cost()), func(): return false, add, _dyn)
+	# while a bought slot waits for its troop, the same button says Choose and costs nothing
+	var b := _top_button(["plus", "diamond"], BTN_GEM, func(): return tr("Choose") if not Game.troop_offer.is_empty() else str(Game.troop_slot_cost()), func(): return false, add, _dyn)
 	b.set_meta("add_slot", true)
-	_dyn.append(func(): _dim_poor(b, Game.troop_slot_cost()))
+	var gem: TextureRect = b.find_children("*", "TextureRect", true, false)[1]
+	_dyn.append(func():
+		gem.visible = Game.troop_offer.is_empty()
+		_dim_poor(b, 0 if not Game.troop_offer.is_empty() else Game.troop_slot_cost()))
 	return b
 
 
@@ -1188,7 +1192,7 @@ func _squad_popup(d: Dictionary) -> void:
 	if not owned:
 		v.add_child(_unlock_button(d))
 		if Game.is_warden(d):
-			look.note(v, tr("Hero Sigils come from event ranks, event activities and the Hero Pass. The Warden takes a 4th hero spot.")).add_theme_font_size_override("font_size", 19)
+			look.note(v, tr("Sigils come from event ranks, event activities and the Hero Pass. The Warden takes a 4th hero spot.")).add_theme_font_size_override("font_size", 19)
 		_update_dynamic()
 		return
 	var up := _button("", 32)

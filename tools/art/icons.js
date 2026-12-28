@@ -86,7 +86,7 @@ const IC={
  gold:['Gold',coin,'Earned in battle. Buys troop levels.'],
  diamond:['Diamonds',gem,'Premium money. Buys ranks, slots, heroes and towers.'],
  glory:['Glory',crown,'You get it from Prestige. Levels up heroes and towers.'],
- sigil:['Hero Sigils',token(at(starG,7.500,7,.69),'violet'),'From events and the Hero Pass. Buys hero stars.'],
+ sigil:['Sigils',token(at(starG,7.500,7,.69),'violet'),'From events, the Hero Pass and offers. Buys hero and tower stars.'],
  crest:['Crests',shield('red')+at(towerS,10.500,9,.56),'Event money. Buys castle upgrades.'],
  ticket:['Name change ticket',minis(B('M3 11h42v9c-5 0-5 8 0 8v9H3v-9c5 0 5-8 0-8z','bone')+at(person,12.500,13.500,.46),pencil,.94),'Changes your chat name once.']},
 'Main screen buttons':{

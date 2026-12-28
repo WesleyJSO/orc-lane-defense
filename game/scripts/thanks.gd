@@ -190,7 +190,7 @@ func pack(o: Dictionary) -> void:
 	var c := {"look": o.look, "name": o.name, "tiles": _plain(o.gets)}
 	if o.unit == "":
 		c.icon = "sigil"
-		c.line = m.tr("Your Hero Sigils are here!")
+		c.line = m.tr("Your Sigils are here!")
 		_show(c, light_tab.bind("heroes", false))
 	else:
 		c.unit = o.unit
@@ -276,7 +276,7 @@ func _seals(ui: EventUI, x: int, every: bool, crown: bool) -> void:
 	var fx := _fx()
 	var spots: Array = [_mid(ui.chips[0])]
 	if every:
-		spots += [_mid(ui.chips[2]), _mid(ui.acts_btn)]
+		spots += [_mid(ui.chips[2]), _mid(ui.chips[3]), _mid(ui.acts_btn)]
 	for i in spots.size():
 		var t0 := 0.6 + i * 0.2
 		fx.seal(t0, m, x, _center(), spots[i])

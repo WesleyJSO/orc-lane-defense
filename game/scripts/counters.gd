@@ -97,7 +97,7 @@ func _label(id: String) -> Label:
 			"ev_coin":
 				return ui.ks_lbl
 			"sigil":
-				return ui.get("sigil_lbl")   # null while the event has no Sigil counter
+				return ui.sigil_lbl
 		return null
 	match id:
 		"gold":

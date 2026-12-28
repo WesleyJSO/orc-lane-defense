@@ -20,6 +20,7 @@ var acts_dot: Control
 var gold_lbl: Label
 var ks_lbl: Label
 var gem_lbl: Label
+var sigil_lbl: Label   # Sigils at the top like in the main game (Wesley 2026-12-28)
 var chips: Array = []
 var lvl_lbl: Label
 var orcs_lbl: Label
@@ -236,8 +237,9 @@ func _build_stage() -> void:
 	gold_lbl = m._label("", 34)
 	gem_lbl = m._label("", 30)
 	ks_lbl = m._label("", 30)
+	sigil_lbl = m._label("", 30)
 	var cy := y + 12.0
-	for c in [["gold", gold_lbl], ["diamond", gem_lbl], ["coin", ks_lbl]]:
+	for c in [["gold", gold_lbl], ["diamond", gem_lbl], ["coin", ks_lbl], ["sigil", sigil_lbl]]:
 		var chip: PanelContainer = m._chip(c[0], c[1])
 		if c[0] == "gold":
 			chip.set_meta("hint", "ev_gold")
@@ -379,6 +381,7 @@ func _update() -> void:
 	time_lbl.text = m._days_clock(float(st.play_end) - Events.now())
 	acts_dot.visible = _activity_ready()
 	gem_lbl.text = m.counters.text("diamond")
+	sigil_lbl.text = m.counters.text("sigil")
 	# the main game's banner stays in view, so both panels have the same height
 	root.offset_bottom = -m.banner.size.y if m.banner.visible else 0.0
 	bg.offset_bottom = root.offset_bottom
@@ -389,6 +392,7 @@ func _update() -> void:
 		var sx := roundi(Events.offer_x("sigil_x"))
 		Glow.chip(m, chips[0], roundi(Events.offer_x("gold_x") * Events.boost_x()))
 		Glow.chip(m, chips[2], roundi(Events.offer_x("crest_x")))
+		Glow.chip(m, chips[3], sx)
 		Glow.lit(acts_btn, sx > 1)
 		Glow.corner(m, acts_btn, sx)
 	ks_lbl.text = m.counters.text("ev_coin")
@@ -521,7 +525,12 @@ func _build_units(kind: String) -> void:
 			_show_offer()
 		elif Events.build(kind):
 			_show_offer()
-	if not offer.is_empty() and offer.kind == kind:
+	if not offer.is_empty() and offer.kind == kind and not ids.is_empty():
+		# a choice left open stays where the build button was, so nothing jumps (Wesley 2026-12-28)
+		var ch: Button = m._top_button(["plus"], m.BTN_ON, func(): return tr("Choose"), func(): return false, _show_offer, _dyn)
+		ch.set_meta("choose", true)
+		head_box.add_child(ch)
+	elif not offer.is_empty() and offer.kind == kind:
 		var c := _card(_offer_title(kind), 22)
 		var ob: Button = m._button(tr("Choose"), 24)
 		m._paint(ob, m.BTN_ON)
@@ -1206,7 +1215,7 @@ func _by_event(siege: String, hunt: String, horde: String) -> String:
 ## What an offer gives, most important first (Wesley, 2026-12-23): Sigils, Crests, gold, diamonds.
 func _offer_items(it: Dictionary, with_gems := true) -> Array:
 	var a: Array = []
-	for k in [["sigil", "sigil_x", tr("Hero Sigils"), tr("The Hero Sigils you win in this event count x%d.")],
+	for k in [["sigil", "sigil_x", tr("Sigils"), tr("The Sigils you win in this event count x%d.")],
 			["coin", "crest_x", I18n.coin_tr("Crests"), I18n.coin_tr("Each Prestige in this event gives x%d Crests.")],
 			["gold", "gold_x", tr("Event gold"), tr("All the gold of this event counts x%d.")]]:
 		if it.has(k[1]):
@@ -1456,7 +1465,9 @@ func _build_shop() -> void:
 			[tr("Speed x%d") % x, tr("The event battle runs x%d as fast for the time shown.") % x] if drums
 			else ["%s x%d" % [tr("Event gold"), x], tr("All event gold counts x%d for the time shown.") % x], b)
 		b.pressed.connect(func():
-			if ad:
+			if Events.drums_full(it):
+				_toast(tr("Boost is already at the maximum"))
+			elif ad:
 				if Events.can_buy(it):
 					Ads.show_rewarded("event_speed", func(ok: bool):
 						if ok and Events.buy(it):
@@ -1471,8 +1482,11 @@ func _build_shop() -> void:
 			# running: the clock, in green; the ad shows how many are left today
 			time.text = m._days_clock(left) if left > 0.0 and not ad else length + ("  %d/%d" % [Events.ads_left(it), int(it.day_limit)] if ad else "")
 			time.modulate = GREEN if left > 0.0 and not ad else Color.WHITE
-			b.disabled = not Events.can_buy(it, false)
-			m._dim_poor(b, int(it.get("cost_diamonds", 0))))
+			var full := Events.drums_full(it)   # stays tappable to say why
+			b.disabled = not full and not Events.can_buy(it, false)
+			m._dim_poor(b, int(it.get("cost_diamonds", 0)))
+			if full:
+				b.modulate = Color(1, 1, 1, 0.5))
 	_note(tr("Event items are gone when the event ends. Fixed contents, no random boxes."))
 
 
@@ -1989,6 +2003,14 @@ static func results_popup(main: Control, i: int) -> Control:
 	p.add_child(ResultBand.new(main, true, "#%d" % rank if rank > 0 else tr_.call("RESULTS"),
 		"%s · %s" % [Events.type_name(r.type), Events.score_text(int(r.score))],
 		"prizes", rank))
+	if r.get("crown", false):   # the x5 crown beside the final place (Wesley 2026-12-28)
+		var cp := PanelContainer.new()
+		var csb: StyleBoxFlat = main._box(main.PANEL, 12)
+		csb.set_content_margin_all(8)
+		cp.add_theme_stylebox_override("panel", csb)
+		cp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cp.add_child(main._icon("crown", 64))
+		p.add_child(cp)
 	var side := MarginContainer.new()
 	side.add_theme_constant_override("margin_left", 60)
 	side.add_theme_constant_override("margin_right", 60)
@@ -2034,7 +2056,7 @@ static func results_popup(main: Control, i: int) -> Control:
 		nh.add_child(Glow.x_label(main, x, 46))
 		Glow.light(box, 12.0)
 		var names: Array = Events.cfg().shop.filter(func(e): return roundi(float(e.get("sigil_x", 0))) == x).map(func(e): return tr_.call(str(e.names[r.type])))
-		var more: Label = main._outlined(main._label(tr_.call("%s: +%d Hero Sigils") % [names[0] if not names.is_empty() else "x%d" % x, int(it[1]) - int(it[1]) / x], 26))
+		var more: Label = main._outlined(main._label(tr_.call("%s: +%d Sigils") % [names[0] if not names.is_empty() else "x%d" % x, int(it[1]) - int(it[1]) / x], 26))
 		more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		more.add_theme_color_override("font_color", Glow.X_FACE)
 		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
