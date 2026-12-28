@@ -5,12 +5,14 @@ extends SceneTree
 ##   godot --headless --script res://tools/star_power.gd -- [siege|horde|hunt] [seed] [versions ...]
 ## versions: s5 = every hero and tower with 5 stars; s5x0.3 or s5x0.3_0.2_0.4 = with other
 ## events.castle.stars (ability, passive, blow); p1.35 = damage and hero life x1.35, to check the method.
+## The Siege and the Horde also turn on the life of the gate, which stars do not raise: there, compare s5
+## with p1.35 instead of with 1.35. Use 12 seeds or more.
 ## Two random teams per seed: all 6 towers and 3 heroes, and 2 towers and 1 hero.
 
 const LEVEL := 40           # the level fought; its strength is what the search changes
 const UNITS := 30           # level of every tower and hero
 const TIMEOUT := 420.0      # s: a fight without an end counts as lost
-const STEPS := 9            # halvings of the search range (2^10)
+const FIGHTS := 5           # per step (1 in the Hunt, where luck hardly counts): the team must win most
 
 var B: Dictionary
 var C: Dictionary
@@ -28,9 +30,9 @@ func _init() -> void:
 		rng.seed = sd
 		var towers := _pick(rng, B.towers, C.pad_tiers.slice(0, 6 if full else 2))
 		var heroes := _pick(rng, B.heroes, C.hero_tiers.slice(0, 3 if full else 1))
-		var base := _limit(towers, heroes, "s0", sd)
+		var base := _limit(towers, heroes, "s0", sd, -8.0, 2.0, 9)
 		for v in args.slice(2):
-			print("POWER %s seed %d %s %s x%.3f  %s" % [type, sd, "full" if full else "small", v, pow(2.0, _limit(towers, heroes, v, sd) - base),
+			print("POWER %s seed %d %s %s x%.3f  %s" % [type, sd, "full" if full else "small", v, pow(2.0, _limit(towers, heroes, v, sd, base - 1.0, base + 1.6, 7) - base),
 				" ".join((towers + heroes).map(func(d): return d.id))])
 	quit()
 
@@ -45,12 +47,16 @@ func _pick(rng: RandomNumberGenerator, all: Array, tiers: Array) -> Array:
 
 
 ## log2 of the orc strength the team can just beat.
-func _limit(towers: Array, heroes: Array, version: String, sd: int) -> float:
-	var lo := -8.0
-	var hi := 2.0
-	for i in STEPS:
+func _limit(towers: Array, heroes: Array, version: String, sd: int, lo: float, hi: float, steps: int) -> float:
+	var n := 1 if C.has("hunt") else FIGHTS
+	for i in steps:
 		var mid := (lo + hi) * 0.5
-		if _wins(towers, heroes, version, mid, sd * 100 + i):
+		var won := 0
+		for k in n:
+			won += 1 if _wins(towers, heroes, version, mid, sd * 100 + k) else 0
+			if won * 2 > n or (k + 1 - won) * 2 > n:
+				break
+		if won * 2 > n:
 			lo = mid
 		else:
 			hi = mid
