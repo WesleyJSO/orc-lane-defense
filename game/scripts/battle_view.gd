@@ -151,6 +151,8 @@ func _draw() -> void:
 	for u in sim.units:  # on the ground: below every unit
 		_draw_rings(u, now)
 	var in_air: Array = []  # a leaping Warlord: above everyone
+	var roofed := ground.visible  # units pass under the orc gates and the castle (Wesley, 2026-12-28)
+	var on_wall: Array = []
 	for u in items:
 		if u.has("team"):
 			if u.hero and u.team > 0 and not fx.heroes.leap(u).is_empty():
@@ -158,7 +160,14 @@ func _draw() -> void:
 				continue
 			_draw_unit(u, now)
 		else:
-			_draw_tower(u, now)
+			if roofed and u.y + float(u.def.r) > wall_row() - 0.8:
+				on_wall.append(u)
+			else:
+				_draw_tower(u, now)
+	if roofed:
+		ground.draw_roof(self)
+	for t in on_wall:
+		_draw_tower(t, now)
 	for u in in_air:
 		_draw_unit(u, now)
 	_reach_ready = true
@@ -296,11 +305,11 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	var tint: Color = COLD if u.slow > 0.0 or _frozen(u) else Color.WHITE  # slowed and frozen ones are icy
 	var at := to_screen(u.x, u.y)
 	var pose := _pose(u, walking)
-	var turn := 0.0    # the body turns and steps forward in a blow (Melee), the unit itself stays put
+	var turn := 0.0    # in a blow (Melee) the body turns and one foot steps forward, the other stays put
 	var step := 0.0
 	var blow := Melee.NOTHING
 	if u.team > 0 and Melee.has(u.def):
-		blow = Melee.now(u, walking, sim.lag, now)
+		blow = Melee.now(u, sim.lag, now)
 		if not blow.is_empty():
 			pose = blow.pose
 			turn = blow.twist
@@ -333,7 +342,9 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	if blow.is_empty() and step == 0.0:
 		Art.draw_unit(self, u.def, u.team, at, sc * grow, u.ang, tint, pose)
 	else:
-		var there := at + Vector2.UP.rotated(u.ang) * step * sc
+		var left: bool = blow.get("left", true)   # the Captain's bash: his shield arm leads
+		Melee.feet(self, u, at, body * sc, step, left, walking, sc)
+		var there := at + Vector2.UP.rotated(u.ang) * step * Melee.LEAN * sc
 		Art.draw_unit(self, u.def, u.team, there, sc * grow, u.ang + turn, tint, pose, blow.get("flip", false))
 		if not blow.is_empty():
 			Melee.draw(self, u, blow, there, at, body, sc)
@@ -428,6 +439,8 @@ func _draw_marks(now: float) -> void:
 	var flashes := 0
 	for u in sim.units:
 		if u.has("boss"):   # his life is in the bar under the field
+			continue
+		if ground.under_castle(u.y):
 			continue
 		var c := to_screen(u.x, u.y)
 		var since := now - float(u.get("hit_at", -9.0))
