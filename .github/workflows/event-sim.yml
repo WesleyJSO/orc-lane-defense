@@ -56,3 +56,4 @@ jobs:
           done
           wait
           for v in $VERSIONS; do echo "::notice::$(tr '\n' ';' < /tmp/$v.log | cut -c1-900)"; done
+# run 2

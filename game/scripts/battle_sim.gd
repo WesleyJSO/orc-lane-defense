@@ -2086,7 +2086,7 @@ func _separate() -> void:
 			var gy: float = u.y - u.py
 			var go := gx * gx + gy * gy
 			if go > 1e-6:
-				var net := (x[i] - u.px) * gx + (y[i] - u.py) * gy   # < 0: pushed further back than it walked
+				var net: float = (x[i] - u.px) * gx + (y[i] - u.py) * gy   # < 0: pushed further back than it walked
 				if net < 0.0:
 					var k := minf(-net / go, NUDGE / sqrt(go))
 					x[i] += gx * k
