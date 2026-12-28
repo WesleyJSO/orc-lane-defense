@@ -17,8 +17,10 @@ const open=exports.open=async()=>{const b=await chromium.launch(),p=await b.newP
 const save=(f,d)=>fs.writeFileSync(path.join(G,'art/places',f),Buffer.from(d.split(',')[1],'base64'));
 if(require.main===module)(async()=>{const[b,p]=await open(),places=await p.evaluate(()=>Object.keys(AMB.A)),file=k=>path.join(G,'data/places',k+'.json');
  for(const d of['art/places','data/places'])fs.mkdirSync(path.join(G,d),{recursive:true});
- if(want('data')){const layouts=[];await p.evaluate(()=>{AMB.wide=true});
-  for(const k of places){const maps=[];for(let v=0;v<10;v++){const m=await p.evaluate(([k,v,s])=>mapData(k,v,s),[k,v,v?19:1080/34]);maps.push(m);layouts.push(m.layout)}
+ if(want('data')){const layouts=[],made={},todo=[...places];
+  // four browsers side by side: about half a second per map
+  await Promise.all([0,1,2,3].map(async()=>{const[b2,q]=await open();await q.evaluate(()=>{AMB.wide=true});for(let k;k=todo.shift();){made[k]=[];for(let v=0;v<10;v++)made[k].push(await q.evaluate(([k,v,s])=>mapData(k,v,s),[k,v,v?19:1080/34]))}await b2.close()}));
+  for(const k of places){const maps=made[k];layouts.push(...maps.map(m=>m.layout));
    // few variants of each thing: the most used ones stand in for the others
    const use={},size={};for(const m of maps)for(const[n,,,s,v]of m.items){(use[n]=use[n]||{})[v]=(use[n][v]||0)+1;size[n]=Math.max(size[n]||0,s)}
    const sprites=[],at={};for(const n of Object.keys(use).sort()){const vs=Object.keys(use[n]).map(Number).sort((a,b)=>use[n][b]-use[n][a]||a-b),keep=vs.slice(0,MANY[n]||4);for(const v of keep){at[n+v]=sprites.length;sprites.push([n,v,size[n]])}for(const v of vs)if(!keep.includes(v))at[n+v]=at[n+keep[v%keep.length]]}

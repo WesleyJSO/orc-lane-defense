@@ -5,10 +5,10 @@
 render_mode blend_disabled;
 
 const int MAX_SEGS = 72;
-uniform vec4 segs[72];        // pieces of road: from, to (S)
-uniform float seg_w[72];      // half the width of each
+uniform vec4 segs[128];        // pieces of road: from, to (S)
+uniform float seg_w[128];      // half the width of each
 uniform int seg_n = 0;
-uniform vec3 discs[8];        // round places of the road: x, y, radius
+uniform vec3 discs[64];        // round places of the road: x, y, radius
 uniform int disc_n = 0;
 uniform vec2 clears[8];       // tower clearings
 uniform int clear_n = 0;

@@ -237,11 +237,13 @@ func _build_layout() -> void:
 		for x in wi:
 			var i := y * wi + x
 			var c := Vector2(x + 0.5, y + 0.5)
+			# the ground drawn before the castle begins two rows above it on the maps of the places
+			if y >= base_row - (2 if layout.has("place") else 0) and x >= int(layout.base[0]) and x < int(layout.base[1]):
+				_low[i] = 1
+				for k in routes.size():
+					on[k][i] = 1
+				continue
 			if y >= base_row:
-				if x >= int(layout.base[0]) and x < int(layout.base[1]):
-					_low[i] = 1
-					for k in routes.size():
-						on[k][i] = 1
 				continue
 			for k in routes.size():
 				var g: Array = layout.gates[int(routes[k].gate)]
