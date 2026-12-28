@@ -7,6 +7,7 @@ const ROWS := 34.0     # rows of the field in view: from the orc gate to the foo
 
 var hunt := HuntView.new()   # pictures of the Warlord Hunt
 var top := 0.0         # px kept free above the orc gate for the title
+var title_down := 0.0  # px title and clock sit lower than that, below the gate of Castle Siege
 
 
 func _ready() -> void:
