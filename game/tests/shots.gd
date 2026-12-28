@@ -440,6 +440,16 @@ func _ready() -> void:
 			for k in [["event_shop_2", 430], ["event_shop_time", 870], ["event_shop_3", 5000]]:
 				main.event_ui.scroll.scroll_vertical = k[1]
 				await _shot(k[0])
+			var shop_lang := TranslationServer.get_locale()
+			TranslationServer.set_locale("pt")
+			main.event_ui.refresh()
+			await get_tree().process_frame
+			main.event_ui.scroll.scroll_vertical = 5000
+			var boost_card: Array = main.event_ui.list.find_children("*", "PanelContainer", true, false).filter(func(p): return str(p.get_meta("hint_words", [""])[0]).begins_with(tr("Battle gold")))
+			main._show_hint(boost_card[0], "gold")
+			await _shot("event_shop_boost_hint")
+			TranslationServer.set_locale(shop_lang)
+			main.event_ui.refresh()
 			for it in Events.shop_items():
 				if it.has("gold_x"):
 					main.event_ui._offer_card(it)
