@@ -9,6 +9,7 @@ extends SceneTree
 ##   pay=USD      spends USD on diamonds before playing (starter pack first, then chests: 1200 / $9.99)
 ##   hours=N      game hours to play (default 2.5);  seed=N  another run of the same player
 ##   up=atk,hp    only these Glory upgrades on sale (ids of balance prestige.upgrades; up=none for none);  up_growth=1.3
+##   stars=N      every tower bought has N stars (0 by default; Sigils come from events, not from this sim)
 ##   free_gems=N  diamonds per played hour from daily rewards and missions (default 0)
 ## e.g. free player with dailies: -- 60 free_gems=25 ; paying player: -- 60 pay=20 free_gems=25
 
@@ -30,6 +31,7 @@ var pay := 0.0
 var free_gems := 0.0
 var max_hours := 2.5
 var run_seed := 42
+var stars := 0             # of every tower
 var up_growth := 0.0       # 0 = the growth of each upgrade in balance.json
 var steps := {}          # step.speed=0.03: another step for one upgrade
 var up_on: PackedStringArray = ["all"]
@@ -61,6 +63,9 @@ func _init() -> void:
 				continue
 			"seed":
 				run_seed = int(kv[1])
+				continue
+			"stars":
+				stars = int(kv[1])
 				continue
 			"up":
 				up_on = kv[1].split(",")
@@ -101,6 +106,9 @@ func _init() -> void:
 		s.hero_levels = squad_lv
 		s.tower_levels = squad_lv
 		s.tower_defs = towers
+		for d in towers:   # like Game.tower_owned_bonus
+			s.tower_stars[d.id] = stars
+			s.tower_owned += HeroPowers.tower_owned(B, stars)
 		var tl := 0
 		for d in heroes + towers:
 			tl += int(squad_lv.get(d.id, 0))
@@ -198,8 +206,9 @@ func _spend_points() -> void:
 		var best: Dictionary = {}
 		var bc := 1 << 30
 		for d in heroes + towers:
-			if int(squad_lv.get(d.id, 0)) >= HeroPowers.level_cap(B, B.heroes.has(d), 0):
-				continue  # no stars in the sim (Sigils come from events): everyone stops at the 0-star cap
+			var hero: bool = B.heroes.has(d)
+			if int(squad_lv.get(d.id, 0)) >= HeroPowers.level_cap(B, hero, 0 if hero else stars):
+				continue  # heroes have no stars in the sim: they stop at the 0-star cap
 			var c: int = BattleSim.squad_level_price(B, int(d.tier), int(squad_lv.get(d.id, 0)))
 			if c < bc:
 				bc = c
