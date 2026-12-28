@@ -119,7 +119,7 @@ function ground(cv,em,sc,k,sky,M){const a=M.a,c=C[k],s=a.seed*100,w=cv.width,h=c
    if(rain){q=mix(q,INKR,e>.3?0:.2);if(!water&&k!='lava'){const m=fbm(x*.5+9,y*.75,s+13);if(m>.67&&d>.7&&!fld){q=m<.68?mix(q,INKR,.4):hx('#8399a3')}}}
    if(snow){const m=fbm(x*.34,y*.34,s+14),near=ss(.05,.5,d);
     if(water&&q!==INKR){q=mix(ICE,ICE2,ss(.5,.51,mid));vor(x*.7,y*.8,s+15);if(V[1]<.025)q=mix(q,WH,.8);if(m>.52)q=mix(q,WH2,.85)}
-    else{let t=ss(ash?.47:.30,ash?.49:.32,m+near*.06-hot*.5);if(e>.05)t=0;if(fld>.5)t*=.12;let wcol=mix(WH2,WH,ss(.47,.49,big));wcol=mix(wcol,hx('#c6d5e1'),ss(.62,.63,mid)*.7);if(k=='deserto')wcol=mix(wcol,q,.14);if(q!==INKR)q=mix(q,wcol,t*.95);if(rl<9&&t>.1)q=mix(q,hx(ash?'#4b4448':'#7f97ad'),rl<-5?.95:rl<-.55?.62:rl<0?.5:rl<.65?.1:0)}}
+    else{const F=fld>0?.2:0;let t=ss((ash?.47:.30)+F,(ash?.49:.32)+F,m+near*.06-hot*.5);if(e>.05)t=0;let wcol=mix(WH2,WH,ss(.47,.49,big));wcol=mix(wcol,hx('#c6d5e1'),ss(.62,.63,mid)*.7);if(k=='deserto')wcol=mix(wcol,q,.14);if(q!==INKR)q=mix(q,wcol,t*.95);if(rl<9&&t>.1)q=mix(q,hx(ash?'#4b4448':'#7f97ad'),rl<-5?.95:rl<-.55?.62:rl<0?.5:rl<.65?.1:0)}}
    // outline of the road, broken up by grass in the green areas
    if(k!='pantano'){const ow=k=='floresta'||k=='campos'||k=='praia'?.13+.1*vn(x*5,y*5,s):.22;if(d<ow)q=mix(INKR,q,ss(ow-px,ow,d)*0+0);else if(snow&&!ash&&d<ow+.3)q=WH;else if(k=='deserto'&&d<ow+.28)q=mix(q,c.high3,.8);else if(k=='campos'&&!snow&&d<ow+.25+.3*vn(x*4,y*4,s+3))q=mix(q,c.high3,.75)}
   }
@@ -286,10 +286,17 @@ const O={
 function layers(g,c,n=9){[[1.02,0,0],[.76,.35,1],[.5,.1,2],[.25,.5,2]].forEach(([r,q,k],j)=>{sh(g,g=>{for(let i=0;i<n*2;i++){const a=i/n/2*TAU+q,z=i%2?r*.68:r;g[i?'lineTo':'moveTo'](Math.cos(a)*z-j*.02,Math.sin(a)*z-j*.03)}g.closePath()},c[k],j?.7:1)})}
 const SWAY={deadtree:.3,ghosttree:.3,fir:.8,cypress:1,tree:1,birch:1.4,apple:1,oak:1.1,pine:.7,bush:.7,flowers:1.5,tuft:1.6,mangrove:.7,reeds:1.8,palm:1.3,fern:1,hay:0,weed:0};
 // a drawn thing with its snow: white where the top of the shape is
+// snow on the house: a soft blanket with a wavy rim on each side of the roof, tiles showing through, melted round the chimney
+function roofSnow(q,sky){const top=q.fillStyle,low=sky=='ash'?'#8f8a8e':'#cfdde7';const blob=(p,c,dy=0)=>{const n=p.length,m=i=>[(p[i%n][0]+p[(i+1)%n][0])/2,(p[i%n][1]+p[(i+1)%n][1])/2+dy];q.fillStyle=c;q.beginPath();q.moveTo(...m(0));for(let i=1;i<=n;i++)q.quadraticCurveTo(p[i%n][0],p[i%n][1]+dy,...m(i));q.fill()};
+ // both slopes: heavy at the eaves, thin and torn towards the ridge; one drift lies over the ridge
+ const up=[[-1.2,-.9],[-.4,-.85],[.3,-.9],[1.2,-.85],[1.15,-.6],[.92,-.52],[.74,-.62],[.5,-.6],[.32,-.5],[.3,-.3],[.12,-.2],[-.02,-.33],[-.2,-.34],[-.3,-.16],[-.34,.04],[-.52,.1],[-.72,.02],[-.76,-.18],[-.9,-.26],[-1.2,-.16]],dn=[[-1.2,.9],[-.4,.85],[.4,.9],[1.2,.86],[1.15,.3],[.98,.16],[.78,.2],[.66,.36],[.48,.42],[.3,.3],[.12,.22],[-.06,.3],[-.14,.46],[-.34,.52],[-.52,.4],[-.72,.36],[-.86,.46],[-1.2,.42]];
+ q.beginPath();q.rect(-1.01,-.68,2.02,1.36);q.clip();
+ for(const[p,d]of[[up,.05],[dn,-.045]]){blob(p,low,d);blob(p,top)}
+ blob([[.7,-.13],[.86,-.17],[1.0,-.1],[.96,0],[.78,.02]],low,.03);blob([[.7,-.13],[.86,-.17],[1.0,-.1],[.96,0],[.78,.02]],top)}
 const cache={};function sprite(n,v,k,size,sc,sky){const snow=sky=='snow'||sky=='ash';DARK=sky=='leaves'&&(v%5)?AUT:DARK0;const key=[n,v,k,size.toFixed(1),sky,sc].join();if(cache[key])return cache[key];const r=size*sc,S=Math.ceil(r*4.6),mk=f=>{const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.translate(S/2,S/2);g.scale(r,r);LW=.085/size;f&&f(g);return[c,g]},R0=()=>rng(v*31+n.length*7+n.charCodeAt(0));
  const[c,g]=mk(g=>O[n](g,R0(),v,k));
  // snow lies on top: patches in the middle of the shape, clipped to it
- if(snow&&!['lily','croc','vent','flowers','fern','crab','star','volcano','candle','coral'].includes(n)){shadOff=1;const[o]=mk(g=>O[n](g,R0(),v,k));shadOff=0;const roof=['house','mill','peak'].includes(n),[m,q]=mk(q=>{const R=rng(v+5);q.fillStyle=sky=='ash'?'#a39ea1':'#eef4f8';if(n=='house'){q.fillRect(-1.05,-.72,1.42,.62);q.fillRect(-1.05,.08,2.1,.5)}else if(n=='mill'){q.beginPath();q.moveTo(0,0);q.arc(0,0,.56,2.2,5.6);q.fill()}else for(let i=0;i<(sky=='ash'?7:12);i++){const a=R()*TAU,z=R()*(['fir','pine','cypress'].includes(n)?.5:.66);q.beginPath();q.ellipse(Math.cos(a)*z-.12,Math.sin(a)*z-.14,.17+R()*.18,.13+R()*.15,R()*3,0,TAU);q.fill()}});
+ if(snow&&!['lily','croc','vent','flowers','fern','crab','star','volcano','candle','coral'].includes(n)){shadOff=1;const[o]=mk(g=>O[n](g,R0(),v,k));shadOff=0;const roof=['house','mill','peak'].includes(n),[m,q]=mk(q=>{const R=rng(v+5);q.fillStyle=sky=='ash'?'#a39ea1':'#eef4f8';if(n=='house')roofSnow(q,sky);else if(n=='mill'){q.beginPath();q.moveTo(0,0);q.arc(0,0,.56,2.2,5.6);q.fill()}else for(let i=0;i<(sky=='ash'?7:12);i++){const a=R()*TAU,z=R()*(['fir','pine','cypress'].includes(n)?.5:.66);q.beginPath();q.ellipse(Math.cos(a)*z-.12,Math.sin(a)*z-.14,.17+R()*.18,.13+R()*.15,R()*3,0,TAU);q.fill()}});
   q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='destination-in';q.drawImage(o,0,0);g.setTransform(1,0,0,1,0,0);g.globalAlpha=.95;g.drawImage(m,0,0);g.globalAlpha=1}
  return cache[key]={c,S}}
 

@@ -767,12 +767,10 @@ vec3 land_ground(float x, float y, float d, float wob, float mid, float big, flo
 				q = mix(q, W2, 0.85);
 			}
 		} else {
-			float t = ss(ash ? 0.47 : 0.30, ash ? 0.49 : 0.32, m + ss(0.05, 0.5, d) * 0.06 - hot * 0.5);
+			float corn = fld > 0.0 ? 0.2 : 0.0;  // loose patches over the corn, not stripes
+			float t = ss((ash ? 0.47 : 0.30) + corn, (ash ? 0.49 : 0.32) + corn, m + ss(0.05, 0.5, d) * 0.06 - hot * 0.5);
 			if (e > 0.05) {
 				t = 0.0;
-			}
-			if (fld > 0.5) {
-				t *= 0.12;
 			}
 			vec3 wcol = mix(mix(W2, W1, ss(0.47, 0.49, big)), H(0xc6d5e1), ss(0.62, 0.63, mid) * 0.7);
 			if (!inked(q)) {
