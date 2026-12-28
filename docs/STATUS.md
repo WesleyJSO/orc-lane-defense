@@ -1,6 +1,7 @@
 # Status
 - v0.20.3 (code 75): shop 06b4bf0 (diamonds every 10 maps, multiplier prices, 24 h promo), celebrations 4f36ca6, fire d81186a (drummers + rings), posters ya0ae5 acaa711; save-compat from 413fe6d with an event x2.
 - Event multipliers for 0.20.3 (by3ue3; prices approved by Wesley 2026-12-28, replace 20/20/30%): `from_usd` by the biggest offer owned: x2 → x3 20.99, x5 60.99; x3 → x5 41.99; gold-only x2 → 6.99 / 25.99 / 65.99; nothing off after the $2.99 promotion (`st.bought["ev_x2_first"]`). The promotion runs only in the first 24 h of the event (`first_hours`), with a clock in the shop and on the card.
+- Event gold for 0.20.3 (by3ue3): battle gold = War chest x offer x running boost (of two boosts only the higher runs). Gold while away, time skips and chests count War chest and the offer, not the short boosts; away gold used to miss War chest.
 - Diamonds of maps for 0.20.3 (by3ue3; Wesley 2026-12-28): winning map 10, 20, 30... pays 5, 10 while gold x2 runs, again in every run (`diamonds.pay_every`/`pay`/`pay_boost`); the 25 of `level_up` still come the first time. Replaces 1 per win (0.20.2).
 - For 0.20.3 (1f4s2w; Wesley 2026-12-28): an unlocked hero, tower or Warden, also from an offer pack, gets the full-screen effect of a new troop (`StarParty.for_new_unit`). Main game only.
 - v0.20.2 (code 74): celebrations f1c80fc (counters.gd, troop star party) + shop adaadf2 (map_win diamonds, discounts 20/20/30, Warden 40 Sigils); fonts and icons baked again; save-compat OLD = 9c8cf6b (0.20.1).

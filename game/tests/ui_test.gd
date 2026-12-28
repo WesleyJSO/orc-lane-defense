@@ -1397,6 +1397,15 @@ func _event_shop_test(main: Control) -> void:
 	Events.st.best_rate = 20.0
 	Events.st.gold = 0.0
 	ok(Events.skips_open() and Events.buy(_shop_item("ev_skip2")) and is_equal_approx(float(Events.st.gold), 20.0 * 7200.0 * Events.lasting_gold_mult()), "2 h skip pays 2 h of the best rate")
+	# away: War chest and the offer count, the short boosts do not
+	var ups0: Dictionary = Events.st.ups.duplicate()
+	Events.st.ups["chest"] = 2
+	Events.st.gold = 0.0
+	Events.st.last = Events.now() - 3600.0
+	var away_g := Events.apply_offline()
+	var away_x := (1.0 + Events.up_value("chest")) * Events.offer_x("gold_x")
+	ok(Events.up_value("chest") > 0.0 and Events.offer_x("gold_x") == 5.0 and absf(away_g / (10.0 * float(Events.cfg().offline_eff) * 3600.0 * away_x) - 1.0) < 0.01, "gold while away counts War chest and the offer (%.0f)" % away_g)
+	Events.st.ups = ups0
 	# boosts: the bigger one runs first, no paid minute is lost
 	Game.diamonds = 1000
 	var lasting := Events.lasting_gold_mult()

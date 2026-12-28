@@ -247,7 +247,7 @@ func apply_offline() -> float:
 	st.last = now()
 	if away < 60.0:
 		return 0.0
-	var got := float(st.rate) * offer_x("gold_x") * float(cfg().offline_eff) * away
+	var got := float(st.rate) * lasting_gold_mult() * float(cfg().offline_eff) * away
 	if got >= 1.0:
 		st.gold = float(st.gold) + got
 		save()
@@ -576,7 +576,7 @@ func gold_mult() -> float:
 	return lasting_gold_mult() * boost_x()
 
 
-## Without the short diamond boosts: War chest and the offer. Time skips and chests use this one.
+## Without the short diamond boosts: War chest and the offer. Time skips, chests and gold earned while away use this one.
 func lasting_gold_mult() -> float:
 	return (1.0 + up_value("chest")) * offer_x("gold_x")
 
