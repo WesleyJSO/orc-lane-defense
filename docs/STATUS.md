@@ -1,4 +1,5 @@
 # Status
+- v0.20.1 (code 73): fixes from Wesley's list (release-0-20-1 memory): events thread (drums_full, Choose on the build button, crown on test board + results, event Sigil chip), shop a3de6ff, celebrations c9e7f0e, fire/banners 63c1d04, attacks a960da1, balance 3009cd9.
 - Name for 0.20.1 (by3ue3; Wesley 2026-12-28): "Hero Sigils" is just "Sigils" in every text and language, since towers use them too.
 - Golden signs for 0.20.1 (1f4s2w; Wesley 2026-12-28): the red dot is always above the gold (`on_top` meta, `Glow._cover`), the golden top boxes are as see-through as the others (`Glow._rim`).
 - Banners, posters, drums for 0.20.1 (grzu22; Wesley 2026-12-28): `Ground.banner_spots` looks for a place off the road, towers and tower spots (`_beside_road`, also for the gate and castle torches); `test_banner_spots` checks every layout and the Siege. The cloth is bent pixel by pixel with its symbol (`clothBent` in bake.html). Orc drummers' ring runs 6 S (look only). Event posters: `posters.yml` runs `tools/event_posters.gd` -> branch `ci-posters`, copy the .webp to game/art.
