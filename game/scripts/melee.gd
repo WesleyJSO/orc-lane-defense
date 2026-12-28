@@ -107,12 +107,12 @@ static func _along(keys: Array, i: int, x: float) -> float:
 
 
 ## The two boots under a body in a blow. feet = where it stands (px), ang = where it looks, r = body radius
-## in px, step = how far the front one goes (S). Pushed by the crowd (walking) they step along, in time with
+## in px, step = how far the front one goes (S). Pushed by the crowd they step along (going), in time with
 ## the way it goes.
-static func feet(ci: CanvasItem, u: Dictionary, feet_at: Vector2, r: float, step: float, left: bool, walking: bool, sc: float) -> void:
+static func feet(ci: CanvasItem, u: Dictionary, feet_at: Vector2, r: float, step: float, left: bool, going: bool, sc: float) -> void:
 	if u.def.id in MOUNTED:
 		return
-	u.shuffle = move_toward(float(u.get("shuffle", 0.0)), 1.0 if walking else 0.0, 0.15)
+	u.shuffle = move_toward(float(u.get("shuffle", 0.0)), 1.0 if going else 0.0, 0.15)
 	var go: float = u.shuffle
 	var gait := cos(TAU * (float(u.get("gait", 0.0)) - 0.125)) * 0.3 * go
 	for d in [-1.0, 1.0]:

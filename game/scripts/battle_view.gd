@@ -343,7 +343,7 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 		Art.draw_unit(self, u.def, u.team, at, sc * grow, u.ang, tint, pose)
 	else:
 		var left: bool = blow.get("left", true)   # the Captain's bash: his shield arm leads
-		Melee.feet(self, u, at, body * sc, step, left, walking, sc)
+		Melee.feet(self, u, at, body * sc, step, left, v.length() > 0.12, sc)
 		var there := at + Vector2.UP.rotated(u.ang) * step * Melee.LEAN * sc
 		Art.draw_unit(self, u.def, u.team, there, sc * grow, u.ang + turn, tint, pose, blow.get("flip", false))
 		if not blow.is_empty():
