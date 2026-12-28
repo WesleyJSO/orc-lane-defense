@@ -1186,7 +1186,7 @@ func test_chat(main: Control) -> void:
 	Chat.mentions = 0
 	dock._sync()
 	ok(not dock.dot.visible, "bubble: no dot without news")
-	var plate_sb: StyleBoxFlat = main.gem_lbl.get_parent().get_parent().get_theme_stylebox("panel")
+	var plate_sb: StyleBoxFlat = main.gold_lbl.get_parent().get_parent().get_theme_stylebox("panel")   # also while gold is x2
 	ok(plate_sb.bg_color.a <= 0.45, "top boxes are see-through")
 	Chat.set_minimized(false)
 	ok(dock.bar.visible and not dock.bubble.visible, "un-minimised shows the bar again")
@@ -1593,6 +1593,7 @@ func _celebrations_test(main: Control) -> void:
 	await _end_fx(main)
 	main._process(0.3)
 	ok(main.pass_dot.get_parent().has_meta("glow_lit"), "the pass icon shines while the pass is valid")
+	ok(main.pass_dot.get_index() == main.pass_dot.get_parent().get_child_count() - 1, "with the red dot above the gold")
 	Game.hero_pass.bought = was.pass
 	main._process(0.3)
 	ok(main.pass_dot.get_parent().has_meta("glow_lit") == was.pass, "and stops with it")
@@ -1639,6 +1640,7 @@ func _event_thanks_test(main: Control) -> void:
 		await _end_fx(main)
 		ui._update()
 		var shown := _hud_xs(ui)
+		ok(ui.chips.all(func(c): return (c.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a <= 0.45), "%s: the golden boxes stay see-through" % id)
 		ok(shown == ([x] if id == "ev_x2g" else [x, x, x]), "%s: golden %s where it multiplies %s" % [id, x, shown])
 		ui.tab = "ranking"
 		ui.refresh()

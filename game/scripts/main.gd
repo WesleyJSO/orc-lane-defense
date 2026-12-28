@@ -2827,5 +2827,6 @@ func _dot(on: Control) -> Panel:
 	d.position = Vector2(on.custom_minimum_size.x - 18, -6)
 	d.size = Vector2(22, 22)
 	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	d.set_meta("on_top", true)
 	on.add_child(d)
 	return d
