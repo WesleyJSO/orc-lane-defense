@@ -401,7 +401,7 @@ func test_event_stars(B: Dictionary) -> void:
 			var used := {}
 			var s := BattleSim.new(B, 6)
 			s.tower_defs = B.towers.slice(i * 3, i * 3 + 3)
-			s.tower_pads = [4, 5, 0]   # beside the road, where even the spikes reach
+			s.tower_pads = [4, 5, 4]   # beside the road: the orcs of this fight never come down to the wall
 			s.heroes = B.heroes.slice(i * 3, i * 3 + 3)
 			for d in s.tower_defs:
 				s.tower_levels[d.id] = 3
