@@ -1014,9 +1014,13 @@ func _slot_button() -> Button:
 			_advance_tip(3)
 			_refresh()
 			_troop_choice_popup()
-	var b := _top_button(["plus", "diamond"], BTN_GEM, func(): return str(Game.troop_slot_cost()), func(): return false, add, _dyn)
+	# while a bought slot waits for its troop, the same button says Choose and costs nothing
+	var b := _top_button(["plus", "diamond"], BTN_GEM, func(): return tr("Choose") if not Game.troop_offer.is_empty() else str(Game.troop_slot_cost()), func(): return false, add, _dyn)
 	b.set_meta("add_slot", true)
-	_dyn.append(func(): _dim_poor(b, Game.troop_slot_cost()))
+	var gem: TextureRect = b.find_children("*", "TextureRect", true, false)[1]
+	_dyn.append(func():
+		gem.visible = Game.troop_offer.is_empty()
+		_dim_poor(b, 0 if not Game.troop_offer.is_empty() else Game.troop_slot_cost()))
 	return b
 
 

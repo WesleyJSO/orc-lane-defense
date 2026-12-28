@@ -641,6 +641,8 @@ func _ready() -> void:
 		if it.id == "ev_drums":
 			drums = it
 	ok(Events.buy(drums) and Events.drums_left() > 3000 and Game.diamonds == 1000 - int(drums.cost_diamonds), "War Drums bought with diamonds")
+	var gems_full := Game.diamonds
+	ok(Events.drums_full(drums) and not Events.buy(drums) and Game.diamonds == gems_full, "War Drums at the 4 h limit: refused, no diamonds taken (Wesley 2026-12-28)")
 	# first castle visit after the app was away: the gold paid meanwhile shows on the card, never +0
 	# (Wesley saw "+0" on 0.19.11)
 	var away_g: float = maxf(5000.0, Events.away_card_min() * 2.0)
@@ -761,12 +763,19 @@ func _ready() -> void:
 	main.open_events()
 	await get_tree().process_frame
 	ok(not main.event_ui.tab_btns.fire.visible, "Castle Siege has no bonfire tab")
+	ok(main.event_ui.chips.size() == 4 and main.event_ui.chips[3].get_child_count() > 0, "event top shows gold, diamonds, Prestige currency and Sigils")
 	main.event_ui.close()
 	await get_tree().process_frame
 	Events.test_event("horde")
 	Events.tick()
 	ok(Events.st.id == "test", "test event is not replaced by the schedule")
 	ok(Events.board.size() == 30 and Events.my_rank > 0, "test event: made-up ranking with the player in it (%d rows)" % Events.board.size())
+	Events.st.bought["ev_x5"] = 1
+	Events._test_board_at = -INF
+	Events.tick()
+	var mine_row: Dictionary = Events.board[Events.my_rank - 1]
+	ok(mine_row.get("crown", false) and Events.board.filter(func(e): return e.crown).size() == 2, "x5 crown on the own row of the test ranking, and on one made-up player")
+	Events.st.bought.erase("ev_x5")
 	# Warlord Hunt: its three upgrades sit above the rows, cost event gold and go back with a Prestige
 	Events.test_event("hunt")
 	main.open_events()
