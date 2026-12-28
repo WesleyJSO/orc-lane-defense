@@ -5,6 +5,23 @@ extends RefCounted
 
 enum {RAIN, SPLASH, SNOW, ASH, LEAF, FOG, SAND, STREAK, EMBER, FIREFLY, BUBBLE, SMOKE, STEAM, GHOST}
 const FIELD := 1500.0      # S² of the map the numbers below are for
+const SPLASHES := 75.0
+
+
+## What touches the ground, drawn under the trees and the units (Wesley, 2026-12-28): rings of the drops, and bubbles
+## in the water of the swamp.
+static func draw_ground(l: Control, look: String, scene: Dictionary, area: Rect2) -> void:
+	if look == "":
+		return
+	var q := Squares.new()
+	q.rng.seed = hash(look)
+	if Looks.sky(look) == "rain":
+		q.many(SPLASH, int(SPLASHES * clampf(area.get_area() / FIELD, 0.5, 2.0)))
+	if Looks.place(look) == "pantano":
+		for i in 14:
+			var c: Array = scene.clear[i % scene.clear.size()]   # bubbles come up in the water near the clearings
+			q.one(BUBBLE, Vector2(c[0], c[1]) + Vector2.from_angle(q.rng.randf() * TAU) * q.rng.randf_range(2.6, 3.6))
+	q.draw(l)
 
 
 static func draw(l: Control, look: String, scene: Dictionary, area: Rect2) -> void:
@@ -22,7 +39,6 @@ static func draw(l: Control, look: String, scene: Dictionary, area: Rect2) -> vo
 	match sky:
 		"rain":
 			q.many(RAIN, int(270 * k))
-			q.many(SPLASH, int(75 * k))
 			for p in scene.get("steam", []):
 				q.one(STEAM, Vector2(p[0], p[1]))
 		"snow":
@@ -43,9 +59,6 @@ static func draw(l: Control, look: String, scene: Dictionary, area: Rect2) -> vo
 	if place == "pantano":
 		if sky != "fog":
 			q.many(FOG, 7, 0.25)
-		for i in 14:
-			var c: Array = scene.clear[i % scene.clear.size()]   # bubbles come up in the water near the clearings
-			q.one(BUBBLE, Vector2(c[0], c[1]) + Vector2.from_angle(q.rng.randf() * TAU) * q.rng.randf_range(2.6, 3.6))
 	if place == "deserto" and sky == "clear":
 		q.many(STREAK, 16)
 	if night and sky == "clear" and place in ["campos", "floresta", "pantano", "horde"]:

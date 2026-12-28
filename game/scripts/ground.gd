@@ -49,6 +49,7 @@ var _flames := Layer.new()  # fire of the torches, over the darkness
 var _glow := Layer.new()
 var _lava := Layer.new()    # light of the lava
 var _tint := Layer.new()    # light of the day and the weather over everything
+var _wet := Layer.new()     # rings of the rain and bubbles: on the ground, under the trees
 var _weather := Layer.new() # rain, snow, sand ...: one draw, moved by its shader
 var _life := Life.new()     # birds, butterflies, ducks, shadows of clouds
 var _scene: Dictionary = {} # what the place has on this map (data/places)
@@ -92,6 +93,7 @@ func _init(view) -> void:
 	_lava.material = _lava_mat
 	_weather_mat.shader = preload("res://shaders/places/weather.gdshader")
 	_weather.material = _weather_mat
+	_wet.material = _weather_mat
 	_night_mat.shader = NIGHT
 	_camp_mat.shader = CAMP_NIGHT
 	_dark.material = _night_mat
@@ -108,13 +110,14 @@ func _init(view) -> void:
 		if _ground.heat != null:
 			l.draw_texture_rect(_ground.heat, Rect2(Vector2.ZERO, l.size), false)
 	_tint.draw_fn = _draw_tint
+	_wet.draw_fn = func(l): Weather.draw_ground(l, look, _scene, _seen_area())
 	_weather.draw_fn = func(l): Weather.draw(l, look, _scene, _seen_area())
 	_next.visible = false
 	_veil.color = Color("14171b")
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_veil.visible = false
-	for l in [_ground, _next, _things, _props, _life.under]:
+	for l in [_ground, _next, _wet, _things, _props, _life.under]:
 		add_child(l)
 	for l in [_cloth, _dark, _lava, _flames, _glow, _tint, _weather, _life, _veil]:
 		cover.add_child(l)
@@ -263,7 +266,7 @@ func _rebuild() -> void:
 	_weather_mat.set_shader_parameter("origin", _view.origin)
 	_weather_mat.set_shader_parameter("area", Vector4(_seen_area().position.x, _seen_area().position.y, _seen_area().size.x, _seen_area().size.y))
 	_life.start(look, _scene, _seen_area())
-	for l in [_things, _props, _cloth, _dark, _lava, _flames, _glow, _tint, _weather]:
+	for l in [_wet, _things, _props, _cloth, _dark, _lava, _flames, _glow, _tint, _weather]:
 		l.queue_redraw()
 
 
