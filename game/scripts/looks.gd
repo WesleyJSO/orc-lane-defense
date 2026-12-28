@@ -13,20 +13,20 @@ const SKIES := {"campos": ["rain", "snow"], "floresta": ["rain", "leaves", "snow
 const NIGHT_PART := 0.5   # of the maps are played by night
 const CLEAR_PART := 0.45  # of the maps have no weather
 
-## base = stones of the castle, high = ground while the picture is being made, night = darkness of the night.
+## base = stones of the castle, night = darkness of the night.
 const ALL := {
-	"campos": {"base": Color("b9bdba"), "high": Color("7f9c5d"), "night": 0.61},
-	"floresta": {"base": Color("8f968c"), "high": Color("35492f"), "night": 0.57},
-	"pantano": {"base": Color("8f9587"), "high": Color("3f6863"), "night": 0.63},
-	"deserto": {"base": Color("d8c6a2"), "high": Color("d2ae74"), "night": 0.60},
-	"montanha": {"base": Color("b2b7ba"), "high": Color("8b8f92"), "night": 0.60},
-	"ruinas": {"base": Color("bdb9ab"), "high": Color("76844f"), "night": 0.60},
-	"cemiterio": {"base": Color("9b979c"), "high": Color("5d5763"), "night": 0.55},
-	"praia": {"base": Color("c9c3b2"), "high": Color("ecdcb0"), "night": 0.60},
-	"lava": {"base": Color("9b9190"), "high": Color("4b4344"), "night": 0.55},
-	"siege": {"base": Color("8d918d"), "high": Color("7f9c5d"), "night": 0.0},
-	"hunt": {"base": Color("9b9190"), "high": Color("4b4344"), "night": 0.0},
-	"horde": {"base": Color("35492f"), "high": Color("35492f"), "night": 0.0},
+	"campos": {"base": Color("b9bdba"), "night": 0.61},
+	"floresta": {"base": Color("8f968c"), "night": 0.57},
+	"pantano": {"base": Color("8f9587"), "night": 0.63},
+	"deserto": {"base": Color("d8c6a2"), "night": 0.60},
+	"montanha": {"base": Color("b2b7ba"), "night": 0.60},
+	"ruinas": {"base": Color("bdb9ab"), "night": 0.60},
+	"cemiterio": {"base": Color("9b979c"), "night": 0.55},
+	"praia": {"base": Color("c9c3b2"), "night": 0.60},
+	"lava": {"base": Color("9b9190"), "night": 0.55},
+	"siege": {"base": Color("8d918d"), "night": 0.0},
+	"hunt": {"base": Color("9b9190"), "night": 0.0},
+	"horde": {"base": Color("35492f"), "night": 0.0},
 }
 
 

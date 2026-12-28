@@ -1147,6 +1147,19 @@ func _ready() -> void:
 	main.battle.sim.force_layout = -1
 	main.battle.start()
 	ok(main.battle.sim.layout.get("id", "") == main.battle.sim.layout_for(main.battle.sim.map_index).get("id", ""), "back to the map's own layout")
+	# the next map is drawn during the battle: it opens complete, without the dark of an unfinished one
+	var gr: Ground = main.battle.ground
+	for k in 600:
+		await get_tree().process_frame
+		if gr._ahead <= 0.0 and gr._next.ready_now() and gr._next_sheet == "" and not gr._veil.visible:
+			break
+	var ahead := gr._next
+	Game.map += 1
+	main.battle.start()
+	main.battle._sync_ground()
+	ok(gr._ground == ahead and gr._ground.ready_now() and not gr._veil.visible, "the next map opens complete")
+	Game.map -= 1
+	main.battle.start()
 	await test_chat(main)
 	Game.reset()
 	print("UI TEST %s (%d failed)" % ["PASSED" if fails == 0 else "FAILED", fails])

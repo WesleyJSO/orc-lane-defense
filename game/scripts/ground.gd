@@ -3,7 +3,8 @@ extends Control
 ## The picture of a map, drawn behind the units: the ground (PlaceGround), the trees and things on it (sprites that
 ## tools/art/bake_places.js draws, moved by the wind in a shader). The orc gates and the castle go over the units
 ## (draw_roof), its `cover` over everything: banners, darkness, glows, weather (weather.gdshader), birds (Life).
-## BattleView calls sync() every frame; the picture is rebuilt only when the map, look or size changes.
+## BattleView calls sync() every frame; the picture is rebuilt only when the map, look or size changes. The ground of
+## the next map is drawn during the battle, so that a new map is there at once, complete (Wesley, 2026-12-28).
 
 const NIGHT := preload("res://shaders/night.gdshader")
 const CAMP_NIGHT := preload("res://shaders/camp_night.gdshader")
@@ -17,6 +18,8 @@ const SIEGE_BANNERS := [[0.1, 3.75, 1.0, false], [5.7, 3.75, 1.0, false], [12.3,
 const SIEGE_SMOKE := [[20.6, 9.0, 2.6], [-2.2, 13.2, 2.4], [19.4, 17.4, 2.0]]
 ## Things that never make room for a torch or a banner; the torches keep away from them.
 const BIG := ["house", "temple", "fountain", "arch", "statue", "wreck", "chest", "ribcage", "skull", "totem", "camp", "bones", "croc", "goat", "plank", "rail", "fence", "hay"]
+const AHEAD := 1.0         # s after a map opens until the next one is drawn
+const VEIL := 0.2          # s the dark takes to lift from a map that was not drawn ahead
 const BANNERS := preload("res://art/banners.png")
 const GATE := preload("res://art/gate.png")
 const GATE_SHADE := [[-1.0, 0.71, 0.92, 0.7], [0.71, 2.1, 0.7, 0.0], [1.6, 2.45, 0.42, 0.0]]   # dark entrance, shadow on the road
@@ -32,8 +35,12 @@ var cover := Control.new()
 var look := ""
 var _view                 # BattleView
 var _key := ""
-var _plain := false
 var _ground := PlaceGround.new()
+var _next := PlaceGround.new()   # the next map, not shown yet
+var _next_sheet := ""            # path of its things, being loaded
+var _next_things: Texture2D
+var _ahead := AHEAD              # s left until the next map is drawn, < 0 = asked for
+var _veil := ColorRect.new()     # hides everything while a map that was not drawn ahead is incomplete
 var _things := Layer.new()  # trees and things of the place, one draw
 var _props := Layer.new()
 var _cloth := Layer.new()   # waving banners, over the castle wall and the gates
@@ -102,9 +109,14 @@ func _init(view) -> void:
 			l.draw_texture_rect(_ground.heat, Rect2(Vector2.ZERO, l.size), false)
 	_tint.draw_fn = _draw_tint
 	_weather.draw_fn = func(l): Weather.draw(l, look, _scene, _seen_area())
-	for l in [_ground, _things, _props, _life.under]:
+	_next.visible = false
+	_veil.color = Color("14171b")
+	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_veil.visible = false
+	for l in [_ground, _next, _things, _props, _life.under]:
 		add_child(l)
-	for l in [_cloth, _dark, _lava, _flames, _glow, _tint, _weather, _life]:
+	for l in [_cloth, _dark, _lava, _flames, _glow, _tint, _weather, _life, _veil]:
 		cover.add_child(l)
 
 
@@ -129,15 +141,54 @@ func sync(new_look: String) -> void:
 		if _lights.any(func(g): return g[5]):
 			_glow.queue_redraw()
 	_life.step(_view.sc, _view.origin)
-	if _plain != (_ground.texture != null and _ground.modulate.a < 1.0):
-		_plain = not _plain
-		queue_redraw()
+	var dt := get_process_delta_time()
+	if _veil.visible and _ground.ready_now():
+		_veil.modulate.a -= dt / VEIL
+		_veil.visible = _veil.modulate.a > 0.0
+	if _ahead > 0.0 and _ground.ready_now():
+		_ahead -= dt
+		if _ahead <= 0.0:
+			_draw_ahead(s)
+	elif _next_sheet != "" and _next.ready_now():
+		_next_things = ResourceLoader.load_threaded_get(_next_sheet)
+		_next_sheet = ""
 
 
-## The colour of the place, until its ground is drawn.
-func _draw() -> void:
-	if _plain:
-		draw_rect(Rect2(Vector2.ZERO, size), Looks.ALL[Looks.place(look)].high)
+## The ground of the map after this one, and the picture of its things.
+func _draw_ahead(s: BattleSim) -> void:
+	if s.mode == "castle" or _view.force_look != "" or s.force_layout != -1:
+		return
+	var to := Looks.for_map(s.places, s.map_index + 1)
+	var place := Looks.place(to)
+	var l := s.layout_for(s.map_index + 1)
+	_next.slow = true
+	_next.build(place, Looks.sky(to), l, scenery(place).maps[_map_of(l)], size, _view.sc, _view.origin, _pixels())
+	var path := sheet_path(place, Looks.sky(to))
+	if ResourceLoader.load_threaded_request(path) == OK:
+		_next_sheet = path
+
+
+## The ground of the map on the screen: the one drawn ahead, or a new one behind the veil.
+func _show_ground(place: String, sky: String, l: Dictionary) -> void:
+	var k := _pixels()
+	if _next.shows(PlaceGround.key_of(place, sky, l, size, _view.sc, _view.origin, k)):
+		var old := _ground
+		_ground = _next
+		_next = old
+		_next.visible = false
+		_ground.visible = true
+		_ground.slow = false
+		_ground.finish()
+	else:
+		_ground.build(place, sky, l, _scene, size, _view.sc, _view.origin, k)
+		if not _ground.ready_now():
+			_veil.modulate.a = 1.0
+			_veil.visible = true
+
+
+## Real pixels per pixel of the game.
+func _pixels() -> float:
+	return clampf(get_viewport().get_screen_transform().get_scale().x if is_inside_tree() else 1.0, 1.0, 2.5)
 
 
 ## The part of the field on the screen, in S.
@@ -148,14 +199,19 @@ func _seen_area() -> Rect2:
 ## What stands on the ten maps of a place, and the cells of its pictures (tools/art/bake_places.js).
 static func scenery(place: String) -> Dictionary:
 	if not _sceneries.has(place):
-		_sceneries.clear()   # one place at a time is enough
+		if _sceneries.size() > 1:   # this map's and the next one's are enough
+			_sceneries.clear()
 		_sceneries[place] = JSON.parse_string(FileAccess.get_file_as_string("res://data/places/%s.json" % place))
 	return _sceneries[place]
 
 
 ## Pictures of the things of a place: with snow, ash or autumn leaves where it has them.
 static func sheet(place: String, sky: String) -> Texture2D:
-	return load("res://art/places/%s%s.webp" % [place, "" if _cells_of(place, sky) == "clear" else "_" + sky])
+	return load(sheet_path(place, sky))
+
+
+static func sheet_path(place: String, sky: String) -> String:
+	return "res://art/places/%s%s.webp" % [place, "" if _cells_of(place, sky) == "clear" else "_" + sky]
 
 
 static func _cells_of(place: String, sky: String) -> String:
@@ -169,6 +225,7 @@ func _rebuild() -> void:
 	var night := Looks.night(look)
 	var camp := not s.camp.is_empty()
 	var arena := s.mode == "castle"
+	_ahead = AHEAD
 	_scene = {"smoke": SIEGE_SMOKE if place == "siege" else []} if arena else scenery(place).maps[_map_of(s.layout)]
 	_torches.clear()
 	_fires.clear()
@@ -179,8 +236,7 @@ func _rebuild() -> void:
 		if not camp:
 			_banners = SIEGE_BANNERS.duplicate()
 	else:
-		var k: float = get_viewport().get_screen_transform().get_scale().x if is_inside_tree() else 1.0
-		_ground.build(place, sky, s.layout, _scene, size, _view.sc, _view.origin, clampf(k, 1.0, 2.5))
+		_show_ground(place, sky, s.layout)
 		if night:
 			_torches = road_torches(s, _view.wall_row(), _solid())
 			_fires = _torch_spots(s)

@@ -2,10 +2,9 @@ class_name PlaceGround
 extends TextureRect
 ## The ground of a map as one picture. shaders/places/<place>.gdshader works out every pixel, which is far too slow
 ## for every frame: here it runs once per map, a strip per frame so that the game never stops, and then the picture
-## is shown like any other. Lava also gets a small blurred picture of what glows (heat).
+## is shown like any other. Ground has two of these: the map on the screen and the next one, drawn ahead of time. Lava also gets a small blurred picture of what glows (heat).
 
 const STRIPS := 12
-const FADE := 0.25         # s the new ground takes to come up
 const HEAT_PART := 8       # the picture of the heat is this many times smaller
 
 static var at_once := false   # tests and pictures: the whole ground in one frame
@@ -16,7 +15,10 @@ var _heat_vp := SubViewport.new()
 var _quad := Control.new()
 var _heat_quad := Control.new()
 var _mat := ShaderMaterial.new()
+var slow := false          # drawn ahead during a battle: a strip only every second frame
 var _left := 0             # strips to draw
+var _from := 0             # rows of the picture that are drawn, and the ones asked for
+var _to := 0
 var _px := Vector2i.ZERO
 var _key := ""          # what the picture shows
 
@@ -52,11 +54,26 @@ func ready_now() -> bool:
 	return _left == 0
 
 
+## What is missing, all in this frame.
+func finish() -> void:
+	if _left > 0:
+		_step(_left)
+
+
+## What a picture shows: the same key = the same picture.
+static func key_of(place: String, sky: String, layout: Dictionary, area: Vector2, sc: float, origin: Vector2, k: float) -> String:
+	return "%s|%s|%s|%s|%.3f|%s|%.3f" % [place, sky, layout.id, area, sc, origin, k]
+
+
+func shows(key: String) -> bool:
+	return key == _key and texture != null
+
+
 ## Draw the ground of a map: layout and scene as in data/layouts.json and data/places. sc and origin in screen
 ## pixels of the game; k = real pixels per one of them.
 func build(place: String, sky: String, layout: Dictionary, scene: Dictionary, area: Vector2, sc: float, origin: Vector2, k: float) -> void:
-	var key := "%s|%s|%s|%s|%.3f|%s|%.3f" % [place, sky, layout.id, area, sc, origin, k]
-	if key == _key and texture != null:   # only a gate or a tower changed: the ground stays as it is
+	var key := key_of(place, sky, layout, area, sc, origin, k)
+	if shows(key):   # only a gate or a tower changed: the ground stays as it is
 		return
 	_key = key
 	_px = Vector2i((area * k).ceil())
@@ -69,14 +86,15 @@ func build(place: String, sky: String, layout: Dictionary, scene: Dictionary, ar
 	_mat.set_shader_parameter("origin", origin * k)
 	_vp.size = _px
 	_left = STRIPS
-	modulate.a = 0.0
+	_from = 0
+	_to = 0
 	heat = null
 	texture = _vp.get_texture()
 	if place == "lava":
 		_heat_vp.size = _px / HEAT_PART
 		heat = _heat_vp.get_texture()
 	if at_once:
-		_step(STRIPS)
+		finish()
 
 
 func clear() -> void:
@@ -85,17 +103,14 @@ func clear() -> void:
 	heat = null
 
 
-func _process(delta: float) -> void:
-	if _left > 0:
+func _process(_delta: float) -> void:
+	if _left > 0 and (not slow or Engine.get_process_frames() % 2 == 0):
 		_step(1)
-	elif modulate.a < 1.0:
-		modulate.a = 1.0 if at_once else minf(1.0, modulate.a + delta / FADE)
 
 
 func _step(n: int) -> void:
-	_quad.set_meta("from", _px.y * (STRIPS - _left) / STRIPS)
 	_left -= n
-	_quad.set_meta("to", _px.y * (STRIPS - _left) / STRIPS)
+	_to = _px.y * (STRIPS - _left) / STRIPS
 	_quad.queue_redraw()
 	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if _left == 0 and heat != null:
@@ -104,8 +119,8 @@ func _step(n: int) -> void:
 
 
 func _draw_strip() -> void:
-	var a := float(_quad.get_meta("from", 0))
-	_quad.draw_rect(Rect2(0.0, a, _px.x, float(_quad.get_meta("to", 0)) - a), Color.WHITE)
+	_quad.draw_rect(Rect2(0.0, _from, _px.x, _to - _from), Color.WHITE)
+	_from = _to
 
 
 ## The road as pieces with half their width, each only once: two routes often share a part.
