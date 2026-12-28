@@ -707,9 +707,10 @@
  },
  "diamonds": {
   "start": 20,
-  "_doc": "map_win = for every map won in the main game, repeated ones too; map_win_boost = the same while gold x2 runs; no daily limit (Wesley, 2026-12-28). level_up = for every 10 new maps.",
-  "map_win": 1,
-  "map_win_boost": 2,
+  "_doc": "wins_pay diamonds for every wins_every maps won in the main game, repeated ones too, no daily limit (Wesley, 2026-12-28). win_boost = what a win counts while gold x2 runs (1 = no bonus). level_up = for every 10 new maps.",
+  "wins_every": 10,
+  "wins_pay": 5,
+  "win_boost": 2,
   "level_up": 25,
   "troop_slots": [
    10,

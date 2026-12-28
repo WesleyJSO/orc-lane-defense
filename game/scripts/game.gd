@@ -53,6 +53,7 @@ var spend_log: Array = []          # [[unix seconds, usd]] of store purchases: e
 var wiped := false            # set by wipe_all_data: nothing may be saved after it
 const DEV_TOOLS := true          # test-build tools (Settings > Test event); set false before the store
 var debug_lines := true         # draw target and movement lines on the lane (menu toggle)
+var win_count := 0              # maps won since the last diamonds.wins_pay; a Prestige keeps it
 var gold_rate := 0.0            # smoothed gold per second, used for offline earnings
 var income_avg := 0.0           # the same over about gold_chest.avg_minutes, without the ups and downs of a wave
 var chest_rate := 0.0           # record of income_avg in this run: what gold chests pay by, so they only rise
@@ -1004,16 +1005,19 @@ func earn(amount: float, dt: float) -> void:
 		chest_rate = maxf(chest_rate, income_avg)
 
 
-## Diamonds for a map won, new or not: more while gold x2 runs.
-func map_diamonds(boosted: bool) -> int:
-	return int(B.diamonds.map_win_boost if boosted else B.diamonds.map_win)
+## A map won, new or not, brings the next diamonds nearer: more while gold x2 runs. What is left over stays.
+func _count_win() -> void:
+	win_count += int(B.diamonds.win_boost) if boost_left() > 0 else 1
+	while win_count >= int(B.diamonds.wins_every):
+		win_count -= int(B.diamonds.wins_every)
+		diamonds += int(B.diamonds.wins_pay)
 
 
 func map_cleared() -> void:
 	mission_add("clear_maps")
 	hero_pass.add_map()
 	map += 1
-	diamonds += map_diamonds(boost_left() > 0)
+	_count_win()
 	if map > best_map:
 		best_map = map
 		if (map - 1) % 10 == 0:
@@ -1068,7 +1072,7 @@ func save_game() -> void:
 		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
 		"boost_until": boost_until, "bought_once": bought_once, "offer_turn": offer_turn, "prestige_told": prestige_told, "name_tickets": name_tickets, "debug_lines": debug_lines, "points": points, "resets": resets, "glory_ups": glory_ups, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
 		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "weekly_week": weekly_week, "weekly": weekly, "weekly_bonus": weekly_bonus, "sigils": sigils, "hero_stars": hero_stars, "tower_stars": tower_stars, "hero_pass": hero_pass.to_dict(), "offers": offers.to_dict(), "spend_log": spend_log, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
-		"gold_rate": gold_rate, "income_avg": income_avg, "chest_rate": chest_rate, "last_seen": last_seen, "tutorial_step": tutorial_step, "consent": consent,
+		"win_count": win_count, "gold_rate": gold_rate, "income_avg": income_avg, "chest_rate": chest_rate, "last_seen": last_seen, "tutorial_step": tutorial_step, "consent": consent,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -1091,6 +1095,7 @@ func load_game() -> void:
 	hero_levels = d.get("hero_levels", {})
 	tower_levels = d.get("tower_levels", {})
 	var placed: Array = d.get("placed_towers", [])
+	win_count = int(d.get("win_count", 0))
 	gold_rate = float(d.get("gold_rate", 0))
 	chest_rate = float(d.get("chest_rate", gold_rate))   # saves from before 0.19.36: the chest starts at what it showed
 	income_avg = float(d.get("income_avg", chest_rate))
@@ -1213,6 +1218,7 @@ func _new_game() -> void:
 	boost_until = 0.0
 	bought_once = []
 	name_tickets = 0
+	win_count = 0
 	gold_rate = 0.0
 	income_avg = 0.0
 	chest_rate = 0.0

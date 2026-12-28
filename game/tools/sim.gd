@@ -105,6 +105,7 @@ func _init() -> void:
 	var reached := {}
 	var tries := 0
 	var wins := 0
+	var win_count := 0
 	var map_gems: Array = []   # diamonds from maps in each played hour
 	var peak := 0      # most units on the lane at once
 	while m <= target and total < max_hours * 3600.0 and tries < 3000:
@@ -149,7 +150,12 @@ func _init() -> void:
 			fails_row = 0
 			m += 1
 			wins += 1
-			var got := 0 if old_gems > 0 else int(B.diamonds.map_win_boost if boosted else B.diamonds.map_win)
+			var got := 0
+			if old_gems == 0:
+				win_count += int(B.diamonds.win_boost) if boosted else 1
+				while win_count >= int(B.diamonds.wins_every):
+					win_count -= int(B.diamonds.wins_every)
+					got += int(B.diamonds.wins_pay)
 			if m > best:
 				best = m
 				got += old_gems

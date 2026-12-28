@@ -36,7 +36,7 @@ const TIP_INFO_S := 12.0       # s the last tip (diamonds, nothing to do) stays 
 const TIPS := [
 	"Your army marches up on its own. Defeat the orcs counted at the top, or reach the top of the lane, to clear the map.",
 	"Tap a troop in the Army tab to upgrade it with gold. Upgrades raise damage and units per second. Hold the button to buy fast.",
-	"Diamonds unlock new troops, heroes and towers. You earn them with every map you win.",
+	"Diamonds unlock new troops, heroes and towers. You earn them by winning maps.",
 ]
 
 var battle: BattleView
@@ -1796,7 +1796,7 @@ func _on_map_ended(cleared: bool) -> void:
 		var up := Game.level() > level
 		var band := ResultBand.new(self, true, tr("LEVEL %d!") % Game.level() if up else tr("VICTORY!"),
 			tr("Map %d cleared") % done, "level" if up else "army")
-		band.add_prize(self, battle.won_gold, Game.diamonds - gems, roundi(Game.gold_mult()))
+		band.add_prize(self, battle.won_gold, Game.diamonds - gems, roundi(Game.gold_mult()), "%d/%d" % [Game.win_count, int(Game.B.diamonds.wins_every)])
 		ResultBand.show_on(battle, band, 1.5)
 		if Game.diamonds > gems:   # they leave from the plate under the band
 			counters.aim(Vector2(size.x / 2.0 + 90.0, battle.global_position.y - global_position.y + band.offset_bottom + 40.0), 0.45)
