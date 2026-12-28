@@ -873,19 +873,13 @@ func promo(it: Dictionary) -> bool:
 ## The smaller offer of this event that makes this one cheaper, {} = none. Never on top of the promotion.
 func upgrade_from(it: Dictionary) -> Dictionary:
 	var own := top_offer()
-	return own if not own.is_empty() and not promo(it) and it.get("from_usd", {}).has(_paid_key(own)) else {}
-
-
-## Key of an offer the player has, in from_usd: the x2 bought on promotion takes less off.
-func _paid_key(own: Dictionary) -> String:
-	var first := str(own.id) + "_first"
-	return first if bought(first) > 0 else str(own.id)
+	return own if not own.is_empty() and not promo(it) and it.get("from_usd", {}).has(str(own.id)) else {}
 
 
 func price(it: Dictionary) -> float:
 	var own := upgrade_from(it)
 	if not own.is_empty():
-		return float(it.from_usd[_paid_key(own)])
+		return float(it.from_usd[str(own.id)])
 	return float(it.first_usd if promo(it) else it.get("usd", 0.0))
 
 
@@ -920,7 +914,6 @@ func buy(it: Dictionary) -> bool:
 	Game.record_spend(price(it))
 	if promo(it):
 		Game.bought_once.append(str(it.id) + "_first")
-		st.bought[str(it.id) + "_first"] = 1
 	var sigils_before := offer_x("sigil_x")
 	st.bought[it.id] = bought(it.id) + 1
 	if it.get("ad", false):

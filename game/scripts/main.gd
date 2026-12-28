@@ -36,7 +36,7 @@ const TIP_INFO_S := 12.0       # s the last tip (diamonds, nothing to do) stays 
 const TIPS := [
 	"Your army marches up on its own. Defeat the orcs counted at the top, or reach the top of the lane, to clear the map.",
 	"Tap a troop in the Army tab to upgrade it with gold. Upgrades raise damage and units per second. Hold the button to buy fast.",
-	"Diamonds unlock new troops, heroes and towers. You earn them by clearing new maps.",
+	"Diamonds unlock new troops, heroes and towers. You earn them with every map you win.",
 ]
 
 var battle: BattleView
@@ -1192,7 +1192,7 @@ func _squad_popup(d: Dictionary) -> void:
 	if not owned:
 		v.add_child(_unlock_button(d))
 		if Game.is_warden(d):
-			look.note(v, tr("Sigils come from event ranks, event activities and the Hero Pass. The Warden takes a 4th hero spot.")).add_theme_font_size_override("font_size", 19)
+			look.note(v, tr("Sigils come from events, the Hero Pass and offers. The Warden takes a 4th hero spot.")).add_theme_font_size_override("font_size", 19)
 		_update_dynamic()
 		return
 	var up := _button("", 32)

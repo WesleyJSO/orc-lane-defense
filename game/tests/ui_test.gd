@@ -244,8 +244,12 @@ func _ready() -> void:
 	var bonus_before := Game.owned_bonus()
 	var warden: Dictionary = Game.hero_def("warden")
 	ok(not warden.is_empty() and Game.is_hero(warden) and not Game.owns(warden), "Warden is a hero, locked")
-	ok(not Game.unlock_warden(), "Warden needs 10 Sigils")
-	Game.sigils = 10
+	Game.sigils = 39
+	main._squad_popup(warden)
+	ok(_buttons(main.popup).any(func(b): return b.disabled and b.find_children("*", "Label", true, false).any(func(l): return l.text == "40")), "the Warden's button is off with 39 Sigils and says 40")
+	main._close_popup()
+	ok(not Game.unlock_warden() and Game.sigils == 39, "Warden needs 40 Sigils")
+	Game.sigils = 40
 	ok(Game.buy_squad(warden) and Game.owns(warden) and Game.sigils == 0, "Warden unlocked with Sigils, not diamonds")
 	ok(Game.owned_bonus() > bonus_before, "owning a hero raises the owned bonus")
 	ok(Game.heroes_in_battle().size() == 4 and not Game.toggle_select(warden), "Warden takes a 4th spot")
@@ -1002,6 +1006,30 @@ func _ready() -> void:
 	Game.setup_sim(main.battle.sim)
 	main._on_tab("army")
 	await get_tree().process_frame
+	# diamonds: 1 for every map won, 2 while gold x2 runs, repeated maps too; 25 more for every 10 new maps
+	var gems_was := Game.diamonds
+	var best_was := Game.best_map
+	var boost_was := Game.boost_until
+	var map_now := Game.map
+	Game.best_map = 40
+	Game.map = 7
+	Game.boost_until = 0.0
+	Game.map_cleared()
+	ok(Game.diamonds == gems_was + 1 and Game.best_map == 40, "a repeated map gives 1 diamond")
+	Game.boost_until = Game.now() + 600.0
+	Game.map_cleared()
+	ok(Game.diamonds == gems_was + 3, "2 diamonds while gold x2 runs")
+	main.boost_ui.open()
+	ok(main.popup.find_children("*", "Label", true, false).any(func(l): return l.text == tr("While it runs, each map won gives %d diamonds instead of %d.") % [2, 1]), "the gold x2 card says so")
+	main._close_popup()
+	Game.boost_until = 0.0
+	Game.map = 40
+	Game.map_cleared()
+	ok(Game.diamonds == gems_was + 4 + int(Game.B.diamonds.level_up) and Game.best_map == 41, "10 new maps: 25 more")
+	Game.diamonds = gems_was
+	Game.best_map = best_was
+	Game.boost_until = boost_was
+	Game.map = map_now
 	# gold chests: the record of the average income, so they only rise until a Prestige
 	var chest := {"gold_minutes": 60}
 	var gold_was := Game.gold
@@ -1302,7 +1330,7 @@ func _event_shop_test(main: Control) -> void:
 	main.event_ui._offer_card(x2)
 	main._close_popup()
 	ok(Events.buy(x2) and is_equal_approx(float(Game.spend_log[-1][1]), 2.99) and Events.offer_x("sigil_x") == 2.0, "the promotion gives the whole x2 offer")
-	ok(Events.price(_shop_item("ev_x3")) == 28.99 and Events.price(_shop_item("ev_x5")) == 68.99, "an x2 from the promotion takes little off the bigger ones")
+	ok(Events.price(_shop_item("ev_x3")) == 23.99 and Events.price(_shop_item("ev_x5")) == 55.99, "an x2 from the promotion takes as much off as any x2")
 	Events.st.bought = {}
 	ok(not Events.promo(x2) and Events.price(x2) == 9.99 and Events.can_buy(_shop_item("ev_x2g")), "the next event has the full price again")
 	Game.spend_log = log0
@@ -1323,7 +1351,7 @@ func _event_shop_test(main: Control) -> void:
 	Events.st.top = 30
 	Events.st.best = 3000
 	var crests := Events.rebuild_gain()
-	ok(["ev_x2", "ev_x3", "ev_x5"].map(func(id): return Events.price(_shop_item(id))) == [6.99, 26.99, 66.99], "discounts for the gold offer")
+	ok(["ev_x2", "ev_x3", "ev_x5"].map(func(id): return Events.price(_shop_item(id))) == [6.99, 23.99, 55.99], "discounts for the gold offer")
 	ok(Events.offer_x("crest_x") == 1.0 and not Events.buy(_shop_item("ev_x2g")), "Gold offer: once, no Crests")
 	Events.st.claimed = [2]   # an activity with Sigils claimed before the offer
 	var s1 := Game.sigils
@@ -1334,16 +1362,17 @@ func _event_shop_test(main: Control) -> void:
 	var txt := ""
 	for l in main.popup.find_children("*", "Label", true, false):
 		txt += l.text + "\n"
-	ok(txt.contains(tr("The %s takes the place of the %s. They do not add up.") % ["x5", "x3"]) and txt.contains(tr("Discount for having the %s") % "x3") and txt.contains("-28%"), "the card says why it is cheaper and that offers do not add up")
+	ok(txt.contains(tr("The %s takes the place of the %s. They do not add up.") % ["x5", "x3"]) and txt.contains(tr("Discount for having the %s") % "x3") and txt.contains("-30%"), "the card says why it is cheaper and that offers do not add up")
 	main._close_popup()
-	ok(Events.price(_shop_item("ev_x5")) == 49.99, "discount for the x3")
+	ok(Events.price(_shop_item("ev_x5")) == 48.99, "discount for the x3")
 	Events.st.bought = {"ev_x2": 1}
-	ok(Events.price(_shop_item("ev_x3")) == 23.99 and Events.price(_shop_item("ev_x5")) == 63.99, "discounts for the x2")
-	# buying step by step always costs more than the bigger offer at once
-	for path in [["ev_x2g", "ev_x2"], ["ev_x2g", "ev_x3"], ["ev_x2g", "ev_x5"], ["ev_x2_first", "ev_x3"], ["ev_x2_first", "ev_x5"], ["ev_x2", "ev_x3"], ["ev_x2", "ev_x5"], ["ev_x3", "ev_x5"]]:
-		var last := _shop_item(path[1])
-		var before: float = float(x2.first_usd) if path[0] == "ev_x2_first" else float(_shop_item(path[0]).usd)
-		ok(before + float(last.from_usd[path[0]]) > float(last.usd) and float(last.usd) - float(last.from_usd[path[0]]) < before, "step by step costs more: %s" % [path])
+	ok(Events.price(_shop_item("ev_x3")) == 23.99 and Events.price(_shop_item("ev_x5")) == 55.99, "discounts for the x2")
+	# the tags say 20% and 30% in the main currencies, whatever the rounding of the prices
+	for k in [["ev_x3", "ev_x2", 20], ["ev_x5", "ev_x2", 20], ["ev_x5", "ev_x3", 30]]:
+		var big := _shop_item(k[0])
+		for code in ["USD", "BRL", "EUR", "JPY", "KRW"]:
+			var off := roundi((1.0 - Game.local_value(float(big.from_usd[k[1]]), code) / Game.local_value(float(big.usd), code)) * 100.0)
+			ok(absi(off - int(k[2])) <= (0 if code in ["USD", "BRL"] else 1), "%s from %s: -%d%% in %s" % [k[0], k[1], off, code])
 	Events.st.bought = {"ev_x2g": 1, "ev_x3": 1}
 	ok(not Events.has_crown() and Events.buy(_shop_item("ev_x5")) and Events.has_crown() and Events._tag().ends_with("+"), "Supreme offer gives the crown")
 	ok(Events.result_reward({"rank": 1, "score": 3000, "sigil_x": 5.0}).sigils == 100 and Events.result_reward({"rank": 1, "score": 3000}).sigils == 20, "first place: 100 Sigils with x5, 20 without")

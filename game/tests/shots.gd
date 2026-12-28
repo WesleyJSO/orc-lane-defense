@@ -446,7 +446,6 @@ func _ready() -> void:
 			for it in Events.shop_items():
 				if it.id == "ev_x2":
 					Events.buy(it)
-			Events.st.bought.erase("ev_x2_first")   # as bought at the full price
 			main.event_ui.refresh()
 			main.event_ui.scroll.scroll_vertical = 0
 			await _shot("event_shop_x2")
