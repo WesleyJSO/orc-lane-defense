@@ -2,7 +2,7 @@
 name: jitter
 on:
   push:
-    branches: ["claude/**"]
+    branches: [claude/project-thread-ad5lza]   # only here: a new branch would start them all
     paths: [.github/workflows/jitter.yml, game/tools/jitter.gd, game/scripts/battle_sim.gd]
 permissions:
   contents: read
