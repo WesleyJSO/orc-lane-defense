@@ -4,7 +4,7 @@
 name: event-sim
 on:
   push:
-    branches: ["claude/**"]
+    branches: [claude/project-thread-ad5lza]   # only here: a new branch would start them all
     paths: [.github/workflows/event-sim.yml]
   workflow_dispatch:
 permissions:

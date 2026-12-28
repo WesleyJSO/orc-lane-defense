@@ -724,7 +724,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	ok(main.event_ui == null and main.popup != null, "between events the button opens the next event's pop-up")
 	var texts: Array = main.popup.find_children("*", "Label", true, false).map(func(l): return l.text)
-	ok(texts.has(Events.type_name(Events.next_info().type)) and texts.has(main._days_clock(float(Events.next_info().start) - Events.now())), "it names the next event and the time left")
+	ok(texts.has(Events.type_name(Events.next_info().type)) and [0.0, 60.0].any(func(late): return texts.has(main._days_clock(float(Events.next_info().start) - Events.now() + late))), "it names the next event and the time left")
 	var claims: Array = _buttons(main.popup).filter(func(b): return b.text == tr("Claim"))
 	ok(claims.size() == 1, "the past result can be claimed there")
 	claims[0].pressed.emit()

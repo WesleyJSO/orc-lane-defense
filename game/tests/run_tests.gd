@@ -19,6 +19,9 @@ func _init() -> void:
 	test_event_stars(B)
 	test_hero_balance(B)
 	test_seek(B)
+	test_other_road(B)
+	test_heroes_rest(B)
+	test_tower_by_road(B)
 	test_map_end(B)
 	test_orcs(B)
 	test_no_jumps(B)
@@ -409,7 +412,7 @@ func test_event_stars(B: Dictionary) -> void:
 			for d in s.heroes:
 				s.hero_levels[d.id] = 3
 				s.hero_stars[d.id] = 5
-			s.start_castle(cc, 1 if type != "siege" else 10)   # enough orcs that they reach everyone
+			s.start_castle(cc, 1 if type != "siege" else 14)   # enough orcs that they reach everyone
 			ok(is_equal_approx(s.star_k("ability"), float(cc.stars.ability)), "%s: the event's factor" % type)
 			s.fx_on = true
 			var t := 0.0
@@ -485,6 +488,79 @@ func test_seek(B: Dictionary) -> void:
 		s._clamp(me)
 	var d1: float = Vector2(o.x - me.x, o.y - me.y).length()
 	ok(d1 < d0 - 1.0, "a troop walks back to an orc behind it (%.1f -> %.1f S)" % [d0, d1])
+
+
+## An orc on the next road, level with a troop: it walks around to it, and does not turn back and forth.
+func test_other_road(B: Dictionary) -> void:
+	for dy in [-0.3, 0.0, 0.3, 1.5]:
+		var s := BattleSim.new(B, 6)
+		s.force_layout = 0   # two roads side by side
+		s.start_map(2)
+		s.units.clear()
+		var me: Dictionary = s._make_unit(s._troop_def("militia"), 1, 7.8, 24.0, 1.0)
+		var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, 26.2, 24.0 + dy, 1.0)
+		me.route = 0
+		o.route = 1
+		o.hp = 1e9
+		s.units.append_array([me, o])
+		var turns := 0
+		var last := 0.0
+		var t := 0.0
+		while me.tg == null and t < 60.0:
+			t += BattleSim.STEP
+			me.px = me.x
+			me.py = me.y
+			s._path_due = true
+			o.y = 24.0 + dy + 0.4 * sin(t * 3.0)   # it is pushed about in its crowd
+			s._build_grid()
+			s._measure_routes()
+			s._act(me, BattleSim.STEP, 0.0)
+			s._clamp(me)
+			var vy: float = me.y - me.py
+			if absf(vy) > 0.02:
+				turns += 1 if vy * last < 0.0 else 0
+				last = vy
+		ok(me.tg != null and turns <= 3, "a troop walks around to an orc on the next road (%.1f S lower: %.0f s, %d turns)" % [dy, t, turns])
+
+
+## Event heroes with nobody to fight stand still, also right after a new hero came.
+func test_heroes_rest(B: Dictionary) -> void:
+	var s := BattleSim.new(B, 4)
+	s.heroes = [_def(B.heroes, "captain"), _def(B.heroes, "champion")]
+	s.start_castle(B.events.castle, 1)
+	s.spawn_timer = 1e9
+	s.heroes = s.heroes + [_def(B.heroes, "chaplain")]
+	s.castle_refresh()
+	for i in 150:
+		s.step(BattleSim.STEP)
+	var moved := 0.0
+	for i in 90:
+		s.step(BattleSim.STEP)
+		for u in s.units:
+			moved += Vector2(u.vx, u.vy).length() * BattleSim.STEP
+	ok(s.units.size() == 3 and moved < 0.05, "event heroes stand still at their places (%.2f S in 3 s)" % moved)
+
+
+## Towers stand beside the road, and the ring of a drum or a Frost spire covers a good part of it.
+func test_tower_by_road(B: Dictionary) -> void:
+	var worst := 1e9
+	var gap := 0.0
+	for m in range(1, 21):
+		for seed_v in 3:
+			var s := BattleSim.new(B, 300 + seed_v)
+			s.tower_defs = [_def(B.towers, "drum"), _def(B.towers, "frost"), _def(B.towers, "cannon")]
+			s.start_map(m)
+			for t in s.towers:
+				var near := 99.0
+				for y in int(B.lane.base_row):
+					for x in int(s.W):
+						if not s.is_high(x + 0.5, y + 0.5):
+							near = minf(near, Vector2(x + 0.5 - t.x, y + 0.5 - t.y).length())
+				gap = maxf(gap, near - float(t.r))
+				if t.def.role == "s":
+					worst = minf(worst, s._road_in(Vector2(t.x, t.y), float(t.def.range)) / (PI * pow(float(t.def.range), 2.0)))
+	ok(gap < 2.0, "every tower stands beside the road (%.1f S from it at most)" % gap)
+	ok(worst > 0.3, "auras cover the road (at least %.0f%% of the ring)" % (worst * 100.0))
 
 
 ## New troops and heroes come in below the screen edge on every layout, and can walk up.

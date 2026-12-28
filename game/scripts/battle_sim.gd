@@ -11,6 +11,12 @@ const STEP := 1.0 / 30.0    # s of battle worked out at once (advance)
 const MAX_WAIT := 0.1       # s of real time one frame may catch up; what a slow phone can't do is dropped
 const BUSY := 0.6           # share of a frame's time the steps may take before the rest waits for the next one
 const SEE_EVERY := 0.1      # s a unit keeps its target, or its "nobody in reach", before it looks again
+const BACK := 1.0           # S an orc behind a wall must be past a unit before the unit turns back for it
+const HOME_GAP := 2.2       # S between the places where the event heroes wait
+const TOWER_EDGE := 1.2     # S at most between a tower's foot and the road, so that its reach covers the road
+const TOWER_TRIES := 20     # spots compared for a tower with an aura
+const TURN_WAIT := 0.25     # s an event hero stands before it turns around for another orc or goes home
+const HOLD_GROUND := 16.0   # a unit that fights is that much harder to push: who walks up from behind gives way
 const LEAP := 1.5           # S in one step: a jump, not a walk (no places in between are shown)
 
 var B: Dictionary            # balance.json
@@ -29,7 +35,9 @@ var _low := PackedByteArray()     # per tile: 1 = low ground
 var _edge := PackedByteArray()    # per tile: 1 = high ground next to it
 var _fork := PackedByteArray()    # per tile: 1 = troops may change route here
 var _flow: Array = []             # per route: [troop directions, orc directions] per tile
-var _paths := {}                  # castle chase: goal tile -> steps to it from every low tile
+var _paths := {}                  # goal tile -> steps to it from every low tile (_path_to)
+var _links: Array = []            # per tile: the low tiles one step away
+var _path_due := true             # one new path a step: many at once would make the picture stop
 var _enemy_power: Array = []      # per route: summed power of its orcs
 var _own_power: Array = []        # per route: summed power of its troops and heroes
 
@@ -257,6 +265,9 @@ func _build_layout() -> void:
 						continue
 					if xx < 0 or xx >= wi or _low[yy * wi + xx] == 0:
 						_edge[i] = 1
+	_links.clear()
+	for i in n:
+		_links.append(PackedInt32Array(_steps_from(i, wi) if _low[i] == 1 else []))
 	_flow.clear()
 	for k in routes.size():
 		var g: Array = layout.gates[int(routes[k].gate)]
@@ -753,6 +764,7 @@ func castle_refresh(fresh := "") -> void:
 	for u in units:
 		if u.team == 1 and u.hero:
 			have[u.def.id] = true
+			u.home_x = _home_x(str(u.def.id))   # a new hero needs a place too
 	for h in heroes:
 		if not have.has(h.id) and not _hero_dead.has(h.id):
 			_spawn_hero(h)
@@ -800,7 +812,7 @@ func place_towers() -> void:
 		var spots: Array = []
 		for y in range(6, int(field.base_row) - 1):
 			for x in int(W):
-				if tower_fits(x + 0.5, y + 0.5, rad) and (routes.is_empty() or _tower_near_path(x + 0.5, y + 0.5, d)):
+				if tower_fits(x + 0.5, y + 0.5, rad) and _tower_near_path(x + 0.5, y + 0.5, d):
 					spots.append(Vector2(x + 0.5, y + 0.5))
 		if spots.is_empty():
 			continue
@@ -815,6 +827,14 @@ func place_towers() -> void:
 				return true)
 			gap = 0.0 if gap < 1.0 else gap * 0.75
 		var p: Vector2 = far[_rng.randi() % far.size()]
+		if d.role == "s":   # an aura helps only who walks through it: the spot that covers most road
+			var most := _road_in(p, float(d.range))
+			for k in TOWER_TRIES:
+				var q: Vector2 = far[_rng.randi() % far.size()]
+				var n := _road_in(q, float(d.range))
+				if n > most:
+					most = n
+					p = q
 		towers.append({"def": d, "base": d, "lv": -1, "x": p.x, "y": p.y, "r": float(d.r), "t": 0.0, "tg": null})
 	_level_towers()
 
@@ -832,17 +852,28 @@ func _level_towers() -> void:
 			t.def = TowerPowers.starred(B, leveled(B, base, lv, is_hunt()), st, is_hunt(), star_k("passive"))
 
 
-## Layout maps have wide high ground: keep towers beside a path, in reach of it.
+## Keep towers beside a road, so that what they do reaches the ones who walk there.
 func _tower_near_path(x: float, y: float, d: Dictionary) -> bool:
 	if x < 2.0 or x > W - 2.0:
 		return false
-	var reach := maxf(float(d.r) + 0.6, minf(float(d.r) + 2.0, float(d.range) - 1.5))
+	var reach := float(d.r) + TOWER_EDGE
 	for dy in range(-4, 5):
 		for dx in range(-4, 5):
 			var p := Vector2(x + dx, y + dy)
 			if Vector2(dx, dy).length() <= reach + 0.5 and p.y < float(field.base_row) and not is_high(p.x, p.y):
 				return true
 	return false
+
+
+## Tiles of road within rad of p.
+func _road_in(p: Vector2, rad: float) -> int:
+	var n := 0
+	for y in range(maxi(0, int(p.y - rad)), mini(int(field.base_row), int(p.y + rad) + 1)):
+		for x in range(maxi(0, int(p.x - rad)), mini(int(W), int(p.x + rad) + 1)):
+			var c := Vector2(x + 0.5, y + 0.5)
+			if c.distance_squared_to(p) <= rad * rad and not is_high(c.x, c.y):
+				n += 1
+	return n
 
 
 func take_gold() -> float:
@@ -942,6 +973,9 @@ func _spawn_hero(def: Dictionary) -> void:
 		hu.share = 0.0
 		hu.cd /= _shot_haste(def)
 		hu.home_x = hu.x
+		if camp.is_empty():
+			hu.home_x = _home_x(str(def.id))
+			hu.x = hu.home_x
 		if not camp.is_empty():
 			for i in heroes.size():
 				if str(heroes[i].id) == str(def.id):
@@ -968,6 +1002,16 @@ func _spawn_hero(def: Dictionary) -> void:
 	u.own_hp = u.maxhp
 	_join_route(u)
 	units.append(u)
+
+
+## Where an event hero waits: side by side. With places inside each other they pushed each other
+## off and walked back all the time.
+func _home_x(id: String) -> float:
+	var at := 0
+	for i in heroes.size():
+		if str(heroes[i].id) == id:
+			at = i
+	return W / 2 + HOME_GAP * (at - (heroes.size() - 1) / 2.0)
 
 
 func _spawn_orc() -> void:
@@ -1138,6 +1182,7 @@ func step(dt: float) -> void:
 	for u in units:
 		u.px = u.x
 		u.py = u.y
+	_path_due = true
 	_build_grid()
 	_measure_routes()
 	var army := army_attack()
@@ -1405,7 +1450,10 @@ func _path_to(u: Dictionary, x: float, y: float, dt: float) -> void:
 				if _low[t] == 1 and dd < bd:
 					bd = dd
 					goal = t
+	if not _paths.has(goal) and not _path_due and _paths.has(int(u.get("goal", -1))):
+		goal = u.goal
 	if not _paths.has(goal):
+		_path_due = false
 		var dist := PackedInt32Array()
 		dist.resize(_low.size())
 		dist.fill(-1)
@@ -1416,18 +1464,19 @@ func _path_to(u: Dictionary, x: float, y: float, dt: float) -> void:
 			while head < q.size():
 				var c: int = q[head]
 				head += 1
-				for nb in _steps_from(c, wi):
+				for nb in _links[c]:
 					if dist[nb] < 0:
 						dist[nb] = dist[c] + 1
 						q.append(nb)
 		_paths[goal] = dist
+	u.goal = goal
 	var dist: PackedInt32Array = _paths[goal]
 	var here := _tile(u.x, u.y)
 	if here == goal or dist[here] < 0:
 		_walk_to(u, x, y, dt)
 		return
 	var best := here
-	for nb in _steps_from(here, wi):
+	for nb in _links[here]:
 		if dist[nb] >= 0 and dist[nb] < dist[best]:
 			best = nb
 	_walk_to(u, float(best % wi) + 0.5, float(best / wi) + 0.5, dt)
@@ -1469,6 +1518,8 @@ func _chase(u: Dictionary, dt: float) -> bool:
 					bd = d
 					o = e
 		u.prey = o
+	if _turns(u, o, float(u.get("home_x", u.x)), float(cc.get("hero_row", u.y)), dt):
+		return true
 	if o == null:
 		return false
 	if _way_free(u, o):
@@ -1483,6 +1534,26 @@ func _chase(u: Dictionary, dt: float) -> bool:
 	else:
 		_walk_to(u, _lane_x(u, u.y + 1.0), u.y + 1.0, dt)
 	return true
+
+
+## Event heroes: the towers often kill the orc a hero goes for, and the next one is on the other side.
+## Before it turns around, for that one or back to its place at (hx, hy), it stands for a moment;
+## without that it trembled on the spot. True while it stands. Drawn-out walks one way go on.
+func _turns(u: Dictionary, o: Variant, hx: float, hy: float, dt: float) -> bool:
+	u.hold = maxf(0.0, float(u.get("hold", 0.0)) - dt)
+	var way := Vector2(hx - u.x, hy - u.y) if o == null else Vector2(o.x - u.x, o.y - u.y)
+	if way.length() < 0.2:
+		return false
+	way = way.normalized()
+	var old: Vector2 = u.get("way_dir", Vector2.ZERO)
+	if old.dot(way) < 0.0 and u.hold <= 0.0:
+		u.hold = TURN_WAIT
+		u.way_dir = Vector2.ZERO
+		return true
+	if u.hold > 0.0:
+		return true
+	u.way_dir = way
+	return false
 
 
 ## One attack of a unit. charge: the first one hits that many times harder.
@@ -1529,6 +1600,10 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 	var tg: Variant = _foe(u, dt)
 	u.tg = tg
 	if tg != null:
+		if u.get("back", false):
+			u.back = false
+			if not routes.is_empty():
+				u.route = tg.route   # it came back for this one: from here on it fights on that road
 		u.t -= dt * (1.0 + u.haste)
 		if u.t <= 0:
 			u.t = _wait(u.cd, u.t)
@@ -1568,20 +1643,24 @@ func _seek(u: Dictionary, dt: float) -> bool:
 		u.prey = o
 	u.far_look = float(u.get("far_look", 0.0)) - dt
 	if o == null:
+		u.back = false
 		return false
 	var spd: float = dt * (1.0 - float(u.slow))
 	if _way_open(u, o, dt):
 		_walk_to(u, o.x, o.y, spd)
 		return true
-	if o.y <= u.y:
-		return false  # ahead: the road leads there
-	# behind (it got past): walk back down the road toward the base
 	if routes.is_empty():
+		if o.y <= u.y:
+			return false  # ahead: the road leads there
 		_march(u, u.spd * spd, true)
-	else:
-		var v: Vector2 = _flow[u.route][1][_tile(u.x, u.y)]
-		u.x += v.x * u.spd * spd
-		u.y += v.y * u.spd * spd
+		return true
+	# Ahead the road leads there. Behind (it got past, or it is on another road): the shortest way over
+	# the roads, until there is a fight. Deciding again each step by who is higher up made a unit beside
+	# an orc on the next road turn around every step and stay on the spot.
+	if not u.get("back", false) and o.y <= u.y + BACK:
+		return false
+	u.back = true
+	_path_to(u, o.x, o.y, spd)
 	return true
 
 
@@ -1924,7 +2003,7 @@ func _burst(t: Dictionary, dmg: float) -> void:
 func _mass(u: Dictionary) -> float:
 	if u.team > 0 and u.hero:
 		return 1e6
-	return u.r * u.r * (4.0 if u.tg != null else 1.0)
+	return u.r * u.r * (HOLD_GROUND if u.tg != null else 1.0)
 
 
 ## Units that overlap push each other apart, every pair once. It runs on plain number lists: with 300
@@ -2001,6 +2080,17 @@ func _separate() -> void:
 			y[i] = yi
 	for i in n:
 		var u: Dictionary = units[i]
+		if u.tg == null and u.has("px"):
+			# who walks up to a crowd that holds its ground stops there, instead of bouncing back each step
+			var gx: float = u.x - u.px
+			var gy: float = u.y - u.py
+			var go := gx * gx + gy * gy
+			if go > 1e-6:
+				var net: float = (x[i] - u.px) * gx + (y[i] - u.py) * gy   # < 0: pushed further back than it walked
+				if net < 0.0:
+					var k := minf(-net / go, NUDGE / sqrt(go))
+					x[i] += gx * k
+					y[i] += gy * k
 		u.x = x[i]
 		u.y = y[i]
 
