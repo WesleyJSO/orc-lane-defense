@@ -15,8 +15,8 @@ const BACK := 1.0           # S an orc behind a wall must be past a unit before 
 const HOME_GAP := 2.2       # S between the places where the event heroes wait
 const TOWER_EDGE := 1.2     # S at most between a tower's foot and the road, so that its reach covers the road
 const TOWER_TRIES := 20     # spots compared for a tower with an aura
-const TURN_WAIT := 0.4      # s an event hero stands before it turns around for another orc or goes home
-const HOLD_GROUND := 30.0   # a unit that fights is that much harder to push: who walks up from behind gives way
+const TURN_WAIT := 0.25     # s an event hero stands before it turns around for another orc or goes home
+const HOLD_GROUND := 16.0   # a unit that fights is that much harder to push: who walks up from behind gives way
 const LEAP := 1.5           # S in one step: a jump, not a walk (no places in between are shown)
 
 var B: Dictionary            # balance.json
@@ -2080,6 +2080,17 @@ func _separate() -> void:
 			y[i] = yi
 	for i in n:
 		var u: Dictionary = units[i]
+		if u.tg == null and u.has("px"):
+			# who walks up to a crowd that holds its ground stops there, instead of bouncing back each step
+			var gx: float = u.x - u.px
+			var gy: float = u.y - u.py
+			var go := gx * gx + gy * gy
+			if go > 1e-6:
+				var net := (x[i] - u.px) * gx + (y[i] - u.py) * gy   # < 0: pushed further back than it walked
+				if net < 0.0:
+					var k := minf(-net / go, NUDGE / sqrt(go))
+					x[i] += gx * k
+					y[i] += gy * k
 		u.x = x[i]
 		u.y = y[i]
 
