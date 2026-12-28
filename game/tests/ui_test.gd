@@ -1641,7 +1641,7 @@ func _event_thanks_test(main: Control) -> void:
 		ui._update()
 		var shown := _hud_xs(ui)
 		ok(ui.chips.all(func(c): return (c.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a <= 0.45), "%s: the golden boxes stay see-through" % id)
-		ok(shown == ([x] if id == "ev_x2g" else [x, x, x]), "%s: golden %s where it multiplies %s" % [id, x, shown])
+		ok(shown == ([x] if id == "ev_x2g" else [x, x, x, x]), "%s: golden %s where it multiplies %s" % [id, x, shown])
 		ui.tab = "ranking"
 		ui.refresh()
 		await get_tree().process_frame
