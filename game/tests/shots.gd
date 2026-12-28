@@ -46,6 +46,7 @@ func _ready() -> void:
 	await _frames(4)
 	main._ads_offer_due = false
 	main._close_popup()
+	main.counters.quiet = true   # money is set by hand here: no icons flying over every picture
 	main.saver.hold = true   # these runs never touch the screen
 	await _shot("army")
 	await _saver_shots()
@@ -119,7 +120,10 @@ func _ready() -> void:
 	await _shot("icon_hint")
 	main._squad_popup(Game.hero_def("champion"))
 	await _shot("hero_card")
+	main.counters.quiet = false
 	await _celebration_shots()
+	await _counter_shots()
+	main.counters.quiet = true
 	main._squad_popup(Game.hero_def("chaplain"))
 	await _shot("hero_locked")
 	main._squad_popup(Game.B.towers.filter(func(d): return d.id == "fire")[0])
@@ -482,7 +486,9 @@ func _ready() -> void:
 			main.event_ui.refresh()
 			await _frames(4)
 			await _shot("event_live_ranking")
+			main.counters.quiet = false
 			await _event_thanks_shots()
+			main.counters.quiet = true
 			_hide_test_note(main.event_ui)
 			main.event_ui.scroll.scroll_vertical = 0
 			await _shot("event_live_ranking_top")
@@ -1153,6 +1159,8 @@ func _celebration_shots() -> void:
 	Game.bought_once.clear()
 	main._on_tab("army")
 	for u in [["hero", "oracle"], ["sigils", ""]]:
+		Game.sigils += 10
+		Game.diamonds += 500 if u[1] != "" else 0
 		main.thanks.pack({"name": tr("Oracle") if u[1] != "" else tr("Hero Sigils"), "look": "supreme" if u[1] != "" else "lux", "unit": u[1], "kind": u[0], "gets": [["sigil", "+10"], ["boost", "4 h"], ["diamond", "+500"]], "sigils": 10})
 		await _card_shot("pack_" + u[0], [0.4, 0.9])
 	main._on_tab("army")
@@ -1175,6 +1183,54 @@ func _celebration_shots() -> void:
 
 
 ## Event offers: card, seals and crown; then the time a frame takes with and without the golden signs.
+## Diamonds earned by a tap, every resource spent, a troop's tenth diamond level, a new troop (0.20.2).
+func _counter_shots() -> void:
+	var lang := TranslationServer.get_locale()
+	TranslationServer.set_locale("pt")
+	main._names.clear()
+	main._on_tab("army")
+	await _fx_clear()
+	Game.diamonds = 5000
+	Game.points = 500
+	Game.sigils = 80
+	main.counters.still()
+	main.counters.aim(Vector2(560, 1150))
+	Game.diamonds += 100
+	await _frames(2)
+	await _fx_shot("earn_1", 0.4)
+	await _fx_shot("earn_2", 0.75)
+	await _fx_clear()
+	await get_tree().create_timer(1.6).timeout
+	Game.gold -= 52000.0
+	Game.diamonds -= 450
+	Game.points -= 120
+	Game.sigils -= 40
+	await get_tree().create_timer(0.25).timeout
+	await _shot("spend")
+	await get_tree().create_timer(1.3).timeout
+	var t := Game.troop_def("mage")
+	var had: Dictionary = Game.troop_ranks.duplicate()
+	Game.troop_ranks["mage"] = 19
+	main._troop_popup(t)
+	await _frames(4)
+	Game.troop_ranks["mage"] = 20
+	var party: StarParty = main._rank_party(t, main.popup.find_children("*", "Button", true, false)[-1], main.popup.find_children("*", "UnitIcon", true, false)[0])
+	for k in [0.7, 2.45, 4.4]:
+		party.stop_at(k)
+		await _shot("rank_party_%d" % int(k * 100))
+	party.queue_free()
+	Game.troop_ranks = had
+	main._close_popup()
+	party = main._celebrate(StarParty.for_new_troop(main, t))
+	for k in [1.5, 4.4]:
+		party.stop_at(k)
+		await _shot("new_troop_%d" % int(k * 100))
+	party.queue_free()
+	TranslationServer.set_locale(lang)
+	main._names.clear()
+	main._refresh()
+
+
 func _event_thanks_shots() -> void:
 	var ui = main.event_ui
 	var bought: Dictionary = Events.st.bought.duplicate()
@@ -1183,6 +1239,11 @@ func _event_thanks_shots() -> void:
 		ui._bought_offer(Events.shop_items().filter(func(x): return x.id == e[0])[0])
 		await _card_shot(e[0], e[1])
 		await _shot(e[0] + "_on")
+	Events.st.gold = float(Events.st.gold) - 1250000.0
+	Game.diamonds -= 60
+	await get_tree().create_timer(0.25).timeout
+	await _shot("ev_spend")
+	await get_tree().create_timer(1.2).timeout
 	main.thanks.event_item(ui, Events.shop_items().filter(func(x): return x.id == "ev_skip12")[0], 475000.0)
 	await _card_shot("skip", [0.9])
 	Events.st.bought = {}

@@ -83,6 +83,7 @@ var prestige_dot: Panel
 var _glory_seen := -1             # Glory when the Prestige tab was last open: the dot waits for more
 var choice_ui := ChoiceUI.new(self)
 var look := ShopLook.new(self)
+var counters := Counters.new(self)   # what is earned flies to its counter, what is spent runs down
 var thanks := Thanks.new(self)   # card and reaction of the screen after a real-money purchase
 var saver := BatterySaver.new(self)   # dims the screen after minutes without a touch
 var pass_lbl: Label
@@ -192,6 +193,8 @@ func _ready() -> void:
 	if banner.visible:
 		Ads.show_banner()
 
+	add_child(counters)
+	counters.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(saver)
 	_boost_offer_until = _now() + float(Game.B.boost.offer_seconds)
 	Game.changed.connect(_update_dynamic)
@@ -395,10 +398,11 @@ func _process(delta: float) -> void:
 	if _ads_offer_due and popup == null and not Game.daily_ready() and Game.pending_offline <= 1.0:
 		_ads_offer_due = false
 		_no_ads_offer()
-	gold_lbl.text = Game.fmt(Game.gold)
-	gem_lbl.text = Game.grouped(Game.diamonds - thanks.gem_lag)
-	glory_lbl.text = Game.grouped(Game.points)
-	sigil_lbl.text = Game.grouped(Game.sigils - thanks.sigil_lag)
+	counters.tick(delta)
+	gold_lbl.text = counters.text("gold")
+	gem_lbl.text = counters.text("diamond")
+	glory_lbl.text = counters.text("glory")
+	sigil_lbl.text = counters.text("sigil")
 	level_lbl.text = str(Game.level())
 	map_lbl.text = str(Game.map)
 	orcs_lbl.text = "%d / %d" % [s.kills, s.kill_target]
@@ -900,11 +904,16 @@ func _troop_popup(t: Dictionary) -> void:
 	price.add_child(n)
 	b.pressed.connect(func():
 		var c := Game.rank_cost(t.id)
-		if c >= 0 and not need_gems(c) and Game.buy_rank(t.id):
+		if c < 0 or need_gems(c):
+			return
+		var pic: UnitIcon = popup.find_children("*", "UnitIcon", true, false)[0]
+		pic.hold = Art.stage_of(t.id)
+		if Game.buy_rank(t.id):
 			Game.setup_sim(battle.sim)
 			if Art.stage_of(t.id) != stage:
-				_troop_popup(t)   # a new look: the head takes its colour
-				tiles = popup.find_children("*", "StatTiles", true, false)[0]
+				_rank_party(t, b, pic)
+				return
+			pic.hold = -1
 			_update_dynamic()
 			_shine_card(tiles))
 	_pop_dyn.append(func():
@@ -1315,6 +1324,27 @@ func _star_up(d: Dictionary, b: Control) -> StarParty:
 	party.done = func():
 		if popup != null and popup.has_meta("shine_head"):
 			Glow.shine(popup.get_meta("shine_head"), popup.find_children("owned_bonus", "Label", true, false))
+	return _celebrate(party)
+
+
+## Every tenth diamond level of a troop: its new look, over the whole screen like a hero's star (Wesley,
+## 2026-12-28).
+func _rank_party(t: Dictionary, b: Control, pic: Control) -> StarParty:
+	var party := StarParty.for_rank(self, t, Game.troop_rank(t.id))
+	party.from = b.get_global_rect().get_center() - global_position
+	party.slot = pic.get_global_rect().get_center() - global_position
+	party.behind = func():
+		_refresh()
+		_troop_popup(t)   # the head takes the new colour
+		move_child(party, -1)
+	party.done = func():
+		if popup != null:
+			for tiles in popup.find_children("*", "StatTiles", true, false):
+				_shine_card(tiles)
+	return _celebrate(party)
+
+
+func _celebrate(party: StarParty) -> StarParty:
 	add_child(party)
 	party.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return party
@@ -1666,11 +1696,13 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch and e.index == 0:
 		ptr_down = e.pressed
 		ptr_pos = e.position
+		counters.tapped(ptr_pos - global_position)
 	elif e is InputEventScreenDrag and e.index == 0:
 		ptr_pos = e.position
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		ptr_down = e.pressed
 		ptr_pos = e.position
+		counters.tapped(ptr_pos - global_position)
 	elif e is InputEventMouseMotion:
 		ptr_pos = e.position
 
@@ -1762,6 +1794,8 @@ func _on_map_ended(cleared: bool) -> void:
 			tr("Map %d cleared") % done, "level" if up else "army")
 		band.add_prize(self, battle.won_gold, Game.diamonds - gems, roundi(Game.gold_mult()))
 		ResultBand.show_on(battle, band, 1.5)
+		if Game.diamonds > gems:   # they leave from the plate under the band
+			counters.aim(Vector2(size.x / 2.0 + 90.0, battle.global_position.y - global_position.y + band.offset_bottom + 40.0), 0.45)
 		await get_tree().create_timer(1.2).timeout
 		battle.start()
 		_refresh()
@@ -2060,8 +2094,8 @@ func _troop_choice_popup() -> void:
 		opts.append([t, false, false, stats, func():
 			Game.pick_troop(id)
 			Game.setup_sim(battle.sim)
-			_toast(tr("%s joined your army!") % tr(t.name))
-			_refresh()])
+			_refresh()
+			_celebrate(StarParty.for_new_troop(self, t))])
 	var title := tr("Choose a new troop")
 	if Game.troop_slots > 1:
 		title += "  %d / %d" % [Game.owned_troops.size() + 1, Game.troop_slots]
