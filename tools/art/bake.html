@@ -119,19 +119,6 @@ const SHARED={
 window.props=()=>{const S=128,COL=8,k=45,items=[];for(const l of LOOKS)for(const n in P)items.push([l+'_'+n,p=>P[n](p,C[l])]);for(const n in SHARED)items.push([n,SHARED[n]]);
  const[c,g]=cv(S*COL,S*Math.ceil(items.length/COL)),m={size:S,k,ids:{}};
  items.forEach(([n,f],i)=>{const x=i%COL*S,y=(i/COL|0)*S;g.save();g.beginPath();g.rect(x+1,y+1,S-2,S-2);g.clip();g.translate(x+S/2,y+S/2);g.scale(k,k);f(new Pen(g,'ember'));g.restore();m.ids[n]=[x,y]});return[c.toDataURL(),m]};
-// castle wall strip per look: 40 S wide x 5.6 S tall, 32 px per S; the wall line is 0.8 S below the top
-window.base=()=>{const s=32,w=40*s,h=Math.round(5.5*s),[c,g]=cv(w,h*6);LOOKS.forEach((l,i)=>{const t=C[l],y0=i*h,by=.8*s;g.save();g.beginPath();g.rect(0,y0,w,h);g.clip();g.translate(0,y0);
-  g.fillStyle=INK;g.fillRect(0,by-.2*s,w,.2*s);g.fillStyle=t.base;g.fillRect(0,by,w,h);g.fillStyle='rgba(13,15,18,.16)';for(let y=0;y<7;y++)for(let x=0;x<26;x++)if((x+y)%2)g.fillRect(x*1.6*s,by+(.9+y*.8)*s,1.5*s,.72*s);
-  for(let x=20.05-1.35*15;x<40;x+=1.35){if(x>17.2&&x<22)continue;g.fillStyle=INK;g.fillRect((x-.1)*s,by-.65*s,1*s,1.35*s);g.fillStyle=t.base;g.fillRect(x*s,by-.55*s,.8*s,1.15*s);g.fillStyle=t.cap?'#f4f8fb':'rgba(255,255,255,.22)';g.fillRect(x*s,by-.55*s,.8*s,.28*s)}
-  g.fillStyle=INK;g.fillRect(17.7*s,by-.3*s,4.6*s,.95*s);g.fillStyle='#8a6a4b';for(let k=0;k<7;k++)g.fillRect((17.85+k*.62)*s,by-.15*s,.52*s,.65*s);g.restore()});return[c.toDataURL(),{h}]};
-// ground pattern (tiles): R = darker stones, G = stone outlines and blood, B = grass patches; noise: R = smooth, G = second smooth
-window.pattern=()=>{const N=512,R=rng(5),out=[0,1,2].map(()=>{const a=cv(N,N);a[1].fillStyle='#000';a[1].fillRect(0,0,N,N);a[1].fillStyle=a[1].strokeStyle='#fff';return a}),s=32,wrap=(g,f)=>{for(const x of[-N,0,N])for(const y of[-N,0,N]){g.save();g.translate(x,y);f(g);g.restore()}};
- for(let i=0;i<150;i++){const x=R()*N,y=R()*N,a=(.35+R()*.7)*s,b=(.25+R()*.35)*s,f=R()<.75;wrap(out[f?0:1][1],g=>{g.beginPath();g.roundRect(x,y,a,b,4);if(f)g.fill();else{g.lineWidth=2;g.stroke()}})}
- for(let i=0;i<26;i++){const x=R()*N,y=R()*N,a=(.5+R()*1.8)*s,b=(.3+R()*.9)*s;wrap(out[2][1],g=>{g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.fill()})}
- const[c,g]=cv(N,N),im=g.createImageData(N,N),d=out.map(o=>o[1].getImageData(0,0,N,N).data);for(let i=0;i<N*N;i++){for(let k=0;k<3;k++)im.data[i*4+k]=d[k][i*4];im.data[i*4+3]=255}g.putImageData(im,0,0);return c.toDataURL()};
-window.noise=()=>{const N=256,[c,g]=cv(N,N),im=g.createImageData(N,N);for(let ch=0;ch<2;ch++){const R=rng(11+ch),L=[];for(let k=0;k<26;k++){let u=Math.round((R()-.5)*12),v=Math.round((R()-.5)*12);if(!u&&!v)u=3;L.push([u,v,R()*6.283,1/Math.sqrt(Math.hypot(u,v)+1)])}
-  const f=new Float32Array(N*N);let a=1e9,b=-1e9;for(let y=0;y<N;y++)for(let x=0;x<N;x++){let s=0;for(const[u,v,p,w]of L)s+=w*Math.sin(6.28318*(u*x+v*y)/N+p);f[y*N+x]=s;a=Math.min(a,s);b=Math.max(b,s)}for(let i=0;i<N*N;i++)im.data[i*4+ch]=(f[i]-a)/(b-a)*255}
- for(let i=0;i<N*N;i++)im.data[i*4+3]=255;g.putImageData(im,0,0);return c.toDataURL()};
 // one loop of the fire: 16 frames in a 4 x 4 sheet; k = pixels per radius
 window.fire=()=>{const S=160,k=42,[c,g]=cv(S*4,S*4);for(let i=0;i<16;i++){g.save();g.beginPath();g.rect(i%4*S,(i>>2)*S,S,S);g.clip();g.translate((i%4+.5)*S,((i>>2)+.5)*S);g.scale(k,k);softFire(g,i/16);g.restore()}return[c.toDataURL(),{size:S,k,frames:16}]};
 window.fire_blue=()=>{const S=160,k=42,[c,g]=cv(S*4,S*4);for(let i=0;i<16;i++){g.save();g.beginPath();g.rect(i%4*S,(i>>2)*S,S,S);g.clip();g.translate((i%4+.5)*S,((i>>2)+.5)*S);g.scale(k,k);softFire(g,i/16);g.restore()}swapRB(g,S*4,S*4);return c.toDataURL()};

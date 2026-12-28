@@ -1128,13 +1128,17 @@ func _ready() -> void:
 	_buttons(main.popup)[0].emit_signal("pressed")
 	ok(main.popup == null and main.battle.sim.state == "running", "Retry starts the map again")
 	# every layout runs and draws in the real scene
-	for i in Game.B.layouts.size():
+	for i in BattleSim.layouts().size():
 		main.battle.sim.force_layout = i
 		main.battle.start()
-		for k in 10:
+		for k in 4:
 			await get_tree().process_frame
-		ok(main.battle.sim.layout.id == Game.B.layouts[i].id and main.battle.sim.units.size() > 0, "layout %s runs" % Game.B.layouts[i].id)
-	for lk in Looks.ORDER:
+		ok(main.battle.sim.layout.id == BattleSim.layouts()[i].id and main.battle.sim.units.size() > 0, "layout %s runs" % BattleSim.layouts()[i].id)
+	var looks: Array = []
+	for place in Looks.ORDER:
+		for sky in ["clear"] + Looks.SKIES[place]:
+			looks.append_array(["%s-day-%s" % [place, sky], "%s-night-%s" % [place, sky]])
+	for lk in looks:
 		main.battle.force_look = lk
 		for k in 3:
 			await get_tree().process_frame

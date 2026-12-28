@@ -5,6 +5,7 @@ extends Control
 
 # Button colour = what you pay with: gold, violet = diamonds, orange = glory, green = real money or
 # a reward to collect, bone = watch an ad, grey = everything else.
+const SKY_NAMES := ["rain", "snow", "fog", "sand", "leaves", "ash"]   # Settings > Test map (development)
 const BG := Color("15181c")
 const PANEL := Color("1d2126")
 const CARD := Color("2b3037")
@@ -2181,38 +2182,37 @@ func _menu_popup() -> void:
 			_popup(tr("Reset all data?"), tr("Everything on this phone is erased: progress, diamonds, test purchases, event progress, chat name and settings. The game closes; open it again to start fresh."), [
 				[tr("Cancel"), func(): pass], [tr("Erase"), func(): Game.wipe_all_data(), BTN_RED]]))
 		v.add_child(wipe)
-		# development only: restart the current map on any layout (Auto = the normal one)
+		# development only: restart the current map on any of the 90 maps, in any light and weather (Auto = the normal one)
 		v.add_child(_label("Test map (development)", 22))
-		var mg := GridContainer.new()
-		mg.columns = 6
-		mg.add_theme_constant_override("h_separation", 6)
-		mg.add_theme_constant_override("v_separation", 6)
-		v.add_child(mg)
-		for i in Game.B.layouts.size() + 1:
-			var mb := _button(str(i) if i > 0 else "Auto", 20)
-			mb.custom_minimum_size = Vector2(0, 56)
-			mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			mb.pressed.connect(func():
-				battle.sim.force_layout = i - 1
-				_close_popup()
-				battle.start())
-			mg.add_child(mb)
-
-		# development only: any look on the current map (Auto = the look of the level)
-		v.add_child(_label("Test look (development)", 22))
-		var lg := GridContainer.new()
-		lg.columns = 4
-		lg.add_theme_constant_override("h_separation", 6)
-		lg.add_theme_constant_override("v_separation", 6)
-		v.add_child(lg)
-		for lk in ["Auto"] + Looks.ORDER:
-			var kb := _button(str(lk).capitalize(), 20)
-			kb.custom_minimum_size = Vector2(0, 56)
-			kb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			kb.pressed.connect(func():
-				battle.force_look = "" if lk == "Auto" else lk
-				_close_popup())
-			lg.add_child(kb)
+		var pick := {"place": -1, "map": 0, "time": "day", "sky": "clear"}
+		var show := func() -> void:
+			battle.sim.force_layout = -1 if pick.place < 0 else pick.place * 10 + pick.map
+			battle.force_look = "" if pick.place < 0 else "%s-%s-%s" % [Looks.ORDER[pick.place], pick.time, pick.sky]
+			battle.start()
+		var row := func(cols: int, names: Array, press: Callable) -> void:
+			var g := GridContainer.new()
+			g.columns = cols
+			g.add_theme_constant_override("h_separation", 6)
+			g.add_theme_constant_override("v_separation", 6)
+			v.add_child(g)
+			for i in names.size():
+				var b := _button(str(names[i]).capitalize(), 20)
+				b.custom_minimum_size = Vector2(0, 56)
+				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				b.pressed.connect(func() -> void:
+					press.call(i)
+					show.call())
+				g.add_child(b)
+		row.call(5, ["Auto"] + Looks.ORDER, func(i: int) -> void:
+			pick.place = i - 1
+			pick.sky = "clear")
+		row.call(5, range(1, 11), func(i: int) -> void:
+			pick.map = i
+			pick.place = maxi(pick.place, 0))
+		row.call(4, ["day", "night", "clear"] + SKY_NAMES, func(i: int) -> void:
+			pick.place = maxi(pick.place, 0)
+			var n: String = (["day", "night", "clear"] + SKY_NAMES)[i]
+			pick["time" if i < 2 else "sky"] = n)
 
 	v.add_child(_label(tr("Language"), 26))
 	var grid := GridContainer.new()

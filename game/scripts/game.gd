@@ -15,6 +15,7 @@ var gold := 0.0
 var diamonds := 0
 var map := 1
 var best_map := 1
+var places: Array = []     # the nine places of the maps in the order of this run, see Looks.draw_places
 var troop_levels: Dictionary = {}
 var owned_troops: Array = []    # troop ids in the army this campaign
 var troop_slots := 2              # army size; slots are bought with diamonds and kept on New Campaign
@@ -519,6 +520,7 @@ func do_reset() -> bool:
 	points += g
 	resets += 1
 	gold = 20.0
+	places = Looks.draw_places("", BattleSim.place_of(places, map))
 	map = 1
 	troop_levels = _head_start()
 	gold_rate = 0.0
@@ -702,6 +704,7 @@ func setup_sim(sim: BattleSim) -> void:
 ## Heroes and towers only change when a map starts.
 func setup_map(sim: BattleSim) -> void:
 	setup_sim(sim)
+	sim.places = places
 	sim.heroes = []
 	for id in heroes_in_battle():
 		var h := hero_def(id)
@@ -1068,7 +1071,7 @@ func save_game() -> void:
 		return
 	last_seen = maxf(last_seen, now())
 	var d := {
-		"gold": gold, "diamonds": diamonds, "map": map, "best_map": best_map,
+		"gold": gold, "diamonds": diamonds, "map": map, "best_map": best_map, "places": places,
 		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer, "troop_slots": troop_slots,
 		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
 		"boost_until": boost_until, "bought_once": bought_once, "offer_turn": offer_turn, "prestige_told": prestige_told, "name_tickets": name_tickets, "debug_lines": debug_lines, "points": points, "resets": resets, "glory_ups": glory_ups, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
@@ -1091,6 +1094,7 @@ func load_game() -> void:
 	diamonds = int(d.get("diamonds", 0))
 	map = int(d.get("map", 1))
 	best_map = int(d.get("best_map", map))
+	places = d.places if Looks.places_ok(d.get("places")) else Looks.draw_places()
 	troop_levels = d.get("troop_levels", {})
 	hero_owned = d.get("hero_owned", [])
 	hero_levels = d.get("hero_levels", {})
@@ -1186,6 +1190,7 @@ func _new_game() -> void:
 	diamonds = int(B.diamonds.start)
 	map = 1
 	best_map = 1
+	places = Looks.draw_places(Looks.ORDER[0])
 	troop_levels = {}
 	owned_troops = B.start_troops.duplicate()
 	troop_slots = owned_troops.size()

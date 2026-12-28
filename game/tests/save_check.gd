@@ -33,5 +33,11 @@ func _ready() -> void:
 		Events.castle_step(0.05)
 		await get_tree().process_frame
 	ok(Events.sim != null, "old save: the event runs")
+	ok(Looks.places_ok(Game.places) and main.battle.sim.map_index == 12, "old save: goes on at its map, with an order of the nine places %s" % [Game.places])
+	ok(main.battle.sim.layout.place == BattleSim.place_of(Game.places, 12), "old save: the map is one of its place (%s)" % main.battle.sim.layout.id)
+	var order: Array = Game.places.duplicate()
+	Game.save_game()
+	Game.load_game()
+	ok(Game.places == order, "the order stays after a restart")
 	print("SAVE CHECK %s (%d failed)" % ["PASSED" if fails == 0 else "FAILED", fails])
 	get_tree().quit()

@@ -53,7 +53,7 @@ func _ready() -> void:
 	# event button alarm: 10 minutes before the next start or end, time blinks and the button beats
 	var ei := Events.info()
 	if not ei.is_empty():
-		main.battle.force_look = "snow"   # the lightest look: the time must stay readable, with no box behind it
+		main.battle.force_look = "montanha-day-snow"   # the lightest look: the time must stay readable, with no box behind it
 		await _fight()
 		var at := (float(ei.play_end) if ei.phase == "play" else float(ei.start)) - 600.0
 		Events.time_shift = at - Game.now()
@@ -534,27 +534,23 @@ func _ready() -> void:
 		await _shot("event_results" if rank == 3 else "event_results_%d" % rank)
 		res.queue_free()
 	Events.results = []
-	# every map, each in another look, then every look on the Fork
+	# every place in every light and weather, each picture on another of its ten maps
 	main.battle.paused = true
-	var n := 0
-	for i in Game.B.layouts.size() + 1:
-		main.battle.sim.force_layout = i - 1
-		if i == 0:
-			Game.map = 1
-		main.battle.force_look = Looks.ORDER[i % 6]
-		await _fight()
-		await _shot("map_%02d" % i)
-		main.battle.force_look = "night"
-		await _shot("night_%02d" % i)
-		main.battle.paused = true
-		if i > 0 and Game.B.layouts[i - 1].id == "fork":
-			for lk in Looks.ORDER:
-				main.battle.force_look = lk
-				await _shot("look_" + lk)
-			main.battle.force_look = "day"
-			main.battle.sim.gates_taken[0] = true   # blue shield and cloth on the gate
-			await _shot("gate_taken")
-		Game.map = 55
+	Game.map = 55
+	for place in Looks.ORDER:
+		var n := 0
+		for sky in ["clear"] + Looks.SKIES[place]:
+			for time in ["day", "night"]:
+				main.battle.sim.force_layout = Looks.ORDER.find(place) * 10 + n % 10
+				main.battle.force_look = "%s-%s-%s" % [place, time, sky]
+				n += 3
+				await _fight()
+				await _shot("place_%s_%s_%s" % [place, time, sky])
+	main.battle.sim.force_layout = 0
+	main.battle.force_look = "campos-day-clear"
+	await _fight()
+	main.battle.sim.gates_taken[0] = true   # blue shield and cloth on the gate
+	await _shot("gate_taken")
 	Game.reset()
 	Game.prestige_told = true
 	print("SHOTS DONE")
@@ -770,12 +766,13 @@ func _power_shots() -> void:
 			["sage", 0.4, 1.3], ["champion", 0.6, 1.5], ["stormcaller", 0.5, 1.2], ["oracle", 0.3, 1.5, 5.15], ["warden", 0.2, 1.2]]:
 		for st in [1, 5]:
 			var id: String = h[0]
-			view.force_look = "day" if st == 1 else "night"
+			view.force_look = "campos-day-clear" if st == 1 else "campos-night-clear"
 			Game.hero_stars = {id: st}
 			view.fx.clear()
 			Game.setup_map(sim)
 			sim.hero_stars = {id: st}
 			sim.heroes = []
+			sim.force_layout = 1   # one wide road
 			sim.start_map(1)
 			sim.units.clear()
 			var mid := sim.W / 2.0
@@ -814,6 +811,7 @@ func _power_shots() -> void:
 				if h[i] > 0.0:
 					await _power_shot(view, "%s_%d_%d" % [id, st, i])
 	view.force_look = ""
+	view.sim.force_layout = -1
 	Game.hero_stars = stars
 	view.set_process(true)
 	view.start()
@@ -828,13 +826,14 @@ func _tower_power_shots() -> void:
 			["frost", 0.25, 1.0], ["cannon", 0.2, 0.55, 1.0], ["fire", 0.4, 1.8], ["lightning", 0.25, 0.55]]:
 		for st in [1, 5]:
 			var id: String = h[0]
-			view.force_look = "day" if st == 1 else "night"
+			view.force_look = "campos-day-clear" if st == 1 else "campos-night-clear"
 			Game.tower_stars = {id: st}
 			view.fx.clear()
 			Game.setup_map(sim)
 			sim.tower_stars = {id: st}
 			sim.tower_defs = Game.B.towers.filter(func(d): return d.id == id)
 			sim.heroes = []
+			sim.force_layout = 1   # one wide road
 			sim.start_map(1)
 			sim.units.clear()
 			var t: Dictionary = sim.towers[0]
@@ -860,6 +859,7 @@ func _tower_power_shots() -> void:
 					at += 0.033
 				await _power_shot(view, "tower_%s_%d_%d" % [id, st, i])
 	view.force_look = ""
+	view.sim.force_layout = -1
 	Game.tower_stars = {}
 	view.set_process(true)
 	view.start()
@@ -873,7 +873,7 @@ func _melee_shots() -> void:
 	var ranks: Dictionary = Game.troop_ranks
 	var stars: Dictionary = Game.hero_stars
 	view.set_process(false)
-	view.force_look = "day"
+	view.force_look = "campos-day-clear"
 	var ids := ["militia", "spearman", "swordsman", "shield", "berserker", "knight", "captain", "warlord", "champion"]
 	for st in [0, 5]:
 		Game.troop_ranks = {}
@@ -886,6 +886,7 @@ func _melee_shots() -> void:
 		view.fx.clear()
 		Game.setup_map(sim)
 		sim.heroes = []
+		sim.force_layout = 1   # one wide road
 		sim.start_map(1)
 		sim.units.clear()
 		sim.lag = 0.0
@@ -914,6 +915,7 @@ func _melee_shots() -> void:
 				await _power_shot(view, "melee_%d_%d" % [st, k])
 				k += 1
 	view.force_look = ""
+	view.sim.force_layout = -1
 	Game.troop_ranks = ranks
 	Game.hero_stars = stars
 	view.set_process(true)
@@ -928,13 +930,14 @@ func _axe_shots() -> void:
 	var ranks: Dictionary = Game.troop_ranks
 	var stars: Dictionary = Game.hero_stars
 	view.set_process(false)
-	view.force_look = "day"
+	view.force_look = "campos-day-clear"
 	for st in [0, 5]:
 		Game.troop_ranks = {"berserker": st * 10}
 		Game.hero_stars = {"warlord": st}
 		view.fx.clear()
 		Game.setup_map(sim)
 		sim.heroes = []
+		sim.force_layout = 1   # one wide road
 		sim.start_map(1)
 		sim.units.clear()
 		var mid := sim.W / 2.0
@@ -959,6 +962,7 @@ func _axe_shots() -> void:
 				_step(view, 0.033)
 			await _power_shot(view, "axes_%d_%d" % [st * 10, i])
 	view.force_look = ""
+	view.sim.force_layout = -1
 	Game.troop_ranks = ranks
 	Game.hero_stars = stars
 	view.set_process(true)

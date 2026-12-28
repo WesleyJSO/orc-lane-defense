@@ -54,19 +54,14 @@ func fx_look(ci: CanvasItem) -> Dictionary:
 	return {"ci": ci, "sim": sim, "sc": sc, "origin": origin, "area": size}
 
 
-## Look of the current map: it changes with every level.
+## Look of the current map: its place, light and weather.
 func look() -> String:
-	return force_look if force_look != "" else Looks.for_level(sim.level_of_map(sim.map_index))
+	return force_look if force_look != "" else Looks.for_map(sim.places, sim.map_index)
 
 
 ## Row (S) of the top edge of the castle wall.
 func wall_row() -> float:
 	return float(sim.field.base_row) + 0.4
-
-
-## Drawn over the castle wall (the castle event adds its gate and tower pads).
-func draw_wall_extra(_l: Control) -> void:
-	pass
 
 
 func start() -> void:

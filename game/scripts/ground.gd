@@ -1,21 +1,22 @@
 class_name Ground
 extends Control
-## The still picture of a map, drawn behind the units: ground shader, trees and rocks. The orc gates and
-## the castle go over the units (draw_roof), its `cover` over everything: banners, darkness, glows, weather.
+## The picture of a map, drawn behind the units: the ground (PlaceGround), the trees and things on it (sprites that
+## tools/art/bake_places.js draws, moved by the wind in a shader). The orc gates and the castle go over the units
+## (draw_roof), its `cover` over everything: banners, darkness, glows, weather (weather.gdshader), birds (Life).
 ## BattleView calls sync() every frame; the picture is rebuilt only when the map, look or size changes.
 
-const GROUND := preload("res://shaders/ground.gdshader")
 const NIGHT := preload("res://shaders/night.gdshader")
 const CAMP_NIGHT := preload("res://shaders/camp_night.gdshader")
-const CAMP_DARK := Color(0.02, 0.035, 0.085, 0.87)
-const CAMP_EARTH := [Color("6f5a45"), Color("5f4c3a")]
+const CAMP_DARK := Color(0.024, 0.04, 0.11, 0.77)
 const CAMP_LIGHTS := 16    # size of the light list in camp_night.gdshader
-## Horde Night: trails from the edges to the bonfire and tents, [x, y] / [x, y, turn, look] in S.
-const TRAILS := [[[-1.1, 2.2], [6.9, 9.7]], [[33.1, 3.4], [24.6, 10.3]], [[-1.1, 35.5], [8.0, 30.4]], [[33.1, 36.7], [24.6, 30.9]], [[16.9, -1.2], [15.1, 9.1]], [[15.4, 40.1], [16.9, 31.5]]]
-const TENTS := [[5.9, 15.7, -0.5, "tent1"], [26.1, 15.4, 0.5, "tent2"], [6.4, 27.6, 0.45, "tent3"], [25.6, 27.9, -0.45, "tent1"]]
-const CLEARING := 9.0      # S around the bonfire without trees, wide enough for the towers
-const MASK_PX := 6        # mask pixels per S
-const DECO := 110         # trees, rocks and grass per map
+## The arenas of the events are one picture each (tools/art/places/arenas.js) that covers this part of the field, in S.
+const ARENAS := {"siege": Rect2(-10.0, -10.0, 38.0, 46.0), "horde": Rect2(-5.0, -6.0, 42.0, 52.0)}
+## Banners of Castle Siege as in the picture Wesley approved: [x, y, size, player's].
+const SIEGE_BANNERS := [[0.1, 3.75, 1.0, false], [5.7, 3.75, 1.0, false], [12.3, 3.75, 1.0, false], [17.9, 3.75, 1.0, false], [2.1, 30.75, 1.25, true], [15.9, 30.75, 1.25, true]]
+## Smoke over the holes in the ground of Castle Siege: [x, y, size].
+const SIEGE_SMOKE := [[20.6, 9.0, 2.6], [-2.2, 13.2, 2.4], [19.4, 17.4, 2.0]]
+## Things that never make room for a torch or a banner; the torches keep away from them.
+const BIG := ["house", "temple", "fountain", "arch", "statue", "wreck", "chest", "ribcage", "skull", "totem", "camp", "bones", "croc", "goat", "plank", "rail", "fence", "hay"]
 const BANNERS := preload("res://art/banners.png")
 const GATE := preload("res://art/gate.png")
 const GATE_SHADE := [[-1.0, 0.71, 0.92, 0.7], [0.71, 2.1, 0.7, 0.0], [1.6, 2.45, 0.42, 0.0]]   # dark entrance, shadow on the road
@@ -23,8 +24,6 @@ const GATE_LOW := 2.5      # rows (S) the skull reaches down
 const BANNER_GAP := 2.2    # banners of one side closer than this (S) share one spot
 const BANNER_BOX := Rect2(-0.95, -1.35, 1.9, 2.75)   # room a banner takes around its spot, waving
 const TORCH_BOX := Rect2(-0.6, -0.6, 1.2, 1.2)
-const CAMP_DECO := 135     # ... at the camp, which shows more ground
-const PAD_GAP := 2.9       # S around an event tower spot without trees: room for a big tower
 const TORCH_TOP := 11.0    # first row (S) with road torches
 const TORCH_STEP := 8.0    # rows between them
 const TORCH_GAP := 9.0     # least distance between two
@@ -33,20 +32,29 @@ var cover := Control.new()
 var look := ""
 var _view                 # BattleView
 var _key := ""
-var _quad := Layer.new()
+var _ground := PlaceGround.new()
+var _things := Layer.new()  # trees and things of the place, one draw
 var _props := Layer.new()
 var _cloth := Layer.new()   # waving banners, over the castle wall and the gates
 var _dark := Layer.new()
 var _flames := Layer.new()  # fire of the torches, over the darkness
 var _glow := Layer.new()
-var _weather := Layer.new()
-var _deco: Array = []     # [sprite, x, y, size]
+var _lava := Layer.new()    # light of the lava
+var _tint := Layer.new()    # light of the day and the weather over everything
+var _weather := Layer.new() # rain, snow, sand ...: one draw, moved by its shader
+var _life := Life.new()     # birds, butterflies, ducks, shadows of clouds
+var _scene: Dictionary = {} # what the place has on this map (data/places)
 var _torches: Array = []  # Vector2, torches along the road (night)
 var _fires: Array = []    # [x, y, size] of every torch in S: along the road, at the gates, at the castle
 var _banners: Array = []  # [x, y, size, player's], on bright maps instead of the torches
 var _lights: Array = []   # [x, y, radius, colour, strength, is it a fire]
 var _beat := -1           # picture of the fires drawn last
+static var _sceneries := {}
+var _sheet: Texture2D      # keeps the picture of the things loaded while it is on the screen
 var _night_mat := ShaderMaterial.new()
+var _sway_mat := ShaderMaterial.new()
+var _lava_mat := ShaderMaterial.new()
+var _weather_mat := ShaderMaterial.new()
 var _camp_mat := ShaderMaterial.new()
 
 
@@ -70,27 +78,32 @@ func _init(view) -> void:
 	for c in [self, cover]:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var gm := ShaderMaterial.new()
-	gm.shader = GROUND
-	gm.set_shader_parameter("pattern", preload("res://art/pattern.png"))
-	gm.set_shader_parameter("noise", preload("res://art/noise.png"))
-	_quad.material = gm
+	_sway_mat.shader = preload("res://shaders/places/sway.gdshader")
+	_things.material = _sway_mat
+	_lava_mat.shader = preload("res://shaders/places/lava_glow.gdshader")
+	_lava.material = _lava_mat
+	_weather_mat.shader = preload("res://shaders/places/weather.gdshader")
+	_weather.material = _weather_mat
 	_night_mat.shader = NIGHT
 	_camp_mat.shader = CAMP_NIGHT
 	_dark.material = _night_mat
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_glow.material = add
-	_quad.draw_fn = func(l): l.draw_rect(Rect2(Vector2.ZERO, l.size), Color.WHITE)
 	_dark.draw_fn = func(l): l.draw_rect(Rect2(Vector2.ZERO, l.size), Color.WHITE)
 	_props.draw_fn = _draw_props
 	_cloth.draw_fn = _draw_banners
 	_flames.draw_fn = _draw_flames
 	_glow.draw_fn = _draw_glow
-	_weather.draw_fn = _draw_weather
-	add_child(_quad)
-	add_child(_props)
-	for l in [_cloth, _dark, _flames, _glow, _weather]:
+	_things.draw_fn = _draw_things
+	_lava.draw_fn = func(l):
+		if _ground.heat != null:
+			l.draw_texture_rect(_ground.heat, Rect2(Vector2.ZERO, l.size), false)
+	_tint.draw_fn = _draw_tint
+	_weather.draw_fn = func(l): Weather.draw(l, look, _scene, _seen_area())
+	for l in [_ground, _things, _props, _life.under]:
+		add_child(l)
+	for l in [_cloth, _dark, _lava, _flames, _glow, _tint, _weather, _life]:
 		cover.add_child(l)
 
 
@@ -114,84 +127,149 @@ func sync(new_look: String) -> void:
 			_flames.queue_redraw()
 		if _lights.any(func(g): return g[5]):
 			_glow.queue_redraw()
-	if _weather.visible:
-		_weather.queue_redraw()
+	_life.step(_view.sc, _view.origin)
+
+
+## The part of the field on the screen, in S.
+func _seen_area() -> Rect2:
+	return Rect2(-_view.origin / _view.sc, size / _view.sc)
+
+
+## What stands on the ten maps of a place, and the cells of its pictures (tools/art/bake_places.js).
+static func scenery(place: String) -> Dictionary:
+	if not _sceneries.has(place):
+		_sceneries.clear()   # one place at a time is enough
+		_sceneries[place] = JSON.parse_string(FileAccess.get_file_as_string("res://data/places/%s.json" % place))
+	return _sceneries[place]
+
+
+## Pictures of the things of a place: with snow, ash or autumn leaves where it has them.
+static func sheet(place: String, sky: String) -> Texture2D:
+	return load("res://art/places/%s%s.webp" % [place, "" if _cells_of(place, sky) == "clear" else "_" + sky])
+
+
+static func _cells_of(place: String, sky: String) -> String:
+	return sky if scenery(place).cells.has(sky) else "clear"
 
 
 func _rebuild() -> void:
 	var s: BattleSim = _view.sim
-	var lk: Dictionary = Looks.ALL[look]
-	var low := _road_grid(s)
-	var gm: ShaderMaterial = _quad.material
-	for k in ["high", "high2", "floor2", "cliff"]:
-		gm.set_shader_parameter(k, lk[k])
-	gm.set_shader_parameter("floor1", lk.floor)
-	gm.set_shader_parameter("pool", lk.get("pool", Color(0, 0, 0, 0)))
-	gm.set_shader_parameter("rim", lk.get("rim", 0.0))
-	gm.set_shader_parameter("grid", Vector2(s.W, s.H))
-	gm.set_shader_parameter("origin", _view.origin)
-	gm.set_shader_parameter("sc", _view.sc)
-	gm.set_shader_parameter("mask", _mask(low, int(s.W), int(s.H)))
+	var place := Looks.place(look)
+	var sky := Looks.sky(look)
+	var night := Looks.night(look)
 	var camp := not s.camp.is_empty()
-	gm.set_shader_parameter("soft", 1.0 if camp else 0.0)  # worn earth, not a road between cliffs
-	if camp:
-		gm.set_shader_parameter("floor1", CAMP_EARTH[0])
-		gm.set_shader_parameter("floor2", CAMP_EARTH[1])
-		gm.set_shader_parameter("cliff", CAMP_EARTH[1])
-	_torches = road_torches(s, _view.wall_row()) if lk.get("torches", false) and s.mode != "castle" else []
+	var arena := s.mode == "castle"
+	_scene = {"smoke": SIEGE_SMOKE if place == "siege" else []} if arena else scenery(place).maps[_map_of(s.layout)]
+	_torches.clear()
 	_fires.clear()
 	_banners.clear()
-	if lk.get("banners", false) and not camp:
-		_banners = banner_spots(s, _gates(s), _view.wall_row())
-	elif not camp:
-		_fires = _torch_spots(s)
-	_place_deco(s)
+	if arena:
+		_ground.clear()
+		_ground.texture = null
+		if not camp:
+			_banners = SIEGE_BANNERS.duplicate()
+	else:
+		var k: float = get_viewport().get_screen_transform().get_scale().x if is_inside_tree() else 1.0
+		_ground.build(place, sky, s.layout, _scene, size, _view.sc, _view.origin, clampf(k, 1.0, 2.5))
+		if night:
+			_torches = road_torches(s, _view.wall_row(), _solid())
+			_fires = _torch_spots(s)
+		else:
+			_banners = banner_spots(s, _gates(s), _view.wall_row())
+	_sway_mat.set_shader_parameter("sc", _view.sc)
+	_sway_mat.set_shader_parameter("wind", {"rain": 1.7, "leaves": 1.7, "sand": 2.4}.get(sky, 1.0))
 	if camp:
 		_lights.clear()
 	else:
-		_place_lights(s, lk)
-	var dark: Color = lk.dark
-	_dark.visible = dark.a > 0.0 or camp
+		_place_lights(s, night)
+	_dark.visible = night
 	_dark.material = _camp_mat if camp else _night_mat
-	if _dark.visible and not camp:
-		var nm: ShaderMaterial = _dark.material
-		nm.set_shader_parameter("dark", dark)
-		_light_map(s, nm)
-	_weather.visible = lk.has("weather") or lk.has("sun")
-	for l in [_quad, _props, _cloth, _dark, _flames, _glow, _weather]:
+	if night and not camp:
+		var c := Color("10070e") if place == "lava" else Color("060b1e")
+		c.a = minf(0.7, float(Looks.ALL[place].night) * (1.08 if sky == "rain" else 1.0))
+		_night_mat.set_shader_parameter("dark", c)
+		_light_map(s, _night_mat, 0.62 if sky == "snow" else 0.92)
+	_lava.visible = _ground.heat != null
+	_lava_mat.set_shader_parameter("ground", _ground.texture)
+	_lava_mat.set_shader_parameter("soft", 0.75 if night else 0.42)
+	_lava_mat.set_shader_parameter("sharp", 0.55 if night else 0.0)
+	_weather_mat.set_shader_parameter("sc", _view.sc)
+	_weather_mat.set_shader_parameter("origin", _view.origin)
+	_weather_mat.set_shader_parameter("area", Vector4(_seen_area().position.x, _seen_area().position.y, _seen_area().size.x, _seen_area().size.y))
+	_life.start(look, _scene, _seen_area())
+	for l in [_things, _props, _cloth, _dark, _lava, _flames, _glow, _tint, _weather]:
 		l.queue_redraw()
 
 
-static func _road_grid(s: BattleSim) -> PackedFloat32Array:
-	var w := int(s.W)
-	var h := int(s.H)
-	var g := PackedFloat32Array()
-	g.resize(w * h)
-	if not s.camp.is_empty():
-		for y in h:
-			for x in w:
-				g[y * w + x] = 1.0 if on_camp_ground(s, Vector2(x + 0.5, y + 0.5), 0.0) else 0.0
-		return g
-	for y in h:
-		for x in w:
-			g[y * w + x] = 0.0 if s.is_high(x + 0.5, y + 0.5) else 1.0
-	return g
+## Which of the ten maps of its place a layout is.
+static func _map_of(layout: Dictionary) -> int:
+	return int(str(layout.id).trim_prefix(str(layout.place))) - 1
 
 
-## Horde Night: is p on the clearing or a trail (or closer to one than more)?
-static func on_camp_ground(s: BattleSim, p: Vector2, more: float) -> bool:
-	var mid := Camp.centre(s)
-	var d := p - mid
-	var a := d.angle()
-	if d.length() < CLEARING + 0.5 * sin(3.0 * a + 1.0) + 0.4 * sin(5.0 * a) + more:
-		return true
-	for t in TRAILS:
-		var a0 := Vector2(t[0][0], t[0][1])
-		var b0 := Vector2(t[1][0], t[1][1])
-		for seg in [[a0, b0], [b0, mid]]:
-			if Geometry2D.get_closest_point_to_segment(p, seg[0], seg[1]).distance_to(p) < 1.4 + more:
-				return true
-	return false
+## The big things of this map as circles: x, y, radius.
+func _solid() -> Array:
+	var out: Array = []
+	var d := scenery(Looks.place(look))
+	for i in _scene.items:
+		if BIG.has(d.sprites[int(i[0])][0]) and i.size() == 4:
+			out.append(Vector3(i[1], i[2], float(i[3]) * 1.1))
+	for r in _scene.relief + _scene.ponds:
+		out.append(Vector3(r[0], r[1], float(r[2]) * 1.1))
+	if not _scene.fields.is_empty():
+		out.append(Vector3(_scene.fields[0][0], _scene.fields[0][1], _scene.fields[0][2]))
+	return out
+
+
+## Everything that stands on the ground, in one draw: the graphics chip moves what sways (sway.gdshader).
+func _draw_things(l: Control) -> void:
+	if _view.sim == null or look == "":
+		return
+	if _view.sim.mode == "castle":
+		var place := Looks.place(look)
+		if ARENAS.has(place):
+			var r: Rect2 = ARENAS[place]
+			_sway_mat.set_shader_parameter("wind", 0.0)
+			_sheet = load("res://art/places/%s.webp" % place)
+			l.draw_texture_rect(_sheet, Rect2(_view.to_screen(r.position.x, r.position.y), r.size * _view.sc), false)
+		return
+	var place := Looks.place(look)
+	var sky := Looks.sky(look)
+	var d := scenery(place)
+	var cells: Array = d.cells[_cells_of(place, sky)]
+	_sheet = sheet(place, sky)
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	var seen := _seen_area().grow(2.5)
+	var taken: Array = _fires.map(func(f): return Vector3(f[0], f[1], 0.7))
+	taken.append_array(_banners.map(func(b): return Vector3(b[0], b[1], 1.0)))
+	for i in _scene.items:
+		var at := Vector2(i[1], i[2])
+		if not seen.has_point(at):
+			continue
+		var kind: String = d.sprites[int(i[0])][0]
+		var s := float(i[3])
+		if kind == "flowers" and sky in ["snow", "ash"]:
+			continue
+		if not BIG.has(kind) and taken.any(func(t): return absf(t.x - at.x) < t.z + s * 0.7 and absf(t.y - at.y) < t.z + s * 0.7):
+			continue
+		var c: Array = cells[int(i[0])]
+		var k: float = s * _view.sc / float(c[6])
+		var turn := Transform2D.IDENTITY
+		if i.size() > 4:
+			turn = Transform2D(float(i[4]), Vector2.ZERO) * Transform2D(0.0, Vector2(1.0, float(i[5])), 0.0, Vector2.ZERO)
+		var mid := _view.to_screen(at.x, at.y) as Vector2
+		var wave := Color(float(d.sway[int(i[0])]) / 2.0, fposmod((at.x * 0.35 + at.y * 0.22) / TAU, 1.0), fposmod(at.x * 0.9 / TAU, 1.0))
+		var n := pts.size()
+		for q in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			var p: Vector2 = Vector2(float(c[2]), float(c[3])) * q
+			pts.append(mid + turn * ((p - Vector2(float(c[4]), float(c[5]))) * k))
+			uvs.append((Vector2(float(c[0]), float(c[1])) + p) / _sheet.get_size())
+			cols.append(wave)
+		idx.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+	if not pts.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(l.get_canvas_item(), idx, pts, cols, uvs, PackedInt32Array(), PackedFloat32Array(), _sheet.get_rid())
 
 
 ## Horde Night: the lights move all the time, so they go to the shader every frame: the bonfire (or
@@ -251,65 +329,6 @@ func _draw_burn(l: Control, u: Dictionary, now: float) -> void:
 		Fire.draw(l, c + Vector2(f[0], f[1]) * sc * k, r * sc * k, now, f[3] + float(u.id) * 0.13)
 
 
-## Road tiles as a small smooth texture: blur once (1 2 1), then scale up.
-static func _mask(g: PackedFloat32Array, w: int, h: int) -> ImageTexture:
-	var b := PackedFloat32Array()
-	b.resize(w * h)
-	for y in h:
-		for x in w:
-			b[y * w + x] = (g[y * w + maxi(x - 1, 0)] + 2.0 * g[y * w + x] + g[y * w + mini(x + 1, w - 1)]) / 4.0
-	var img := Image.create_empty(w, h, false, Image.FORMAT_L8)
-	for y in h:
-		for x in w:
-			var v := (b[maxi(y - 1, 0) * w + x] + 2.0 * b[y * w + x] + b[mini(y + 1, h - 1) * w + x]) / 4.0
-			img.set_pixel(x, y, Color(v, v, v))
-	img.resize(w * MASK_PX, h * MASK_PX, Image.INTERPOLATE_CUBIC)
-	return ImageTexture.create_from_image(img)
-
-
-## Trees, rocks and grass on the high ground, away from the road, the towers and each other.
-func _place_deco(s: BattleSim) -> void:
-	_deco.clear()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(str(s.layout.get("id", s.mode)) + look)
-	var x0: float = -_view.origin.x / _view.sc
-	var y0: float = -_view.origin.y / _view.sc
-	var x1: float = x0 + size.x / _view.sc
-	var camp := not s.camp.is_empty()
-	var bottom: float = y0 + size.y / _view.sc if camp else _view.wall_row() - 0.8
-	var tries := 0
-	var pads: Array = s.cc.pads if s.mode == "castle" else []
-	while _deco.size() < (CAMP_DECO if camp else DECO) and tries < 2500:
-		tries += 1
-		var p := Vector2(rng.randf_range(x0, x1), rng.randf_range(y0, bottom))
-		if on_camp_ground(s, p, 0.9) if camp else _near_road(s, p, 1.15):
-			continue
-		if s.towers.any(func(t): return Vector2(t.x, t.y).distance_to(p) < float(t.def.r) + 1.0):
-			continue
-		if pads.any(func(q): return Vector2(q[0], q[1]).distance_to(p) < PAD_GAP):
-			continue
-		if s.cc.get("drummers", []).any(func(q): return Vector2(q[0], q[1]).distance_to(p) < 2.2):
-			continue
-		if camp and TENTS.any(func(t): return Vector2(t[0], t[1]).distance_to(p) < 2.0):
-			continue
-		if _torches.any(func(t): return t.distance_to(p) < 1.6) or _banners.any(func(b): return Vector2(b[0], b[1]).distance_to(p) < 1.9):
-			continue
-		if _deco.any(func(d): return Vector2(d[1], d[2]).distance_to(p) < 1.1):
-			continue
-		var k := rng.randf()
-		if look == "lava" and k > 0.8:
-			_deco.append(["crack%d" % (rng.randi() % 3), p.x, p.y, 1.2 + rng.randf()])
-		elif look == "desert" and k > 0.92:
-			_deco.append(["skull", p.x, p.y, 0.5])
-		elif k < (0.25 if look == "desert" else 0.42):
-			_deco.append([look + "_tree", p.x, p.y, 0.7 + k * 0.9])
-		elif k < 0.66:
-			_deco.append([look + "_rock", p.x, p.y, 0.4 + k * 0.4])
-		else:
-			_deco.append([look + "_grass", p.x, p.y, 0.5])
-	_deco.sort_custom(func(a, b): return a[2] < b[2])
-
-
 static func _near_road(s: BattleSim, p: Vector2, r: float) -> bool:
 	for d in [Vector2.ZERO, Vector2(r, 0), Vector2(-r, 0), Vector2(0, r), Vector2(0, -r), Vector2(r, r) * 0.7, Vector2(-r, r) * 0.7, Vector2(r, -r) * 0.7, Vector2(-r, -r) * 0.7]:
 		var q: Vector2 = p + d
@@ -320,7 +339,7 @@ static func _near_road(s: BattleSim, p: Vector2, r: float) -> bool:
 
 ## A few torches on the high ground beside the road, so the middle of a night map is not all dark.
 ## Sides alternate from row to row and between two roads; none near a tower or another torch.
-static func road_torches(s: BattleSim, wall: float) -> Array:
+static func road_torches(s: BattleSim, wall: float, solid: Array = []) -> Array:
 	var out: Array = []
 	var y := TORCH_TOP
 	var n := 0
@@ -342,6 +361,7 @@ static func road_torches(s: BattleSim, wall: float) -> Array:
 				var p := Vector2(sx, y)
 				if sx > 0.8 and sx < s.W - 0.8 and s.is_high(sx, y) and not _near_road(s, p, 0.6) \
 						and not s.towers.any(func(t): return Vector2(t.x, t.y).distance_to(p) < float(t.def.r) + 2.5) \
+						and not solid.any(func(q): return Vector2(q.x, q.y).distance_to(p) < q.z + 0.6) \
 						and not out.any(func(q): return q.distance_to(p) < TORCH_GAP):
 					out.append(p)
 					break
@@ -362,7 +382,7 @@ func _gates(s: BattleSim) -> Array:
 	return out
 
 
-func _place_lights(s: BattleSim, lk: Dictionary) -> void:
+func _place_lights(s: BattleSim, night: bool) -> void:
 	_lights.clear()
 	for f in _fires:  # the ones at the castle are bigger
 		var big: bool = f[2] > 0.9
@@ -376,12 +396,28 @@ func _place_lights(s: BattleSim, lk: Dictionary) -> void:
 			"lightning":
 				_lights.append([t.x, t.y, 5.0, Color(1.0, 0.92, 0.47), 0.7, false])
 			_:
-				if lk.dark.a > 0.3:
+				if night:
 					_lights.append([t.x, t.y, 3.0, Color(1.0, 0.75, 0.43), 0.6, false])
+	_place_glows(night)
+
+
+## Lights of the place itself: windows, candles, the craters of the volcanoes.
+func _place_glows(night: bool) -> void:
+	if not _scene.has("items"):   # an arena
+		return
+	var d := scenery(Looks.place(look))
+	for i in (_scene.items if night else []):
+		match str(d.sprites[int(i[0])][0]):
+			"house":
+				_lights.append([i[1], i[2], 3.8, Color(1.0, 0.8, 0.43), 0.7, false])
+			"camp", "candle":
+				_lights.append([i[1], i[2], 3.2, Color(1.0, 0.7, 0.36), 0.8, false])
+	for v in _scene.smoke:
+		_lights.append([v[0], v[1], 3.2, Color(1.0, 0.47, 0.16), 0.9, false])
 
 
 ## Small texture with how lit every spot is (0..1).
-func _light_map(s: BattleSim, nm: ShaderMaterial) -> void:
+func _light_map(s: BattleSim, nm: ShaderMaterial, most: float) -> void:
 	var w := int(s.W) + 16
 	var h := int(s.H) + 8
 	var img := Image.create_empty(w, h, false, Image.FORMAT_L8)
@@ -392,7 +428,7 @@ func _light_map(s: BattleSim, nm: ShaderMaterial) -> void:
 			for l in _lights:
 				var d: float = Vector2(l[0], l[1]).distance_to(p) / (float(l[2]) * 1.25)
 				if d < 1.0:
-					shade *= 1.0 - (1.0 - d) * float(l[4]) * 0.9
+					shade *= 1.0 - (1.0 - d) * float(l[4]) * most
 			img.set_pixel(x, y, Color(1.0 - shade, 1.0 - shade, 1.0 - shade))
 	nm.set_shader_parameter("light", ImageTexture.create_from_image(img))
 	nm.set_shader_parameter("light_origin", _view.to_screen(-8.0, -4.0))
@@ -404,18 +440,9 @@ func _draw_props(l: Control) -> void:
 		return
 	var s: BattleSim = _view.sim
 	var sc: float = _view.sc
-	for d in _deco:
-		Art.draw_prop(l, d[0], _view.to_screen(d[1], d[2]), d[3] * sc)
-	if not s.camp.is_empty():
-		for t in TENTS:
-			Art.draw_turned(l, t[3], _view.to_screen(t[0], t[1]), 1.25 * sc, t[2])
-		_view.draw_wall_extra(l)
-		return
 	for f in _fires:
 		if not _on_castle(f[1]):
 			Art.draw_prop(l, "torch", _view.to_screen(f[0], f[1]), f[2] * sc)
-	if s.mode == "castle":   # its gate stays shut: the orcs beat on it, nobody goes under
-		_draw_castle(l)
 
 
 ## What units walk under (Wesley, 2026-12-28): the orc gates and, in the main game, the castle. BattleView
@@ -484,15 +511,14 @@ func _draw_castle(l: Control) -> void:
 	var sc: float = _view.sc
 	var wall: float = _view.wall_row()
 	var top: Vector2 = _view.to_screen(s.W / 2.0 - 20.0, wall - 0.8)
-	l.draw_rect(Rect2(Vector2(0, top.y + 5.0 * sc), Vector2(l.size.x, maxf(0.0, l.size.y - top.y))), Looks.ALL[look].base)
+	l.draw_rect(Rect2(Vector2(0, top.y + 5.0 * sc), Vector2(l.size.x, maxf(0.0, l.size.y - top.y))), Looks.ALL[Looks.place(look)].base)
 	Art.draw_wall(l, look, Rect2(top, Vector2(40.0, 5.5) * sc))
 	for f in _fires:
 		if _on_castle(f[1]):
 			Art.draw_prop(l, "torch", _view.to_screen(f[0], f[1]), f[2] * sc)
-	for x in ([] if s.mode == "castle" else [2.0, s.W - 2.0]):  # the castle has tower pads there
+	for x in [2.0, s.W - 2.0]:
 		# the player's side is blue where the orcs have red banners
 		Art.draw_prop(l, "flag" if _banners.is_empty() else "flagwon", _view.to_screen(x, wall + 2.1), 1.1 * sc)
-	_view.draw_wall_extra(l)
 
 
 ## How far from the middle of the wall its torches and banners stand at least: at the ends of it in
@@ -522,7 +548,7 @@ func _torch_spots(s: BattleSim) -> Array:
 static func _beside_road(s: BattleSim, p: Vector2, d: float, box: Rect2, others: Array, at_wall := false) -> Vector2:
 	var solid: Array = s.towers.map(func(t): return Vector3(t.x, t.y, t.def.r))
 	solid.append_array(s.cc.get("pads", []).map(func(q): return Vector3(q[0], q[1], 1.2)))
-	for down in ([0] if at_wall else [0, -1, -2, 1, 2, 3, 4, 5, 6, 7, 8]):
+	for down in ([0] if at_wall else [0, -1, -2, 1, 2, 3, 4, 5, 6, 7, 8, -3, -4, 9, 10, 11, 12, 13, 14]):
 		for out in (30 if at_wall else 16):
 			for side in ([d] if d != 0.0 else [-1.0, 1.0]):
 				var at := p + Vector2(side * out * 0.3, down * 0.5)
@@ -565,6 +591,8 @@ static func banner_spots(s: BattleSim, gates: Array, wall: float) -> Array:
 	var taken: Array = []
 	for b in want:
 		var p := _beside_road(s, Vector2(b[0], 3.6), b[1], BANNER_BOX, taken)
+		if p == Vector2.INF:   # the road turns away right below the gate: between its arms
+			p = _beside_road(s, Vector2(b[0], 3.6), -b[1], BANNER_BOX, taken)
 		if p != Vector2.INF:
 			taken.append(p)
 			out.append([p.x, p.y, 1.05, b[2]])
@@ -603,59 +631,53 @@ func _draw_glow(l: Control) -> void:
 	if not _view.sim.camp.is_empty():
 		_draw_camp_glow(l, _view.sim)
 		return
-	var fire: float = Looks.ALL[look].fire
-	var flame: float = Looks.ALL[look].get("flame", fire)
+	var fire := 1.15 if Looks.night(look) else 0.4   # how strong a glow is by night and by day
 	var now := Time.get_ticks_msec() / 1000.0
 	for g in _lights:
 		if g[5]:
-			Fire.light(l, _view.to_screen(g[0], g[1]), float(g[2]) * _view.sc, 0.85 * float(g[4]) * flame, now, g[0] * 0.13)
+			Fire.light(l, _view.to_screen(g[0], g[1]), float(g[2]) * _view.sc, 0.85 * float(g[4]) * fire, now, g[0] * 0.13)
 			continue
 		var c: Color = g[3]
 		c.a = 0.42 * float(g[4]) * fire
 		Art.draw_prop(l, "glow", _view.to_screen(g[0], g[1]), float(g[2]) * 0.74 * _view.sc, c)
 
 
-## Weather from the clock alone (no particles to keep): snow, embers, fireflies, fog, dust.
-func _draw_weather(l: Control) -> void:
+## The light of the day and of the weather over the whole picture.
+func _draw_tint(l: Control) -> void:
 	if look == "":
 		return
-	var lk: Dictionary = Looks.ALL[look]
-	var w: float = l.size.x
-	var h: float = l.size.y
-	var sc: float = _view.sc
-	var t := Time.get_ticks_msec() / 1000.0
-	if lk.has("sun"):
-		var c: Color = lk.sun
-		var no := Color(c.r, c.g, c.b, 0.0)
-		l.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, h * 0.5), Vector2(0, h)]), PackedColorArray([c, no, no, no]))
-	match str(lk.get("weather", "")):
+	var place := Looks.place(look)
+	var sky := Looks.sky(look)
+	var night := Looks.night(look)
+	var w := l.size.x
+	var h := l.size.y
+	var c := Color(0, 0, 0, 0)
+	match sky:
+		"rain":
+			c = Color(0.15, 0.2, 0.27, 0.0 if night else 0.26)
 		"snow":
-			for i in 70:
-				var a := _r(i)
-				var y := fposmod(_r(i + 100) * h + t * (22.0 + 30.0 * a), h)
-				var x := fposmod(_r(i + 200) * w + sin(t * 0.7 + i) * 14.0 + t * 6.0, w)
-				Art.draw_prop(l, "dot", Vector2(x, y), (0.07 + 0.11 * a) * sc, Color(1, 1, 1, 0.55 + 0.4 * a))
-		"embers":
-			for i in 40:
-				var a := _r(i)
-				var y := h - fposmod(_r(i + 100) * h + t * (18.0 + 34.0 * a), h)
-				var x := fposmod(_r(i + 200) * w + sin(t * 1.1 + i) * 18.0, w)
-				Art.draw_prop(l, "dot", Vector2(x, y), (0.05 + 0.07 * a) * sc, Color(1.0, 0.6 + 0.25 * a, 0.25, 0.5 + 0.4 * sin(t * 3.0 + i)))
-		"fireflies":
-			for i in 22:
-				var p := Vector2(_r(i) * w + sin(t * 0.5 + i) * 20.0, _r(i + 100) * h * 0.85 + cos(t * 0.4 + i * 2.0) * 16.0)
-				Art.draw_prop(l, "dot", p, 0.08 * sc, Color(0.8, 0.94, 0.55, maxf(0.0, sin(t * 1.3 + i * 1.7)) * 0.9))
-		"dust":
-			for i in 18:
-				var a := _r(i)
-				var p := Vector2(fposmod(_r(i + 100) * w + t * (30.0 + 40.0 * a), w + 80.0) - 40.0, _r(i + 200) * h)
-				l.draw_line(p, p + Vector2(1.5 + 2.0 * a, -0.25) * sc, Color(1.0, 0.92, 0.76, 0.28), maxf(1.0, 0.07 * sc))
+			c = Color(0.47, 0.59, 0.73, 0.0 if night else 0.1)
 		"fog":
-			for i in 7:
-				var rad := (5.0 + 3.0 * _r(i)) * sc
-				var p := Vector2(fposmod(_r(i + 100) * w + t * (5.0 + 5.0 * _r(i + 50)), w + rad * 2.0) - rad, _r(i + 200) * h * 0.85)
-				Art.draw_prop(l, "glow", p, rad, Color(0.75, 0.84, 0.67, 0.26), 0.34)
-
-
-static func _r(i: int) -> float:
-	return fposmod(sin(i * 127.1 + 311.7) * 43758.5453, 1.0)
+			c = Color(0.47, 0.53, 0.63, 0.16) if night else Color(0.84, 0.87, 0.88, 0.24)
+		"sand":
+			c = Color(0.47, 0.35, 0.24, 0.22) if night else Color(0.81, 0.6, 0.33, 0.3)
+		"ash":
+			c = Color(0.235, 0.2, 0.22, 0.2)
+		"clear", "leaves":
+			if place == "floresta" and not night:
+				c = Color(0.03, 0.06, 0.04, 0.1)
+	if c.a > 0.0:
+		l.draw_rect(Rect2(Vector2.ZERO, l.size), c)
+	if sky != "clear" or night:
+		return
+	if place in ["campos", "deserto", "praia", "ruinas", "montanha", "siege"]:   # the sun comes from the upper left
+		var on := Color(1.0, 0.93, 0.75, 0.24)
+		var no := Color(on, 0.0)
+		l.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w * 0.85, 0), Vector2(0, h * 0.75)]), PackedColorArray([on, no, no]))
+	elif place == "floresta":   # sunbeams between the crowns
+		var sc: float = _view.sc
+		var on := Color(1.0, 0.94, 0.7, 0.16)
+		var no := Color(on, 0.0)
+		for i in 6:
+			var x: float = _view.origin.x + (2.0 + i * 6.4) * sc
+			l.draw_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + 1.5 * sc, 0), Vector2(x + 9.0 * sc, h * 0.75), Vector2(x + 5.6 * sc, h * 0.75)]), PackedColorArray([on, on, no, no]))

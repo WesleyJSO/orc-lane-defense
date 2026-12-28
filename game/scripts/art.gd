@@ -9,7 +9,7 @@ const POSES := preload("res://art/poses.png")  # every unit: standing, two steps
 const TOWERS := preload("res://art/towers.png")  # every tower: base, then the top in each pose up to HIT
 enum { STAND, STEP_A, STEP_B, WIND, HIT, FALL, DEAD }
 const PROPS := preload("res://art/props.png")
-const WALLS := preload("res://art/base.png")
+const WALLS := preload("res://art/places/walls.webp")
 const ICONS := preload("res://art/icons.png")
 const INK := Color(0.051, 0.059, 0.071)
 const TOWER_SCALE := 1.05
@@ -206,10 +206,11 @@ static func draw_turned(ci: CanvasItem, id: String, c: Vector2, r: float, ang: f
 	ci.draw_set_transform(Vector2.ZERO)
 
 
-## The castle wall strip (40 S x 5.5 S) in the colours of a look.
+## The castle wall strip (40 S x 5.5 S) in the stones of the place, with snow or ash on it (tools/art/places/page.js).
 static func draw_wall(ci: CanvasItem, look: String, rect: Rect2) -> void:
-	var h := float(meta().base.h)
-	var i: int = ["day", "night", "lava", "snow", "swamp", "desert"].find(look)  # order in base.png
+	var rows: Dictionary = Life.meta().walls.rows
+	var h := float(WALLS.get_height()) / rows.size()
+	var i := float(rows.get(Looks.place(look) + "_" + Looks.sky(look), rows.get(Looks.place(look), 0)))
 	ci.draw_texture_rect_region(WALLS, rect, Rect2(0, h * i + 0.5, WALLS.get_width(), h - 1.0))
 
 
