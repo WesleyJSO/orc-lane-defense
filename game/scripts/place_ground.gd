@@ -18,6 +18,7 @@ var _heat_quad := Control.new()
 var _mat := ShaderMaterial.new()
 var _left := 0             # strips to draw
 var _px := Vector2i.ZERO
+var _key := ""          # what the picture shows
 
 
 func _init() -> void:
@@ -54,6 +55,10 @@ func ready_now() -> bool:
 ## Draw the ground of a map: layout and scene as in data/layouts.json and data/places. sc and origin in screen
 ## pixels of the game; k = real pixels per one of them.
 func build(place: String, sky: String, layout: Dictionary, scene: Dictionary, area: Vector2, sc: float, origin: Vector2, k: float) -> void:
+	var key := "%s|%s|%s|%s|%.3f|%s|%.3f" % [place, sky, layout.id, area, sc, origin, k]
+	if key == _key and texture != null:   # only a gate or a tower changed: the ground stays as it is
+		return
+	_key = key
 	_px = Vector2i((area * k).ceil())
 	_mat.shader = load("res://shaders/places/%s.gdshader" % place)
 	_set_road(layout)

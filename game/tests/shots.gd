@@ -837,8 +837,13 @@ func _tower_power_shots() -> void:
 			sim.start_map(1)
 			sim.units.clear()
 			var t: Dictionary = sim.towers[0]
+			var road := sim.W / 2.0   # the road beside the tower
+			for x in int(sim.W):
+				if not sim.is_high(x + 0.5, t.y) and (sim.is_high(road, t.y) or absf(x + 0.5 - t.x) < absf(road - t.x)):
+					road = x + 0.5
+			road += signf(road - t.x) * 2.5
 			for i in 24:
-				var o := sim._make_unit(sim._orc_def(["grunt", "goblin", "brute", "orc_archer", "grunt"][i % 5]), -1, sim.W / 2.0 + (i % 6 - 2.5) * 1.8 + 0.4 * (i % 2), t.y + 1.0 - 1.7 * (i / 6), 400.0)
+				var o := sim._make_unit(sim._orc_def(["grunt", "goblin", "brute", "orc_archer", "grunt"][i % 5]), -1, road + (i % 6 - 2.5) * 1.2 + 0.4 * (i % 2), t.y + 1.0 - 1.7 * (i / 6), 400.0)
 				o.gold = 1.0
 				sim.units.append(o)
 			for i in 8:

@@ -32,6 +32,7 @@ var cover := Control.new()
 var look := ""
 var _view                 # BattleView
 var _key := ""
+var _plain := false
 var _ground := PlaceGround.new()
 var _things := Layer.new()  # trees and things of the place, one draw
 var _props := Layer.new()
@@ -128,6 +129,15 @@ func sync(new_look: String) -> void:
 		if _lights.any(func(g): return g[5]):
 			_glow.queue_redraw()
 	_life.step(_view.sc, _view.origin)
+	if _plain != (_ground.texture != null and _ground.modulate.a < 1.0):
+		_plain = not _plain
+		queue_redraw()
+
+
+## The colour of the place, until its ground is drawn.
+func _draw() -> void:
+	if _plain:
+		draw_rect(Rect2(Vector2.ZERO, size), Looks.ALL[Looks.place(look)].high)
 
 
 ## The part of the field on the screen, in S.
