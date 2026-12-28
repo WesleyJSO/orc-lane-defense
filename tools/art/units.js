@@ -236,3 +236,12 @@ function unit(g,sty,id,x,y,r,rot=0,o={}){const p=new Pen(g,sty),s=STY[sty];g.sav
  if(sty=='paper'){}else{g.fillStyle=hexA(s.ink,sty=='mini'?.28:.45);g.beginPath();g.ellipse(.14,.42,1.12,.82,0,0,7);g.fill()}
  if(s.base&&!T[id]&&!o.nobase){const orc=['grunt','orc_archer','brute','warboss','goblin','wolf_rider','shield_orc','shaman','drummer','bomber'].includes(id);const b=orc?'#4c5a38':'#2f62b8';g.fillStyle=s.ink;g.beginPath();g.arc(0,.18,1.14,0,7);g.fill();g.fillStyle=b;g.beginPath();g.arc(0,.1,1.05,0,7);g.fill();g.fillStyle=orc?'#6f8250':'#4b83dc';g.beginPath();g.arc(0,.1,.88,0,7);g.fill()}
  g.rotate(rot);if(U[id]){NOW.pose=o.pose||'';NOW.id=id;feet(p,id);U[id](p);NOW.pose=''}else T[id](p);g.restore()}
+// ---- the two standing drummers of Castle Siege (the walking one is U.drummer): drawn for the side they face, down to the
+// castle, and never turned, so light and drum sit right (Wesley, 2026-12-28). q = 'wind' sticks up, 'hit' sticks on the skin
+const warDrum=(p,x,y,a,b,h,o={})=>{const g=p.g;p.sh(g=>{g.moveTo(x-a,y);g.lineTo(x-a*.94,y+h);g.ellipse(x,y+h,a*.94,b,0,Math.PI,0,true);g.lineTo(x+a,y);g.closePath()},'rust',{cy:y+h*.55,b:.5});
+ g.save();g.lineJoin='round';g.strokeStyle='#e4ddc8';g.lineWidth=.07;g.beginPath();const n=o.n||5;for(let i=0;i<=n*2;i++){const t=Math.PI*(1-(i+.0)/(n*2)),X=x+a*.93*Math.cos(t),s=b*Math.sin(t);g[i?'lineTo':'moveTo'](X,y+s+(i%2?h*.86:h*.2))}g.stroke();g.restore();
+ p.ell(x,y,a,b,'bone');p.ell(x,y+.01,a*.34,b*.34,'red',{flat:1,lw:.07})};
+const stick=(p,d,hx,hy,tx,ty,skin='orc')=>{p.bar(d*hx,hy,d*tx,ty,.13,'wood');p.circ(d*tx,ty,.16,'bone',{flat:1});p.circ(d*hx,hy,.24,skin,{flat:1})};
+const drummerBig=(p,q)=>{const w=q=='wind',h=q=='hit';p.ell(0,-.2,1.05,.58,'orc');p.ln(-.72,-.5,.62,.17,.2,'leather');
+  warDrum(p,0,1.0,1.04,.62,.6,{n:6});for(const d of[-1,1])p.poly([[d*.32,-.3],[d*.92,-.24],[d*.35,.08]],'orc');p.circ(0,-.1,.48,'orc');for(const d of[-1,1])p.poly([[d*.32,.24],[d*.21,.6],[d*.08,.32]],'bone',{lw:.09});
+  for(const d of[-1,1])stick(p,d,w?1.18:1.02,w?-.12:.2,w?.88:.36,w?.62:h?1.1:.98)}

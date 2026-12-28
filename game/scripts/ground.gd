@@ -285,6 +285,8 @@ func _place_deco(s: BattleSim) -> void:
 			continue
 		if pads.any(func(q): return Vector2(q[0], q[1]).distance_to(p) < PAD_GAP):
 			continue
+		if s.cc.get("drummers", []).any(func(q): return Vector2(q[0], q[1]).distance_to(p) < 2.2):
+			continue
 		if camp and TENTS.any(func(t): return Vector2(t[0], t[1]).distance_to(p) < 2.0):
 			continue
 		if _torches.any(func(t): return t.distance_to(p) < 1.6) or _banners.any(func(b): return Vector2(b[0], b[1]).distance_to(p) < 1.9):
