@@ -1,0 +1,37 @@
+# Units that tremble (tools/jitter.gd), with BASE's battle_sim.gd and with this commit's.
+name: jitter
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [.github/workflows/jitter.yml, game/tools/jitter.gd, game/scripts/battle_sim.gd]
+permissions:
+  contents: read
+concurrency:
+  group: jitter-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  jitter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [base, new]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/cache@v4
+        with:
+          path: ~/godot-editor
+          key: godot-editor-4.8-stable
+      - env:
+          BASE: be84c03
+        run: |
+          G=~/godot-editor/godot
+          if [ ${{ matrix.code }} = base ]; then git checkout $BASE -- game/scripts; fi
+          cd game && ($G --headless --import > /dev/null 2>&1 || true)
+          for w in main siege horde; do
+            timeout 1500 $G --headless --script res://tools/jitter.gd -- $w 2 > /tmp/$w.log 2>&1 &
+          done
+          wait
+          grep -hE 'JITTER|SCRIPT ERROR|Parse Error' /tmp/*.log
