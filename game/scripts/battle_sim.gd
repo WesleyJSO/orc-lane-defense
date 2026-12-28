@@ -15,6 +15,15 @@ const BACK := 1.0           # S an orc behind a wall must be past a unit before 
 const HOME_GAP := 2.2       # S between the places where the event heroes wait
 const TURN_WAIT := 0.25     # s an event hero stands before it turns around for another orc or goes home
 const HOLD_GROUND := 16.0   # a unit that fights is that much harder to push: who walks up from behind gives way
+# Units of one side keep apart and walk side by side over the whole road (Wesley, 2026-12-28)
+const SPACE := 0.8          # room between two of them, as a share of their drawn width: the rest may overlap
+const PUSH := 0.2           # S at most that a crowd pushes a unit in one step
+const LANE_EDGE := 0.1      # share of the road's width that stays free at each side
+const LANE_LOOK := 6        # S from the way of the road to each side that count as road: wide places fill up
+const LANE_FAR := 4.0       # S: an orc further ahead is reached along the own lane, not in a straight line
+const STUCK := 0.2          # s a unit walks against others before it looks for a way around them
+const DODGE := 0.5          # s it then walks sideways
+const QUEUE := 0.3          # s it stands instead, when both sides are full
 const LEAP := 1.5           # S in one step: a jump, not a walk (no places in between are shown)
 
 var B: Dictionary            # balance.json
@@ -34,6 +43,7 @@ var runs: Array = []         # [y, x0, x1): low-ground spans, for drawing
 var _low := PackedByteArray()     # per tile: 1 = low ground
 var _edge := PackedByteArray()    # per tile: 1 = high ground next to it
 var _fork := PackedByteArray()    # per tile: 1 = troops may change route here
+var _sides: Array = []            # per route and direction: S of road to the left and right of each tile (_lane)
 var _on: Array = []               # per route: 1 = the tile belongs to it
 var _flow: Array = []             # per route: [troop directions, orc directions] per tile
 var _paths := {}                  # goal tile -> steps to it from every low tile (_path_to)
@@ -296,6 +306,12 @@ func _build_layout() -> void:
 	for i in n:
 		_links.append(PackedInt32Array(_steps_from(i, wi) if _low[i] == 1 else []))
 	_on = on
+	_sides.clear()
+	for k in routes.size() * 2:
+		var none := PackedVector2Array()
+		none.resize(n)
+		none.fill(Vector2(-1.0, -1.0))
+		_sides.append(none)
 	_flow.clear()
 	for k in routes.size():
 		var g: Array = layout.gates[int(routes[k].gate)]
@@ -502,8 +518,75 @@ func _advance(u: Dictionary, dt: float) -> void:
 		# shoved onto high ground (a crowd above the gate): step back toward its gate
 		var g: Array = layout.gates[int(routes[u.route].gate)]
 		v = Vector2(float(g[0]) - u.x, -float(u.team)).normalized()
+	elif mode != "castle":
+		v = _lane(u, v)
+	_go(u, v, d)
+
+
+## The way v of the road, bent toward the unit's own lane: each one keeps its share of the road's width
+## at that place, so an army fills it instead of walking behind each other along the shortest line.
+func _lane(u: Dictionary, v: Vector2) -> Vector2:
+	v = v.normalized()
+	var side := v.orthogonal()
+	var known: PackedVector2Array = _sides[int(u.route) * 2 + (0 if u.team > 0 else 1)]
+	var i := _tile(u.x, u.y)
+	var at := Vector2(i % int(W) + 0.5, i / int(W) + 0.5)
+	if known[i].x < 0.0:
+		var free := Vector2.ZERO
+		for k in 2:
+			var way := side * (-1.0 if k == 0 else 1.0)
+			var far := 0.0
+			while far < LANE_LOOK and not is_high(at.x + way.x * (far + 0.5), at.y + way.y * (far + 0.5)):
+				far += 0.5
+			free[k] = far
+		known[i] = free
+		_sides[int(u.route) * 2 + (0 if u.team > 0 else 1)] = known
+	var here := (Vector2(u.x, u.y) - at).dot(side)
+	var f := LANE_EDGE + (1.0 - 2.0 * LANE_EDGE) * fposmod(u.id * 0.618034, 1.0)
+	return (v + side * clampf((lerpf(-known[i].x, known[i].y, f) - here) * 0.5, -0.8, 0.8)).normalized()
+
+
+## One step of d S in the direction v. Who gets nowhere because its own side stands in the way walks
+## around it on the emptier side, or waits when there is no room.
+func _go(u: Dictionary, v: Vector2, d: float) -> void:
+	if not u.hero and u.has("vx"):
+		var dt: float = d / maxf(0.01, u.spd)
+		if float(u.get("wait_t", 0.0)) > 0.0:
+			u.wait_t -= dt
+			return
+		if float(u.get("dodge_t", 0.0)) > 0.0:
+			u.dodge_t -= dt
+			v = (v * 0.35 + v.orthogonal() * float(u.dodge)).normalized()
+		elif u.vx * v.x + u.vy * v.y > 0.35 * u.spd * (1.0 - u.slow):
+			u.stuck = 0.0
+		else:
+			u.stuck = float(u.get("stuck", 0.0)) + dt
+			if u.stuck > STUCK:
+				u.stuck = 0.0
+				var left := _room(u, v, -1.0)
+				var right := _room(u, v, 1.0)
+				if mini(left, right) > 1:
+					u.wait_t = QUEUE
+				else:
+					u.dodge = -1.0 if left < right or (left == right and int(u.id) % 2 == 0) else 1.0
+					u.dodge_t = DODGE
 	u.x += v.x * d
 	u.y += v.y * d
+
+
+## How many of its own side stand beside u, to the left (-1) or right (1) of its way v. 99 = a wall.
+func _room(u: Dictionary, v: Vector2, side: float) -> int:
+	var p := Vector2(u.x, u.y) + v.orthogonal() * side * 1.1 + v * 0.4
+	if camp.is_empty() and p.y >= 0.0 and is_high(p.x, p.y):
+		return 99
+	var n := 0
+	var own: Dictionary = _of_team[1 if u.team > 0 else 0]
+	for i in range(int(floor((p.x - 0.8) / CELL)), int(floor((p.x + 0.8) / CELL)) + 1):
+		for j in range(int(floor((p.y - 0.8) / CELL)), int(floor((p.y + 0.8) / CELL)) + 1):
+			for o in own.get(Vector2i(i, j), []):
+				if absf(o.x - p.x) + absf(o.y - p.y) < 0.9 and not is_same(o, u):
+					n += 1
+	return n
 
 
 func row(y: float) -> Array:
@@ -914,7 +997,7 @@ func _make_unit(def: Dictionary, team: int, x: float, y: float, mult: float) -> 
 		"cd": float(def.cd), "t": _rng.randf() * float(def.cd),
 		"spd": float(def.speed) * float(field.get("walk", 1.0)), "r": float(def.r), "range": float(def.range),
 		"hero": false, "tg": null, "haste": 0.0, "slow": 0.0, "shield": 0.0, "area": 0.0,
-		"route": 0, "think": 0.0,
+		"route": 0, "think": 0.0, "s": Art.body(str(def.id)) * SPACE,
 	}
 
 
@@ -1671,6 +1754,8 @@ func _seek(u: Dictionary, dt: float) -> bool:
 		return false
 	var spd: float = dt * (1.0 - float(u.slow))
 	if _way_open(u, o, dt):
+		if not routes.is_empty() and o.y <= u.y and Vector2(o.x - u.x, o.y - u.y).length() > LANE_FAR:
+			return false  # still far ahead: along the road, each in its lane
 		_walk_to(u, o.x, o.y, spd)
 		return true
 	if routes.is_empty():
@@ -1863,7 +1948,11 @@ func _walk_to(u: Dictionary, x: float, y: float, dt: float) -> void:
 	var d := Vector2(x - u.x, y - u.y)
 	if d.length() < 0.2:
 		return
-	var v := d.normalized() * minf(d.length(), u.spd * dt)
+	var far := d.length()
+	if far > 1.0 and not u.hero:
+		_go(u, d / far, u.spd * dt)
+		return
+	var v := d / far * minf(far, u.spd * dt)
 	u.x += v.x
 	u.y += v.y
 
@@ -2037,11 +2126,13 @@ func _separate() -> void:
 	var x := PackedFloat32Array()
 	var y := PackedFloat32Array()
 	var r := PackedFloat32Array()
+	var s := PackedFloat32Array()    # room it takes among its own side
 	var m := PackedFloat32Array()
 	var side := PackedInt32Array()   # 2 = the player's, +1 = a hero
 	x.resize(n)
 	y.resize(n)
 	r.resize(n)
+	s.resize(n)
 	m.resize(n)
 	side.resize(n)
 	var cw := int(W / CELL) + 4
@@ -2053,6 +2144,7 @@ func _separate() -> void:
 		x[i] = u.x
 		y[i] = u.y
 		r[i] = u.r
+		s[i] = u.r * 0.7 if u.hero else u.s
 		m[i] = _mass(u)
 		side[i] = (2 if u.team > 0 else 0) + (1 if u.hero else 0)
 		cells[clampi(int((u.y + 4.0) / CELL), 0, ch - 1) * cw + clampi(int((u.x + 3.0) / CELL), 0, cw - 1)].append(i)
@@ -2076,13 +2168,14 @@ func _separate() -> void:
 			var xi := x[i]
 			var yi := y[i]
 			var ri := r[i]
+			var sp := s[i]
 			var si := side[i]
 			for b in range(a + 1, near.size()):
 				var o := near[b]
 				var dx := x[o] - xi
 				var dy := y[o] - yi
 				var same := (si ^ side[o]) < 2
-				var full := (ri + r[o]) * (0.7 if same else 1.0)
+				var full := sp + s[o] if same else ri + r[o]
 				var d2 := dx * dx + dy * dy
 				if d2 >= full * full:
 					continue
@@ -2104,6 +2197,10 @@ func _separate() -> void:
 			y[i] = yi
 	for i in n:
 		var u: Dictionary = units[i]
+		var moved := Vector2(x[i] - u.x, y[i] - u.y).length()
+		if moved > PUSH:
+			x[i] = u.x + (x[i] - u.x) * PUSH / moved
+			y[i] = u.y + (y[i] - u.y) * PUSH / moved
 		if u.tg == null and u.has("px"):
 			# who walks up to a crowd that holds its ground stops there, instead of bouncing back each step
 			var gx: float = u.x - u.px
