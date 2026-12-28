@@ -204,7 +204,7 @@ func pack(o: Dictionary) -> void:
 	var c := {"look": o.look, "name": o.name, "tiles": _plain(o.gets)}
 	if o.unit == "":
 		c.icon = "sigil"
-		c.line = m.tr("Your Hero Sigils are here!")
+		c.line = m.tr("Your Sigils are here!")
 		sigil_lag = int(o.get("sigils", 0))
 		_show(c, _sigils_fly)
 	else:
