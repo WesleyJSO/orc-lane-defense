@@ -6754,5 +6754,26 @@
   "ja": "ダイヤで新しい部隊・英雄・塔を解放できます。マップ10、20、30…に勝つと手に入ります。",
   "ko": "다이아로 새 부대, 영웅, 타워를 해금합니다. 맵 10, 20, 30...에서 승리하면 얻습니다.",
   "zh_TW": "鑽石可解鎖新部隊、英雄和塔。贏得地圖10、20、30…即可獲得。"
+ },
+ "Only in the first %d hours of the event.": {
+  "pt": "Só nas primeiras %d horas do evento.",
+  "es": "Solo en las primeras %d horas del evento.",
+  "ja": "イベント開始から%d時間限定。",
+  "ko": "이벤트 시작 후 %d시간 동안만.",
+  "zh_TW": "僅限活動開始後 %d 小時內。"
+ },
+ "End of the promotion": {
+  "pt": "Fim da promoção",
+  "es": "Fin de la promoción",
+  "ja": "プロモーション終了まで",
+  "ko": "프로모션 종료",
+  "zh_TW": "促銷結束"
+ },
+ "After that the normal price is back.": {
+  "pt": "Depois disso volta o preço normal.",
+  "es": "Después vuelve el precio normal.",
+  "ja": "その後は通常価格に戻ります。",
+  "ko": "그 후에는 정상 가격으로 돌아갑니다.",
+  "zh_TW": "之後恢復原價。"
  }
 }

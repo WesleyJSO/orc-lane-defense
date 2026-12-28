@@ -249,6 +249,8 @@ func _ready() -> void:
 	main._on_map_ended(false)
 	await _shot("defeat")
 	main._close_popup()
+	Game.map = 30
+	await _shot("map_with_diamond")
 	# win bands; the map's end starts the next battle 1.2 s later, so wait before going on
 	for k in [["map_cleared", 27], ["level_up", 30]]:
 		Game.map = k[1]
@@ -430,6 +432,8 @@ func _ready() -> void:
 			Events.st.best = 1200
 			Events.st.best_rate = 11.0
 			main.event_ui.tab = "shop"
+			var start_was: float = Events.st.start
+			Events.st.start = Events.now() - 5.0 * 3600.0   # the promotion of the x2 is on
 			main.event_ui.refresh()
 			await _shot("event_shop")
 			for k in [["event_shop_2", 430], ["event_shop_time", 870], ["event_shop_3", 5000]]:
@@ -440,6 +444,10 @@ func _ready() -> void:
 					main.event_ui._offer_card(it)
 					await _shot("event_offer_" + str(it.id))
 					main._close_popup()
+			Events.st.start = start_was - 86400.0
+			main.event_ui.scroll.scroll_vertical = 0
+			main.event_ui.refresh()
+			await _shot("event_shop_no_promo")
 			main.event_ui._away_popup(76500.0)
 			await _shot("event_welcome_back")
 			main._close_popup()
@@ -454,6 +462,7 @@ func _ready() -> void:
 					main.event_ui._offer_card(it)
 					await _shot("event_offer_replace")
 					main._close_popup()
+			Events.st.start = start_was
 			Events.st.bought["ev_x3"] = 1
 			main.event_ui.refresh()
 			await _shot("event_shop_x3")

@@ -864,22 +864,33 @@ func ads_left(it: Dictionary) -> int:
 	return int(it.day_limit) - int(st.ads)
 
 
-## One-time promotion: the first purchase of an offer with first_usd costs that, once per player
-## (Wesley, 2026-12-24). The real store needs its own product for it.
+## Promotion: the first purchase of an offer with first_usd costs that, once per player and only in the
+## first hours of the event (Wesley, 2026-12-28). The real store needs its own product for it.
 func promo(it: Dictionary) -> bool:
-	return it.has("first_usd") and not Game.bought_once.has(str(it.id) + "_first")
+	return it.has("first_usd") and not Game.bought_once.has(str(it.id) + "_first") and promo_left(it) > 0.0
 
 
-## The smaller offer of this event that makes this one cheaper, {} = none. Never on top of the promotion.
+func promo_left(it: Dictionary) -> float:
+	return maxf(0.0, float(st.start) + float(it.first_hours) * 3600.0 - now())
+
+
+## The smaller offer of this event that makes this one cheaper, {} = none.
 func upgrade_from(it: Dictionary) -> Dictionary:
 	var own := top_offer()
-	return own if not own.is_empty() and not promo(it) and it.get("from_usd", {}).has(str(own.id)) else {}
+	if own.is_empty() or promo(it) or not it.has("gold_x") or float(it.usd) <= float(own.usd) or _credit(own) <= 0.0:
+		return {}
+	return own
+
+
+## What an offer already bought takes off a bigger one: a part of what was paid, nothing after the promotion.
+func _credit(own: Dictionary) -> float:
+	return float(st.get("paid", {}).get(str(own.id), own.usd)) * float(own.get("credit", 0.0))
 
 
 func price(it: Dictionary) -> float:
 	var own := upgrade_from(it)
 	if not own.is_empty():
-		return float(it.from_usd[str(own.id)])
+		return snappedf(roundf(float(it.usd) - _credit(own) - 0.99) + 0.99, 0.01)
 	return float(it.first_usd if promo(it) else it.get("usd", 0.0))
 
 
@@ -912,6 +923,10 @@ func buy(it: Dictionary) -> bool:
 	if it.has("cost_diamonds"):
 		Game.diamonds -= int(it.cost_diamonds)
 	Game.record_spend(price(it))
+	if it.has("gold_x"):   # for the discount on a bigger offer
+		if not st.has("paid"):
+			st.paid = {}
+		st.paid[it.id] = 0.0 if promo(it) else price(it)
 	if promo(it):
 		Game.bought_once.append(str(it.id) + "_first")
 	var sigils_before := offer_x("sigil_x")

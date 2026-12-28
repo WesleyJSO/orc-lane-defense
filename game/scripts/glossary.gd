@@ -174,6 +174,7 @@ func places() -> Dictionary:
 		"ends_event": [tr("End of the event"), tr("How long until the event ends.")],
 		"hunt_clock": [tr("Time for the boss"), tr("Beat the boss before it gets to zero.")],
 		"ends_offer": [tr("End of the offer"), tr("After that this offer leaves the shop.")],
+		"ends_promo": [tr("End of the promotion"), tr("After that the normal price is back.")],
 		"ends_season": [tr("End of the season"), tr("Take your rewards before then.")],
 		"boost_left": [tr("Gold x2 is on"), tr("How long until the bonus ends.")],
 		"hunt_more_time": [tr("Time"), tr("More seconds to beat each boss.")],
