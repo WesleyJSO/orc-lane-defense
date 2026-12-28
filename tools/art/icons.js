@@ -67,6 +67,7 @@ const board=B(R(7,6,34,39,4),'bone')+B(R(16,2,16,9,3),'wood',{li:1,sh:1.500})+L(
 const bubbleDots=bubble+F(O(14,20,3)+O(24,20,3)+O(34,20,3),'ink');
 const stall=B('M7 21h34v23H7z','bone')+B('M12 28h11v16H12z','wood',{li:1,sh:1.500})+B(R(27,28,10,8,1),'ice',{li:1,sh:1})+B('M7 4h34l4 15c0 7-9 7-10.500 1-1 6-9.500 6-10.500 0-1 6-9.500 6-10.500 0C12 26 3 26 3 19z','red')+F('M15 5.500h6l-2 14c-1 3-6 3-6.500 0zM27 5.500h6l2.500 14c-1 3-6 3-6.500 0z','bone')+L('M7 4h34l4 15c0 7-9 7-10.500 1-1 6-9.500 6-10.500 0-1 6-9.500 6-10.500 0C12 26 3 26 3 19z','ink',3);
 const calendar=B(R(4,8,40,36,4),'bone')+B('M8 8h32a4 4 0 0 1 4 4v7H4v-7a4 4 0 0 1 4-4z','red')+T('M14 4v7M34 4v7','steel',2.600);
+const flagGift=T('M9 45V4','wood',3.4)+B('M11 4c9-4 17 5 31 0v22c-14 5-22-4-31 0z','ember')+at(gift,17.5,17.5,.64);   // reach the level, get the prize
 const steps=B('M4 44V34h11v-9h11v-9h18v28z','steel')+L('M15 34h29M26 25h18','ink',1.900)+T('M34 16V3','wood',2)+B('M35 2l10 4-10 4.500z','ember',{li:.8,sh:1});
 const sack=(k=1)=>B('M17 13C6 21 3 28 4 36c1 7 7 8 20 8s19-1 20-8c1-8-2-15-13-23z','wood')+B('M14 3l10 4 10-4-3 11H17z','wood')+L('M16 14h16','gold',3.500);
 const arrowsOut=T('M12 24h24','ember',4)+B('M15 14L4.500 24 15 34zM33 14l10.500 10L33 34z','ember',{li:1,sh:1.500});
@@ -97,7 +98,7 @@ const IC={
  offer:['Special offer','<g transform="rotate(-8 24 24)">'+B('M4 23L22 5h20v20L24 43z','red')+B(O(35,12,3),'bone',{li:0,sh:0})+L('M21.500 18.500v14M14.500 25.500h14','bone',5)+'</g>','A pack for real money. A new one comes every 2 days.'],
  boost:['Gold x2',at(coin,2,-2,.84)+at(x2,7,8,.88,2.900),'Doubles all gold for 1 hour.'],
  castle:['Castle event',castle,'The castle event.'],
- activities:['Event activities',steps,'Rewards for reaching levels in the event.'],
+ activities:['Event activities',flagGift,'Rewards for reaching levels in the event.'],
  chat:['Chat',bubbleDots,'Talk to other players.'],
  back:['Back',B('M22 5L3 24l19 19V32h23V16H22z','bone'),'Goes to the screen before.'],
  close:['Close',B(P([[19,3],[29,3],[29,19],[45,19],[45,29],[29,29],[29,45],[19,45],[19,29],[3,29],[3,19],[19,19]],45),'bone'),'Closes the popup.']},
