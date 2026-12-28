@@ -4,8 +4,8 @@ extends Node
 ##   xvfb-run -a -s "-screen 0 1440x3120x24" godot --path game --audio-driver Dummy --resolution 1440x3120 res://tools/event_posters.tscn
 
 const SIZE := Vector2i(963, 495)   # 642 x 330 in the pop-up, at 1.5x for sharp phones
-## left, top and width of the part shown, in the 720-wide layout of the event screen
-const CROP := {"hunt": [110.0, 192.0, 500.0], "horde": [110.0, 300.0, 500.0], "siege": [110.0, 628.0, 500.0]}
+## the part shown: its middle (S on the field) and its width in the 720-wide layout of the event screen
+const CROP := {"hunt": [9.0, 10.6, 560.0], "horde": [16.0, 21.4, 680.0], "siege": [9.0, 26.0, 560.0]}
 const UNITS := {"hunt": [0, 0], "horde": [5, 2], "siege": [3, 0]}   # towers, heroes
 const TOWERS := ["spike", "arrow", "catapult", "ballista", "cannon"]
 
@@ -16,6 +16,7 @@ func _ready() -> void:
 	Events.online = false
 	Chat.online = false
 	Game.reset()
+	Game.debug_lines = false   # no reach circles, no lines to the targets
 	Game.prestige_told = true
 	Game.consent = 0
 	Game.tutorial_step = 9
@@ -33,6 +34,8 @@ func _ready() -> void:
 		_hide_controls()
 		await _frames(1)
 		main.event_ui.view._reach_at.clear()   # no reach circles of the new towers
+		if ty == "horde":   # the battle ran on during these frames: the ring just past the towers
+			Events.sim.camp.ring = 8.2
 		await _frames(1)
 		await RenderingServer.frame_post_draw
 		_save(ty)
@@ -63,7 +66,7 @@ func _fight(ty: String) -> void:
 			Events.buy_fire("fire_reach")
 	Events._start_sim()
 	if ty == "siege":   # orcs too strong for these towers crowd the gate
-		Events.sim.start_castle(Events.sim.cc, 5)
+		Events.sim.start_castle(Events.sim.cc, 9)
 		for i in 600:
 			Events.castle_step(0.05)
 			if Events.sim.gate_hp < Events.sim.gate_max * 0.35:
@@ -77,14 +80,14 @@ func _fight(ty: String) -> void:
 		s.camp.charge = 1.0
 		for i in 90:
 			Events.castle_step(0.03)
-			if s.camp.ring > 4.0:
+			if s.camp.ring > 9.0:
 				break
 
 
 ## Only the field stays.
 func _hide_controls() -> void:
 	var ui: EventUI = main.event_ui
-	for c in ui.chips + [ui.plate, ui.acts_btn, ui.title_lbl, ui.time_lbl]:
+	for c in ui.chips + [ui.back_btn, ui.chat, ui.plate, ui.acts_btn, ui.title_lbl, ui.time_lbl]:
 		c.modulate.a = 0.0
 
 
@@ -93,7 +96,11 @@ func _save(ty: String) -> void:
 	var k := img.get_width() / 720.0
 	var c: Array = CROP[ty]
 	var h: float = float(c[2]) * SIZE.y / SIZE.x
-	img = img.get_region(Rect2i(Vector2i(Vector2(c[0], c[1]) * k), Vector2i(Vector2(c[2], h) * k)))
+	var view: Control = main.event_ui.view
+	var at: Vector2 = (view.global_position - main.global_position + view.to_screen(c[0], c[1])) - Vector2(c[2], h) / 2.0
+	if OS.get_cmdline_user_args().has("full"):   # the whole screen too, to choose the part
+		img.save_png("user://full_%s.png" % ty)
+	img = img.get_region(Rect2i(Vector2i(at * k), Vector2i(Vector2(c[2], h) * k)))
 	img.resize(SIZE.x, SIZE.y, Image.INTERPOLATE_LANCZOS)
 	img.convert(Image.FORMAT_RGB8)
 	img.save_webp("res://art/poster_%s.webp" % ty, true, 0.85)
