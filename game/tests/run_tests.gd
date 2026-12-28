@@ -417,7 +417,7 @@ func test_event_stars(B: Dictionary) -> void:
 			while t < 120.0 and not used.has_all((s.tower_defs + s.heroes).map(func(d): return d.id)) and s.state == "running":
 				s.gate_hp = s.gate_max
 				for u in s.units:
-					if u.team > 0:
+					if u.team > 0 and t < 60.0:   # then they fall and the orcs reach the last towers
 						u.hp = u.maxhp
 				s.step(0.05)
 				t += 0.05
