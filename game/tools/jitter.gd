@@ -1,11 +1,12 @@
 extends SceneTree
 ## Finds units that tremble: they turn around again and again within a second and get nowhere.
 ##   godot --headless --script res://tools/jitter.gd -- [main|siege|horde|all] [seeds]
-## One line per battle: % of the time that troops, heroes and orcs tremble, apart for units that fight
+## One line per battle: seconds that troops, heroes and orcs tremble / tremble hard, of all, apart for units that fight
 ## (an enemy in reach) and units on the move, and the worst spots with an example.
 
 const WINDOW := 30       # steps (1 s)
 const TURNS := 4         # turns back within a window ...
+const STRONG := 8        # turns back of the ones that catch the eye
 const FAR := 0.8         # ... that end less than this many S away: trembling
 const MIN_V := 0.4       # S per s: slower is standing still
 
@@ -24,7 +25,7 @@ func _init() -> void:
 					_main(1 if m == 21 else m, lv, sd)
 		for type in ["siege", "horde"]:
 			if what in [type, "all"]:
-				for power in [0.15, 0.6]:
+				for power in [0.01, 0.15, 0.6]:
 					_event(type, power, sd)
 	quit()
 
@@ -66,6 +67,7 @@ func _def(all: Array, id: String) -> Dictionary:
 func _watch(s: BattleSim, title: String, sd: int) -> void:
 	var seen := {}     # unit id -> {n, turns, x, y, vx, vy, fight}
 	var bad := {}      # kind -> windows that tremble
+	var hard := {}     # kind -> windows that tremble hard
 	var all := {}
 	var where := {}    # kind and tile -> windows
 	var sample := {}
@@ -94,6 +96,8 @@ func _watch(s: BattleSim, title: String, sd: int) -> void:
 			all[kind] = int(all.get(kind, 0)) + 1
 			if int(w.turns) >= TURNS and Vector2(u.x - float(w.x), u.y - float(w.y)).length() < FAR:
 				bad[kind] = int(bad.get(kind, 0)) + 1
+				if int(w.turns) >= STRONG:
+					hard[kind] = int(hard.get(kind, 0)) + 1
 				if not kind.ends_with("+"):
 					var spot := "%s@%d,%d" % [kind, int(u.x / 2.0) * 2, int(u.y / 2.0) * 2]
 					where[spot] = int(where.get(spot, 0)) + 1
@@ -107,7 +111,7 @@ func _watch(s: BattleSim, title: String, sd: int) -> void:
 	var parts: Array = []
 	for k in ["troop", "troop+", "hero", "hero+", "orc", "orc+"]:
 		if all.has(k):
-			parts.append("%s %.1f%% of %d" % [k, 100.0 * int(bad.get(k, 0)) / int(all[k]), all[k]])
+			parts.append("%s %d/%d of %d" % [k, int(bad.get(k, 0)), int(hard.get(k, 0)), all[k]])
 	var top := where.keys()
 	top.sort_custom(func(a, b): return where[a] > where[b])
 	print("JITTER %s s%d %s %.0fs k%d | %s | %s" % [title, sd, s.state, t, s.kills, ", ".join(parts),

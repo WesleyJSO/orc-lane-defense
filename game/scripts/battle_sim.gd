@@ -15,6 +15,7 @@ const BACK := 1.0           # S an orc behind a wall must be past a unit before 
 const HOME_GAP := 2.2       # S between the places where the event heroes wait
 const TOWER_EDGE := 1.2     # S at most between a tower's foot and the road, so that its reach covers the road
 const TOWER_TRIES := 20     # spots compared for a tower with an aura
+const TURN_WAIT := 0.4      # s an event hero stands before it turns around for another orc or goes home
 const LEAP := 1.5           # S in one step: a jump, not a walk (no places in between are shown)
 
 var B: Dictionary            # balance.json
@@ -1516,6 +1517,8 @@ func _chase(u: Dictionary, dt: float) -> bool:
 					bd = d
 					o = e
 		u.prey = o
+	if _turns(u, o, float(u.get("home_x", u.x)), float(cc.get("hero_row", u.y)), dt):
+		return true
 	if o == null:
 		return false
 	if _way_free(u, o):
@@ -1530,6 +1533,26 @@ func _chase(u: Dictionary, dt: float) -> bool:
 	else:
 		_walk_to(u, _lane_x(u, u.y + 1.0), u.y + 1.0, dt)
 	return true
+
+
+## Event heroes: the towers often kill the orc a hero goes for, and the next one is on the other side.
+## Before it turns around, for that one or back to its place at (hx, hy), it stands for a moment;
+## without that it trembled on the spot. True while it stands. Drawn-out walks one way go on.
+func _turns(u: Dictionary, o: Variant, hx: float, hy: float, dt: float) -> bool:
+	u.hold = maxf(0.0, float(u.get("hold", 0.0)) - dt)
+	var way := Vector2(hx - u.x, hy - u.y) if o == null else Vector2(o.x - u.x, o.y - u.y)
+	if way.length() < 0.2:
+		return false
+	way = way.normalized()
+	var old: Vector2 = u.get("way_dir", Vector2.ZERO)
+	if old.dot(way) < 0.0 and u.hold <= 0.0:
+		u.hold = TURN_WAIT
+		u.way_dir = Vector2.ZERO
+		return true
+	if u.hold > 0.0:
+		return true
+	u.way_dir = way
+	return false
 
 
 ## One attack of a unit. charge: the first one hits that many times harder.

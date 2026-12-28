@@ -3,7 +3,7 @@
 name: main-sim
 on:
   push:
-    branches: ["claude/**"]
+    branches: [claude/project-thread-ad5lza]   # only here: a new branch would start them all
     paths: [game/tools/sim.gd, .github/workflows/main-sim.yml]
   workflow_dispatch:
 permissions:
