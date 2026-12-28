@@ -29,7 +29,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 > /dev/null
           G=~/godot-editor/godot
           $G --headless --path game --import > /dev/null 2>&1 || true
-          timeout 500 xvfb-run -a -s "-screen 0 1440x3120x24" $G --path game --audio-driver Dummy --resolution 1440x3120 res://tools/event_posters.tscn -- full
+          timeout 500 xvfb-run -a -s "-screen 0 1440x3120x24" $G --path game --fixed-fps 25 --audio-driver Dummy --resolution 1440x3120 res://tools/event_posters.tscn -- full
           cp game/art/poster_*.webp out/; find ~/.local/share/godot -name "full_*.png" -exec cp {} out/ \;
       - if: always()
         run: |
