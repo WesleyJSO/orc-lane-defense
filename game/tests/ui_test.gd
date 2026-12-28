@@ -244,8 +244,12 @@ func _ready() -> void:
 	var bonus_before := Game.owned_bonus()
 	var warden: Dictionary = Game.hero_def("warden")
 	ok(not warden.is_empty() and Game.is_hero(warden) and not Game.owns(warden), "Warden is a hero, locked")
-	ok(not Game.unlock_warden(), "Warden needs 10 Sigils")
-	Game.sigils = 10
+	Game.sigils = 39
+	main._squad_popup(warden)
+	ok(_buttons(main.popup).any(func(b): return b.disabled and b.find_children("*", "Label", true, false).any(func(l): return l.text == "40")), "the Warden's button is off with 39 Sigils and says 40")
+	main._close_popup()
+	ok(not Game.unlock_warden() and Game.sigils == 39, "Warden needs 40 Sigils")
+	Game.sigils = 40
 	ok(Game.buy_squad(warden) and Game.owns(warden) and Game.sigils == 0, "Warden unlocked with Sigils, not diamonds")
 	ok(Game.owned_bonus() > bonus_before, "owning a hero raises the owned bonus")
 	ok(Game.heroes_in_battle().size() == 4 and not Game.toggle_select(warden), "Warden takes a 4th spot")

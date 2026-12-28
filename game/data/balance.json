@@ -1488,7 +1488,7 @@
   "tier_mult": [1, 1.5, 2],
   "owned_base": 0.05,
   "owned_per_star": 0.09,
-  "warden_sigils": 10,
+  "warden_sigils": 40,
   "warden": {"id": "warden", "name": "Warden", "role": "s", "tier": 3, "h": 2.0, "r": 0.75, "range": 4, "speed": 1.6, "hp": 80, "atk": 0, "cd": 1.5, "share": 0.0, "hp_share": 0.08, "cost": 0, "respawn": 15, "heal": 0.03, "event": true},
   "powers": {
    "captain": {"cd": 8, "stun": 1.0, "radius": 1.5, "radius3": 3.0, "buff": 0.2, "buff_t": 5, "p2": {"k": "hp", "v": 0.25}, "p4": {"k": "cdr", "v": 0.25}},

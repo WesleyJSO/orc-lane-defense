@@ -4151,12 +4151,12 @@
   "ko": "이 상품은 종료되었습니다.",
   "zh_TW": "此優惠已結束。"
  },
- "Sigils come from event ranks, event activities and the Hero Pass. The Warden takes a 4th hero spot.": {
-  "pt": "Sigilos vêm das posições e atividades dos eventos e do Passe de Herói. O Guardião ocupa uma 4ª vaga de herói.",
-  "es": "Los Sellos vienen de los puestos y actividades de los eventos y del Pase de Héroe. El Guardián ocupa un 4.º puesto de héroe.",
-  "ja": "紋章はイベントの順位とイベント活動、ヒーローパスで手に入る。守護者は4人目の英雄枠に入る。",
-  "ko": "인장은 이벤트 순위와 이벤트 활동, 영웅 패스에서 얻습니다. 수호자는 4번째 영웅 자리를 차지합니다.",
-  "zh_TW": "紋章來自活動排名、活動任務與英雄通行證。守護者佔用第 4 個英雄位置。"
+ "Sigils come from events, the Hero Pass and offers. The Warden takes a 4th hero spot.": {
+  "pt": "Sigilos vêm dos eventos, do Passe de Herói e das ofertas. O Guardião ocupa uma 4ª vaga de herói.",
+  "es": "Los Sellos vienen de los eventos, el Pase de Héroe y las ofertas. El Guardián ocupa un 4.º puesto de héroe.",
+  "ja": "紋章はイベント、ヒーローパス、オファーで手に入る。守護者は4人目の英雄枠に入る。",
+  "ko": "인장은 이벤트, 영웅 패스, 특가 상품에서 얻습니다. 수호자는 4번째 영웅 자리를 차지합니다.",
+  "zh_TW": "紋章來自活動、英雄通行證與優惠。守護者佔用第 4 個英雄位置。"
  },
  "Double gold: you removed the ads": {
   "pt": "Ouro em dobro: você removeu os anúncios",
