@@ -6111,12 +6111,19 @@
   "ko": "표시된 시간 동안 이벤트 전투가 %d배 빨라집니다.",
   "zh_TW": "在顯示的時間內，活動戰鬥以 %d 倍速進行。"
  },
- "All event gold counts x%d for the time shown.": {
-  "pt": "Todo o ouro do evento vale x%d pelo tempo mostrado.",
-  "es": "Todo el oro del evento vale x%d durante el tiempo indicado.",
-  "ja": "表示時間の間、イベントのゴールドが%d倍になります。",
-  "ko": "표시된 시간 동안 이벤트 골드가 %d배가 됩니다.",
-  "zh_TW": "在顯示的時間內，活動金幣變為 %d 倍。"
+ "Battle gold": {
+  "pt": "Ouro das batalhas",
+  "es": "Oro de las batallas",
+  "ja": "戦闘のゴールド",
+  "ko": "전투 골드",
+  "zh_TW": "戰鬥金幣"
+ },
+ "Gold from the event battles counts x%d for the time shown.": {
+  "pt": "O ouro das batalhas do evento vale x%d pelo tempo mostrado.",
+  "es": "El oro de las batallas del evento vale x%d durante el tiempo indicado.",
+  "ja": "表示時間の間、イベントの戦闘で得るゴールドが%d倍になります。",
+  "ko": "표시된 시간 동안 이벤트 전투에서 얻는 골드가 %d배가 됩니다.",
+  "zh_TW": "在顯示的時間內，活動戰鬥獲得的金幣變為 %d 倍。"
  },
  "Each Prestige in this event gives x%d Crests.": {
   "pt": "Cada Prestígio neste evento dá x%d Brasões.",

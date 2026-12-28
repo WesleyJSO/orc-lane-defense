@@ -1510,7 +1510,7 @@ func _build_shop() -> void:
 		var secs := int(it.drums_s if drums else it.boost_s)
 		var time := _shop_tile(bg_, ["attackspeed" if drums else "gold", "x%d" % x], "timer",
 			[tr("Speed x%d") % x, tr("The event battle runs x%d as fast for the time shown.") % x] if drums
-			else ["%s x%d" % [tr("Event gold"), x], tr("All event gold counts x%d for the time shown.") % x], b)
+			else ["%s x%d" % [tr("Battle gold"), x], tr("Gold from the event battles counts x%d for the time shown.") % x], b)
 		b.pressed.connect(func():
 			if Events.drums_full(it):
 				_toast(tr("Boost is already at the maximum"))
