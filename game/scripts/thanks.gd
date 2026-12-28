@@ -3,15 +3,12 @@ extends RefCounted
 ## What happens after a real-money purchase (approved by Wesley, 2026-12-27): the card "It's yours!"
 ## (thanks_card.gd), and once it is closed the screen reacts at the place of what was bought. Called
 ## after the item was given, only for a purchase made now: never for purchases restored on another phone.
-## The screens ask here for the few things that wait for the card (`gem_lag`, `hold_x`...).
-
-const LAND := 0.6              # s a flying icon needs
+## Diamonds, Sigils and the like fly to their counters once the card is closed (counters.gd). The screens
+## ask here for the few other things that wait for the card (`hold_x`...).
 
 var m: Control                 # main.gd
 var card: ThanksCard = null
-var gem_lag := 0               # bought diamonds that have not flown into the counter yet
-var sigil_lag := 0
-var event_gold_lag := 0.0
+var event_gold_lag := 0.0      # gold of a time skip that has not landed in the counter yet
 var hold_x := false            # the event's counters turn golden when the xN lands on them
 var hold_banner := false       # the ad banner stays until it dissolves
 var new_tab := ""              # tab with something new: lit until it is opened
@@ -31,6 +28,7 @@ func _show(o: Dictionary, after: Callable) -> void:
 	card.done = func():
 		told[0] = true
 		m._close_popup()
+		m.counters.aim(_center())
 		if after.is_valid():
 			after.call()
 	card.tree_exiting.connect(func():
@@ -39,8 +37,6 @@ func _show(o: Dictionary, after: Callable) -> void:
 
 
 func _release() -> void:
-	gem_lag = 0
-	sigil_lag = 0
 	event_gold_lag = 0.0
 	hold_x = false
 	hold_banner = false
@@ -100,27 +96,17 @@ func item(it: Dictionary) -> void:
 		_show(o, _boost_on)
 	else:
 		o.line = m.tr("Your diamonds are here!")
-		gem_lag = int(it.diamonds)
-		_show(o, _gems_fly)
+		_show(o, Callable())
 
 
-func _gems_fly() -> void:
-	var fx := _fx()
-	var to := _coin(m.gem_lbl.get_parent().get_parent())
-	fx.fly(0.05, "diamond", 22, 64.0, _center(), to)
-	fx.burst(0.05 + LAND, to, 14, 150.0, 0.9, [Color("ffd0d6"), Color("ff8a9a"), Color.WHITE])
-	fx.frame(0.05 + LAND, _rect(m.gem_lbl.get_parent().get_parent()), 1.7)
-	_count_up(fx, 0.05 + LAND, "gem_lag")
-
-
-## A counter goes up while the icons land in it.
-func _count_up(fx: Sparkle, t0: float, lag: String) -> void:
+## The gold counter goes up while the coins fall.
+func _count_up(fx: Sparkle, t0: float) -> void:
 	fx.at(t0, func():
 		if not m.is_inside_tree():
-			set(lag, 0)
+			event_gold_lag = 0.0
 			return
 		var tw := m.create_tween()
-		tw.tween_method(func(v: float): set(lag, v if lag == "event_gold_lag" else int(v)), float(get(lag)), 0.0, 1.0))
+		tw.tween_method(func(v: float): event_gold_lag = v, event_gold_lag, 0.0, 1.0))
 
 
 func _boost_on() -> void:
@@ -205,22 +191,11 @@ func pack(o: Dictionary) -> void:
 	if o.unit == "":
 		c.icon = "sigil"
 		c.line = m.tr("Your Sigils are here!")
-		sigil_lag = int(o.get("sigils", 0))
-		_show(c, _sigils_fly)
+		_show(c, light_tab.bind("heroes", false))
 	else:
 		c.unit = o.unit
 		c.line = m.tr("The hero is yours for good.") if o.kind == "hero" else m.tr("The tower is yours for good.")
 		_show(c, light_tab.bind("heroes" if o.kind == "hero" else "towers"))
-
-
-func _sigils_fly() -> void:
-	var fx := _fx()
-	var chip: Control = m.sigil_lbl.get_parent().get_parent()
-	fx.fly(0.05, "sigil", 16, 60.0, _center(), _coin(chip))
-	fx.burst(0.05 + LAND, _coin(chip), 14, 150.0, 0.9, [Color("e9dcff"), Color("a986f5"), Color.WHITE])
-	fx.frame(0.05 + LAND, _rect(chip), 1.7)
-	_count_up(fx, 0.05 + LAND, "sigil_lag")
-	light_tab("heroes", false)
 
 
 ## The tab of something new shines, with "New!" over it, until it is opened.
@@ -301,7 +276,7 @@ func _seals(ui: EventUI, x: int, every: bool, crown: bool) -> void:
 	var fx := _fx()
 	var spots: Array = [_mid(ui.chips[0])]
 	if every:
-		spots += [_mid(ui.chips[2]), _mid(ui.acts_btn)]
+		spots += [_mid(ui.chips[2]), _mid(ui.chips[3]), _mid(ui.acts_btn)]
 	for i in spots.size():
 		var t0 := 0.6 + i * 0.2
 		fx.seal(t0, m, x, _center(), spots[i])
@@ -355,4 +330,4 @@ func _gold_rain(ui: EventUI) -> void:
 	fx.ring(0.5, _coin(ui.chips[0]), 120.0)
 	fx.burst(0.5, _coin(ui.chips[0]), 12, 150.0, 1.2)
 	fx.frame(0.5, _rect(ui.chips[0]), 1.8)
-	_count_up(fx, 0.4, "event_gold_lag")
+	_count_up(fx, 0.4)

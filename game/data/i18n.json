@@ -6740,5 +6740,12 @@
   "ja": "炎から出ても%d秒燃え続ける。",
   "ko": "불에서 나와도 %d초 동안 계속 탐.",
   "zh_TW": "離開火焰後仍持續燃燒 %d 秒。"
+ },
+ "Diamond level %d!": {
+  "pt": "Nível %d de diamante!",
+  "es": "¡Nivel %d de diamante!",
+  "ja": "ダイヤレベル%d達成！",
+  "ko": "다이아 레벨 %d!",
+  "zh_TW": "鑽石等級 %d！"
  }
 }

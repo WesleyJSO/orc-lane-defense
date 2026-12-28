@@ -380,14 +380,14 @@ func _update() -> void:
 	title_lbl.add_theme_font_size_override("font_size", clampi(680 / maxi(1, title_lbl.text.length()), 22, 34))  # long names stay between the buttons
 	time_lbl.text = m._days_clock(float(st.play_end) - Events.now())
 	acts_dot.visible = _activity_ready()
-	gem_lbl.text = Game.grouped(Game.diamonds)
-	sigil_lbl.text = Game.grouped(Game.sigils - m.thanks.sigil_lag)
+	gem_lbl.text = m.counters.text("diamond")
+	sigil_lbl.text = m.counters.text("sigil")
 	# the main game's banner stays in view, so both panels have the same height
 	root.offset_bottom = -m.banner.size.y if m.banner.visible else 0.0
 	bg.offset_bottom = root.offset_bottom
 	stage.custom_minimum_size.y = view.top
 	var s := Events.sim
-	gold_lbl.text = Game.fmt(maxf(0.0, float(st.gold) - m.thanks.event_gold_lag))
+	gold_lbl.text = m.counters.text("ev_gold")
 	if not m.thanks.hold_x:   # what is multiplied shines as long as the offer or the boost lasts
 		var sx := roundi(Events.offer_x("sigil_x"))
 		Glow.chip(m, chips[0], roundi(Events.offer_x("gold_x") * Events.boost_x()))
@@ -395,7 +395,7 @@ func _update() -> void:
 		Glow.chip(m, chips[3], sx)
 		Glow.lit(acts_btn, sx > 1)
 		Glow.corner(m, acts_btn, sx)
-	ks_lbl.text = str(int(st.keystones))
+	ks_lbl.text = m.counters.text("ev_coin")
 	lvl_lbl.text = str(int(st.level) if s == null else s.map_index)
 	if Events.drums_left() > 0:
 		time_lbl.text += "  x2 " + m._clock(Events.drums_left())
