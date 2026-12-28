@@ -36,7 +36,7 @@ const TIP_INFO_S := 12.0       # s the last tip (diamonds, nothing to do) stays 
 const TIPS := [
 	"Your army marches up on its own. Defeat the orcs counted at the top, or reach the top of the lane, to clear the map.",
 	"Tap a troop in the Army tab to upgrade it with gold. Upgrades raise damage and units per second. Hold the button to buy fast.",
-	"Diamonds unlock new troops, heroes and towers. You earn them by winning maps.",
+	"Diamonds unlock new troops, heroes and towers. You earn them on maps 10, 20, 30 and so on.",
 ]
 
 var battle: BattleView
@@ -49,6 +49,7 @@ var glory_lbl: Label
 var sigil_lbl: Label
 var level_lbl: Label
 var map_lbl: Label
+var map_gem: TextureRect       # beside the map number when winning it pays diamonds
 var orcs_lbl: Label
 var hint_box: PanelContainer
 var _names := {}               # icon id -> [name, meaning], for _show_hint
@@ -236,6 +237,8 @@ func _build_hud() -> void:
 	var plate := _plate(battle, 12.0, ["level", "map"])
 	level_lbl = plate.get_meta("level")
 	map_lbl = plate.get_meta("map")
+	map_gem = _icon("diamond", 30)
+	map_lbl.get_parent().add_child(map_gem)
 	orcs_lbl = plate.get_meta("orcs")
 
 	# settings: gear icon below level and map (top right)
@@ -405,6 +408,7 @@ func _process(delta: float) -> void:
 	sigil_lbl.text = counters.text("sigil")
 	level_lbl.text = str(Game.level())
 	map_lbl.text = str(Game.map)
+	map_gem.visible = Game.pays_diamonds(Game.map)
 	orcs_lbl.text = "%d / %d" % [s.kills, s.kill_target]
 	hp_bar.max_value = float(Game.B.base_hp)
 	hp_bar.value = s.base_hp
@@ -1796,7 +1800,7 @@ func _on_map_ended(cleared: bool) -> void:
 		var up := Game.level() > level
 		var band := ResultBand.new(self, true, tr("LEVEL %d!") % Game.level() if up else tr("VICTORY!"),
 			tr("Map %d cleared") % done, "level" if up else "army")
-		band.add_prize(self, battle.won_gold, Game.diamonds - gems, roundi(Game.gold_mult()), "%d/%d" % [Game.win_count, int(Game.B.diamonds.wins_every)])
+		band.add_prize(self, battle.won_gold, Game.diamonds - gems, roundi(Game.gold_mult()))
 		ResultBand.show_on(battle, band, 1.5)
 		if Game.diamonds > gems:   # they leave from the plate under the band
 			counters.aim(Vector2(size.x / 2.0 + 90.0, battle.global_position.y - global_position.y + band.offset_bottom + 40.0), 0.45)

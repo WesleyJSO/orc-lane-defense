@@ -1006,38 +1006,28 @@ func _ready() -> void:
 	Game.setup_sim(main.battle.sim)
 	main._on_tab("army")
 	await get_tree().process_frame
-	# diamonds: 5 for every 10 maps won, repeated ones too; a win counts as 2 while gold x2 runs; 25 more for every 10 new maps
+	# diamonds: maps 10, 20, 30... pay 5 in every run, 10 while gold x2 runs; 25 more the first time
 	var gems_was := Game.diamonds
 	var best_was := Game.best_map
 	var boost_was := Game.boost_until
 	var map_now := Game.map
-	Game.best_map = 90
-	Game.map = 7
-	Game.win_count = 0
+	Game.best_map = 40
+	Game.map = 9
 	Game.boost_until = 0.0
-	for i in 9:
-		Game.map_cleared()
-	ok(Game.diamonds == gems_was and Game.win_count == 9 and Game.best_map == 90, "9 maps won: no diamonds yet")
-	Game.save_game()
-	Game.win_count = 0
-	Game.load_game()
-	ok(Game.win_count == 9, "the count of maps won is saved")
+	Game.map_cleared()
+	ok(Game.diamonds == gems_was and Game.pays_diamonds(Game.map), "map 9 pays no diamonds, 10 does")
+	Game.map_cleared()
+	ok(Game.diamonds == gems_was + 5 and Game.map == 11 and Game.best_map == 40, "map 10 pays 5 diamonds again after a Prestige")
+	Game.map = 20
 	Game.boost_until = Game.now() + 600.0
 	Game.map_cleared()
-	ok(Game.diamonds == gems_was + 5 and Game.win_count == 1, "the 10th win pays 5 diamonds, the extra one of gold x2 stays")
-	for i in 5:
-		Game.map_cleared()
-	ok(Game.diamonds == gems_was + 10 and Game.win_count == 1, "5 wins are enough while gold x2 runs")
+	ok(Game.diamonds == gems_was + 15, "10 diamonds while gold x2 runs")
 	main.boost_ui.open()
-	ok(main.popup.find_children("*", "Label", true, false).any(func(l): return l.text.contains(tr("While gold x2 runs, each win counts as %d.") % 2)), "the gold x2 card says so")
+	ok(main.popup.find_children("*", "Label", true, false).any(func(l): return l.text == tr("While it runs, maps 10, 20, 30... give %d diamonds instead of %d.") % [10, 5]), "the gold x2 card says so")
 	main._close_popup()
-	Game.boost_until = 0.0
-	Game.map = 90
+	Game.map = 40
 	Game.map_cleared()
-	ok(Game.diamonds == gems_was + 10 + int(Game.B.diamonds.level_up) and Game.best_map == 91 and Game.win_count == 2, "10 new maps: 25 more")
-	var plate: Control = WinGold.plate(main, 100.0, 1, 0, "7/10")
-	ok(plate.find_children("*", "Label", true, false).any(func(l): return l.text == "7/10"), "the win band shows the count")
-	plate.free()
+	ok(Game.diamonds == gems_was + 25 + int(Game.B.diamonds.level_up) and Game.best_map == 41, "a new map 40: 25 more, not doubled")
 	Game.diamonds = gems_was
 	Game.best_map = best_was
 	Game.boost_until = boost_was
@@ -1077,7 +1067,6 @@ func _ready() -> void:
 	Game.glory_ups = {}
 	var gain := Game.reset_gain()
 	ok(gain > 0 and Game.do_reset() and Game.map == 1 and Game.troop_levels.is_empty() and Game.points == pts + gain, "new campaign gives glory, map 1, troop levels 0")
-	ok(Game.win_count == 2, "Prestige keeps the count of maps won")
 	ok(Game.gold_chest_amount(chest) == 500.0, "Prestige starts the gold chest over")
 	ok(Game.troop_rank(id) == 1 and Game.hero_owned.size() == 5 and Game.stars(Game.B.heroes[0]) == 1, "reset keeps ranks, heroes (4 + the Warden) and stars")
 	var slots := Game.troop_slots

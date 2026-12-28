@@ -10,7 +10,7 @@ extends SceneTree
 ##   hours=N      game hours to play (default 2.5);  seed=N  another run of the same player
 ##   up=atk,hp    only these Glory upgrades on sale (ids of balance prestige.upgrades; up=none for none);  up_growth=1.3
 ##   stars=N      every tower bought has N stars (0 by default; Sigils come from events, not from this sim)
-##   boosted=1    gold x2 always on, counted only in the diamonds of each map won
+##   boosted=1    gold x2 always on, counted only in the diamonds of maps 10, 20, 30...
 ##   old_gems=5   the diamonds of maps before 0.20.2 (N for each new best map)
 ##   free_gems=N  diamonds per played hour from daily rewards and missions (default 0)
 ## e.g. free player with dailies: -- 60 free_gems=25 ; paying player: -- 60 pay=20 free_gems=25
@@ -31,7 +31,7 @@ var squad_lv := {}
 var rng := RandomNumberGenerator.new()
 var pay := 0.0
 var free_gems := 0.0
-var boosted := false       # gold x2 always on, only for the diamonds of each map won
+var boosted := false       # gold x2 always on, only for the diamonds of maps 10, 20, 30...
 var old_gems := 0          # the rule before 0.20.2: this many for each new best map, nothing for others
 var max_hours := 2.5
 var run_seed := 42
@@ -105,7 +105,6 @@ func _init() -> void:
 	var reached := {}
 	var tries := 0
 	var wins := 0
-	var win_count := 0
 	var map_gems: Array = []   # diamonds from maps in each played hour
 	var peak := 0      # most units on the lane at once
 	while m <= target and total < max_hours * 3600.0 and tries < 3000:
@@ -148,14 +147,11 @@ func _init() -> void:
 			var win := s.take_win()
 			gold += float(win[0]) * (1.0 + _up("gold"))
 			fails_row = 0
+			var got := 0
+			if old_gems == 0 and m % int(B.diamonds.pay_every) == 0:
+				got = int(B.diamonds.pay) * (int(B.diamonds.pay_boost) if boosted else 1)
 			m += 1
 			wins += 1
-			var got := 0
-			if old_gems == 0:
-				win_count += int(B.diamonds.win_boost) if boosted else 1
-				while win_count >= int(B.diamonds.wins_every):
-					win_count -= int(B.diamonds.wins_every)
-					got += int(B.diamonds.wins_pay)
 			if m > best:
 				best = m
 				got += old_gems

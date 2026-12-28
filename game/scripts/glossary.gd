@@ -23,7 +23,7 @@ func groups() -> Array:
 			["missions", tr("Missions"), tr("Daily and weekly tasks with rewards.")],
 			["heropass", tr("Hero Pass"), tr("Rewards for every 10 maps you clear, new each month.")],
 			["offer", tr("Special offer"), tr("A pack for real money. A new one comes every 2 days.")],
-			["boost", tr("Gold x2"), tr("Doubles all gold for 1 hour.")],
+			["boost", tr("Gold x2"), tr("Doubles all gold and the diamonds of maps 10, 20, 30...")],
 			["castle", tr("Castle event"), tr("A castle to defend for 60 hours, with a ranking.")],
 			["activities", tr("Event activities"), tr("Rewards for reaching levels in the event.")],
 			["chat", tr("Chat"), tr("Talk to other players.")],
@@ -196,4 +196,4 @@ static func stat_place(id: String, def: Dictionary) -> String:
 
 ## The own label of hours of double gold in a pack or a pass.
 static func boost_words(hours: int) -> Array:
-	return [TranslationServer.translate("Gold x2 for %d h") % hours, TranslationServer.translate("Doubles all the gold of the main game for %d hours.") % hours]
+	return [TranslationServer.translate("Gold x2 for %d h") % hours, TranslationServer.translate("Doubles all the gold of the main game and the diamonds of maps 10, 20, 30... for %d hours.") % hours]

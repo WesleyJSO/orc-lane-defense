@@ -6,9 +6,8 @@ class_name WinGold
 const PLATE_H := 86.0
 
 
-## Gold (already multiplied, the golden xN beside it) and diamonds; on a win that pays none,
-## count ("7/10") tells how near the next ones are.
-static func plate(main: Control, gold: float, mult: int, gems: int, count := "") -> Control:
+## Gold (already multiplied, the golden xN beside it) and diamonds.
+static func plate(main: Control, gold: float, mult: int, gems: int) -> Control:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.custom_minimum_size = Vector2(0, PLATE_H)
@@ -33,7 +32,7 @@ static func plate(main: Control, gold: float, mult: int, gems: int, count := "")
 		if mult > 1:
 			row.add_child(Glow.x_label(main, mult, 46))
 			Glow.light(p, 20.0, -1.0, 0.4)
-	if gems > 0 or count != "":
+	if gems > 0:
 		if gold >= 1.0:
 			var line := ColorRect.new()
 			line.color = Color(ResultBand.RIM, 0.45)
@@ -42,7 +41,7 @@ static func plate(main: Control, gold: float, mult: int, gems: int, count := "")
 			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_child(line)
 		row.add_child(main._icon("diamond", 46))
-		row.add_child(_number(main, "+%d" % gems if gems > 0 else count, 42, Color("fff6d8")))
+		row.add_child(_number(main, "+%d" % gems, 42, Color("fff6d8")))
 	return p
 
 

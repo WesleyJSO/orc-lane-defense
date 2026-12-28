@@ -250,8 +250,7 @@ func _ready() -> void:
 	await _shot("defeat")
 	main._close_popup()
 	# win bands; the map's end starts the next battle 1.2 s later, so wait before going on
-	for k in [["map_cleared", 27], ["map_diamonds", 28], ["level_up", 30]]:
-		Game.win_count = 9 if k[1] == 28 else 6
+	for k in [["map_cleared", 27], ["level_up", 30]]:
 		Game.map = k[1]
 		Game.best_map = k[1] - (1 if k[1] == 27 else 0)
 		main.battle.won_gold = 3700.0

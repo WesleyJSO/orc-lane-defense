@@ -6727,39 +6727,32 @@
   "ko": "인장은 이벤트, 영웅 패스, 특가 상품에서 얻습니다. 수호자는 4번째 영웅 자리를 차지합니다.",
   "zh_TW": "紋章來自活動、英雄通行證與優惠。守護者佔用第 4 個英雄位置。"
  },
- "Doubles all gold for 1 hour.": {
-  "pt": "Dobra todo o ouro por 1 hora.",
-  "es": "Duplica todo el oro durante 1 hora.",
-  "ja": "1時間、すべてのゴールドが2倍。",
-  "ko": "1시간 동안 모든 골드가 두 배.",
-  "zh_TW": "1 小時內所有金幣加倍。"
+ "Doubles all gold and the diamonds of maps 10, 20, 30...": {
+  "pt": "Dobra todo o ouro e os diamantes dos mapas 10, 20, 30...",
+  "es": "Duplica todo el oro y los diamantes de los mapas 10, 20, 30...",
+  "ja": "すべてのゴールドと、マップ10、20、30…のダイヤが2倍。",
+  "ko": "모든 골드와 맵 10, 20, 30...의 다이아가 2배.",
+  "zh_TW": "所有金幣與地圖10、20、30…的鑽石加倍。"
  },
- "Doubles all the gold of the main game for %d hours.": {
-  "pt": "Dobra todo o ouro do jogo principal por %d horas.",
-  "es": "Duplica todo el oro del juego principal durante %d horas.",
-  "ja": "メインゲームのゴールドが%d時間すべて2倍になります。",
-  "ko": "%d시간 동안 메인 게임의 모든 골드가 2배가 됩니다.",
-  "zh_TW": "%d 小時內主遊戲的所有金幣加倍。"
+ "Doubles all the gold of the main game and the diamonds of maps 10, 20, 30... for %d hours.": {
+  "pt": "Dobra todo o ouro do jogo principal e os diamantes dos mapas 10, 20, 30... por %d horas.",
+  "es": "Duplica todo el oro del juego principal y los diamantes de los mapas 10, 20, 30... durante %d horas.",
+  "ja": "メインゲームのゴールドとマップ10、20、30…のダイヤが%d時間2倍になります。",
+  "ko": "메인 게임의 모든 골드와 맵 10, 20, 30...의 다이아가 %d시간 동안 2배가 됩니다.",
+  "zh_TW": "主遊戲的所有金幣與地圖10、20、30…的鑽石加倍，持續 %d 小時。"
  },
- "Diamonds unlock new troops, heroes and towers. You earn them by winning maps.": {
-  "pt": "Diamantes desbloqueiam novas tropas, heróis e torres. Você ganha diamantes vencendo mapas.",
-  "es": "Los diamantes desbloquean tropas, héroes y torres nuevos. Los ganas al vencer mapas.",
-  "ja": "ダイヤで新しい部隊・英雄・塔を解放できます。マップに勝つと手に入ります。",
-  "ko": "다이아로 새 부대, 영웅, 타워를 해금합니다. 맵에서 승리하면 얻습니다.",
-  "zh_TW": "鑽石可解鎖新部隊、英雄和塔。贏得地圖即可獲得。"
+ "While it runs, maps 10, 20, 30... give %d diamonds instead of %d.": {
+  "pt": "Enquanto estiver ativo, os mapas 10, 20, 30... dão %d diamantes em vez de %d.",
+  "es": "Mientras está activo, los mapas 10, 20, 30... dan %d diamantes en vez de %d.",
+  "ja": "有効な間、マップ10、20、30…のダイヤは%d個（通常%d個）。",
+  "ko": "활성화된 동안 맵 10, 20, 30...의 다이아 %d개 (평소 %d개).",
+  "zh_TW": "啟用期間，地圖10、20、30…可得 %d 顆鑽石（平時 %d 顆）。"
  },
- "Every %d maps won give %d diamonds.": {
-  "pt": "Cada %d mapas vencidos dão %d diamantes.",
-  "es": "Cada %d mapas ganados dan %d diamantes.",
-  "ja": "マップに%d回勝つごとにダイヤ%d個。",
-  "ko": "맵 %d회 승리마다 다이아 %d개.",
-  "zh_TW": "每贏得 %d 張地圖可得 %d 顆鑽石。"
- },
- "While gold x2 runs, each win counts as %d.": {
-  "pt": "Com o ouro x2 ligado, cada vitória vale por %d.",
-  "es": "Con el oro x2 activo, cada victoria cuenta como %d.",
-  "ja": "ゴールドx2の間は、1勝が%d勝分になります。",
-  "ko": "골드 x2 중에는 1승이 %d승으로 계산됩니다.",
-  "zh_TW": "金幣x2期間，每次勝利算作 %d 次。"
+ "Diamonds unlock new troops, heroes and towers. You earn them on maps 10, 20, 30 and so on.": {
+  "pt": "Diamantes desbloqueiam novas tropas, heróis e torres. Você ganha diamantes nos mapas 10, 20, 30 e assim por diante.",
+  "es": "Los diamantes desbloquean tropas, héroes y torres nuevos. Los ganas en los mapas 10, 20, 30 y así sucesivamente.",
+  "ja": "ダイヤで新しい部隊・英雄・塔を解放できます。マップ10、20、30…に勝つと手に入ります。",
+  "ko": "다이아로 새 부대, 영웅, 타워를 해금합니다. 맵 10, 20, 30...에서 승리하면 얻습니다.",
+  "zh_TW": "鑽石可解鎖新部隊、英雄和塔。贏得地圖10、20、30…即可獲得。"
  }
 }
