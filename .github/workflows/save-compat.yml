@@ -1,0 +1,44 @@
+# Save compatibility: a save written by an older version (OLD below) must load in this commit.
+# Runs by hand or when the save tests change. Result: the job log ("SAVE CHECK PASSED").
+name: save-compat
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [game/tests/save_make.gd, game/tests/save_check.gd, .github/workflows/save-compat.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GODOT: 4.8
+      OLD: ac6fc46   # 0.19.40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/cache@v4
+        with:
+          path: ~/godot-editor
+          key: godot-editor-${{ env.GODOT }}-stable
+      - name: Old save, new load
+        run: |
+          set -ux
+          if [ ! -f ~/godot-editor/godot ]; then
+            mkdir -p ~/godot-editor && cd ~/godot-editor
+            gh release download $GODOT-stable --repo godotengine/godot-builds -p "Godot_v$GODOT-stable_linux.x86_64.zip"
+            unzip -q Godot_v$GODOT-stable_linux.x86_64.zip && mv Godot_v$GODOT-stable_linux.x86_64 godot && rm -f *.zip
+            cd -
+          fi
+          G=~/godot-editor/godot
+          git worktree add -q ../old $OLD
+          cp game/tests/save_make.gd game/tests/save_make.tscn ../old/game/tests/
+          rm -rf "$HOME/.local/share/godot/app_userdata/Orc Lane Defense"
+          (cd ../old/game && ($G --headless --import > /dev/null 2>&1 || true) && timeout 120 $G --headless res://tests/save_make.tscn 2>&1 | tee /tmp/make.log)
+          grep -q "SAVE MADE" /tmp/make.log
+          (cd game && ($G --headless --import > /dev/null 2>&1 || true) && timeout 180 $G --headless res://tests/save_check.tscn 2>&1 | tee /tmp/check.log)
+          ! grep -q "SCRIPT ERROR" /tmp/check.log
+          grep -q "SAVE CHECK PASSED" /tmp/check.log
