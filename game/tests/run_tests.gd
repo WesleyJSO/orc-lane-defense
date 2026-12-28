@@ -1712,9 +1712,9 @@ func _check_banners(s: BattleSim, gates: Array, id: String) -> void:
 	var wall: float = float(s.cc.gate_y if s.mode == "castle" else s.field.base_row) + 0.4
 	var spots := Ground.banner_spots(s, gates, wall)
 	ok(spots.size() >= gates.size() + 3, "%s: banners at the gates and the castle (%d)" % [id, spots.size()])
-	ok(spots.filter(func(b): return b[1] == wall and b[3]).size() == 2, "%s: two banners at the castle" % id)
+	ok(spots.filter(func(b): return absf(b[1] - wall) < 0.01 and b[3]).size() == 2, "%s: two banners at the castle" % id)
 	for g in gates:
-		ok(spots.any(func(b): return b[1] < wall and b[3] == g[2] and absf(b[0] - g[0]) < g[1] / 2.0 + 3.0), "%s: a gate shows whose it is" % id)
+		ok(spots.any(func(b): return b[1] < wall - 1.0 and b[3] == g[2] and absf(b[0] - g[0]) < g[1] / 2.0 + 6.0), "%s: a gate shows whose it is" % id)
 	for i in spots.size():
 		var a := Rect2(Ground.BANNER_BOX.position + Vector2(spots[i][0], spots[i][1]), Ground.BANNER_BOX.size)
 		ok(not Ground._on_road(s, a), "%s: banner %d stands off the road" % [id, i])

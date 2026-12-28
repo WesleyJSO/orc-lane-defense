@@ -453,13 +453,13 @@ func _torch_spots(s: BattleSim) -> Array:
 
 
 ## The place closest to p for something as big as box where nobody walks: farther out (d = -1 left, 1 right,
-## 0 either way) or a little lower, never on the road, a tower, a tower spot or on one of `others`.
+## 0 either way), a little higher or lower, never on the road, a tower, a tower spot or on one of `others`.
 ## At the wall it only moves sideways. Vector2.INF = no room.
 static func _beside_road(s: BattleSim, p: Vector2, d: float, box: Rect2, others: Array, at_wall := false) -> Vector2:
 	var solid: Array = s.towers.map(func(t): return Vector3(t.x, t.y, t.def.r))
 	solid.append_array(s.cc.get("pads", []).map(func(q): return Vector3(q[0], q[1], 1.2)))
-	for down in (1 if at_wall else 9):
-		for out in (30 if at_wall else 9):
+	for down in ([0] if at_wall else [0, -1, -2, 1, 2, 3, 4, 5, 6, 7, 8]):
+		for out in (30 if at_wall else 16):
 			for side in ([d] if d != 0.0 else [-1.0, 1.0]):
 				var at := p + Vector2(side * out * 0.3, down * 0.5)
 				var area := Rect2(box.position + at, box.size)
