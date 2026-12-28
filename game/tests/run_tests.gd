@@ -27,7 +27,7 @@ func _init() -> void:
 	test_hunt(B)
 	test_layouts(B)
 	test_road_torches(B)
-	test_banner_spots()
+	test_banner_spots(B)
 	test_looks(B)
 	test_stages(B)
 	test_melee(B)
@@ -1686,15 +1686,40 @@ func test_road_torches(B: Dictionary) -> void:
 		ok(spots.all(func(p): return s.is_high(p.x, p.y)), "%s: road torches stay off the road" % id)
 
 
-## Banners of the bright maps: at every gate and the castle, never one over another.
-func test_banner_spots() -> void:
-	var far := Ground.banner_spots([[6.5, 7.2, false], [27.5, 7.2, true]], 34.0, 40.0)
-	ok(far.size() == 6, "two banners at each gate and two at the castle")
-	ok(far.filter(func(b): return b[3]).size() == 4, "a taken gate shows the player's banners")
-	var near := Ground.banner_spots([[2.4, 2.8, false], [9.0, 4.4, false], [15.6, 2.8, false]], 18.0, 30.0)
-	ok(near.size() == 6, "gates side by side share the banner between them (%d)" % near.size())
-	var mixed := Ground.banner_spots([[2.4, 2.8, true], [9.0, 4.4, false], [15.6, 2.8, false]], 18.0, 30.0)
-	ok(mixed.size() == 7 and absf(mixed[2][0] - mixed[1][0]) > 2.0, "banners of both sides stand apart")
+## Banners of the bright maps: at every gate and the castle, off the road and never one over another.
+func test_banner_spots(B: Dictionary) -> void:
+	for li in range(-1, B.layouts.size()):
+		for taken in 4:   # none, the first, all but the first, all
+			var s := BattleSim.new(B, 3)
+			s.force_layout = li
+			s.start_map(1 if li < 0 else 12)
+			var r := s.row(0)
+			var gates: Array = [[(float(r[0]) + float(r[1])) / 2.0, float(r[1]) - float(r[0]), taken == 3]]
+			if li >= 0:
+				gates = []
+				for g in s.layout.gates:
+					gates.append([float(g[0]), float(g[1]), taken == 3 or (taken == 1) == gates.is_empty() and taken > 0])
+			_check_banners(s, gates, "%s/%d" % [s.layout.get("id", "lane"), taken])
+	var s := BattleSim.new(B, 3)
+	var cc: Dictionary = B.events.castle.duplicate(true)
+	cc.merge(B.events.siege, true)
+	s.start_castle(cc, 1)
+	var gates: Array = s.layout.gates.map(func(g): return [float(g[0]), float(g[1]), false])
+	_check_banners(s, gates, "siege")
+
+
+func _check_banners(s: BattleSim, gates: Array, id: String) -> void:
+	var wall: float = float(s.cc.gate_y if s.mode == "castle" else s.field.base_row) + 0.4
+	var spots := Ground.banner_spots(s, gates, wall)
+	ok(spots.size() >= gates.size() + 3, "%s: banners at the gates and the castle (%d)" % [id, spots.size()])
+	ok(spots.filter(func(b): return b[1] == wall and b[3]).size() == 2, "%s: two banners at the castle" % id)
+	for g in gates:
+		ok(spots.any(func(b): return b[1] < wall and b[3] == g[2] and absf(b[0] - g[0]) < g[1] / 2.0 + 3.0), "%s: a gate shows whose it is" % id)
+	for i in spots.size():
+		var a := Rect2(Ground.BANNER_BOX.position + Vector2(spots[i][0], spots[i][1]), Ground.BANNER_BOX.size)
+		ok(not Ground._on_road(s, a), "%s: banner %d stands off the road" % [id, i])
+		for j in i:
+			ok(not a.intersects(Rect2(Ground.BANNER_BOX.position + Vector2(spots[j][0], spots[j][1]), a.size)), "%s: banners apart" % id)
 
 
 func _def(arr: Array, id: String) -> Dictionary:

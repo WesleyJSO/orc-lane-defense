@@ -1,0 +1,37 @@
+# Makes the pictures of the next event again (tools/event_posters.gd) -> branch `ci-posters`; copy them to game/art by hand.
+name: posters
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["game/tools/event_posters.gd", ".github/workflows/posters.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  posters:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GODOT: 4.8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/godot-editor
+          key: godot-editor-${{ env.GODOT }}-stable
+      - run: |
+          mkdir -p out
+          exec > >(tee out/posters.log) 2>&1
+          if [ ! -f ~/godot-editor/godot ]; then
+            mkdir -p ~/godot-editor && (cd ~/godot-editor && gh release download $GODOT-stable --repo godotengine/godot-builds -p "Godot_v$GODOT-stable_linux.x86_64.zip" && unzip -q *.zip && mv Godot_v$GODOT-stable_linux.x86_64 godot && rm -f *.zip)
+          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 > /dev/null
+          G=~/godot-editor/godot
+          $G --headless --path game --import > /dev/null 2>&1 || true
+          timeout 500 xvfb-run -a -s "-screen 0 1440x3120x24" $G --path game --audio-driver Dummy --resolution 1440x3120 res://tools/event_posters.tscn -- full
+          cp game/art/poster_*.webp out/; find ~/.local/share/godot -name "full_*.png" -exec cp {} out/ \;
+      - if: always()
+        run: |
+          cd out && git init -q && git add . && git -c user.name=ci -c user.email=ci@local commit -qm "posters ${{ github.sha }} ${{ job.status }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:ci-posters

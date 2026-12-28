@@ -17,7 +17,9 @@ const CLEARING := 9.0      # S around the bonfire without trees, wide enough for
 const MASK_PX := 6        # mask pixels per S
 const DECO := 110         # trees, rocks and grass per map
 const BANNERS := preload("res://art/banners.png")
-const BANNER_GAP := 2.2    # banners closer than this (S) share one spot
+const BANNER_GAP := 2.2    # banners of one side closer than this (S) share one spot
+const BANNER_BOX := Rect2(-0.95, -1.35, 1.9, 2.75)   # room a banner takes around its spot, waving
+const TORCH_BOX := Rect2(-0.6, -0.6, 1.2, 1.2)
 const CAMP_DECO := 135     # ... at the camp, which shows more ground
 const PAD_GAP := 2.9       # S around an event tower spot without trees: room for a big tower
 const TORCH_TOP := 11.0    # first row (S) with road torches
@@ -138,7 +140,7 @@ func _rebuild() -> void:
 	_fires.clear()
 	_banners.clear()
 	if lk.get("banners", false) and not camp:
-		_banners = banner_spots(_gates(s), s.W, _view.wall_row(), _castle_side(s, 3.8))
+		_banners = banner_spots(s, _gates(s), _view.wall_row())
 	elif not camp:
 		_fires = _torch_spots(s)
 	_place_deco(s)
@@ -429,9 +431,9 @@ func _draw_props(l: Control) -> void:
 	_view.draw_wall_extra(l)
 
 
-## How far from the middle of the wall its torches and banners stand: at the ends of it in Castle Siege,
-## which has tower spots beside the gate.
-func _castle_side(s: BattleSim, side: float) -> float:
+## How far from the middle of the wall its torches and banners stand at least: at the ends of it in
+## Castle Siege, which has tower spots beside the gate.
+static func _castle_side(s: BattleSim, side: float) -> float:
 	return s.W / 2.0 - 1.3 if s.cc.has("pads") else side
 
 
@@ -440,37 +442,72 @@ func _torch_spots(s: BattleSim) -> Array:
 	var out: Array = _torches.map(func(p): return [p.x, p.y, 0.85])
 	for g in _gates(s):
 		for d in [-1.0, 1.0]:
-			out.append([g[0] + d * (g[1] / 2.0 + 1.0), 3.4, 0.85])
-	var side := _castle_side(s, 3.2)
-	for d in [-side, side]:
-		out.append([s.W / 2.0 + d, _view.wall_row(), 0.95])
+			var p := _beside_road(s, Vector2(g[0] + d * (g[1] / 2.0 + 1.0), 3.4), d, TORCH_BOX, [])
+			if p != Vector2.INF:
+				out.append([p.x, p.y, 0.85])
+	for d in [-1.0, 1.0]:
+		var p := _beside_road(s, Vector2(s.W / 2.0 + d * _castle_side(s, 3.2), _view.wall_row()), d, TORCH_BOX, [], true)
+		if p != Vector2.INF:
+			out.append([p.x, p.y, 0.95])
 	return out
 
 
+## The place closest to p for something as big as box where nobody walks: farther out (d = -1 left, 1 right,
+## 0 either way) or a little lower, never on the road, a tower, a tower spot or on one of `others`.
+## At the wall it only moves sideways. Vector2.INF = no room.
+static func _beside_road(s: BattleSim, p: Vector2, d: float, box: Rect2, others: Array, at_wall := false) -> Vector2:
+	var solid: Array = s.towers.map(func(t): return Vector3(t.x, t.y, t.def.r))
+	solid.append_array(s.cc.get("pads", []).map(func(q): return Vector3(q[0], q[1], 1.2)))
+	for down in (1 if at_wall else 9):
+		for out in (30 if at_wall else 9):
+			for side in ([d] if d != 0.0 else [-1.0, 1.0]):
+				var at := p + Vector2(side * out * 0.3, down * 0.5)
+				var area := Rect2(box.position + at, box.size)
+				if _on_road(s, area) or others.any(func(o): return area.intersects(Rect2(box.position + o, box.size))):
+					continue
+				if solid.any(func(q): return Vector2(q.x, q.y).distance_to(Vector2(q.x, q.y).clamp(area.position, area.end)) < q.z):
+					continue
+				return at
+	return Vector2.INF
+
+
+## Does any part of the area lie where units walk? Rows past the map count as its first and last one.
+static func _on_road(s: BattleSim, area: Rect2) -> bool:
+	for i in 7:
+		for j in 9:
+			var q := area.position + area.size * Vector2(i / 6.0, j / 8.0)
+			if q.x >= 0.0 and q.x < s.W and not s.is_high(q.x, clampf(q.y, 0.0, s.H - 0.01)):
+				return true
+	return false
+
+
 ## Banners as [x, y, size, player's]: two at each gate ([centre x, width, taken]), the orcs' until it is
-## taken, and two of the player at the castle. Where two gates are close, banners of the same side
-## become one and those of different sides stand apart.
-static func banner_spots(gates: Array, w: float, wall: float, side := 3.8) -> Array:
-	var out: Array = []
+## taken, and two of the player at the castle, all beside the road (Wesley, 2026-12-28). Where two gates
+## are close, banners of the same side become one.
+static func banner_spots(s: BattleSim, gates: Array, wall: float) -> Array:
+	var want: Array = []   # [x, way out, player's]
 	for g in gates:
 		for d in [-1.0, 1.0]:
-			out.append([g[0] + d * (g[1] / 2.0 + 1.1), 3.6, 1.05, bool(g[2])])
-	out.sort_custom(func(a, b): return a[0] < b[0])
-	var i := 1
-	while i < out.size():
-		var a: Array = out[i - 1]
-		var b: Array = out[i]
-		if b[0] - a[0] < BANNER_GAP:
-			var mid: float = (a[0] + b[0]) / 2.0
-			if a[3] == b[3]:
-				a[0] = mid
-				out.remove_at(i)
-				continue
-			a[0] = mid - BANNER_GAP / 2.0
-			b[0] = mid + BANNER_GAP / 2.0
-		i += 1
-	for d in [-side, side]:
-		out.append([w / 2.0 + d, wall, 1.12, true])
+			want.append([g[0] + d * (g[1] / 2.0 + 1.1), d, bool(g[2])])
+	want.sort_custom(func(a, b): return a[0] < b[0])
+	for i in range(want.size() - 1, 0, -1):
+		var a: Array = want[i - 1]
+		var b: Array = want[i]
+		if b[0] - a[0] < BANNER_GAP and a[2] == b[2]:
+			a[0] = (a[0] + b[0]) / 2.0
+			a[1] = 0.0
+			want.remove_at(i)
+	var out: Array = []
+	var taken: Array = []
+	for b in want:
+		var p := _beside_road(s, Vector2(b[0], 3.6), b[1], BANNER_BOX, taken)
+		if p != Vector2.INF:
+			taken.append(p)
+			out.append([p.x, p.y, 1.05, b[2]])
+	for d in [-1.0, 1.0]:
+		var p := _beside_road(s, Vector2(s.W / 2.0 + d * _castle_side(s, 3.8), wall), d, BANNER_BOX, taken, true)
+		if p != Vector2.INF:
+			out.append([p.x, p.y, 1.12, true])
 	return out
 
 

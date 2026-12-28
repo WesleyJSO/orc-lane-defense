@@ -197,6 +197,9 @@ func _draw_over(_now: float) -> void:
 
 
 ## Castle Siege: orc drummers standing on the earth between the roads (cc.drummers = spots in S).
+const DRUM_FAR := 6.0     # S the beat of an orc drummer runs
+
+
 func _draw_drummers(now: float) -> void:
 	if sim.mode != "castle":
 		return
@@ -207,7 +210,10 @@ func _draw_drummers(now: float) -> void:
 	for p in spots:
 		var at := to_screen(float(p[0]), float(p[1]))
 		var beat := fposmod(now, 0.6) / 0.6
-		draw_arc(at, (1.0 + 1.6 * beat) * sc, 0.0, TAU, 28, Color(1.0, 0.25, 0.15, 0.8 * (1.0 - beat)), maxf(2.0, 0.15 * sc))
+		# every beat sends out a ring that runs far and fades (Wesley, 2026-12-28); look only
+		for i in 3:
+			var k := (beat + i) / 3.0
+			draw_arc(at, (1.0 + DRUM_FAR * k) * sc, 0.0, TAU, 48, Color(1.0, 0.25, 0.15, 0.8 * (1.0 - k)), maxf(2.0, lerpf(0.2, 0.1, k) * sc))
 		# they face the castle like every orc and stand still: only the arms beat the drum
 		# (attack poses, never the walking ones; Wesley, 2026-12-23)
 		var pose: int = Art.HIT if beat < 0.25 else (Art.WIND if beat >= 0.5 and beat < 0.75 else Art.STAND)

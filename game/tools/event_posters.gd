@@ -4,8 +4,8 @@ extends Node
 ##   xvfb-run -a -s "-screen 0 1440x3120x24" godot --path game --audio-driver Dummy --resolution 1440x3120 res://tools/event_posters.tscn
 
 const SIZE := Vector2i(963, 495)   # 642 x 330 in the pop-up, at 1.5x for sharp phones
-## left, top and width of the part shown, in the 720-wide layout of the event screen
-const CROP := {"hunt": [110.0, 192.0, 500.0], "horde": [110.0, 300.0, 500.0], "siege": [110.0, 628.0, 500.0]}
+## the part shown: its middle (S on the field) and its width in the 720-wide layout of the event screen
+const CROP := {"hunt": [9.0, 11.5, 500.0], "horde": [16.0, 21.6, 620.0], "siege": [9.0, 26.5, 560.0]}
 const UNITS := {"hunt": [0, 0], "horde": [5, 2], "siege": [3, 0]}   # towers, heroes
 const TOWERS := ["spike", "arrow", "catapult", "ballista", "cannon"]
 
@@ -16,6 +16,7 @@ func _ready() -> void:
 	Events.online = false
 	Chat.online = false
 	Game.reset()
+	Game.debug_lines = false   # no reach circles, no lines to the targets
 	Game.prestige_told = true
 	Game.consent = 0
 	Game.tutorial_step = 9
@@ -93,7 +94,11 @@ func _save(ty: String) -> void:
 	var k := img.get_width() / 720.0
 	var c: Array = CROP[ty]
 	var h: float = float(c[2]) * SIZE.y / SIZE.x
-	img = img.get_region(Rect2i(Vector2i(Vector2(c[0], c[1]) * k), Vector2i(Vector2(c[2], h) * k)))
+	var view: Control = main.event_ui.view
+	var at: Vector2 = (view.global_position - main.global_position + view.to_screen(c[0], c[1])) - Vector2(c[2], h) / 2.0
+	if OS.get_cmdline_user_args().has("full"):   # the whole screen too, to choose the part
+		img.save_png("user://full_%s.png" % ty)
+	img = img.get_region(Rect2i(Vector2i(at * k), Vector2i(Vector2(c[2], h) * k)))
 	img.resize(SIZE.x, SIZE.y, Image.INTERPOLATE_LANCZOS)
 	img.convert(Image.FORMAT_RGB8)
 	img.save_webp("res://art/poster_%s.webp" % ty, true, 0.85)
