@@ -2,7 +2,8 @@ extends SceneTree
 ## Finds units that tremble: they turn around again and again within a second and get nowhere.
 ##   godot --headless --script res://tools/jitter.gd -- [main|siege|horde|all] [seeds]
 ## One line per battle: seconds that troops, heroes and orcs tremble / tremble hard, of all, apart for units that fight
-## (an enemy in reach) and units on the move, and the worst spots with an example.
+## (an enemy in reach) and units on the move, then seconds of non-stop fighting in which a unit was pushed
+## over 0.3 S / over 1 S, and the worst spots with an example.
 
 const WINDOW := 30       # steps (1 s)
 const TURNS := 4         # turns back within a window ...
@@ -67,6 +68,7 @@ func _def(all: Array, id: String) -> Dictionary:
 func _watch(s: BattleSim, title: String, sd: int) -> void:
 	var seen := {}     # unit id -> {n, turns, x, y, vx, vy, fight}
 	var bad := {}      # kind -> windows that tremble
+	var slid := {"troop": [], "orc": []}
 	var hard := {}     # kind -> windows that tremble hard
 	var all := {}
 	var where := {}    # kind and tile -> windows
@@ -78,7 +80,7 @@ func _watch(s: BattleSim, title: String, sd: int) -> void:
 		for u in s.units:
 			var w: Dictionary = seen.get(u.id, {})
 			if w.is_empty():
-				w = {"n": 0, "turns": 0, "x": u.x, "y": u.y, "vx": 0.0, "vy": 0.0, "fight": 0}
+				w = {"n": 0, "turns": 0, "x": u.x, "y": u.y, "vx": 0.0, "vy": 0.0, "fight": 0, "path": 0.0}
 				seen[u.id] = w
 			var vx: float = u.get("vx", 0.0)
 			var vy: float = u.get("vy", 0.0)
@@ -88,6 +90,7 @@ func _watch(s: BattleSim, title: String, sd: int) -> void:
 				w.vx = vx
 				w.vy = vy
 			w.n += 1
+			w.path += sqrt(vx * vx + vy * vy) * BattleSim.STEP
 			if u.get("tg") != null:
 				w.fight += 1
 			if int(w.n) < WINDOW:
@@ -103,6 +106,10 @@ func _watch(s: BattleSim, title: String, sd: int) -> void:
 					where[spot] = int(where.get(spot, 0)) + 1
 					var o: Variant = u.get("prey")
 					sample[spot] = "%s r%d turns%d prey %s" % [u.def.id, u.route if u.has("route") else -1, w.turns, "-" if o == null else "%.1f,%.1f r%s from %.1f,%.1f" % [o.x, o.y, o.get("route", -1), u.x, u.y]]
+			if int(w.fight) == WINDOW and not u.hero:   # fought the whole second: how far was it pushed?
+				var side := "troop" if u.team > 0 else "orc"
+				slid[side].append(float(w.path))
+			w.path = 0.0
 			w.n = 0
 			w.turns = 0
 			w.fight = 0
@@ -112,6 +119,9 @@ func _watch(s: BattleSim, title: String, sd: int) -> void:
 	for k in ["troop", "troop+", "hero", "hero+", "orc", "orc+"]:
 		if all.has(k):
 			parts.append("%s %d/%d of %d" % [k, int(bad.get(k, 0)), int(hard.get(k, 0)), all[k]])
+	for k in slid:
+		if slid[k].size() > 0:
+			parts.append("%s slide %d/%d of %d" % [k, slid[k].filter(func(p): return p > 0.3).size(), slid[k].filter(func(p): return p > 1.0).size(), slid[k].size()])
 	var top := where.keys()
 	top.sort_custom(func(a, b): return where[a] > where[b])
 	print("JITTER %s s%d %s %.0fs k%d | %s | %s" % [title, sd, s.state, t, s.kills, ", ".join(parts),

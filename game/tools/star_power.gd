@@ -31,6 +31,7 @@ func _init() -> void:
 		var towers := _pick(rng, B.towers, C.pad_tiers.slice(0, 6 if full else 2))
 		var heroes := _pick(rng, B.heroes, C.hero_tiers.slice(0, 3 if full else 1))
 		var base := _limit(towers, heroes, "s0", sd, -8.0, 2.0, 9)
+		print("LIMIT %s seed %d %s x%.3f" % [type, sd, "full" if full else "small", pow(2.0, base)])   # to compare two versions of the game
 		for v in args.slice(2):
 			print("POWER %s seed %d %s %s x%.3f  %s" % [type, sd, "full" if full else "small", v, pow(2.0, _limit(towers, heroes, v, sd, base - 1.0, base + 1.6, 7) - base),
 				" ".join((towers + heroes).map(func(d): return d.id))])

@@ -16,6 +16,7 @@ const HOME_GAP := 2.2       # S between the places where the event heroes wait
 const TOWER_EDGE := 1.2     # S at most between a tower's foot and the road, so that its reach covers the road
 const TOWER_TRIES := 20     # spots compared for a tower with an aura
 const TURN_WAIT := 0.4      # s an event hero stands before it turns around for another orc or goes home
+const HOLD_GROUND := 30.0   # a unit that fights is that much harder to push: who walks up from behind gives way
 const LEAP := 1.5           # S in one step: a jump, not a walk (no places in between are shown)
 
 var B: Dictionary            # balance.json
@@ -2002,7 +2003,7 @@ func _burst(t: Dictionary, dmg: float) -> void:
 func _mass(u: Dictionary) -> float:
 	if u.team > 0 and u.hero:
 		return 1e6
-	return u.r * u.r * (4.0 if u.tg != null else 1.0)
+	return u.r * u.r * (HOLD_GROUND if u.tg != null else 1.0)
 
 
 ## Units that overlap push each other apart, every pair once. It runs on plain number lists: with 300
