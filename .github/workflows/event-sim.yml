@@ -13,12 +13,12 @@ concurrency:
   group: event-sim-${{ github.ref }}
   cancel-in-progress: true
 env:
-  BASE: "be84c03"            # commit to compare with; "" = only this commit
+  BASE: ""            # commit to compare with; "" = only this commit
   # versions to run per event: old new, or a what-if as g1.2 (strength_growth) or g1.2_h0.4 (hp_mult too),
   # s5 (all heroes and towers with 5 stars; s5x0.5 = with events.castle.stars ability and passive 0.5; s5x0.5_0.3_0.4 = ability, passive, blow), p1.35 (all of them 35% stronger), o2 (the x2 offer)
-  siege: ""
-  horde: "old new"
-  hunt: ""
+  siege: "new"
+  horde: "new"
+  hunt: "new"
 jobs:
   sim:
     runs-on: ubuntu-latest
@@ -26,8 +26,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        type: [horde]
-        seed: [7, 11, 23, 31, 47, 59, 3, 13, 17, 29, 37, 41]
+        type: [siege, horde, hunt]
+        seed: [7, 11, 23, 31, 47, 59]
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
@@ -56,4 +56,3 @@ jobs:
           done
           wait
           for v in $VERSIONS; do echo "::notice::$(tr '\n' ';' < /tmp/$v.log | cut -c1-900)"; done
-# run 2

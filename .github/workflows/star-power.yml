@@ -17,8 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        type: [siege, horde]
-        code: [be84c03, 687639d, new]
+        type: [siege, horde, hunt]
+        code: [new]   # or commits too, to compare the LIMIT lines of the same seeds
         seeds: ["1 2 3 4", "5 6 7 8", "9 10 11 12", "13 14 15 16"]
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +28,7 @@ jobs:
           path: ~/godot-editor
           key: godot-editor-4.8-stable
       - env:
-          VERSIONS:
+          VERSIONS: p1.35 s5
         run: |
           G=~/godot-editor/godot
           if [ ${{ matrix.code }} != new ]; then git checkout ${{ matrix.code }} -- game/scripts; fi
