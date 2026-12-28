@@ -409,7 +409,7 @@ func test_event_stars(B: Dictionary) -> void:
 			for d in s.heroes:
 				s.hero_levels[d.id] = 3
 				s.hero_stars[d.id] = 5
-			s.start_castle(cc, 1)
+			s.start_castle(cc, 1 if type != "siege" else 10)   # enough orcs that they reach everyone
 			ok(is_equal_approx(s.star_k("ability"), float(cc.stars.ability)), "%s: the event's factor" % type)
 			s.fx_on = true
 			var t := 0.0
@@ -430,7 +430,7 @@ func test_event_stars(B: Dictionary) -> void:
 					used[{"spikes": "spike", "fire": "fire", "rock": "catapult"}[z.k]] = true
 				s.fx.clear()
 			for d in s.tower_defs + s.heroes:
-				ok(used.has(d.id), "%s: %s uses its ability" % [type, d.id])
+				ok(used.has(d.id), "%s: %s uses its ability (%.0f s, level %d)" % [type, d.id, t, s.map_index])
 			ok(not dark, "%s: no ability in the dark" % type)
 
 

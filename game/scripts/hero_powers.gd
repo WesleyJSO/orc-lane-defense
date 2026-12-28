@@ -177,6 +177,12 @@ static func stun(sim: BattleSim, o: Dictionary, sec: float, hit: float) -> void:
 		o.stun = maxf(float(o.get("stun", 0.0)), sec)
 
 
+## How far a hero looks for orcs to use its ability on. In the events no army holds them close, so
+## at least as far as it shoots (the Ranger never saw any in the Castle Siege).
+static func _sight(sim: BattleSim, u: Dictionary) -> float:
+	return maxf(float(sim.B.sight), float(u.range)) if sim.mode == "castle" else float(sim.B.sight)
+
+
 static func _cast(sim: BattleSim, u: Dictionary, p: Dictionary, st: int, army: float) -> bool:
 	var k := sim.star_k("ability")
 	var full := _hit_of(u, army)
@@ -201,7 +207,7 @@ static func _cast(sim: BattleSim, u: Dictionary, p: Dictionary, st: int, army: f
 			var spots: Array = []   # for HeroFx: the groups it hits, and who stood there
 			var groups: Array = []
 			for i in n:
-				var c: Variant = _crowd(sim, u, float(sim.B.sight))
+				var c: Variant = _crowd(sim, u, _sight(sim, u))
 				if c == null:
 					break
 				var rad := float(p.get("radius3", p.radius)) if st >= 3 else float(p.radius)
@@ -234,7 +240,7 @@ static func _cast(sim: BattleSim, u: Dictionary, p: Dictionary, st: int, army: f
 			_fx(sim, "chaplain", u, float(u.range) * 1.5)
 			return true
 		"sage":
-			if _orcs_near(sim, u.x, u.y, float(sim.B.sight)).is_empty():
+			if _orcs_near(sim, u.x, u.y, _sight(sim, u)).is_empty():
 				return false
 			var rad := float(u.get("aura", u.range)) * 1.5
 			for o in _allies_near(sim, u.x, u.y, rad) + _walls(sim, u.x, u.y, rad):
@@ -270,7 +276,7 @@ static func _cast(sim: BattleSim, u: Dictionary, p: Dictionary, st: int, army: f
 			return true
 		"oracle":
 			var allies := _allies_near(sim, u.x, u.y, float(u.range) * 1.5)
-			if allies.is_empty() or _orcs_near(sim, u.x, u.y, float(sim.B.sight)).is_empty():
+			if allies.is_empty() or _orcs_near(sim, u.x, u.y, _sight(sim, u)).is_empty():
 				return false
 			for o in allies:
 				o.hp += o.maxhp * float(p.shield) * k * float(u.get("shieldm", 1.0))
@@ -287,7 +293,7 @@ static func _cast(sim: BattleSim, u: Dictionary, p: Dictionary, st: int, army: f
 				"gain": float(p.shield) * k * float(u.get("shieldm", 1.0)), "time": float(p.t)})
 			return true
 		"warden":
-			if _orcs_near(sim, u.x, u.y, float(sim.B.sight)).is_empty():
+			if _orcs_near(sim, u.x, u.y, _sight(sim, u)).is_empty():
 				return false
 			var n := int(p.count5) if st >= 5 else 1
 			for i in n:
