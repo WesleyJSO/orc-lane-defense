@@ -707,7 +707,9 @@
  },
  "diamonds": {
   "start": 20,
-  "first_clear": 5,
+  "_doc": "map_win = for every map won in the main game, repeated ones too; map_win_boost = the same while gold x2 runs; no daily limit (Wesley, 2026-12-28). level_up = for every 10 new maps.",
+  "map_win": 1,
+  "map_win_boost": 2,
   "level_up": 25,
   "troop_slots": [
    10,
@@ -1461,12 +1463,12 @@
   },
   "shop_doc": "names = the offer's name in each event (Wesley, 2026-12-24); pictures offer_<event><n> in icons.js. first_usd = one-time promotion price of an offer, once per player (Wesley, 2026-12-24). Event shop (Wesley, 2026-12-23). Offers (gold_x) multiply gold, Crests per Prestige and Hero Sigils of this event: only the highest one bought counts, and it takes itself and the smaller ones off the shelf. skip_h = hours of gold at the best rate of the event, from skip_level on. boost_x = short gold boosts for diamonds.",
   "skip_level": 10,
-  "shop_doc": "from_usd = price for a player who already has that offer in this event (ev_x2_first = the x2 bought on promotion), approved by Wesley 2026-12-27. Going step by step must always cost more than the bigger offer at once. The real store needs one product per price.",
+  "shop_doc": "from_usd = price for a player who already has that offer in this event (20% off from any x2, 30% off from the x3; picked by Wesley 2026-12-28, who saw that buying in steps can cost a little less). The real store needs one product per price.",
   "shop": [
    {"id": "ev_x2g", "names": {"siege": "Castle Chest", "hunt": "Hunter's Pouch", "horde": "Night's Loot"}, "usd": 4.99, "gold_x": 2, "diamonds": 100},
    {"id": "ev_x2", "names": {"siege": "Royal Banners", "hunt": "Flask of Souls", "horde": "Cauldron of Ears"}, "usd": 9.99, "first_usd": 2.99, "from_usd": {"ev_x2g": 6.99}, "gold_x": 2, "crest_x": 2, "sigil_x": 2, "diamonds": 200},
-   {"id": "ev_x3", "names": {"siege": "King's Treasure", "hunt": "Warlord's Spoils", "horde": "Horde Cart"}, "usd": 29.99, "from_usd": {"ev_x2g": 26.99, "ev_x2_first": 28.99, "ev_x2": 23.99}, "gold_x": 3, "crest_x": 3, "sigil_x": 3, "diamonds": 700},
-   {"id": "ev_x5", "names": {"siege": "Castle Crown", "hunt": "Warlord's Throne", "horde": "Crown of Fire"}, "usd": 69.99, "from_usd": {"ev_x2g": 66.99, "ev_x2_first": 68.99, "ev_x2": 63.99, "ev_x3": 49.99}, "gold_x": 5, "crest_x": 5, "sigil_x": 5, "diamonds": 2000, "crown": true},
+   {"id": "ev_x3", "names": {"siege": "King's Treasure", "hunt": "Warlord's Spoils", "horde": "Horde Cart"}, "usd": 29.99, "from_usd": {"ev_x2g": 23.99, "ev_x2": 23.99}, "gold_x": 3, "crest_x": 3, "sigil_x": 3, "diamonds": 700},
+   {"id": "ev_x5", "names": {"siege": "Castle Crown", "hunt": "Warlord's Throne", "horde": "Crown of Fire"}, "usd": 69.99, "from_usd": {"ev_x2g": 55.99, "ev_x2": 55.99, "ev_x3": 48.99}, "gold_x": 5, "crest_x": 5, "sigil_x": 5, "diamonds": 2000, "crown": true},
    {"id": "ev_skip2", "usd": 1.99, "skip_h": 2},
    {"id": "ev_skip12", "usd": 9.99, "skip_h": 12},
    {"id": "ev_skip72", "usd": 49.99, "skip_h": 72},

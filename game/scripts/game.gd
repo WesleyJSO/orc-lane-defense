@@ -1004,13 +1004,18 @@ func earn(amount: float, dt: float) -> void:
 		chest_rate = maxf(chest_rate, income_avg)
 
 
+## Diamonds for a map won, new or not: more while gold x2 runs.
+func map_diamonds(boosted: bool) -> int:
+	return int(B.diamonds.map_win_boost if boosted else B.diamonds.map_win)
+
+
 func map_cleared() -> void:
 	mission_add("clear_maps")
 	hero_pass.add_map()
 	map += 1
+	diamonds += map_diamonds(boost_left() > 0)
 	if map > best_map:
 		best_map = map
-		diamonds += int(B.diamonds.first_clear)
 		if (map - 1) % 10 == 0:
 			diamonds += int(B.diamonds.level_up)  # fixed: never scaled by level
 	save_game()

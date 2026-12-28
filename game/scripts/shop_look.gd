@@ -365,7 +365,7 @@ func old_price(usd: float, fs: int) -> Label:
 	return l
 
 
-## Red tag with the discount of a promotion, worked out from the prices shown and rounded down.
+## Red tag with the discount of a promotion, worked out from the prices shown.
 func sale_tag(now_usd: float, full_usd: float, fs := 24) -> PanelContainer:
 	var p := PanelContainer.new()
 	var sb: StyleBoxFlat = m._box(Color("c8321f"), 8)
@@ -379,7 +379,7 @@ func sale_tag(now_usd: float, full_usd: float, fs := 24) -> PanelContainer:
 	h.add_theme_constant_override("separation", 6)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(m._icon("sale", fs * 1.25))
-	h.add_child(number("-%d%%" % int(floor((1.0 - Game.local_value(now_usd) / Game.local_value(full_usd)) * 100.0)), fs))
+	h.add_child(number("-%d%%" % roundi((1.0 - Game.local_value(now_usd) / Game.local_value(full_usd)) * 100.0), fs))
 	p.add_child(h)
 	return p
 
