@@ -219,9 +219,10 @@ func _draw_drummers(now: float) -> void:
 	for p in spots:
 		var at := to_screen(float(p[0]), float(p[1]))
 		var beat := fposmod(now, 0.6) / 0.6
-		# every beat sends out a ring that runs far and fades (Wesley, 2026-12-28); look only
-		for i in 3:
-			var k := (beat + i) / 3.0
+		# a ring runs far and fades, only one at a time: every 4th beat sends one, 3 beats long, then a
+		# rest (Wesley, 2026-12-28: fewer waves, the range is right); look only
+		var k := fposmod(now, 0.6 * 4.0) / (0.6 * 3.0)
+		if k < 1.0:
 			draw_arc(at, (1.0 + DRUM_FAR * k) * sc, 0.0, TAU, 48, Color(1.0, 0.25, 0.15, 0.8 * (1.0 - k)), maxf(2.0, lerpf(0.2, 0.1, k) * sc))
 		# they face the castle like every orc and stand still: only the arms beat the drum
 		# (attack poses, never the walking ones; Wesley, 2026-12-23)
