@@ -1545,6 +1545,7 @@ func _celebrations_test(main: Control) -> void:
 		var item: Dictionary = Game.B.shop.filter(func(x): return x.id == id)[0]
 		Game.bought_once.erase(id)
 		var g0 := Game.diamonds
+		main.counters.still()   # the tests before set amounts by hand
 		main._buy_item(item)
 		main._process(0.0)
 		if id == "d_small":
