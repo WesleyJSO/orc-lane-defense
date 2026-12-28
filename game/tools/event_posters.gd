@@ -5,7 +5,7 @@ extends Node
 
 const SIZE := Vector2i(963, 495)   # 642 x 330 in the pop-up, at 1.5x for sharp phones
 ## the part shown: its middle (S on the field) and its width in the 720-wide layout of the event screen
-const CROP := {"hunt": [9.0, 11.5, 500.0], "horde": [16.0, 21.6, 620.0], "siege": [9.0, 26.5, 560.0]}
+const CROP := {"hunt": [9.0, 10.6, 560.0], "horde": [16.0, 21.4, 680.0], "siege": [9.0, 26.0, 560.0]}
 const UNITS := {"hunt": [0, 0], "horde": [5, 2], "siege": [3, 0]}   # towers, heroes
 const TOWERS := ["spike", "arrow", "catapult", "ballista", "cannon"]
 
@@ -78,14 +78,14 @@ func _fight(ty: String) -> void:
 		s.camp.charge = 1.0
 		for i in 90:
 			Events.castle_step(0.03)
-			if s.camp.ring > 4.0:
+			if s.camp.ring > 9.0:
 				break
 
 
 ## Only the field stays.
 func _hide_controls() -> void:
 	var ui: EventUI = main.event_ui
-	for c in ui.chips + [ui.plate, ui.acts_btn, ui.title_lbl, ui.time_lbl]:
+	for c in ui.chips + [ui.back_btn, ui.chat, ui.plate, ui.acts_btn, ui.title_lbl, ui.time_lbl]:
 		c.modulate.a = 0.0
 
 
