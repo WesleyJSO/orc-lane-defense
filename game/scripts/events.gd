@@ -874,23 +874,19 @@ func promo_left(it: Dictionary) -> float:
 	return maxf(0.0, float(st.start) + float(it.first_hours) * 3600.0 - now())
 
 
-## The smaller offer of this event that makes this one cheaper, {} = none.
+## The smaller offer of this event that makes this one cheaper, {} = none: never on top of the promotion
+## nor after an x2 bought on it.
 func upgrade_from(it: Dictionary) -> Dictionary:
 	var own := top_offer()
-	if own.is_empty() or promo(it) or not it.has("gold_x") or float(it.usd) <= float(own.usd) or _credit(own) <= 0.0:
+	if own.is_empty() or promo(it) or bought(str(own.id) + "_first") > 0 or not it.get("from_usd", {}).has(str(own.id)):
 		return {}
 	return own
-
-
-## What an offer already bought takes off a bigger one: a part of what was paid, nothing after the promotion.
-func _credit(own: Dictionary) -> float:
-	return float(st.get("paid", {}).get(str(own.id), own.usd)) * float(own.get("credit", 0.0))
 
 
 func price(it: Dictionary) -> float:
 	var own := upgrade_from(it)
 	if not own.is_empty():
-		return snappedf(roundf(float(it.usd) - _credit(own) - 0.99) + 0.99, 0.01)
+		return float(it.from_usd[str(own.id)])
 	return float(it.first_usd if promo(it) else it.get("usd", 0.0))
 
 
@@ -923,12 +919,9 @@ func buy(it: Dictionary) -> bool:
 	if it.has("cost_diamonds"):
 		Game.diamonds -= int(it.cost_diamonds)
 	Game.record_spend(price(it))
-	if it.has("gold_x"):   # for the discount on a bigger offer
-		if not st.has("paid"):
-			st.paid = {}
-		st.paid[it.id] = 0.0 if promo(it) else price(it)
 	if promo(it):
 		Game.bought_once.append(str(it.id) + "_first")
+		st.bought[str(it.id) + "_first"] = 1   # this event: no discount on the bigger ones
 	var sigils_before := offer_x("sigil_x")
 	st.bought[it.id] = bought(it.id) + 1
 	if it.get("ad", false):

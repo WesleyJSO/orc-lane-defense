@@ -1326,7 +1326,6 @@ func _event_shop_test(main: Control) -> void:
 	Events.st.bought = {}
 	# promotion: the first x2 for less, once per player; no dearer gold offer beside it
 	var x2 := _shop_item("ev_x2")
-	Events.st.paid = {}
 	Events.st.start = Events.now() - 23.0 * 3600.0
 	var log0: Array = Game.spend_log.duplicate()
 	Game.bought_once.erase("ev_x2_first")
@@ -1342,7 +1341,6 @@ func _event_shop_test(main: Control) -> void:
 	ok(Events.buy(x2) and is_equal_approx(float(Game.spend_log[-1][1]), 2.99) and Events.offer_x("sigil_x") == 2.0, "the promotion gives the whole x2 offer")
 	ok(Events.price(_shop_item("ev_x3")) == 29.99 and Events.price(_shop_item("ev_x5")) == 69.99 and Events.upgrade_from(_shop_item("ev_x3")).is_empty(), "no discount after an x2 from the promotion")
 	Events.st.bought = {}
-	Events.st.paid = {}
 	ok(not Events.promo(x2) and Events.price(x2) == 9.99 and Events.can_buy(_shop_item("ev_x2g")), "the next event has the full price again")
 	Game.spend_log = log0
 	Game.diamonds = gem0
@@ -1362,7 +1360,7 @@ func _event_shop_test(main: Control) -> void:
 	Events.st.top = 30
 	Events.st.best = 3000
 	var crests := Events.rebuild_gain()
-	ok(_prices(["ev_x2", "ev_x3", "ev_x5"], [6.99, 26.99, 66.99]), "discounts for the gold offer")
+	ok(_prices(["ev_x2", "ev_x3", "ev_x5"], [6.99, 25.99, 65.99]), "discounts for the gold offer")
 	ok(Events.offer_x("crest_x") == 1.0 and not Events.buy(_shop_item("ev_x2g")), "Gold offer: once, no Crests")
 	Events.st.claimed = [2]   # an activity with Sigils claimed before the offer
 	var s1 := Game.sigils
@@ -1375,19 +1373,18 @@ func _event_shop_test(main: Control) -> void:
 		txt += l.text + "\n"
 	ok(txt.contains(tr("The %s takes the place of the %s. They do not add up.") % ["x5", "x3"]) and txt.contains(tr("Discount for having the %s") % "x3") and txt.contains("-%d%%" % roundi((1.0 - Events.price(_shop_item("ev_x5")) / 69.99) * 100.0)), "the card says why it is cheaper and that offers do not add up")
 	main._close_popup()
-	# what each way of buying leaves to pay (Wesley, 2026-12-28); steps always cost more than the bigger offer at once
-	for w in [[{"ev_x2": 9.99}, [22.99, 62.99]], [{"ev_x2g": 4.99}, [26.99, 66.99]], [{"ev_x3": 29.99}, [0.0, 45.99]], [{"ev_x2": 9.99, "ev_x3": 22.99}, [0.0, 51.99]], [{"ev_x2": 0.0}, [29.99, 69.99]], [{"ev_x2": 0.0, "ev_x3": 29.99}, [0.0, 45.99]],
-			[{"ev_x2g": 4.99, "ev_x2": 6.99}, [24.99, 64.99]], [{"ev_x2g": 4.99, "ev_x2": 6.99, "ev_x3": 24.99}, [0.0, 49.99]], [{"ev_x2g": 4.99, "ev_x3": 26.99}, [0.0, 47.99]]]:
+	# every way of buying (prices approved by Wesley, 2026-12-28): never more off than was paid before, and
+	# steps always cost more than the bigger offer at once. [offers owned, paid for them, x3, x5]
+	for w in [[["ev_x2"], 9.99, 20.99, 60.99], [["ev_x2g"], 4.99, 25.99, 65.99], [["ev_x2g", "ev_x2"], 11.98, 20.99, 60.99], [["ev_x2", "ev_x2_first"], 2.99, 29.99, 69.99],
+			[["ev_x3"], 29.99, 0.0, 41.99], [["ev_x2", "ev_x3"], 30.98, 0.0, 41.99], [["ev_x2g", "ev_x3"], 30.98, 0.0, 41.99], [["ev_x2", "ev_x2_first", "ev_x3"], 32.98, 0.0, 41.99]]:
 		Events.st.bought = {}
-		Events.st.paid = w[0]
-		var sum := 0.0
 		for id in w[0]:
 			Events.st.bought[id] = 1
-			sum += w[0][id] if w[0][id] > 0.0 else 2.99
 		for k in 2:
-			var id: String = ["ev_x3", "ev_x5"][k]
-			if w[1][k] > 0.0:
-				ok(_prices([id], [w[1][k]]) and sum + Events.price(_shop_item(id)) > float(_shop_item(id).usd), "%s after %s costs %.2f" % [id, w[0], w[1][k]])
+			var big := _shop_item(["ev_x3", "ev_x5"][k])
+			if w[2 + k] > 0.0:
+				var now_usd := Events.price(big)
+				ok(is_equal_approx(now_usd, w[2 + k]) and float(big.usd) - now_usd < w[1] and w[1] + now_usd > float(big.usd), "%s after %s costs %.2f" % [big.id, w[0], w[2 + k]])
 	Events.st.bought = {"ev_x2g": 1, "ev_x3": 1}
 	ok(not Events.has_crown() and Events.buy(_shop_item("ev_x5")) and Events.has_crown() and Events._tag().ends_with("+"), "Supreme offer gives the crown")
 	ok(Events.result_reward({"rank": 1, "score": 3000, "sigil_x": 5.0}).sigils == 100 and Events.result_reward({"rank": 1, "score": 3000}).sigils == 20, "first place: 100 Sigils with x5, 20 without")

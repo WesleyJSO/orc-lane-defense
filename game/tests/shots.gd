@@ -435,6 +435,7 @@ func _ready() -> void:
 			var start_was: float = Events.st.start
 			Events.st.start = Events.now() - 5.0 * 3600.0   # the promotion of the x2 is on
 			main.event_ui.refresh()
+			main.event_ui.scroll.scroll_vertical = 0
 			await _shot("event_shop")
 			for k in [["event_shop_2", 430], ["event_shop_time", 870], ["event_shop_3", 5000]]:
 				main.event_ui.scroll.scroll_vertical = k[1]
