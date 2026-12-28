@@ -268,6 +268,7 @@ func _ready() -> void:
 	for t in main.battle.sim.towers:
 		ok(main.battle.sim.is_high(t.x, t.y), "tower on high ground")
 	ok(main.boost_btn.visible or Game.boost_left() > 0, "boost button shows after opening")
+	await _hud_test(main)
 	for t in ["army", "heroes", "prestige", "towers", "shop"]:
 		main._on_tab(t)
 		await get_tree().process_frame
@@ -1508,7 +1509,7 @@ func _xs(on: Node) -> Array:
 ## The visible xN of the event's counters. The victory band of a level won meanwhile has its own.
 func _hud_xs(ui: Control) -> Array:
 	var bands: Array = ui.stage.find_children("*", "ResultBand", true, false)
-	return ui.stage.find_children("*", "Label", true, false).filter(func(l):
+	return (ui.stage.find_children("*", "Label", true, false) + ui.money_row.find_children("*", "Label", true, false)).filter(func(l):
 		return l.has_meta("glow_x") and l.visible and not l.is_queued_for_deletion() and not bands.any(func(b): return b.is_ancestor_of(l))).map(func(l): return l.text)
 
 
@@ -1654,11 +1655,11 @@ func _celebrations_test(main: Control) -> void:
 	ok(main.popup != null and not main.popup is ThanksCard, "the track opens after the card")
 	await _end_fx(main)
 	main._process(0.3)
-	ok(main.pass_dot.get_parent().has_meta("glow_lit"), "the pass icon shines while the pass is valid")
+	ok(main.pass_dot.get_parent().has_meta("glow_rim"), "the pass icon has a golden rim while the pass is valid")
 	ok(main.pass_dot.get_index() == main.pass_dot.get_parent().get_child_count() - 1, "with the red dot above the gold")
 	Game.hero_pass.bought = was.pass
 	main._process(0.3)
-	ok(main.pass_dot.get_parent().has_meta("glow_lit") == was.pass, "and stops with it")
+	ok(main.pass_dot.get_parent().has_meta("glow_rim") == was.pass, "and stops with it")
 	main._close_popup()
 	Game.diamonds = was.gems
 	Game.sigils = was.sig
@@ -1829,6 +1830,42 @@ func _event_thanks_test(main: Control) -> void:
 	Game.sigils = sig
 	ui._update()
 	ok(_hud_xs(ui).is_empty(), "the gold goes when the offer is over")
+
+
+## The battle screen (Wesley, 2026-12-28): the order of the buttons, the moneys on every tab, the orcs
+## still to come, and no tower behind a button.
+func _hud_test(main: Control) -> void:
+	var right: Array = [main.missions_dot.get_parent(), main.daily_dot.get_parent(), main.pass_dot.get_parent(), main.offers_ui.btn]
+	for i in right.size() - 1:
+		ok(right[i].get_rect().end.y <= right[i + 1].position.y, "right side, button %d above the next" % i)
+	ok(main.boost_btn.get_rect().end.y <= main.event_btn.position.y and is_equal_approx(main.event_btn.position.y, main.offers_ui.btn.position.y), "boost above the event button, which is level with the offer")
+	main.event_btn.set_time("21:00:27")
+	ok(main.event_btn.size.y > main.event_btn.size.x and main.event_btn.time_lbl.is_visible_in_tree(), "with a time: taller than wide, the time in it")
+	main.event_btn.set_time("")
+	ok(main.event_btn.size.y == main.event_btn.size.x, "without a time: a square")
+	for t in ["army", "heroes", "prestige", "towers", "shop"]:
+		main._on_tab(t)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		ok([main.gem_lbl, main.glory_lbl, main.sigil_lbl].all(func(l): return l.is_visible_in_tree()), "tab %s: diamonds, Glory and Sigils in view" % t)
+		ok(main.head_box.get_combined_minimum_size().x <= main.size.x, "tab %s: the row fits" % t)
+	main._on_tab("army")
+	var s: BattleSim = main.battle.sim
+	s.spawned = 5
+	s.escaped = 2
+	ok(s.orcs_to_come() == s.kill_target - 3, "orcs to come: one that reached the base is replaced")
+	s.spawned = s.kill_target + 2
+	main._process(0.0)
+	ok(main.orcs_lbl.text == "0", "0 when all are in the battle")
+	main.battle.start()
+	ok(s.covered.size() == main.battle.hud.size(), "the battle knows where the buttons are")
+	for m in range(1, 61):
+		s.start_map(m)
+		for t in s.towers:
+			var hid := s.covered.any(func(c: Rect2) -> bool: return c.has_point(Vector2(t.x, t.y)))
+			if hid:
+				ok(false, "map %d: a tower behind a button" % m)
+	main.battle.start()
 
 
 func _hero_pass_test(main: Control) -> void:

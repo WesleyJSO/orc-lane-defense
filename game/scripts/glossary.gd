@@ -43,7 +43,7 @@ func groups() -> Array:
 			["ranking", tr("Prizes"), tr("What each place in the ranking wins.")],
 		]],
 		[tr("Battle"), [
-			["orcs", tr("Orcs"), tr("Orcs beaten and orcs to beat.")],
+			["orcs", tr("Orcs"), tr("Orcs still to come out. At 0, all of them are in the battle.")],
 			["troops", tr("Troops"), tr("Troops in the battle now.")],
 			["map", tr("Map"), tr("The map you are on.")],
 			["level", tr("Level"), tr("How far you are. The main game goes up every 10 maps.")],
@@ -181,6 +181,7 @@ func places() -> Dictionary:
 		"ev_level": [tr("Event level"), tr("How far you got. The best level counts in the ranking.")],
 		"heroes_on": [tr("Heroes in battle"), tr("How many are fighting and how many fit.")],
 		"towers_on": [tr("Towers in battle"), tr("How many towers are fighting and how many fit.")],
+		"ev_drums": [tr("Speed x%d") % int(Events.cfg().drums_mult), tr("The event battle runs x%d as fast for the time shown.") % int(Events.cfg().drums_mult)],
 		"ev_gold": [tr("Event gold"), tr("Buys towers, heroes and levels. It only counts in this event.")],
 		"gate": [tr("Gate health"), tr("At 0 you lose the level and try again.")],
 	}

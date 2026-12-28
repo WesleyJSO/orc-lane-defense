@@ -20,6 +20,8 @@ var sim: BattleSim
 var sc := 20.0
 var origin := Vector2.ZERO
 var paused := false
+var hud: Array = []        # buttons and plates over the battle: towers are not placed behind them
+var _hud_known := false
 var won_gold := 0.0        # victory gold of the last map won, for the win band
 var fx := BattleFx.new()
 var powers := Control.new()  # hero abilities: they shine through the night
@@ -70,11 +72,31 @@ func draw_wall_extra(_l: Control) -> void:
 func start() -> void:
 	fx.clear()
 	Game.setup_map(sim)
+	_find_covered()
 	sim.start_map(Game.map)
 	Analytics.event("level_start", {"map": Game.map})
 
 
+## The buttons moved (camera cutout known): the towers are placed again.
+func hud_moved() -> void:
+	_hud_known = false
+
+
+## Where the buttons are, in field units. Unknown until the screen has its size.
+func _find_covered() -> void:
+	sim.covered.clear()
+	if size.x <= 0.0 or hud.is_empty():
+		return
+	_hud_known = true
+	_layout()
+	for c in hud:
+		sim.covered.append(Rect2((c.position - origin) / sc, c.size.max(c.get_combined_minimum_size()) / sc))
+
+
 func _process(delta: float) -> void:
+	if not _hud_known and size.x > 0.0 and not hud.is_empty() and sim.mode != "castle":   # the first map started before the screen had its size
+		_find_covered()
+		sim.place_towers()
 	# the War chest upgrade counts for offline gold too (it stays in gold_rate); a boost does not
 	sim.gold_mult = Game.gold_mult() * (1.0 + Game.glory_up_value("gold"))
 	var fast := Game.battle_speed()

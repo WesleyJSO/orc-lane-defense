@@ -6,11 +6,9 @@ extends RefCounted
 const HEAD := {"hero": "lux", "tower": "steel", "sigils": "glory"}      # head of the pop-up
 const CARD := {"hero": Color("41586b"), "tower": Color("41586b"), "sigils": Color("7a5313")}
 const BOX := {"hero": Color("33235f"), "tower": Color("a8741f"), "sigils": Color("b98120")}
-const BTN_PX := 92.0
 
 var m: Control                 # main.gd
-var btn: Button
-var time_lbl: Label
+var btn: TimedButton
 var _pic: Control
 var _key := ""
 
@@ -23,21 +21,18 @@ func _offers() -> Offers:
 	return Game.offers
 
 
-## Green button (real money) under the Hero Pass: what the pack sells, a red tag, the time left.
+## Green button (real money) on the right side: what the pack sells, a red tag, the time left.
 func build_button() -> Button:
-	btn = m._button("", 20)
-	btn.custom_minimum_size = Vector2(BTN_PX, BTN_PX)
+	btn = TimedButton.make(m, Color("3f5f34"))
 	btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	btn.position = Vector2(-16 - BTN_PX, 466)
-	btn.size = Vector2(BTN_PX, BTN_PX)
-	m._paint(btn, Color("3f5f34"))
+	btn.position = Vector2(-16 - TimedButton.W, m.HUD_MID_Y)
 	btn.pressed.connect(open)
 	m.battle.add_child(btn)
 	_pic = Control.new()
 	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_pic.position = Vector2(12, 8)
-	_pic.size = Vector2(68, 68)
+	_pic.position = TimedButton.pic_rect().position
+	_pic.size = TimedButton.pic_rect().size
 	_pic.draw.connect(func():
 		var r := Rect2(Vector2.ZERO, _pic.size)
 		if _offers().unit != "":
@@ -45,13 +40,7 @@ func build_button() -> Button:
 		else:
 			_pic.draw_texture_rect(Art.icon("sigil"), r, false))
 	btn.add_child(_pic)
-	m._place_icon(btn, "offer", Rect2(-18, -15, 42, 42))
-	time_lbl = m._outlined(m._label("", 22))
-	time_lbl.position = Vector2(-14, 92)
-	time_lbl.size = Vector2(120, 30)
-	time_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	time_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	btn.add_child(time_lbl)
+	m._place_icon(btn, "offer", Rect2(-14, -14, 36, 36))
 	btn.visible = false
 	return btn
 
@@ -62,7 +51,7 @@ func update() -> void:
 	o.roll()
 	btn.visible = o.active()
 	if btn.visible:
-		time_lbl.text = m._days_clock(o.time_left())
+		btn.set_time(m._days_clock(o.time_left()))
 	if o.key() != _key:
 		_key = o.key()
 		_pic.queue_redraw()

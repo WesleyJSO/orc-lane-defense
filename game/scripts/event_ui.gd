@@ -25,6 +25,9 @@ var sigil_lbl: Label   # Sigils at the top like in the main game (Wesley 2026-12
 var chips: Array = []
 var lvl_lbl: Label
 var orcs_lbl: Label
+var drums_box: HBoxContainer
+var money_row: HBoxContainer   # diamonds, the event's own currency and Sigils in head_box, on every tab
+var rank_box: HBoxContainer    # under it on the ranking tab: prizes and the own place
 var plate: PanelContainer
 var chat: ChatDock             # same chat bar / bubble as the main game's battle
 var gate_bar: ProgressBar
@@ -221,47 +224,42 @@ func _build_stage() -> void:
 	tm.alignment = BoxContainer.ALIGNMENT_CENTER
 	tm.set_meta("hint", "ends_event")
 	time_lbl = m._outlined(tm.get_child(1))
-	tv.add_child(tm)
-	# back to the main game: a red square where the main game has its castle button
+	# while the battle runs faster (drums): its own time beside the event's
+	drums_box = m._stat_box("drums", 22, 28)
+	drums_box.set_meta("hint", "ev_drums")
+	m._outlined(drums_box.get_child(1))
+	drums_box.visible = false
+	var times := HBoxContainer.new()
+	times.alignment = BoxContainer.ALIGNMENT_CENTER
+	times.add_theme_constant_override("separation", 12)
+	times.add_child(tm)
+	times.add_child(drums_box)
+	tv.add_child(times)
+	# back to the main game: a red square where the main game has its event button
 	back_btn = Button.new()
 	back_btn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	back_btn.custom_minimum_size = Vector2(92, 92)
-	back_btn.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	back_btn.position = Vector2(16, 44)
-	back_btn.size = Vector2(92, 92)
+	back_btn.custom_minimum_size = Vector2(m.HUD_SQUARE, m.HUD_SQUARE)
+	back_btn.position = Vector2(16, y + m.HUD_MID_Y)
+	back_btn.size = back_btn.custom_minimum_size
 	m._paint(back_btn, Color("9a3a30"))
 	back_btn.pressed.connect(close)
 	stage.add_child(back_btn)
-	m._place_icon(back_btn, "back", Rect2(17, 12, 58, 58))
+	m._place_icon(back_btn, "back", Rect2(11, 9, 42, 42))
 
 	# same places and sizes as the main game's HUD (main._build_hud), so nothing jumps
 	gold_lbl = m._label("", 34)
-	gem_lbl = m._label("", 30)
-	ks_lbl = m._label("", 30)
-	sigil_lbl = m._label("", 30)
-	var cy := y + 12.0
-	for c in [["gold", gold_lbl], ["diamond", gem_lbl], ["coin", ks_lbl], ["sigil", sigil_lbl]]:
-		var chip: PanelContainer = m._chip(c[0], c[1])
-		if c[0] == "gold":
-			chip.set_meta("hint", "ev_gold")
-		chip.position = Vector2(16, cy)
-		cy += 66.0
-		stage.add_child(chip)
-		chips.append(chip)
+	var gold_chip: PanelContainer = m._chip("gold", gold_lbl)
+	gold_chip.set_meta("hint", "ev_gold")
+	gold_chip.position = Vector2(16, y + m.HUD_TOP)
+	stage.add_child(gold_chip)
+	chips.append(gold_chip)
 
-	plate = m._plate(stage, y + 12.0, ["level"])
+	plate = m._plate(stage, y + m.HUD_PLATE_Y, ["level"])
 	lvl_lbl = plate.get_meta("level")
 	lvl_lbl.get_parent().set_meta("hint", "ev_level")
 	orcs_lbl = plate.get_meta("orcs")
 	_build_hunt_stage()
-	acts_btn = m._button("", 20)
-	acts_btn.custom_minimum_size = Vector2(72, 72)
-	acts_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	acts_btn.position = Vector2(-88, y + 126.0)
-	acts_btn.size = Vector2(72, 72)
-	m._paint(acts_btn, m.BTN_OFF)
-	stage.add_child(acts_btn)
-	m._place_icon(acts_btn, "activities", Rect2(9, 7, 54, 54))
+	acts_btn = m._square(stage, "activities", y + m.HUD_TOP)
 	acts_dot = m._dot(acts_btn)
 	acts_btn.pressed.connect(_activities_popup)
 	chat = ChatDock.new(m)
@@ -286,6 +284,14 @@ func _build_panel() -> void:
 
 	head_box = m._head_bar()
 	pv.add_child(head_box)
+	gem_lbl = m._label("", 25)
+	ks_lbl = m._label("", 25)
+	sigil_lbl = m._label("", 25)
+	money_row = m._money_row([["diamond", gem_lbl], ["coin", ks_lbl], ["sigil", sigil_lbl]])
+	head_box.add_child(money_row)
+	chips += money_row.get_children()
+	rank_box = m._head_bar()
+	pv.add_child(rank_box)
 	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -398,14 +404,15 @@ func _update() -> void:
 		Glow.chip(m, chips[0], roundi(Events.offer_x("gold_x") * Events.boost_x()))
 		Glow.chip(m, chips[2], roundi(Events.offer_x("crest_x")))
 		Glow.chip(m, chips[3], sx)
-		Glow.lit(acts_btn, sx > 1)
-		Glow.corner(m, acts_btn, sx)
+		Glow.corner(m, acts_btn, sx, true)
 	ks_lbl.text = m.counters.text("ev_coin")
+	m._fit_money(money_row)
 	lvl_lbl.text = str(int(st.level) if s == null else s.map_index)
-	if Events.drums_left() > 0:
-		time_lbl.text += "  x2 " + m._clock(Events.drums_left())
+	drums_box.visible = Events.drums_left() > 0
+	if drums_box.visible:
+		drums_box.get_child(1).text = m._clock(Events.drums_left())
 	if s != null:
-		orcs_lbl.text = "%d / %d" % [s.kills, s.kill_target]
+		orcs_lbl.text = str(s.orcs_to_come())
 	var hunting := s != null and s.is_hunt()
 	hunt_clock.visible = hunting
 	armour.visible = hunting
@@ -442,9 +449,10 @@ func refresh() -> void:
 	if tab == "fire":
 		tab = "towers"
 	_bar_icon("campfire" if camp else "base")
-	for c in list.get_children() + head_box.get_children():
+	for c in list.get_children() + rank_box.get_children():
 		c.queue_free()
-	head_box.visible = false
+	m._clear_row(head_box)
+	rank_box.visible = tab == "ranking"
 	for k in tab_btns:
 		m._paint_tab(tab_btns[k], k == tab)
 	if not Events.playing():
@@ -463,6 +471,7 @@ func refresh() -> void:
 			_build_shop()
 		"ranking":
 			_build_ranking()
+	m._place_money(head_box, money_row)
 	m._let_touches_scroll(list)
 	_update()
 
@@ -518,9 +527,7 @@ func _build_units(kind: String) -> void:
 	var n: HBoxContainer = m._stat_box("towers" if kind == "tower" else "heroes", 28, 42)
 	n.set_meta("hint", "towers_on" if kind == "tower" else "heroes_on")
 	n.get_child(1).text = "%d / %d" % [ids.size(), total]
-	head_box.visible = true
 	head_box.add_child(n)
-	head_box.add_child(m._spacer())
 	var offer: Dictionary = st.offer
 	# a choice of the other kind left open (tap outside) comes back first, so the build button
 	# never looks stuck (Wesley 2026-12-24)
@@ -534,6 +541,7 @@ func _build_units(kind: String) -> void:
 		# a choice left open stays where the build button was, so nothing jumps (Wesley 2026-12-28)
 		var ch: Button = m._top_button(["plus"], m.BTN_ON, func(): return tr("Choose"), func(): return false, _show_offer, _dyn)
 		ch.set_meta("choose", true)
+		head_box.add_child(m._spacer())
 		head_box.add_child(ch)
 	elif not offer.is_empty() and offer.kind == kind:
 		var c := _card(_offer_title(kind), 22)
@@ -558,6 +566,7 @@ func _build_units(kind: String) -> void:
 		var b: Button = m._top_button(["plus", "gold"], m.BTN_GOLD, func(): return Game.fmt(Events.build_cost(kind)),
 			func(): return Events.st.offer.is_empty() and (Events.build_cost(kind) < 0 or float(Events.st.gold) < Events.build_cost(kind)), build, _dyn)
 		b.set_meta("build", true)
+		head_box.add_child(m._spacer())
 		head_box.add_child(b)
 	var ups := _is_hunt() or not Events.fire_ups().is_empty()
 	if ups:
@@ -593,9 +602,9 @@ func _build_units(kind: String) -> void:
 			list.add_child(line)
 		list.add_child(row)
 		for c in head_box.get_children():
-			head_box.remove_child(c)
-			row.add_child(c)
-		head_box.visible = false
+			if c != money_row and not c.is_queued_for_deletion():
+				head_box.remove_child(c)
+				row.add_child(c)
 	for id in ids:
 		list.add_child(_unit_row(id, kind))
 
@@ -1542,17 +1551,16 @@ func _build_shop() -> void:
 ## (picked by Wesley, 2026-12-24), and it opens with the player's own row in the middle.
 func _build_ranking() -> void:
 	var st: Dictionary = Events.st
-	head_box.visible = true
 	var pz: Button = m._button("", 20)
 	pz.custom_minimum_size = Vector2(72, 72)
 	m._paint(pz, m.BTN_GLORY)
 	m._place_icon(pz, "ranking", Rect2(10, 8, 52, 52))  # the medal: what each place wins
 	pz.pressed.connect(_prizes_popup)
-	head_box.add_child(pz)
+	rank_box.add_child(pz)
 	var tv := VBoxContainer.new()
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.add_theme_constant_override("separation", -4)
-	head_box.add_child(tv)
+	rank_box.add_child(tv)
 	var place: Label = m._label(tr("Ranking"), 32)
 	place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tv.add_child(place)

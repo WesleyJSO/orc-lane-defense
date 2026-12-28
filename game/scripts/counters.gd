@@ -246,4 +246,7 @@ func _draw() -> void:
 		var w: float = m.title_font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
 		var plate: Rect2 = m.thanks._rect(l.get_parent().get_parent())
 		var mid := Vector2(plate.end.x + 20.0 + w / 2.0, plate.get_center().y - 16.0 * gone)
+		if l.get_parent().get_parent().has_meta("small"):   # in the row under the life bar the next money is beside it: over it
+			px *= 0.85
+			mid = Vector2(clampf(plate.get_center().x, w / 2.0 + 8.0, m.size.x - w / 2.0 - 8.0), plate.position.y - 18.0 - 16.0 * gone)
 		Sparkle.draw_word(self, m.title_font, words, mid, px, SPENT, Color("0d0f12"), 1.0 - gone)

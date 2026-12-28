@@ -42,6 +42,7 @@ var _enemy_power: Array = []      # per route: summed power of its orcs
 var _own_power: Array = []        # per route: summed power of its troops and heroes
 
 var units: Array = []        # Dictionaries, see _make_unit
+var covered: Array[Rect2] = []  # field places behind the buttons of the screen (S): no tower goes there
 var towers: Array = []       # placed towers (random spots on high ground each map)
 var tower_defs: Array = []   # selected tower defs, placed by start_map
 var map_index := 1           # 1-based map number
@@ -796,6 +797,12 @@ func _castle_level_up() -> void:
 	gate_hp = minf(gate_max, gate_hp * gate_max / old + gate_max * float(cc.gate_heal))
 
 
+## Orcs still to come out on this map: 0 = all of them are in the battle. One that reaches the base is
+## replaced, so it counts again (Wesley, 2026-12-28).
+func orcs_to_come() -> int:
+	return maxi(0, kill_target - (spawned - escaped))
+
+
 ## Put the selected towers on random free high-ground spots of the battle zone
 ## (castle: on their wall pads).
 func place_towers() -> void:
@@ -816,6 +823,9 @@ func place_towers() -> void:
 					spots.append(Vector2(x + 0.5, y + 0.5))
 		if spots.is_empty():
 			continue
+		var seen := spots.filter(func(q: Vector2) -> bool: return not covered.any(func(c: Rect2) -> bool: return c.grow(rad * 1.2).has_point(q)))
+		if not seen.is_empty():
+			spots = seen
 		# keep towers apart: the full gap if any spot allows it, else a smaller one
 		var gap := float(B.get("tower_gap", 6.0))
 		var far: Array = []

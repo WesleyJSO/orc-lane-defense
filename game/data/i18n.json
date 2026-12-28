@@ -3157,12 +3157,12 @@
   "ko": "오크",
   "zh_TW": "獸人"
  },
- "Orcs beaten and orcs to beat.": {
-  "pt": "Orcs derrotados e orcs a derrotar.",
-  "es": "Orcos vencidos y orcos por vencer.",
-  "ja": "倒した数と倒す数。",
-  "ko": "쓰러뜨린 오크와 쓰러뜨릴 오크.",
-  "zh_TW": "已擊敗和需擊敗的獸人數。"
+ "Orcs still to come out. At 0, all of them are in the battle.": {
+  "pt": "Orcs que ainda vão entrar. No 0, todos já estão na batalha.",
+  "es": "Orcos que faltan por salir. En 0, todos están ya en la batalla.",
+  "ja": "これから出てくるオークの数。0なら全員が戦場にいる。",
+  "ko": "아직 나올 오크 수. 0이면 모두 전투 중.",
+  "zh_TW": "尚未出現的獸人數。0代表全部都在戰鬥中。"
  },
  "Troops": {
   "pt": "Tropas",

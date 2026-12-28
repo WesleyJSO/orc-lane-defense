@@ -62,7 +62,7 @@ func _mid(c: Control) -> Vector2:
 ## The icon's end of a money plate.
 func _coin(c: Control) -> Vector2:
 	var r := _rect(c)
-	return Vector2(r.position.x + 28.0, r.get_center().y)
+	return Vector2(r.position.x + (15.0 if c.has_meta("small") else 28.0), r.get_center().y)
 
 
 func _center() -> Vector2:

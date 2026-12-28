@@ -24,9 +24,16 @@ const GEM := Color("f0596a")
 const GREEN := Color("8fc673")
 const DIM := Color(0.75, 0.77, 0.8)
 const RED := Color("d85a48")
-## Top boxes of the battle (money left, level and orcs right): see-through so the fight shows (Wesley 2026-12-27).
-const HUD_PLATE := Color(0.05, 0.06, 0.07, 0.4)
-const HUD_EDGE := Color(1, 1, 1, 0.1)
+## Boxes over the battle (gold; level, map and orcs under it): almost clear, so the fight shows (Wesley 2026-12-28).
+const HUD_PLATE := Color(0.05, 0.06, 0.07, 0.1)
+const HUD_EDGE := Color(1, 1, 1, 0.025)
+## Places over the battle, in px under the camera cutout; the events use the same ones.
+const HUD_TOP := 12.0
+const HUD_PLATE_Y := 70.0       # level, map and orcs, under the gold
+const HUD_STEP := 68.0          # between the squares on the right
+const HUD_SQUARE := 64.0
+const HUD_MID_Y := 399.0        # offer (right), event / back (left)
+const HUD_BOOST_Y := 293.0      # gold x2, above the event
 const SCROLL_DEADZONE := 28     # px a finger must move before the list scrolls
 const HOLD_DELAY := 0.4         # s before hold-to-buy starts repeating
 const HOLD_GAP_START := 0.3     # first gap between repeated buys
@@ -44,6 +51,7 @@ var fps_lbl: Label         # test builds only, see _show_fps
 var title_font: Font
 var label_font: Font
 var gold_lbl: Label
+var money_row: HBoxContainer      # diamonds, Glory and Sigils in head_box, on every tab
 var gem_lbl: Label
 var glory_lbl: Label
 var sigil_lbl: Label
@@ -55,10 +63,9 @@ var hint_box: PanelContainer
 var _names := {}               # icon id -> [name, meaning], for _show_hint
 var _top_hud: Array = []        # top HUD controls, moved below the camera notch / status bar
 var _boost_offer_until := 0.0   # boost button shows for a minute after opening/returning to the app
-var boost_btn: Button
+var boost_btn: TimedButton
 var banner: ColorRect
 var daily_dot: Control
-var boost_lbl: Label
 var hp_bar: ProgressBar
 var hp_lbl: Label
 var scroll: ScrollContainer
@@ -88,14 +95,12 @@ var _party = null   # the last full-screen celebration (StarParty)
 var counters := Counters.new(self)   # what is earned flies to its counter, what is spent runs down
 var thanks := Thanks.new(self)   # card and reaction of the screen after a real-money purchase
 var saver := BatterySaver.new(self)   # dims the screen after minutes without a touch
-var pass_lbl: Label
 var pass_dot: Control
-var event_btn: Button
+var event_btn: TimedButton
 var event_pic: TextureRect   # the event's own icon: castle (siege), hunt, horde
 var _event_pic_id := ""
 var alarm_at := -1.0         # shots: a fixed clock for the blink and the beat (-1 = real time)
 var _event_alarm := false    # last 30 min before an event starts / last hour before it ends: time blinks, button pulses
-var event_lbl: Label
 var event_dot: Control
 var _hold_btn: Button = null
 var _holding := false   # a freed button compares equal to null, so the hold keeps its own flag
@@ -154,6 +159,11 @@ func _ready() -> void:
 
 	head_box = _head_bar()
 	pv.add_child(head_box)
+	gem_lbl = _label("", 25)
+	glory_lbl = _label("", 25)
+	sigil_lbl = _label("", 25)
+	money_row = _money_row([["diamond", gem_lbl], ["glory", glory_lbl], ["sigil", sigil_lbl]])
+	head_box.add_child(money_row)
 	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -219,94 +229,53 @@ func _ready() -> void:
 func _build_hud() -> void:
 	gold_lbl = _label("", 34)
 	var gold_chip := _chip("gold", gold_lbl)
-	gold_chip.position = Vector2(16, 12)
+	gold_chip.position = Vector2(16, HUD_TOP)
 	battle.add_child(gold_chip)
-	gem_lbl = _label("", 30)
-	var gem_chip := _chip("diamond", gem_lbl)
-	gem_chip.position = Vector2(16, 78)
-	battle.add_child(gem_chip)
-	glory_lbl = _label("", 30)
-	var glory_chip := _chip("glory", glory_lbl)
-	glory_chip.position = Vector2(16, 144)
-	battle.add_child(glory_chip)
-	# Hero Sigils, always in view under Glory (Wesley, 2026-12-23)
-	sigil_lbl = _label("", 30)
-	var sigil_chip := _chip("sigil", sigil_lbl)
-	sigil_chip.position = Vector2(16, 210)
-	battle.add_child(sigil_chip)
-	# level, map and the orcs to defeat
-	var plate := _plate(battle, 12.0, ["level", "map"])
+	# level, map and the orcs still to come, one under the other below the gold (Wesley, 2026-12-28)
+	var plate := _plate(battle, HUD_PLATE_Y, ["level", "map"])
 	level_lbl = plate.get_meta("level")
 	map_lbl = plate.get_meta("map")
-	map_gem = _icon("diamond", 30)
+	map_gem = _icon("diamond", 26)
 	map_lbl.get_parent().add_child(map_gem)
 	orcs_lbl = plate.get_meta("orcs")
 
-	# settings: gear icon below level and map (top right)
-	var menu := _square("settings", 126)
+	# right side, top down: settings, daily missions, daily rewards, Hero Pass (Wesley, 2026-12-28)
+	var menu := _square(battle, "settings", HUD_TOP)
 	menu.pressed.connect(_menu_popup)
-	# daily rewards and missions below the gear, red dot when a reward is waiting
-	var daily := _square("daily", 208)
-	daily_dot = _dot(daily)
-	daily.pressed.connect(_daily_popup)
-	var mis := _square("missions", 290)
+	var mis := _square(battle, "missions", HUD_TOP + HUD_STEP)
 	missions_dot = _dot(mis)
 	missions_dot.visible = false
 	mis.pressed.connect(_missions_popup)
-	# Hero Pass below the missions, with the maps toward the next step under it
-	var pass_btn := _square("heropass", 372)
+	var daily := _square(battle, "daily", HUD_TOP + HUD_STEP * 2)
+	daily_dot = _dot(daily)
+	daily.pressed.connect(_daily_popup)
+	var pass_btn := _square(battle, "heropass", HUD_TOP + HUD_STEP * 3)
 	pass_dot = _dot(pass_btn)
 	pass_btn.pressed.connect(pass_ui.open)
-	pass_lbl = _outlined(_label("", 20))
-	pass_lbl.position = Vector2(-14, 72)
-	pass_lbl.size = Vector2(100, 30)
-	pass_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pass_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pass_btn.add_child(pass_lbl)
 	var offer_btn := offers_ui.build_button()
 
-	# quick purchases (left side of the lane)
-	# gold button with a lightning bolt; shows the time left while a boost runs
-	boost_btn = Button.new()
-	boost_btn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	boost_btn.custom_minimum_size = Vector2(92, 92)
-	boost_btn.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	boost_btn.position = Vector2(16, -90)
-	boost_btn.size = Vector2(92, 92)
-	_paint(boost_btn, Color("a86f17"))
+	# gold x2 on the left side; the time shows while it runs
+	boost_btn = TimedButton.make(self, Color("a86f17"))
+	boost_btn.position = Vector2(16, HUD_BOOST_Y)
 	boost_btn.pressed.connect(_boost_popup)
 	battle.add_child(boost_btn)
-	_place_icon(boost_btn, "boost", Rect2(12, 8, 68, 68))
-	boost_lbl = _outlined(_label("", 22))
-	boost_lbl.position = Vector2(-10, 92)
-	boost_lbl.size = Vector2(112, 30)
-	boost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	boost_btn.add_child(boost_lbl)
+	_place_icon(boost_btn, "boost", TimedButton.pic_rect())
 
-	# castle events (Tue-Thu, Fri-Sun, 60 h): green castle button below Boost with the time left
-	# and the room rank; it switches the whole screen to the castle
-	event_btn = Button.new()
-	event_btn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	event_btn.custom_minimum_size = Vector2(92, 92)
-	event_btn.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	event_btn.position = Vector2(16, 44)
-	event_btn.size = Vector2(92, 92)
-	_paint(event_btn, Color("3f5f34"))
+	# events (Tue-Thu, Fri-Sun, 60 h): below the boost, with the time left and the room rank; it
+	# switches the whole screen to the event
+	event_btn = TimedButton.make(self, Color("3f5f34"))
+	event_btn.position = Vector2(16, HUD_MID_Y)
 	event_btn.pressed.connect(open_events)
 	battle.add_child(event_btn)
-	event_pic = _place_icon(event_btn, "castle", Rect2(13, 9, 66, 66))
-	event_lbl = _outlined(_label("", 20))
-	event_lbl.position = Vector2(-14, 90)
-	event_lbl.size = Vector2(120, 60)
-	event_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	event_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	event_btn.add_child(event_lbl)
+	event_pic = _place_icon(event_btn, "castle", TimedButton.pic_rect())
+	event_btn.note.move_to_front()
 	event_dot = _dot(event_btn)
 	event_btn.visible = false
 
-	for c in [gold_chip, gem_chip, glory_chip, sigil_chip, plate, menu, daily, mis, pass_btn, offer_btn]:
+	for c in [gold_chip, plate, menu, daily, mis, pass_btn, offer_btn, boost_btn, event_btn]:
 		c.set_meta("base_y", c.position.y)
 		_top_hud.append(c)
+	battle.hud = _top_hud
 	_apply_safe_area.call_deferred()
 	get_viewport().size_changed.connect(_apply_safe_area)
 
@@ -334,38 +303,26 @@ func _show_fps() -> void:
 	fps_lbl.position = Vector2(size.x - 320.0, battle.get_global_rect().end.y - global_position.y + 13.0)
 
 
-## Dark plate at the top right: icons with numbers (level, map) and the orcs under them. Its labels are metas.
+## Plate on the left under the gold: icons with numbers (level, map) and the orcs still to come, one under
+## the other. Its labels are metas.
 func _plate(on: Control, y: float, ids: Array) -> PanelContainer:
 	var p := PanelContainer.new()
 	var s := _box(HUD_PLATE, 10, HUD_EDGE)
-	s.set_content_margin_all(8)
-	s.content_margin_left = 14
-	s.content_margin_right = 14
+	s.set_content_margin_all(6)
+	s.content_margin_left = 9
+	s.content_margin_right = 12
 	p.add_theme_stylebox_override("panel", s)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	on.add_child(p)
-	p.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	p.offset_left = -16
-	p.offset_right = -16
-	p.offset_top = y
+	p.position = Vector2(16, y)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
+	v.add_theme_constant_override("separation", 1)
 	p.add_child(v)
-	var h := HBoxContainer.new()
-	h.alignment = BoxContainer.ALIGNMENT_END
-	h.add_theme_constant_override("separation", 16)
-	v.add_child(h)
-	for id in ids:
-		var st := _stat_box(id, 28, 36)
+	for id in ids + ["orcs"]:
+		var st := _stat_box(id, 27, 31)
 		_outlined(st.get_child(1))
-		h.add_child(st)
+		v.add_child(st)
 		p.set_meta(id, st.get_child(1))
-	var o := _stat_box("orcs", 24, 34)
-	_outlined(o.get_child(1))
-	o.alignment = BoxContainer.ALIGNMENT_END
-	v.add_child(o)
-	p.set_meta("orcs", o.get_child(1))
 	return p
 
 
@@ -407,15 +364,16 @@ func _process(delta: float) -> void:
 	gem_lbl.text = counters.text("diamond")
 	glory_lbl.text = counters.text("glory")
 	sigil_lbl.text = counters.text("sigil")
+	_fit_money(money_row)
 	level_lbl.text = str(Game.level())
 	map_lbl.text = str(Game.map)
 	map_gem.visible = Game.pays_diamonds(Game.map)
-	orcs_lbl.text = "%d / %d" % [s.kills, s.kill_target]
+	orcs_lbl.text = str(s.orcs_to_come())
 	hp_bar.max_value = float(Game.B.base_hp)
 	hp_bar.value = s.base_hp
 	hp_lbl.text = "%d / %d" % [ceili(s.base_hp - 0.001), int(Game.B.base_hp)]
 	var left := Game.boost_left()
-	boost_lbl.text = _clock(left) if left > 0 else ""
+	boost_btn.set_time(_clock(left) if left > 0 else "")
 	# offer for a minute after opening/returning to the app; always while a boost runs
 	boost_btn.visible = left > 0 or _now() < _boost_offer_until
 	daily_dot.visible = Game.daily_ready()
@@ -438,12 +396,11 @@ func _process(delta: float) -> void:
 			Game.hero_pass.rolled = false
 			_toast(tr("New season! The rewards you had not claimed were added."))
 		pass_dot.visible = Game.hero_pass.any_ready()
-		Glow.lit(pass_dot.get_parent(), Game.hero_pass.bought)   # the pass is on until the season ends
+		Glow.rim(pass_dot.get_parent(), Game.hero_pass.bought)   # the pass is on until the season ends
 		Glow.chip(self, gold_lbl.get_parent().get_parent(), roundi(Game.gold_mult()))
 		if tab == "prestige" or Game.points < _glory_seen:
 			_glory_seen = Game.points
 		prestige_dot.visible = Game.points > _glory_seen and Game.can_buy_glory_up()
-		pass_lbl.text = ""   # progress shows inside the pass card (Wesley, 2026-12-23)
 		offers_ui.update()
 		var ei := Events.info()
 		event_btn.visible = not ei.is_empty()
@@ -452,7 +409,8 @@ func _process(delta: float) -> void:
 			if not live:   # once play ends the button points at the next event (Wesley, 2026-12-24)
 				ei = Events.next_info()
 			var ev_left: float = (float(Events.st.play_end) if live else (float(ei.play_end) if ei.phase == "play" else float(ei.start))) - Events.now()
-			event_lbl.text = _days_clock(maxf(0.0, ev_left)) + ("\n#%d" % Events.my_rank if live and Events.my_rank > 0 else "")
+			event_btn.set_time(_days_clock(maxf(0.0, ev_left)))
+			event_btn.note.text = "#%d" % Events.my_rank if live and Events.my_rank > 0 else ""
 			event_dot.visible = Events.any_ready()
 			var pic := event_icon(str(Events.st.type) if live else str(ei.type))
 			if pic != _event_pic_id:
@@ -460,7 +418,7 @@ func _process(delta: float) -> void:
 				event_pic.texture = Art.icon(pic)
 			_event_alarm = ev_left > 0.0 and ev_left <= float(Events.cfg().get("alert_end_s" if live else "alert_start_s", 0))
 			# blink red / white once a second (Wesley, 2026-12-24)
-			event_lbl.modulate = Color(1.0, 0.3, 0.25) if _event_alarm and posmod(int(floor(_alarm_clock())), 2) == 0 else Color.WHITE
+			event_btn.time_lbl.modulate = Color(1.0, 0.3, 0.25) if _event_alarm and posmod(int(floor(_alarm_clock())), 2) == 0 else Color.WHITE
 		else:
 			_event_alarm = false
 		_check_event_result()
@@ -495,7 +453,10 @@ func open_chat() -> void:
 func _apply_safe_area() -> void:
 	var inset := _safe_top()
 	for c in _top_hud:
-		c.position.y = float(c.get_meta("base_y")) + inset
+		var y := float(c.get_meta("base_y")) + inset
+		if not is_equal_approx(c.position.y, y):
+			c.position.y = y
+			battle.hud_moved()
 
 
 func _safe_top() -> float:
@@ -554,9 +515,9 @@ func _on_tab(t: String) -> void:
 func _refresh() -> void:
 	for k in tab_btns:
 		_paint_tab(tab_btns[k], k == tab)
-	for c in list.get_children() + head_box.get_children():
+	for c in list.get_children():
 		c.queue_free()
-	head_box.visible = tab not in ["shop", "prestige"]
+	_clear_row(head_box)
 	_dyn.clear()
 	match tab:
 		"army":
@@ -568,8 +529,8 @@ func _refresh() -> void:
 			_dyn.append(func():
 				rate.get_child(1).text = "%.1f/s" % _army_rate()
 				alive.get_child(1).text = str(battle.sim.troops_alive()))
-			head_box.add_child(_spacer())
 			if Game.troop_slot_cost() >= 0 and Game.empty_slots() == 0:
+				head_box.add_child(_spacer())
 				head_box.add_child(_slot_button())
 			if Game.empty_slots() > 0:
 				list.add_child(_empty_slot_row())  # one card at a time; the next appears after a pick
@@ -583,6 +544,7 @@ func _refresh() -> void:
 			prestige_ui.build_tab(list, _dyn)
 		"shop":
 			_build_shop()
+	_place_money(head_box, money_row)
 	_let_touches_scroll(list)
 	_update_dynamic()
 
@@ -598,6 +560,7 @@ func _head_bar() -> HBoxContainer:
 func _spacer() -> Control:
 	var c := _gap(0)
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.set_meta("spacer", true)
 	return c
 
 
@@ -1049,10 +1012,6 @@ func _build_squad(defs: Array, icon_id: String) -> void:
 			if Game.is_selected(d) and not Game.is_warden(d):
 				n += 1
 		head.get_child(1).text = "%d / %d" % [n, Game.MAX_SQUAD])
-	head_box.add_child(_spacer())
-	var pts := _stat_box("glory", 28, 42)
-	head_box.add_child(pts)
-	_dyn.append(func(): pts.get_child(1).text = Game.fmt(Game.points))
 	for d in defs:
 		list.add_child(_squad_row(d))
 
@@ -2863,16 +2822,73 @@ func _chip(id: String, l: Label) -> PanelContainer:
 	return p
 
 
-## Square HUD button on the right side of the battle.
-func _square(id: String, y: float) -> Button:
+## The other moneys, in the row under the life bar (Wesley, 2026-12-28): a chip without a plate.
+func _small_chip(id: String, l: Label) -> PanelContainer:
+	var p := _chip(id, l)
+	var s := _box(Color(0, 0, 0, 0), 0)
+	s.set_content_margin_all(0)
+	p.add_theme_stylebox_override("panel", s)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.set_meta("small", true)
+	var h: HBoxContainer = p.get_child(0)
+	h.add_theme_constant_override("separation", 5)
+	(h.get_child(0) as Control).custom_minimum_size = Vector2(30, 30)
+	return p
+
+
+## [[icon id, label], ...] side by side for that row. It lives in the row (head_box) through every refresh.
+func _money_row(items: Array) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	for it in items:
+		h.add_child(_small_chip(it[0], it[1]))
+	h.set_meta("stays", true)
+	return h
+
+
+## Puts the moneys in their place of a row just built: at the right end, or in the middle when a button
+## is there. Long numbers get smaller, so everything fits.
+func _place_money(row: HBoxContainer, money: Control) -> void:
+	var here := row.get_children().filter(func(c): return c != money and not c.is_queued_for_deletion())
+	var last: Node = null if here.is_empty() else here[-1]
+	if not here.any(func(c): return c.has_meta("spacer")):
+		row.add_child(_spacer())
+	elif last is Button:
+		row.add_child(_spacer())
+		row.move_child(last, -1)
+		row.move_child(money, -3)
+		return
+	row.move_child(money, -1)
+
+
+func _fit_money(money: Control) -> void:
+	var n := 0
+	for c in money.get_children():
+		n += str(c.get_child(0).get_child(1).text).length()
+	var fs := 25 if n <= 13 else 22 if n <= 17 else 19
+	if int(money.get_meta("fs", 0)) != fs:
+		money.set_meta("fs", fs)
+		for c in money.get_children():
+			c.get_child(0).get_child(1).add_theme_font_size_override("font_size", fs)
+
+
+## Frees what a row held for the last tab, never the moneys.
+func _clear_row(row: Control) -> void:
+	for c in row.get_children():
+		if not c.has_meta("stays"):
+			c.queue_free()
+
+
+## Square HUD button on the right side of the battle, only a picture.
+func _square(on: Control, id: String, y: float) -> Button:
 	var b := _button("", 20)
-	b.custom_minimum_size = Vector2(72, 72)
+	b.custom_minimum_size = Vector2(HUD_SQUARE, HUD_SQUARE)
 	b.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	b.position = Vector2(-88, y)
-	b.size = Vector2(72, 72)
+	b.position = Vector2(-16 - HUD_SQUARE, y)
+	b.size = b.custom_minimum_size
 	_paint(b, BTN_OFF)
-	battle.add_child(b)
-	_place_icon(b, id, Rect2(9, 7, 54, 54))
+	on.add_child(b)
+	_place_icon(b, id, Rect2(8, 6, 48, 48))
 	return b
 
 
