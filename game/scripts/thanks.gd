@@ -286,8 +286,9 @@ func _seals(ui: EventUI, x: int, every: bool, crown: bool) -> void:
 	for i in spots.size():
 		var t0 := 0.6 + i * 0.2
 		fx.seal(t0, m, x, _center(), spots[i])
-		fx.ring(t0, spots[i], 125.0)
-		fx.burst(t0, spots[i], 16, 160.0)
+		var close: bool = every and i in [1, 2]   # in the row under the life bar: the others are beside it
+		fx.ring(t0, spots[i], 60.0 if close else 125.0)
+		fx.burst(t0, spots[i], 9 if close else 16, 80.0 if close else 160.0)
 	fx.at(0.6, func():
 		hold_x = false
 		if is_instance_valid(ui):
@@ -335,5 +336,6 @@ func _gold_rain(ui: EventUI) -> void:
 	fx.rain(0.0, "gold", 40, 2.2, ui.stage.size.y)
 	fx.ring(0.5, _coin(ui.chips[0]), 120.0)
 	fx.burst(0.5, _coin(ui.chips[0]), 12, 150.0, 1.2)
-	fx.frame(0.5, _rect(ui.chips[0]), 1.8)
+	fx.glow(0.5, _coin(ui.chips[0]), 64.0, Color("ffe08a"), 1.2)
+	m.counters.pulse("ev_gold", 0.5)
 	_count_up(fx, 0.4)

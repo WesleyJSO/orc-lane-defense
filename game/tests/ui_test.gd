@@ -1701,8 +1701,12 @@ func _counters_test(main: Control) -> void:
 		Game.set(r[2], had + 40)
 		main._process(0.0)
 		ok(r[1].text == Game.grouped(had) and main.get_children().any(func(x): return x is Sparkle), "%s earned: icons on their way, the counter waits" % r[0])
+		for i in 15:
+			main._process(0.05)
+		ok(r[1].material is ShaderMaterial, "%s: icon and number beat when it lands" % r[0])
 		for i in 40:
 			main._process(0.05)
+		ok(r[1].material == null and r[1].get_parent().get_child(0).material == null, "%s: and rest again" % r[0])
 		ok(r[1].text == Game.grouped(had + 40), "%s: counted when they land" % r[0])
 		Game.set(r[2], had)
 		main._process(0.0)
