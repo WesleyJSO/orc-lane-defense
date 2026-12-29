@@ -23,16 +23,10 @@ func _ready() -> void:
 	Game.hero_levels = {"champion": 60}
 	Game.tower_unlocked = []
 	Game.tower_selected = []
+	Game.places = Looks.ORDER.duplicate()
 	Game.map = 12
 	Game.best_map = 12
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	view = BattleView.new()
-	view.theme = Theme.new()
-	view.theme.default_font = I18n.ui_font()
-	add_child(view)
-	await _frames(2)
-	view.force_look = "day"
-	view.size = Vector2(1440, 2670)   # 60 px per S; the window shows a part of it
 	for st in 4:
 		Melee.style = st
 		await _start(12)
@@ -78,13 +72,21 @@ func _ready() -> void:
 
 func _start(map: int) -> void:
 	Game.map = map
+	if view != null:
+		view.queue_free()
+	view = BattleView.new()
 	view.paused = true
+	view.theme = Theme.new()
+	view.theme.default_font = I18n.ui_font()
+	add_child(view)
+	view.size = Vector2(1440, 2670)   # 60 px per S; the window shows a part of it
 	seed(7)
-	view.start()
 	view.sim._rng.seed = 7
 	view.sim.start_map(map)
+	view.sim._due = 0.0
+	view.force_look = "campos-day-clear"
 	for k in 420:
-		view.sim.advance(1.0 / 30.0)
+		view.sim.step(BattleSim.STEP)
 	await _frames(3)
 
 
