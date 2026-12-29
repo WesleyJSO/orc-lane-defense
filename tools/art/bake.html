@@ -35,16 +35,18 @@ window.stage=(id,S)=>{const P=224,W=Math.max(S*(7+strikes(id).length),P*5),[c,g]
  for(let t=1;t<6;t++){const ks=[],at=[];for(const PO of[['','a','b','wind','hit'],['fall','dead'],...strikes(id).map(s=>[s])]){const[all,k]=fit(S,PO,t,S*.295);for(const[c2]of all){const x=ks.length*S,y=(t-1)*S;g.drawImage(c2,S/2,S/2,S,S,x,y,S,S);ks.push(k);at.push([x,y])}}m.k.push(ks);m.at.push(at);
   const[[[c2,b]]]=fit(P,[''],t,64),x=(t-1)*P;g.drawImage(c2,P/2,P/2,P,P,x,S*5,P,P);m.pics.push({at:[x,S*5],box:[b[0]-P/2,b[1]-P/2,b[2],b[3]]})}
  return[c.toDataURL(),m]};
-// towers in layers: the base, then the top at rest, two idle moves, loading and firing. One scale per tower.
-window.towers=()=>{LIVE=true;const S=200,ids=Object.keys(TT),L=['base','','a','b','wind','hit'],[c,g]=cv(S*L.length,S*ids.length),m={size:S,ids:{}};
- ids.forEach((id,j)=>{let k=74,all;for(;;k-=.5){all=L.map(s=>{const[c2,g2]=cv(S*2,S*2),p=new Pen(g2,'ember');p.k=1.1;g2.translate(S,S);g2.scale(k,k);if(s=='base')TT[id].base(p);else topOf(p,id,s);return[c2,bbox(g2,0,0,S*2)]});
+// towers in layers: the base, then the top at rest, two idle moves, loading and firing; the catapults also swinging ('up'). One scale per tower.
+// The catapults reach far, so they get bigger cells (BIG) below the others and stay as sharp.
+const BIG=280;
+window.towers=()=>{LIVE=true;const S0=200,ids=Object.keys(TT).sort((a,b)=>!!TT[a].up-!!TT[b].up),nu=ids.filter(i=>TT[i].up).length,n0=ids.length-nu,L0=['base','','a','b','wind','hit'],[c,g]=cv(BIG*7,S0*n0+BIG*nu),m={size:S0,ids:{}};
+ ids.forEach((id,j)=>{const up=TT[id].up,S=up?BIG:S0,Y=up?S0*n0+BIG*(j-n0):S0*j,L=up?[...L0,'up']:L0;let k=74,all;for(;;k-=.5){all=L.map(s=>{const[c2,g2]=cv(S*2,S*2),p=new Pen(g2,'ember');p.k=1.1;g2.translate(S,S);g2.scale(k,k);if(s=='base')TT[id].base(p);else topOf(p,id,s);return[c2,bbox(g2,0,0,S*2)]});
   if(all.every(([,b])=>b[0]>=S/2+1&&b[1]>=S/2+1&&b[0]+b[2]<=S*1.5-1&&b[1]+b[3]<=S*1.5-1))break}
-  all.forEach(([c2],i)=>g.drawImage(c2,S/2,S/2,S,S,i*S,j*S,S,S));m.ids[id]={k,turn:TT[id].turn,at:L.map((_,i)=>[i*S,j*S])}});LIVE=false;
+  all.forEach(([c2],i)=>g.drawImage(c2,S/2,S/2,S,S,i*S,Y,S,S));m.ids[id]={k,turn:TT[id].turn,...(up?{size:S}:{}),at:L.map((_,i)=>[i*S,Y])}});LIVE=false;
  return[c.toDataURL(),m]};
 // towers with 1-5 stars, one sheet per tower like the units' stages: rows = stars, columns = the layers of `towers`; below them the
 // five still pictures for the cards.
 window.towerIds=()=>Object.keys(ET);
-window.towerStage=id=>{const S=200,P=224,L=['base','','a','b','wind','hit'],[c,g]=cv(Math.max(S*L.length,P*5),S*5+P),m={size:S,pic:P,turn:TT[id].turn,k:[],at:[],pics:[]};
+window.towerStage=id=>{const S=TT[id].up?BIG:200,P=224,L=['base','','a','b','wind','hit',...(TT[id].up?['up']:[])],[c,g]=cv(Math.max(S*L.length,P*5),S*5+P),m={size:S,pic:P,turn:TT[id].turn,k:[],at:[],pics:[]};
  const pen=(g2,S,k)=>{const p=new Pen(g2,'ember');p.k=1.1;g2.translate(S,S);g2.scale(k,k);return p},inside=(b,S)=>b[0]>=S/2+1&&b[1]>=S/2+1&&b[0]+b[2]<=S*1.5-1&&b[1]+b[3]<=S*1.5-1;
  for(let t=1;t<6;t++){let k=74,all;LIVE=true;for(CELL=S;;k-=.5){all=L.map(s=>{const[c2,g2]=cv(S*2,S*2);towerLayer(pen(g2,S,k),id,t,s);return[c2,bbox(g2,0,0,S*2)]});if(all.every(([,b])=>inside(b,S)))break}
   LIVE=false;all.forEach(([c2],i)=>g.drawImage(c2,S/2,S/2,S,S,i*S,(t-1)*S,S,S));m.k.push(k);m.at.push(L.map((_,i)=>[i*S,(t-1)*S]));

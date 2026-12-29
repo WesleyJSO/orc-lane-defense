@@ -1291,7 +1291,7 @@ func test_looks(B: Dictionary) -> void:
 	for k in ["troops", "heroes", "towers", "orcs"]:
 		for d in B[k]:
 			ok(Art.has_unit(d.id), "sprite for " + d.id)
-			ok(k != "towers" or Art.meta().towers.ids[d.id].at.size() == Art.HIT + 2, "moves of " + d.id)
+			ok(k != "towers" or Art.meta().towers.ids[d.id].at.size() == (Art.SWING if d.id in ["catapult", "fire"] else Art.HIT) + 2, "moves of " + d.id)
 			ok(k == "towers" or Art.body(d.id) > 0.3, "size of " + d.id)
 			ok(k == "towers" or (Art.meta().poses.ids.has(d.id) and Art.meta().poses.ids[d.id].at.size() == _pictures(d.id)), "poses of " + d.id)
 

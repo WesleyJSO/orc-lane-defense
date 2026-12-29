@@ -6,8 +6,9 @@ extends RefCounted
 
 const UNITS := preload("res://art/units.png")
 const POSES := preload("res://art/poses.png")  # every unit: standing, two steps, pull back, strike, fall, lie; then melee.gd's
-const TOWERS := preload("res://art/towers.png")  # every tower: base, then the top in each pose up to HIT
+const TOWERS := preload("res://art/towers.png")  # every tower: base, then the top in each pose up to HIT (catapults: SWING)
 enum { STAND, STEP_A, STEP_B, WIND, HIT, FALL, DEAD }
+const SWING := 5  # the two catapults only: the arm on its way over, just before the shot
 const PROPS := preload("res://art/props.png")
 const WALLS := preload("res://art/places/walls.webp")
 const ICONS := preload("res://art/icons.png")
@@ -154,24 +155,29 @@ static func draw_tower(ci: CanvasItem, def: Dictionary, p: Vector2, sc: float, p
 		at = m.at[stage - 1]
 		tex = _sheet(id)
 	var turn := ang if int(e.turn) == 1 else 0.0
-	var cell := float(m.size)
+	var cell := float(m.size) if stage > 0 else float(e.get("size", m.size))
 	var s := cell * r / k
 	var box := Rect2(-Vector2(s, s) / 2.0, Vector2(s, s))
+	if pose + 1 >= at.size():
+		pose = WIND
 	for i in [0, pose + 1]:
+		if i > 0 and id == "fire" and pose != SWING:
+			_draw_fireball(ci, p, r, turn, pose, stage)
 		ci.draw_set_transform(p, turn if i > 0 else 0.0)
 		ci.draw_texture_rect_region(tex, box, Rect2(float(at[i][0]), float(at[i][1]), cell, cell))
 	ci.draw_set_transform(Vector2.ZERO)
-	if id != "fire":
+	if id == "fire" and pose == SWING:
+		_draw_fireball(ci, p, r, turn, pose, stage)
+
+
+## The burning ball in the iron claw of the fire catapult moves, so it isn't in the picture: it lies under the
+## claw, over it while the arm swings, and is gone with the shot. Places as in tools/art/evo_towers.js.
+static func _draw_fireball(ci: CanvasItem, p: Vector2, r: float, turn: float, pose: int, stage: int) -> void:
+	if pose == HIT:
 		return
-	# its fires move (tools/art/evo_towers.js): the bucket's is gone with the shot, two bowls from star 3 on
-	var now := Time.get_ticks_msec() / 1000.0
-	var blue := stage == 5
-	if stage >= 3:
-		for d in [-0.66, 0.66]:
-			Fire.draw(ci, p + Vector2(d, -0.62).rotated(turn) * r, r * 0.32, now, p.x * 0.01 + d, Color.WHITE, blue)
-	if pose != HIT:
-		var bucket := Vector2(0, 0.8 if pose == WIND else 0.5).rotated(turn) * r
-		Fire.draw(ci, p + bucket, r * (0.55 + 0.05 * stage), now, p.x * 0.01, Color.WHITE, blue)
+	var y := 1.7 if pose == WIND else -0.25 if pose == SWING else 1.42
+	var size := r * (0.55 + 0.02 * stage) * (1.3 if pose == SWING else 1.0)
+	Fire.draw(ci, p + Vector2(0, y).rotated(turn) * r, size, Time.get_ticks_msec() / 1000.0, p.x * 0.01, Color.WHITE, stage == 5)
 
 
 ## Draw a sprite so that its picture (not its cell) fills the rect: icons in lists and cards.

@@ -209,8 +209,7 @@ const TT={
    for(const d of[-1,1]){p.g.save();p.g.beginPath();const pa=()=>{p.g.beginPath();p.g.moveTo(d*.1,-.82);p.g.quadraticCurveTo(d*.7,-.95+b*.4,d*(1.02-Math.abs(b)*.4),-.4+b)};p.g.lineCap='round';pa();p.g.strokeStyle=p.s.ink;p.g.lineWidth=.46;p.g.stroke();pa();p.g.strokeStyle=p.col('steel');p.g.lineWidth=.17;p.g.stroke();p.g.restore();p.ln(d*(1.02-Math.abs(b)*.4),-.4+b,0,y,.07,'white')}
    if(s!='hit'){p.bar(0,y,0,-1.05+(s=='wind'?.3:0),.12,'iron');const t=-1.05+(s=='wind'?.3:0);p.poly([[-.2,t],[0,t-.42],[.2,t]],'steel',{lw:.12})}
    p.circ(0,.42,.2,'iron');p.g.restore()}},
- catapult:{turn:1,base(p){box(p,.8,.35,'stone','stoneD')},
-  top(p){const s=NOW.pose,y=s=='wind'?.86:s=='hit'?-1.12:.55,r=s=='hit'?.32:.36;for(const d of[-1,1])p.bar(d*.52,.7,d*.52,-.6,.16,'wood');p.bar(-.52,-.5,.52,-.5,.14,'wood');p.bar(-.52,.15,.52,.15,.16,'iron');p.bar(0,.15,0,y,.18,'leather');p.circ(0,y,r,'leather');if(s!='hit')p.circ(0,y,.25,'stone')}},
+ catapult:{turn:1,up:1,base(p){ET.catapult.base(p,0)},top(p){ET.catapult.top(p,0)}},   // drawn in evo_towers.js, like fire
  // the three outer shards are thrown ('hit' = gone) and grow back ('wind' = small)
  frost:{turn:0,base(p){drum(p,.85,.4,'stone','stoneD');cren(p,.8,8,'stone')},
   top(p){const s=NOW.pose,k=pose({'':1,a:1.06,b:.96,wind:.92,hit:1.2}),A=pose({'':0,a:.12,b:-.12,wind:-.1}),q=pose({'':1,wind:.6,hit:0});p.glow(0,0,pose({'':1.6,a:1.8,b:1.5,hit:2.4}),'ice',s=='hit'?1:.8);
@@ -220,10 +219,7 @@ const TT={
   top(p){const s=NOW.pose;p.g.save();p.g.translate(0,s=='hit'?.36:s=='wind'?.06:0);if(s=='hit'){p.glow(0,-1.5,1.3,'fire',1);p.sh(g=>{for(let i=0;i<14;i++){const a=i/14*6.283,r=i%2?.24:.5;g[i?'lineTo':'moveTo'](Math.cos(a)*r,-1.62+Math.sin(a)*r)}g.closePath()},'bolt',{flat:1,lw:.09})}
    p.sh(g=>{g.moveTo(-.34,.45);g.lineTo(-.24,-1.15);g.lineTo(.24,-1.15);g.lineTo(.34,.45);g.arc(0,.45,.34,0,Math.PI)},'iron',{cy:-.2,b:.6});p.poly([[-.34,-.98],[-.34,-1.24],[.34,-1.24],[.34,-.98]],'iron',{lw:.14});p.bar(-.32,.2,.32,.2,.1,'gold');
    if(s=='wind'){p.bar(0,.55,.16,.85,.07,'bone');p.glow(.2,.95,.7,'fire',1);p.circ(.2,.92,.14,'bolt',{flat:1,lw:.06})}p.g.restore()}},
- // a catapult on a stone tower, its bucket holds the fire (the game draws it moving, Art.draw_tower)
- fire:{turn:1,base(p){drum(p,.92,.4,'stone','stoneD');cren(p,.88,10,'stone')},
-  top(p){const s=NOW.pose,y=s=='wind'?.8:s=='hit'?-1.2:.5;for(const d of[-1,1])p.bar(d*.46,.55,d*.46,-.5,.15,'iron');p.bar(-.46,-.42,.46,-.42,.14,'rust');p.bar(-.46,.1,.46,.1,.15,'iron');p.bar(0,.1,0,y,.17,'wood');p.circ(0,y,.36,'iron');
-   if(s!='hit'){p.circ(0,y,.25,'rust',{flat:1,lw:.1});if(!LIVE){p.g.save();p.g.translate(0,y);p.g.scale(.55,.55);softFire(p.g,.4);p.g.restore()}}}},
+ fire:{turn:1,up:1,base(p){ET.fire.base(p,0)},top(p){ET.fire.top(p,0)}},
  // Tesla coil: copper rings with a metal ball on top; the ball turns yellow, then the lightning leaves it
  lightning:{turn:0,base(p){drum(p,.88,.4,'stone','stoneD');cren(p,.84,8,'stone')},
   top(p){p.circ(0,.05,.6,'dark');coil(p,0,0,1)}}

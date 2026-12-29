@@ -88,6 +88,7 @@ func _ready() -> void:
 	await _ring_shots()
 	await _power_shots()
 	await _tower_power_shots()
+	await _catapult_shots()
 	await _melee_shots()
 	await _axe_shots()
 	main._on_tab("heroes")
@@ -1325,3 +1326,23 @@ func _shot(shot_name: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg(out.path_join(shot_name + ".jpg"), 0.88)
 	print("shot ", shot_name)
+
+
+## Both catapults: 0 to 5 stars from top to bottom; at rest, loading, the arm swinging over, just after the shot,
+## and turned to one side.
+func _catapult_shots() -> void:
+	var c := ColorRect.new()
+	c.color = Color("7ea35a")
+	c.size = Vector2(720, 1280)
+	c.z_index = 100
+	add_child(c)
+	c.draw.connect(func():
+		var y := 60.0
+		for id in ["catapult", "fire"]:
+			var d: Dictionary = Game.B.towers.filter(func(t): return t.id == id)[0]
+			for stage in 6:
+				for i in 5:
+					Art.draw_tower(c, d, Vector2(90 + i * 135, y), 38.0 / float(d.r) / Art.TOWER_SCALE, [Art.STAND, Art.WIND, Art.SWING, Art.HIT, Art.STAND][i], 1.2 if i == 4 else 0.0, stage)
+				y += 105.0)
+	await _shot("catapults")
+	c.queue_free()

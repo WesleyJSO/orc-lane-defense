@@ -417,6 +417,8 @@ func _draw_tower(t: Dictionary, now: float) -> void:
 		_:
 			if since < 0.16:
 				pose = Art.HIT
+			elif t.tg != null and t.t < 0.06 and (id == "catapult" or id == "fire"):
+				pose = Art.SWING
 			elif t.tg != null and t.t < minf(0.35, float(t.def.cd) * 0.35):
 				pose = Art.WIND
 	Art.draw_tower(self, t.def, c, sc, pose, float(t.get("ang", 0.0)))
