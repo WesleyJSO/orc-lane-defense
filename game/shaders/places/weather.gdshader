@@ -11,7 +11,6 @@ uniform vec3 fog_tone : source_color = vec3(0.91, 0.93, 0.93);
 varying flat int kind;
 varying vec2 at;
 varying vec4 tone;
-varying float more;
 
 const int RAIN = 0;
 const int SPLASH = 1;
@@ -26,7 +25,6 @@ const int FIREFLY = 9;
 const int BUBBLE = 10;
 const int SMOKE = 11;
 const int STEAM = 12;
-const int GHOST = 13;
 
 float chance(float a, float b) {
 	return fract(sin(a * 127.1 + b * 311.7) * 43758.5453);
@@ -46,7 +44,6 @@ void vertex() {
 	vec2 p = vec2(0.0);     // middle (S)
 	vec2 half_size = vec2(0.1);
 	float turn = 0.0;
-	more = r.w;
 	tone = vec4(1.0);
 	float wide = area.z * b.x + area.x;
 	float high = area.w * b.y + area.y;
@@ -108,6 +105,10 @@ void vertex() {
 		p = vec2(wide + sin(t * 0.6 + r.y * 40.0) * 0.8, high + cos(t * 0.5 + r.y * 80.0) * 0.6);
 		half_size = vec2(0.55);
 		tone = vec4(0.85, 0.97, 0.6, max(0.0, sin(t * 1.6 + r.z * 40.0)) * 0.7 + 0.3);
+		if (r.w > 0.5) {   // green ones over the graves, that come and go (Wesley, 2026-12-29)
+			float q = 0.5 + 0.5 * sin(t * (0.9 + r.x * 0.5) + r.z * 40.0);
+			tone = vec4(0.62, 1.0, 0.76, smoothstep(0.15, 0.9, q));
+		}
 	} else if (kind == BUBBLE) {
 		float q = fract(t * 0.5 + r.x);
 		p = b;
@@ -123,11 +124,6 @@ void vertex() {
 		p = b + vec2(q * 2.0, -q * 0.9);
 		half_size = vec2(0.7 + q * 1.5);
 		tone = vec4(0.88, 0.894, 0.91, 0.42 * sin(q * 3.14));
-	} else {   // GHOST: green flames over the graves
-		p = vec2(wide + sin(t * 0.5 + r.y * 40.0) * 1.1, high + cos(t * 0.4 + r.z * 40.0) * 0.9);
-		half_size = vec2(1.7);
-		tone = vec4(0.47, 1.0, 0.67, 0.4);
-		more = t * 1.5;
 	}
 	vec2 c = at * half_size;
 	c = vec2(c.x * cos(turn) - c.y * sin(turn), c.x * sin(turn) + c.y * cos(turn));
@@ -148,11 +144,6 @@ void fragment() {
 		c.a *= 1.0 - smoothstep(0.88, 1.0, d);
 	} else if (kind == FIREFLY) {
 		c.a *= max(1.0 - smoothstep(0.13, 0.2, d), 0.5 * (1.0 - smoothstep(0.0, 1.0, d)));
-	} else if (kind == GHOST) {
-		float lobes = 0.17 + 0.09 * cos(5.0 * (atan(at.y, at.x) - more));
-		c.a *= (1.0 - d) * (1.0 - d);
-		c = mix(vec4(c.rgb, max(c.a, 0.0)), vec4(0.47, 0.94, 0.67, 0.6), 1.0 - smoothstep(lobes, lobes + 0.03, d));
-		c = mix(c, vec4(0.88, 1.0, 0.92, 0.95), 1.0 - smoothstep(0.08, 0.11, d));
 	} else if (kind != ASH) {   // soft clouds
 		c.a *= d > 1.0 ? 0.0 : (d < 0.5 ? mix(1.0, 0.6, d * 2.0) : mix(0.6, 0.0, d * 2.0 - 1.0));
 	}
