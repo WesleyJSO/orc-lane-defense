@@ -595,26 +595,35 @@ func _go(u: Dictionary, v: Vector2, d: float) -> void:
 			u.x += v.x * d
 			u.y += v.y * d
 			return
-		# in a slow crowd it walks at the pace of the crowd: pushing at full speed made it tremble
-		var got: float = (u.vx * v.x + u.vy * v.y) / maxf(0.01, u.spd * (1.0 - u.slow))
-		var free := got > 0.35 * float(u.get("pace", 1.0))
-		u.pace = lerpf(float(u.get("pace", 1.0)), clampf(got + 0.35, 0.25, 1.0), 0.15)
-		d *= float(u.pace)
-		if free:
-			u.stuck = 0.0
-		else:
-			u.stuck = float(u.get("stuck", 0.0)) + dt
-			if u.stuck > STUCK:
-				u.stuck = 0.0
-				var left := _room(u, v, -1.0)
-				var right := _room(u, v, 1.0)
-				if mini(left, right) > 1:
-					u.wait_t = QUEUE
-				else:
-					u.dodge = -1.0 if left < right or (left == right and int(u.id) % 2 == 0) else 1.0
-					u.dodge_t = DODGE
+		u.go_t = float(u.get("go_t", 0.0)) + dt
+		if u.go_t >= SEE_EVERY:
+			_pace(u, v, u.go_t)
+			u.go_t = 0.0
+		d *= float(u.get("pace", 1.0))
 	u.x += v.x * d
 	u.y += v.y * d
+
+
+## Every SEE_EVERY s of walking: in a slow crowd a unit takes the pace of the crowd (pushing at full speed
+## made it tremble), and one that is stuck looks for a way around.
+func _pace(u: Dictionary, v: Vector2, dt: float) -> void:
+	var got: float = (u.vx * v.x + u.vy * v.y) / maxf(0.01, u.spd * (1.0 - u.slow))
+	var old := float(u.get("pace", 1.0))
+	u.pace = lerpf(old, clampf(got + 0.35, 0.25, 1.0), 0.4)
+	if got > 0.35 * old:
+		u.stuck = 0.0
+		return
+	u.stuck = float(u.get("stuck", 0.0)) + dt
+	if u.stuck <= STUCK:
+		return
+	u.stuck = 0.0
+	var left := _room(u, v, -1.0)
+	var right := _room(u, v, 1.0)
+	if mini(left, right) > 1:
+		u.wait_t = QUEUE
+	else:
+		u.dodge = -1.0 if left < right or (left == right and int(u.id) % 2 == 0) else 1.0
+		u.dodge_t = DODGE
 
 
 ## How many of its own side stand beside u, to the left (-1) or right (1) of its way v. 99 = a wall.
@@ -1797,9 +1806,13 @@ func _seek(u: Dictionary, dt: float) -> bool:
 		return false
 	var spd: float = dt * (1.0 - float(u.slow))
 	if _way_open(u, o, dt):
-		if not routes.is_empty() and not u.get("back", false):
-			var to := Vector2(o.x - u.x, o.y - u.y)
-			if to.length() > LANE_FAR and to.normalized().dot(_flow[u.route][0][_tile(u.x, u.y)]) > 0.6:
+		if not routes.is_empty():
+			u.road_t = float(u.get("road_t", 0.0)) - dt
+			if u.road_t <= 0.0:
+				u.road_t = SEE_EVERY
+				var to := Vector2(o.x - u.x, o.y - u.y)
+				u.road = not u.get("back", false) and to.length() > LANE_FAR and to.normalized().dot(_flow[u.route][0][_tile(u.x, u.y)]) > 0.6
+			if u.road:
 				return false  # still far ahead: along the road, each in its lane
 		_walk_to(u, o.x, o.y, spd)
 		return true

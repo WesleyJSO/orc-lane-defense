@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         code: [new]   # or commits too, to compare
-        job: [front3, front8]
+        job: [numbers, pictures, "1.0", "1.25", "1.5", "1.8", old]
     env:
       PLACES: pantano-day-fog:4 floresta-night-rain:4 deserto-day-clear:2 campos-day-clear:2 lava-day-clear:3 pantano-day-clear:1
     steps:
@@ -41,10 +41,12 @@ jobs:
             wait
             grep -hE "^CROWD|^JITTER|^PATH|^FAIL|checks,|SCRIPT ERROR|Parse Error" /tmp/*.log
           elif [ ${{ matrix.job }} != pictures ]; then
+            X=${{ matrix.job }}
+            if [ $X = old ]; then git checkout -q 8eb636a -- game/scripts game/data; X=1.0; fi
             cd game
-            L=${{ matrix.job }}; L=${L#front}; M=12; [ $L = 8 ] && M=25
-            for x in 1.0 1.25 1.5 1.8; do timeout 800 $G --headless --script res://tools/path_sim.gd -- $M $L 3 0/7 all $x 2>&1 | sed "s/^PATH/PATH$x/" > /tmp/f$x.log & done; wait
-            git -C .. checkout -q 8eb636a -- game/scripts game/data; timeout 800 $G --headless --script res://tools/path_sim.gd -- $M $L 3 0/7 2>&1 | sed "s/^PATH/PATHold/" > /tmp/fold.log
+            for q in 0 1; do for m in "12 3" "25 8"; do
+              timeout 700 $G --headless --script res://tools/path_sim.gd -- $m 2 $q/14 all $X 2>&1 | sed "s/^PATH/PATH-${m% *}/" > /tmp/f$q${m% *}.log &
+            done; done; wait
             grep -hE "^PATH|SCRIPT ERROR|Parse Error" /tmp/f*.log
           else
             sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 > /dev/null
