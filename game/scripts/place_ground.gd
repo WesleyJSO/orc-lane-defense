@@ -5,6 +5,8 @@ extends TextureRect
 ## is shown like any other. Ground has two of these: the map on the screen and the next one, drawn ahead of time. Lava also gets a small blurred picture of what glows (heat).
 
 const STRIPS := 12
+const SHOW := preload("res://shaders/places/show.gdshader")
+const SEA := preload("res://shaders/places/sea.gdshader")   # the beach: its water moves
 const HEAT_PART := 8       # the picture of the heat is this many times smaller
 
 static var at_once := false   # tests and pictures: the whole ground in one frame
@@ -15,6 +17,7 @@ var _heat_vp := SubViewport.new()
 var _quad := Control.new()
 var _heat_quad := Control.new()
 var _mat := ShaderMaterial.new()
+var _show := ShaderMaterial.new()
 var slow := false          # drawn ahead during a battle: a strip only every second frame
 var _left := 0             # strips to draw
 var _from := 0             # rows of the picture that are drawn, and the ones asked for
@@ -29,9 +32,7 @@ func _init() -> void:
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	# the picture keeps in its alpha how much a spot glows: do not show it as see-through
-	var show := ShaderMaterial.new()
-	show.shader = preload("res://shaders/places/show.gdshader")
-	material = show
+	material = _show
 	var hm := ShaderMaterial.new()
 	hm.shader = preload("res://shaders/places/heat.gdshader")
 	for v in [_vp, _heat_vp]:
@@ -84,6 +85,12 @@ func build(place: String, sky: String, layout: Dictionary, scene: Dictionary, ar
 	_mat.set_shader_parameter("sky", maxi(0, ["clear", "rain", "snow", "ash", "leaves"].find(sky)))
 	_mat.set_shader_parameter("sc", sc * k)
 	_mat.set_shader_parameter("origin", origin * k)
+	_show.shader = SEA if place == "praia" else SHOW
+	if place == "praia":
+		_show.set_shader_parameter("span", Vector2(_px) / (sc * k))
+		_show.set_shader_parameter("from", -origin / sc)
+		_show.set_shader_parameter("px", 1.3 / (sc * k))
+		_show.set_shader_parameter("dim", 0.2 if sky == "rain" else 0.0)
 	_vp.size = _px
 	_left = STRIPS
 	_from = 0

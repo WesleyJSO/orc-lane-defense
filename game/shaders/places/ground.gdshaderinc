@@ -1,7 +1,8 @@
 // The ground of the nine places, one colour per pixel: a port of ground() in tools/art/places/ambientes.js, where
 // Wesley approved it. Each place has its own small .gdshader that defines its name and includes this file, so that a
 // phone only compiles what the place needs. It is drawn once per map into a picture (scripts/place_ground.gd), so it
-// may be slow. Colours are the ones on the screen (sRGB). ALPHA = how much the spot glows (lava).
+// may be slow. Colours are the ones on the screen (sRGB). ALPHA = how much the spot glows (lava), or on the beach how
+// far it is from the shore (SHORE): sea.gdshader draws the waves, foam and lights, so they are not here.
 render_mode blend_disabled;
 
 const int MAX_SEGS = 72;
@@ -379,6 +380,7 @@ vec3 land_ground(float x, float y, float d, float wob, float mid, float big, flo
 	vec3 q = mix(HIGH, HIGH2, ss(0.5 - px * 0.4, 0.5 + px * 0.4, big));
 	q = mix(q, HIGH3, ss(0.6 - px * 0.5, 0.6 + px * 0.5, mid) * 0.8);
 	bool water = false;
+	float shore = 0.0;
 	float fld = 0.0;
 	float rl = 9.0;
 	float hot = 0.0;
@@ -509,19 +511,8 @@ vec3 land_ground(float x, float y, float d, float wob, float mid, float big, flo
 		if (e2 > 0.0) {
 			water = true;
 			q = e2 > 2.1 ? H(0x3f93a6) : (e2 > 0.95 ? H(0x55abb6) : H(0x7cc6c5));
-			if (e2 > 0.5 && sin((e2 + (mid - 0.5) * 0.9) * 4.6) > 0.93) {
-				q = mix(q, H(0xe8f6f3), 0.8);
-			}
-			if (e2 > 1.6 && sin((y + sin(x * 0.9) * 0.4) * 4.5) > 0.965) {
-				q = mix(q, H(0xa9dcdc), 0.7);
-			}
 		}
-		if (abs(e2 - 0.08) < 0.16) {
-			q = H(0xfbfdf9);
-		}
-		if (abs(e2 + 0.12) < 0.05) {
-			q = mix(q, INK, 0.45);
-		}
+		shore = clamp((e2 + 1.2) / 5.0, 0.0, 1.0);   // SHORE
 	}
 #endif
 #ifdef PANTANO
@@ -805,6 +796,9 @@ vec3 land_ground(float x, float y, float d, float wob, float mid, float big, flo
 		q = mix(q, HIGH3, 0.75);
 	}
 #endif
+#endif
+#ifdef PRAIA
+	e = shore;
 #endif
 	return q;
 }
