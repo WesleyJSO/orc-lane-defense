@@ -1325,6 +1325,14 @@ func test_melee(B: Dictionary) -> void:
 	ok(a.pose == Melee.FIRST + 6 and a.fx == "poke", "the second blow is a thrust")
 	u.tg = null
 	ok(Melee.now(u, 0.0, 1.85).is_empty(), "nobody starts a blow without a target")
+	u.tg = foe
+	u.t = 0.8
+	Melee.now(u, 0.0, 2.0)
+	u.tg = null   # the orc is dead and the clock stops: the blow must still end, and soon
+	ok(not Melee.now(u, 0.0, 2.05).is_empty(), "the blow goes on while he walks off")
+	ok(Melee.now(u, 0.0, 2.25).is_empty(), "the blow ends without a target")
+	u.tg = foe
+	ok(Melee.now(u, 0.0, 2.27).is_empty(), "a new target does not bring the old blow back")
 	for id in BattleFx.EVOLVED:
 		ok(BattleFx.EVOLVED[id].size() == 6 and BattleFx.EVOLVED[id].all(func(p): return Art.meta().props.ids.has(p)), "evolved shots of " + id)
 

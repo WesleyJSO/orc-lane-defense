@@ -27,12 +27,10 @@ func _ready() -> void:
 	Game.map = 12
 	Game.best_map = 12
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	for st in 4:
-		Melee.style = st
-		await _start(12, true)
+	for st in 2:
+		await _start(12 + 8 * st, st == 0)
 		await _film("s%d" % st, 9.0)
 	# how long every fighter stays in its blow while it walks on, today
-	Melee.style = 0
 	Game.hero_owned = ["champion", "warlord", "captain"]
 	Game.hero_selected = Game.hero_owned.duplicate()
 	Game.hero_levels = {"champion": 60, "warlord": 60, "captain": 60}
@@ -56,7 +54,7 @@ func _ready() -> void:
 				blows[id] = int(blows.get(id, 0)) + 1
 			var v := Vector2(float(u.get("vx", 0.0)), float(u.get("vy", 0.0))).length()
 			var since := ms / 1000.0 - float(u.get("swung", -9.0))
-			if u.tg == null and v > 0.35 and since < 0.6 and float(u.cd) - float(u.t) < Melee.SHOWN:
+			if u.tg == null and v > 0.35 and since < 0.6 and not Melee.now(u, 0.0, ms / 1000.0).is_empty():
 				var e: Array = slid.get(id, [0.0, 0, 0.0])
 				e[0] += (ms - last) / 1000.0
 				e[2] += v * (ms - last) / 1000.0

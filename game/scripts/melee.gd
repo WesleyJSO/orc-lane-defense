@@ -13,6 +13,7 @@ const FIRST := 7             # the attack pictures follow the seven poses
 const BEFORE := 0.26         # s before the hit a move starts
 const AFTER := 0.34          # s after it the body is back
 const SHOWN := 0.45          # s after it the last dust is gone
+const HURRY := 0.8           # a blow whose target is gone ends this much faster
 ## Four pictures each: [until (s from the hit), twist of the body, how far one foot steps forward in S].
 ## fx = its light.
 const MOVES := {
@@ -39,7 +40,6 @@ const REST := {"captain": FIRST + 11, "champion": FIRST + 8}  # standing, withou
 const LEAN := 0.25           # part of the step that the body follows, over its feet
 const MOUNTED := ["knight"]  # the horse stands still: only a small turn and no boots
 const BOOT := 2.4            # the prop `boot` is drawn this much bigger than on a unit
-static var style := 0   # test only: 0 today, 1 the blow ends over walking feet, 2 it is cut, 3 quick and its light stays
 const NOTHING := {}
 const JOLT := 0.22           # s an orc is shaken by a blow
 
@@ -54,7 +54,10 @@ static func rest(id: String) -> int:
 
 ## What a fighter does now: {x = s from the hit, pose, twist, step, flip, fx, left}; empty = nothing.
 ## With a target it is in reach and does not walk: if it moves, the crowd pushes it and only its feet go along.
-## "swing" (blows so far), "swung" (when), "last_t" and "reach" on the unit are only for drawing.
+## Its target dead, a fighter walks on: the blow ends quickly over walking feet, by its own time because the
+## unit's clock stops, and the light stays where he struck (picked by Wesley, 2026-12-29).
+## "swing" (blows so far), "swung" (when), "lit" and "lit_ang" (where), "left_n" and "left_at" (blow whose
+## target is gone, since when), "last_t" and "reach" on the unit are only for drawing.
 static func now(u: Dictionary, lag: float, time: float) -> Dictionary:
 	var clock: float = u.t
 	if clock > float(u.get("last_t", clock)) + 0.01:
@@ -66,9 +69,6 @@ static func now(u: Dictionary, lag: float, time: float) -> Dictionary:
 	var cd: float = u.cd
 	if clock > BEFORE and cd - clock > SHOWN:  # between two blows, as most are in most frames
 		return NOTHING
-	if u.tg != null:
-		u.reach = Vector2(u.tg.x - u.x, u.tg.y - u.y).length()
-		u.foe_r = float(u.tg.get("r", 0.5))
 	var t := clock + lag * (1.0 + float(u.get("haste", 0.0)))
 	var n := int(u.get("swing", 0))
 	var x := cd - t
@@ -76,23 +76,20 @@ static func now(u: Dictionary, lag: float, time: float) -> Dictionary:
 		if u.tg == null or t > BEFORE:
 			return NOTHING
 		x = -maxf(0.0, t)
+		u.reach = Vector2(u.tg.x - u.x, u.tg.y - u.y).length()
+		u.foe_r = float(u.tg.get("r", 0.5))
 	else:                      # the last one
-		if n == 0 or x > SHOWN or time - float(u.get("swung", -9.0)) > 0.6:
+		if n == 0:
+			return NOTHING
+		var since := time - float(u.swung)
+		if u.tg == null and int(u.get("left_n", 0)) != n:
+			u.left_n = n
+			u.left_at = since
+		var alone: bool = int(u.get("left_n", 0)) == n
+		x = maxf(x, since) + ((since - float(u.left_at)) * HURRY if alone else 0.0)
+		if x > (AFTER if alone else SHOWN):
 			return NOTHING
 		n -= 1
-		if style > 0:
-			var real := time - float(u.swung)
-			if u.tg == null:
-				u.left_at = float(u.get("left_at", real)) if float(u.get("left_n", -1)) == n else real
-				u.left_n = n
-			var gone: bool = int(u.get("left_n", -1)) == n
-			x = maxf(x, real)
-			if gone and style == 2 and real > maxf(0.1, float(u.left_at) + 0.05):
-				return NOTHING
-			if gone and style == 3:
-				x += (real - float(u.left_at)) * 0.8
-			if x > (0.34 if gone else SHOWN):
-				return NOTHING
 	var strikes: Array = UNITS[u.def.id]
 	var s: Array = strikes[n % strikes.size()]
 	var move: Dictionary = MOVES[s[0]]
@@ -124,13 +121,13 @@ static func _along(keys: Array, i: int, x: float) -> float:
 
 ## The two boots under a body in a blow. feet = where it stands (px), ang = where it looks, r = body radius
 ## in px, step = how far the front one goes (S). Pushed by the crowd they step along (going), in time with
-## the way it goes.
+## the way it goes, and more widely when it walks on without a target.
 static func feet(ci: CanvasItem, u: Dictionary, feet_at: Vector2, r: float, step: float, left: bool, going: bool, sc: float) -> void:
 	if u.def.id in MOUNTED:
 		return
 	u.shuffle = move_toward(float(u.get("shuffle", 0.0)), 1.0 if going else 0.0, 0.15)
 	var go: float = u.shuffle
-	var gait := cos(TAU * (float(u.get("gait", 0.0)) - 0.125)) * (0.6 if style > 0 and u.tg == null else 0.3) * go
+	var gait := cos(TAU * (float(u.get("gait", 0.0)) - 0.125)) * (0.6 if u.tg == null else 0.3) * go
 	for d in [-1.0, 1.0]:
 		var front: bool = (d < 0.0) == left
 		var y: float = 0.1 * r + d * gait * r - (step * sc * (1.0 - go) if front else 0.0)
@@ -141,10 +138,10 @@ static func feet(ci: CanvasItem, u: Dictionary, feet_at: Vector2, r: float, step
 static func draw(ci: CanvasItem, u: Dictionary, m: Dictionary, at: Vector2, feet: Vector2, body: float, sc: float) -> void:
 	var x: float = m.x
 	var ang: float = u.ang
-	if style == 3 and x >= 0.0 and u.has("lit"):
-		var off: Vector2 = (u.lit - Vector2(u.x, u.y)) * sc
-		at += off
-		feet += off
+	if x >= 0.0 and u.has("lit"):   # the light stays where the blow fell
+		var back: Vector2 = (u.lit - Vector2(u.x, u.y)) * sc
+		at += back
+		feet += back
 		ang = u.lit_ang
 	match String(m.fx):
 		"trail":
