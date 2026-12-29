@@ -1,0 +1,19 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+[analytics] session_start {  }
+[analytics] level_start { "map": 12 }
+hero at 14.8375062942505,26.9817485809326 atk 84.0
+s0 pictures 856 in 9.0
+[analytics] level_start { "map": 20 }
+s1 pictures 668 in 9.0
+[analytics] level_start { "map": 20 }
+[analytics] level_complete { "map": 20 }
+champion: 15 blows, 15 end walking, 0.15 s and 0.47 S each
+warlord: 18 blows, 16 end walking, 0.14 s and 0.45 S each
+captain: 14 blows, 12 end walking, 0.12 s and 0.40 S each
+militia: 38 blows, 28 end walking, 0.15 s and 0.39 S each
+spearman: 14 blows, 10 end walking, 0.12 s and 0.25 S each
+berserker: 17 blows, 16 end walking, 0.14 s and 0.33 S each
+swordsman: 9 blows, 8 end walking, 0.12 s and 0.29 S each
+knight: 10 blows, 8 end walking, 0.11 s and 0.37 S each
