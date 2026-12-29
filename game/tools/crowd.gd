@@ -10,6 +10,7 @@ func _init() -> void:
 	var spread: Array = []
 	var ms := 0.0
 	var steps := 0
+	var units := 0
 	for m in range(11, 23):
 		for lv in [4, 9]:
 			var s := BattleSim.new(B, 70 + m)
@@ -25,6 +26,7 @@ func _init() -> void:
 			while s.state == "running" and n < 3600:
 				s.step(BattleSim.STEP)
 				n += 1
+				units += s.units.size()
 				if n % 15 == 0:
 					var t1 := Time.get_ticks_usec()
 					_look(s, sizes, got, spread)
@@ -35,7 +37,7 @@ func _init() -> void:
 		var a: Array = got[k]
 		var mean: float = a.reduce(func(x, y): return x + y, 0.0) / a.size()
 		print("CROWD %-12s n %6d  mean distance %3.0f%% of the drawn width | under 50%%: %2.0f%% of units | under 25%%: %2.0f%%" % [k, a.size(), mean, _share(a, 50.0), _share(a, 25.0)])
-	print("CROWD queue width %.0f%% of the road (n %d) | %.2f ms per step" % [100.0 * spread.reduce(func(x, y): return x + y, 0.0) / maxi(1, spread.size()), spread.size(), ms / steps])
+	print("CROWD queue width %.0f%% of the road (n %d) | %.2f ms per step with %d units, %.1f us per unit" % [100.0 * spread.reduce(func(x, y): return x + y, 0.0) / maxi(1, spread.size()), spread.size(), ms / steps, units / steps, 1000.0 * ms / units])
 	quit()
 
 

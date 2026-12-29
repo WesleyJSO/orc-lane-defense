@@ -321,6 +321,7 @@ func _tower_fight(B: Dictionary, id: String, stars: int, secs: float, crowd := 1
 		o.gold = 0.0
 		s.units.append(o)
 	var friend: Dictionary = s._make_unit(_def(B.troops, "militia"), 1, t.x, t.y + 1.0, 1e5)
+	friend.atk = 0.0   # only the tower hurts, or the friend decides the comparison
 	s.units.append(friend)
 	var orcs: Array = s.units.filter(func(u): return u.team < 0)
 	var out := {"casts": 0, "zones": {}, "stun": 0.0, "push": false, "rally": 0.0, "events": [], "sim": s, "ice": 0.0}
