@@ -17,8 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        code: [8eb636a, new]   # or commits too, to compare
-        job: [numbers, pictures]
+        code: [new]   # or commits too, to compare
+        job: [front3, front8]
     env:
       PLACES: pantano-day-fog:4 floresta-night-rain:4 deserto-day-clear:2 campos-day-clear:2 lava-day-clear:3 pantano-day-clear:1
     steps:
@@ -40,6 +40,12 @@ jobs:
             timeout 420 $G --headless --script res://tools/path_sim.gd -- 12 3 3 0/9 > /tmp/p.log 2>&1 &
             wait
             grep -hE "^CROWD|^JITTER|^PATH|^FAIL|checks,|SCRIPT ERROR|Parse Error" /tmp/*.log
+          elif [ ${{ matrix.job }} != pictures ]; then
+            cd game
+            L=${{ matrix.job }}; L=${L#front}; M=12; [ $L = 8 ] && M=25
+            for x in 1.0 1.25 1.5 1.8; do timeout 800 $G --headless --script res://tools/path_sim.gd -- $M $L 3 0/7 all $x 2>&1 | sed "s/^PATH/PATH$x/" > /tmp/f$x.log & done; wait
+            git -C .. checkout -q 8eb636a -- game/scripts game/data; timeout 800 $G --headless --script res://tools/path_sim.gd -- $M $L 3 0/7 2>&1 | sed "s/^PATH/PATHold/" > /tmp/fold.log
+            grep -hE "^PATH|SCRIPT ERROR|Parse Error" /tmp/f*.log
           else
             sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 > /dev/null
             timeout 900 xvfb-run -a -s "-screen 0 1080x1440x24" $G --path game --audio-driver Dummy --resolution 1080x1440 res://tools/place_shots.tscn -- /tmp/out units $PLACES 2>&1 | grep -E "SCRIPT ERROR|Parse|DONE" | head

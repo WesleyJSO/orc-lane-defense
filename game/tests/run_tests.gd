@@ -416,7 +416,7 @@ func test_event_stars(B: Dictionary) -> void:
 			for d in s.heroes:
 				s.hero_levels[d.id] = 3
 				s.hero_stars[d.id] = 5
-			s.start_castle(cc, 1 if type != "siege" else 14)   # enough orcs that they reach everyone
+			s.start_castle(cc, 1 if type != "siege" else 20)   # enough orcs that they reach everyone
 			ok(is_equal_approx(s.star_k("ability"), float(cc.stars.ability)), "%s: the event's factor" % type)
 			s.fx_on = true
 			var t := 0.0

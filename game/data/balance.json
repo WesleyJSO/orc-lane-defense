@@ -684,6 +684,8 @@
   }
  ],
  "map_orcs": {
+  "_doc_front": "Main game: life and attack of every orc times this. Since units walk and fight side by side (Wesley, 2026-12-28) more troops strike at once; without it the same army wins far more easily.",
+  "front": 1.0,
   "base": 120,
   "crowd_maps": 40,
   "max_alive": 70,
