@@ -20,6 +20,8 @@ var troop_levels: Dictionary = {}
 var owned_troops: Array = []    # troop ids in the army this campaign
 var troop_slots := 2              # army size; slots are bought with diamonds and kept on New Campaign
 var troop_offer: Array = []     # 3 troop ids to pick from after buying a slot (empty = none)
+var troops_seen: Array = []     # every troop ever owned, also before a Prestige
+var paid_picks := 0            # slots bought with diamonds whose troop is not chosen yet
 var hero_owned: Array = []
 var hero_levels: Dictionary = {}
 var tower_levels: Dictionary = {}
@@ -229,6 +231,7 @@ func buy_troop_slot() -> bool:
 		return false
 	diamonds -= c
 	troop_slots += 1
+	paid_picks += 1
 	troop_offer = roll_troop_offer()
 	save_game()
 	changed.emit()
@@ -259,10 +262,19 @@ func open_slot_offer() -> bool:
 	return not troop_offer.is_empty()
 
 
+## Choosing this troop now is its first purchase: a slot just paid with diamonds and a troop never owned.
+## Filling the slots again after a Prestige is not (Wesley, 2026-12-29).
+func first_purchase(id: String) -> bool:
+	return paid_picks > 0 and not troops_seen.has(id)
+
+
 func pick_troop(id: String) -> bool:
 	if not troop_offer.has(id):
 		return false
 	owned_troops.append(id)
+	paid_picks = maxi(0, paid_picks - 1)
+	if not troops_seen.has(id):
+		troops_seen.append(id)
 	troop_offer = []
 	save_game()
 	changed.emit()
@@ -529,6 +541,7 @@ func do_reset() -> bool:
 	# the army starts empty: pick each slot again from 3 random troops (ranks stay per troop type)
 	owned_troops = []
 	troop_offer = []
+	paid_picks = 0
 	Analytics.event("reset", {"points": g, "resets": resets})
 	mission_add("new_campaign")
 	save_game()
@@ -1072,7 +1085,7 @@ func save_game() -> void:
 	last_seen = maxf(last_seen, now())
 	var d := {
 		"gold": gold, "diamonds": diamonds, "map": map, "best_map": best_map, "places": places,
-		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer, "troop_slots": troop_slots,
+		"troop_levels": troop_levels, "owned_troops": owned_troops, "troop_offer": troop_offer, "troop_slots": troop_slots, "troops_seen": troops_seen, "paid_picks": paid_picks,
 		"tower_unlocked": tower_unlocked, "hero_selected": hero_selected, "tower_selected": tower_selected,
 		"boost_until": boost_until, "bought_once": bought_once, "offer_turn": offer_turn, "prestige_told": prestige_told, "name_tickets": name_tickets, "debug_lines": debug_lines, "points": points, "resets": resets, "glory_ups": glory_ups, "troop_ranks": troop_ranks, "hero_owned": hero_owned, "hero_levels": hero_levels,
 		"tower_levels": tower_levels, "missions_day": missions_day, "missions": missions, "missions_bonus": missions_bonus, "weekly_week": weekly_week, "weekly": weekly, "weekly_bonus": weekly_bonus, "sigils": sigils, "hero_stars": hero_stars, "tower_stars": tower_stars, "hero_pass": hero_pass.to_dict(), "offers": offers.to_dict(), "spend_log": spend_log, "daily_next": daily_next, "daily_last_day": daily_last_day, "daily_ads": daily_ads,
@@ -1142,6 +1155,13 @@ func load_game() -> void:
 	if not d.has("hero_selected"):
 		_migrate_v03(placed)
 	troop_slots = int(d.get("troop_slots", owned_troops.size() + (1 if not troop_offer.is_empty() else 0)))
+	# saves up to 0.20.7: known are the troops in the army and those with a rank; before the first
+	# Prestige every empty slot was just bought
+	troops_seen = d.get("troops_seen", troop_ranks.keys()).duplicate()
+	for id in owned_troops:
+		if not troops_seen.has(id):
+			troops_seen.append(id)
+	paid_picks = int(d.get("paid_picks", maxi(0, troop_slots - owned_troops.size()) if resets == 0 else 0))
 	_check_clock.call_deferred()
 
 
@@ -1194,6 +1214,8 @@ func _new_game() -> void:
 	troop_levels = {}
 	owned_troops = B.start_troops.duplicate()
 	troop_slots = owned_troops.size()
+	troops_seen = owned_troops.duplicate()
+	paid_picks = 0
 	troop_offer = []
 	hero_owned = []
 	hero_levels = {}

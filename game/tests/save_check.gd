@@ -15,6 +15,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	ok(Game.diamonds == 4321 and Game.points == 77 and Game.sigils == 33, "old save: diamonds, Glory and Sigils")
 	ok(Game.map == 12 and Game.best_map == 14, "old save: map and best map")
+	ok(Game.owned_troops.all(func(x): return Game.troops_seen.has(x)), "old save: troops in the army count as already owned")
 	var h: Dictionary = Game.B.heroes[1]
 	var t: Dictionary = Game.B.towers[1]
 	ok(Game.owns(h) and Game.owns(t) and int(Game.hero_stars.get(str(h.id), 0)) == 2, "old save: owned hero with stars and tower")

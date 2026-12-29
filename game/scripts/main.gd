@@ -2070,10 +2070,12 @@ func _troop_choice_popup() -> void:
 		var t := Game.troop_def(id)
 		var stats := [["damage", _amount(float(t.atk))], ["life", _amount(float(t.hp))], ["rate", "%.2f/s" % float(t.rate)]]
 		opts.append([t, false, false, stats, func():
+			var first := Game.first_purchase(id)
 			Game.pick_troop(id)
 			Game.setup_sim(battle.sim)
 			_refresh()
-			_celebrate(StarParty.for_new_troop(self, t))])
+			if first:
+				_celebrate(StarParty.for_new_troop(self, t))])
 	var title := tr("Choose a new troop")
 	if Game.troop_slots > 1:
 		title += "  %d / %d" % [Game.owned_troops.size() + 1, Game.troop_slots]
