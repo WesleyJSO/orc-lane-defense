@@ -4,14 +4,14 @@
  "main_hero_plus": 30,
  "_main_hero_plus": "Heroes on the main lane are drawn this many % bigger (the castle event keeps pct).",
  "pct": {
-  "archer": 95, "slinger": 95, "crossbow": 95, "mage": 95,
-  "militia": 100, "spearman": 100, "swordsman": 100,
-  "shield": 105, "berserker": 105,
-  "knight": 110,
-  "captain": 120, "ranger": 120, "chaplain": 120,
-  "warlord": 130, "sharpshooter": 130, "sage": 130,
-  "champion": 140, "stormcaller": 140, "oracle": 140, "warden": 140,
-  "goblin": 80, "bomber": 90, "orc_archer": 95, "grunt": 100, "shaman": 100,
-  "drummer": 105, "shield_orc": 110, "wolf_rider": 110, "brute": 130, "warboss": 180
+  "archer": 95, "slinger": 98, "crossbow": 99, "mage": 97,
+  "militia": 106, "spearman": 97, "swordsman": 100,
+  "shield": 105, "berserker": 95,
+  "knight": 102,
+  "captain": 120, "ranger": 116, "chaplain": 126,
+  "warlord": 124, "sharpshooter": 142, "sage": 130,
+  "champion": 132, "stormcaller": 142, "oracle": 143, "warden": 140,
+  "goblin": 80, "bomber": 90, "orc_archer": 98, "grunt": 100, "shaman": 100,
+  "drummer": 105, "shield_orc": 110, "wolf_rider": 103, "brute": 130, "warboss": 180
  }
 }

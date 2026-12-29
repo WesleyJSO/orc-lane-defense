@@ -227,8 +227,12 @@ const TT={
 // one still picture of a tower: its base with the top at rest
 for(const id in TT)T[id]=p=>{TT[id].base(p);topOf(p,id,'')};
 function topOf(p,id,s){NOW.pose=s;NOW.id=id=='arrow'?'archer':id;TT[id].top(p);NOW.pose=''}
+// Outlines (Wesley's pick, 2026-12-29): the same thickness for every unit of a kind, not thicker on the bigger ones: 0.08 S for troops and
+// orcs, 0.10 for heroes and the brute, 0.12 (like the towers) for the warboss. UQ = that / (.17 * its drawn radius: data/unit_sizes.json,
+// heroes as big as on the main lane), so a new size there needs a new number here.
+const UQ={archer:.99,slinger:.96,crossbow:.95,mage:.97,militia:.89,spearman:.97,swordsman:.94,shield:.9,berserker:.99,knight:.92,captain:.78,ranger:.81,chaplain:.75,warlord:.76,sharpshooter:.68,sage:.74,champion:.73,stormcaller:.68,oracle:.68,warden:.69,goblin:1.18,bomber:1.05,orc_archer:.96,grunt:.94,shaman:.94,drummer:.9,shield_orc:.86,wolf_rider:.91,brute:.9,warboss:.78};
 function unit(g,sty,id,x,y,r,rot=0,o={}){const p=new Pen(g,sty),s=STY[sty];g.save();g.translate(x,y);g.scale(r,r);
- if(o.k)p.k=o.k;
+ if(o.k)p.k=o.k;if(UQ[id]){p.k=1;p.q=UQ[id]}
  if(sty=='paper'){}else{g.fillStyle=hexA(s.ink,sty=='mini'?.28:.45);g.beginPath();g.ellipse(.14,.42,1.12,.82,0,0,7);g.fill()}
  if(s.base&&!T[id]&&!o.nobase){const orc=['grunt','orc_archer','brute','warboss','goblin','wolf_rider','shield_orc','shaman','drummer','bomber'].includes(id);const b=orc?'#4c5a38':'#2f62b8';g.fillStyle=s.ink;g.beginPath();g.arc(0,.18,1.14,0,7);g.fill();g.fillStyle=b;g.beginPath();g.arc(0,.1,1.05,0,7);g.fill();g.fillStyle=orc?'#6f8250':'#4b83dc';g.beginPath();g.arc(0,.1,.88,0,7);g.fill()}
  g.rotate(rot);if(U[id]){NOW.pose=o.pose||'';NOW.id=id;feet(p,id);U[id](p);NOW.pose=''}else T[id](p);g.restore()}

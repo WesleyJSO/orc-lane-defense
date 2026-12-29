@@ -121,7 +121,7 @@ function ground(cv,em,sc,k,sky,M){const a=M.a,c=C[k],s=a.seed*100,w=cv.width,h=c
     if(water&&q!==INKR){q=mix(ICE,ICE2,ss(.5,.51,mid));vor(x*.7,y*.8,s+15);if(V[1]<.025)q=mix(q,WH,.8);if(m>.52)q=mix(q,WH2,.85)}
     else{const F=fld>0?.2:0;let t=ss((ash?.47:.30)+F,(ash?.49:.32)+F,m+near*.06-hot*.5);if(e>.05)t=0;let wcol=mix(WH2,WH,ss(.47,.49,big));wcol=mix(wcol,hx('#c6d5e1'),ss(.62,.63,mid)*.7);if(k=='deserto')wcol=mix(wcol,q,.14);if(q!==INKR)q=mix(q,wcol,t*.95);if(rl<9&&t>.1)q=mix(q,hx(ash?'#4b4448':'#7f97ad'),rl<-5?.95:rl<-.55?.62:rl<0?.5:rl<.65?.1:0)}}
    // outline of the road, broken up by grass in the green areas
-   if(k!='pantano'){const ow=k=='floresta'||k=='campos'||k=='praia'?.13+.1*vn(x*5,y*5,s):.22;if(d<ow)q=mix(INKR,q,ss(ow-px,ow,d)*0+0);else if(snow&&!ash&&d<ow+.3)q=WH;else if(k=='deserto'&&d<ow+.28)q=mix(q,c.high3,.8);else if(k=='campos'&&!snow&&d<ow+.25+.3*vn(x*4,y*4,s+3))q=mix(q,c.high3,.75)}
+   if(k!='pantano'){const ow=k=='floresta'||k=='campos'||k=='praia'?.07+.055*vn(x*5,y*5,s):.12;if(d<ow)q=mix(INKR,q,ss(ow-px,ow,d)*0+0);else if(snow&&!ash&&d<ow+.3)q=WH;else if(k=='deserto'&&d<ow+.28)q=mix(q,c.high3,.8);else if(k=='campos'&&!snow&&d<ow+.25+.3*vn(x*4,y*4,s+3))q=mix(q,c.high3,.75)}
   }
   if(M.post){const z=M.post(x,y,d,q,e);if(z){q=z[0];e=z[1]||0}}// the arenas of the events
   const o=(j*w+i)*4;D[o]=q[0];D[o+1]=q[1];D[o+2]=q[2];D[o+3]=255;E[o]=q[0]*e;E[o+1]=q[1]*e;E[o+2]=q[2]*e;E[o+3]=255}

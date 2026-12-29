@@ -784,9 +784,9 @@ vec3 land_ground(float x, float y, float d, float wob, float mid, float big, flo
 	// ink along the road, broken up by grass in the green places
 #ifndef PANTANO
 #if defined(FLORESTA) || defined(CAMPOS) || defined(PRAIA)
-	float ow = 0.13 + 0.1 * vn(x * 5.0, y * 5.0, s);
+	float ow = 0.07 + 0.055 * vn(x * 5.0, y * 5.0, s);
 #else
-	float ow = 0.22;
+	float ow = 0.12;   // as thick as the outline of the towers (Wesley, 2026-12-29)
 #endif
 	if (d < ow) {
 		q = INK;
