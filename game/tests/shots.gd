@@ -1237,6 +1237,13 @@ func _counter_shots() -> void:
 	await _fx_shot("earn_2", 0.75)
 	await _fx_clear()
 	await get_tree().create_timer(1.6).timeout
+	Game.diamonds += 100   # landing, in real time: every counter in the row beats
+	Game.points += 50
+	Game.sigils += 10
+	main.counters.aim(Vector2(560, 1150))
+	await get_tree().create_timer(Counters.LAND + 0.15).timeout
+	await _shot("earn_land")
+	await get_tree().create_timer(1.6).timeout
 	Game.gold -= 52000.0
 	Game.diamonds -= 450
 	Game.points -= 120

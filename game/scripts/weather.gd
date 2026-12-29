@@ -3,7 +3,7 @@ extends RefCounted
 ## Makes the squares that shaders/places/weather.gdshader moves: one for every drop, flake, puff of fog ... They are
 ## drawn once per map; from then on only the graphics chip works.
 
-enum {RAIN, SPLASH, SNOW, ASH, LEAF, FOG, SAND, STREAK, EMBER, FIREFLY, BUBBLE, SMOKE, STEAM, GHOST}
+enum {RAIN, SPLASH, SNOW, ASH, LEAF, FOG, SAND, STREAK, EMBER, FIREFLY, BUBBLE, SMOKE, STEAM}
 const FIELD := 1500.0      # S² of the map the numbers below are for
 const SPLASHES := 75.0
 
@@ -62,9 +62,9 @@ static func draw(l: Control, look: String, scene: Dictionary, area: Rect2) -> vo
 	if place == "deserto" and sky == "clear":
 		q.many(STREAK, 16)
 	if night and sky == "clear" and place in ["campos", "floresta", "pantano", "horde"]:
-		q.many(FIREFLY, 34)
+		q.many(FIREFLY, 34, 0.0)
 	if night and place == "cemiterio":
-		q.many(GHOST, 13)
+		q.many(FIREFLY, 22, 1.0)
 	for v in scene.get("smoke", []):
 		for j in 6:
 			q.one(SMOKE, Vector2(v[0], v[1]), Color(j / 6.0, minf(1.0, float(v[2]) / 8.0), q.rng.randf(), 1.0 if sky == "rain" else 0.0))

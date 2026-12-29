@@ -102,6 +102,14 @@ func rain(t0: float, icon: String, n: int, secs: float, height: float) -> void:
 				draw_texture_rect(Art.icon(icon), Rect2(Vector2(20.0 + (size.x - 40.0) * rnd(i + 40), -40.0 + k * k * (height + 80.0)) - Vector2(s, s) / 2.0, Vector2(s, s)), false))
 
 
+## A soft light on a small place, that comes at once and goes slowly.
+func glow(t0: float, p: Vector2, r: float, col: Color, secs := 1.0) -> void:
+	_add(t0 + secs, func():
+		var a := minf(seg(t, t0, 0.1), 1.0 - seg(t, t0 + 0.1, secs - 0.1))
+		if a > 0.0:
+			draw_texture_rect(_soft_light(), Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(col, 0.6 * a)))
+
+
 ## A golden frame around a place on the screen, for a moment.
 func frame(t0: float, r: Rect2, secs := 1.4) -> void:
 	_add(t0 + secs, func():
@@ -195,10 +203,7 @@ static func draw_twinkle(on: CanvasItem, t: float, pts: Array) -> void:
 
 static var _soft: GradientTexture2D
 
-## Turning light rays that fade outward, over a soft light.
-static func draw_halo(on: CanvasItem, p: Vector2, r: float, turn: float, a: float, col := RIM_LIGHT) -> void:
-	if a <= 0.0:
-		return
+static func _soft_light() -> GradientTexture2D:
 	if _soft == null:
 		var g := Gradient.new()
 		g.offsets = PackedFloat32Array([0.0, 1.0])
@@ -210,6 +215,14 @@ static func draw_halo(on: CanvasItem, p: Vector2, r: float, turn: float, a: floa
 		_soft.fill = GradientTexture2D.FILL_RADIAL
 		_soft.fill_from = Vector2(0.5, 0.5)
 		_soft.fill_to = Vector2(1.0, 0.5)
+	return _soft
+
+
+## Turning light rays that fade outward, over a soft light.
+static func draw_halo(on: CanvasItem, p: Vector2, r: float, turn: float, a: float, col := RIM_LIGHT) -> void:
+	if a <= 0.0:
+		return
+	_soft_light()
 	var clear := Color(col, 0.0)
 	var full := Color(col, 0.55 * a)
 	for i in 16:
