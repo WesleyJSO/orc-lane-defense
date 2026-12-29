@@ -5,53 +5,105 @@ extends SceneTree
 
 var fails := 0
 var checks := 0
+var _last := 0
 
 
 func _init() -> void:
 	var B: Dictionary = JSON.parse_string(FileAccess.open("res://data/balance.json", FileAccess.READ).get_as_text())
 	test_balance(B)
+	_time("test_balance")
 	test_fx(B)
+	_time("test_fx")
 	test_terrain(B)
+	_time("test_terrain")
 	test_battle(B)
+	_time("test_battle")
 	test_powers(B)
+	_time("test_powers")
 	test_stars(B)
+	_time("test_stars")
 	test_tower_stars(B)
+	_time("test_tower_stars")
 	test_event_stars(B)
+	_time("test_event_stars")
 	test_hero_balance(B)
+	_time("test_hero_balance")
 	test_seek(B)
+	_time("test_seek")
 	test_other_road(B)
+	_time("test_other_road")
+	test_keeps_road(B)
+	_time("test_keeps_road")
 	test_heroes_rest(B)
+	_time("test_heroes_rest")
 	test_tower_by_road(B)
+	_time("test_tower_by_road")
 	test_map_end(B)
+	_time("test_map_end")
 	test_orcs(B)
+	_time("test_orcs")
 	test_no_jumps(B)
+	_time("test_no_jumps")
 	test_castle_chase(B)
+	_time("test_castle_chase")
 	test_castle_around_divider(B)
+	_time("test_castle_around_divider")
 	test_hunt(B)
+	_time("test_hunt")
 	test_layouts(B)
+	_time("test_layouts")
 	test_orc_jam(B)
+	_time("test_orc_jam")
 	test_road_torches(B)
+	_time("test_road_torches")
 	test_banner_spots(B)
+	_time("test_banner_spots")
 	test_looks(B)
+	_time("test_looks")
 	test_stages(B)
+	_time("test_stages")
 	test_melee(B)
+	_time("test_melee")
 	test_unlocks(B)
+	_time("test_unlocks")
 	test_events(B)
+	_time("test_events")
 	test_warlord_hunt(B)
+	_time("test_warlord_hunt")
 	test_i18n()
+	_time("test_i18n")
 	test_sage_and_weight(B)
+	_time("test_sage_and_weight")
 	test_tower_gap(B)
+	_time("test_tower_gap")
 	test_spawn_hidden(B)
+	_time("test_spawn_hidden")
 	test_level_gains(B)
+	_time("test_level_gains")
 	test_single_shot(B)
+	_time("test_single_shot")
 	test_live_ranking()
+	_time("test_live_ranking")
 	test_healer_alone(B)
+	_time("test_healer_alone")
 	test_camp(B)
+	_time("test_camp")
 	test_castle_scaling(B)
+	_time("test_castle_scaling")
 	test_real_speed(B)
+	_time("test_real_speed")
 	test_orc_zones(B)
+	_time("test_orc_zones")
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
+
+
+## The slow tests, with their seconds.
+func _time(what: String) -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last > 10000:
+		print("TIME %s %d s" % [what, (now - _last) / 1000])
+	_last = now
 
 
 func ok(cond: bool, what: String) -> void:
@@ -489,6 +541,7 @@ func test_seek(B: Dictionary) -> void:
 	var d0: float = Vector2(o.x - me.x, o.y - me.y).length()
 	for i in 60:
 		s._build_grid()
+		s._measure_routes()
 		s._act(me, 0.05, 0.0)
 		s._clamp(me)
 	var d1: float = Vector2(o.x - me.x, o.y - me.y).length()
@@ -511,7 +564,7 @@ func test_other_road(B: Dictionary) -> void:
 		var turns := 0
 		var last := 0.0
 		var t := 0.0
-		while me.tg == null and t < 60.0:
+		while me.tg == null and me.y > 1.0 and t < 60.0:
 			t += BattleSim.STEP
 			me.px = me.x
 			me.py = me.y
@@ -525,7 +578,45 @@ func test_other_road(B: Dictionary) -> void:
 			if absf(vy) > 0.02:
 				turns += 1 if vy * last < 0.0 else 0
 				last = vy
-		ok(me.tg != null and turns <= 3, "a troop walks around to an orc on the next road (%.1f S lower: %.0f s, %d turns)" % [dy, t, turns])
+		ok((me.tg != null if dy > 1.0 else me.tg != null or me.y <= 1.0) and turns <= 3, "a troop turns back for an orc that got past on the next road, or takes the gate (%.1f S lower: %.0f s, %d turns)" % [dy, t, turns])
+
+
+## Where roads fork, a troop or hero stays on the road it chose until no orc is left there, however many
+## closer ones walk on the other; only then it turns to them (Wesley, 2026-12-29).
+func test_keeps_road(B: Dictionary) -> void:
+	for id in ["militia", "archer", "captain"]:
+		var s := BattleSim.new(B, 6)
+		s.force_layout = _layout_at("deserto1")   # two roads side by side
+		s.start_map(2)
+		s.units.clear()
+		var hero: bool = id == "captain"
+		var me: Dictionary = s._make_unit(_def(B.heroes, id) if hero else s._troop_def(id), 1, 7.8, 28.0, 1.0)
+		me.route = 0
+		me.atk = 0.0
+		me.hp = 1e9
+		s.units.append(me)
+		var mine: Dictionary = s._make_unit(s._orc_def("grunt"), -1, 7.8, 14.0, 1.0)
+		mine.route = 0
+		s.units.append(mine)
+		for i in 6:
+			var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, 25.0 + i % 3, 24.0 + 1.5 * i, 1.0)
+			o.route = 1
+			s.units.append(o)
+		var walk := func(secs: float) -> int:
+			var n := 0
+			for i in int(secs / BattleSim.STEP):
+				s._path_due = true
+				s._build_grid()
+				s._measure_routes()
+				s._act(me, BattleSim.STEP, 0.0)
+				s._clamp(me)
+				n += 1 if me.route != 0 or me.x > 17.0 else 0
+			return n
+		ok(walk.call(15.0) == 0 and me.tg == mine, "%s: keeps its road while an orc is on it" % id)
+		mine.hp = 0.0
+		s.units.erase(mine)
+		walk.call(40.0)
+		ok(me.route == 1 and me.tg != null, "%s: road finished, it turns to the orcs that got past on the other" % id)
 
 
 ## Event heroes with nobody to fight stand still, also right after a new hero came.
