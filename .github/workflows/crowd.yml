@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         code: [new]   # or commits too, to compare
-        job: [speed, tests]   # also: pictures, old, or an orc strength such as "1.2"
+        job: ["1.2", old]   # also: pictures, old, or an orc strength such as "1.2"
     env:
       PLACES: pantano-day-fog:4 floresta-night-rain:4 deserto-day-clear:2 campos-day-clear:2 lava-day-clear:3 pantano-day-clear:1
     steps:
@@ -50,10 +50,10 @@ jobs:
             done
           elif [ ${{ matrix.job }} != pictures ]; then
             X=${{ matrix.job }}
-            if [ $X = old ]; then git checkout -q 8eb636a -- game/scripts game/data; X=1.0; fi
+            if [ $X = old ]; then git checkout -q 3861124 -- game/scripts game/data; X=1.2; fi
             cd game
             for q in 0 1; do for m in "12 3" "25 8"; do
-              timeout 700 $G --headless --script res://tools/path_sim.gd -- $m 2 $q/14 all $X 2>&1 | sed "s/^PATH/PATH-${m% *}/" > /tmp/f$q${m% *}.log &
+              timeout 780 $G --headless --script res://tools/path_sim.gd -- $m 2 $q/14 all $X 2>&1 | sed "s/^PATH/PATH-${m% *}/" > /tmp/f$q${m% *}.log &
             done; done; wait
             grep -hE "^PATH|SCRIPT ERROR|Parse Error" /tmp/f*.log
           else
