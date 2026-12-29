@@ -49,6 +49,7 @@ var _low := PackedByteArray()     # per tile: 1 = low ground
 var _edge := PackedByteArray()    # per tile: 1 = high ground next to it
 var _fork := PackedByteArray()    # per tile: 1 = troops may change route here
 var _sides: Array = []            # per route and direction: S of road to the left and right of each tile (_lane)
+var _beside: Array = []           # per route: like _on, but extra ground only counts for the closest road
 var _gate_far: Array = []         # per route: way from each tile to its orc gate
 var _dist := PackedFloat32Array() # what _flow_field worked out last
 var _side_orcs: Array = []        # per route: the orcs that stand on it now (main game with several roads)
@@ -222,7 +223,14 @@ func _use_layout(l: Dictionary) -> void:
 	_measure_routes()
 
 
-static func _near_path(p: Vector2, pts: Array, half: float) -> bool:
+static func _path_dist(c: Vector2, pts: Array) -> float:
+	var best := 1e9
+	for k in pts.size() - 1:
+		best = minf(best, c.distance_to(Geometry2D.get_closest_point_to_segment(c, Vector2(pts[k][0], pts[k][1]), Vector2(pts[k + 1][0], pts[k + 1][1]))))
+	return best
+
+
+func _near_path(p: Vector2, pts: Array, half: float) -> bool:
 	for i in pts.size() - 1:
 		var a := Vector2(pts[i][0], pts[i][1])
 		var b := Vector2(pts[i + 1][0], pts[i + 1][1])
@@ -251,6 +259,11 @@ func _build_layout() -> void:
 		var mask := PackedByteArray()
 		mask.resize(n)
 		on.append(mask)
+	_beside.clear()
+	for r in routes:
+		var mask := PackedByteArray()
+		mask.resize(n)
+		_beside.append(mask)
 	for y in hi:
 		for x in wi:
 			var i := y * wi + x
@@ -260,6 +273,7 @@ func _build_layout() -> void:
 				_low[i] = 1
 				for k in routes.size():
 					on[k][i] = 1
+					_beside[k][i] = 1
 				continue
 			if y >= base_row:
 				continue
@@ -268,6 +282,8 @@ func _build_layout() -> void:
 				if _near_path(c, routes[k].pts, float(routes[k].w) / 2.0) or (y < 3 and absf(c.x - float(g[0])) < float(g[1]) / 2.0):
 					_low[i] = 1
 					on[k][i] = 1
+					_beside[k][i] = 1
+			var paved: bool = _low[i] == 1
 			for e in layout.get("extra", []):
 				var hit: bool = c.distance_to(Vector2(e.circle[0], e.circle[1])) < float(e.circle[2]) if e.has("circle") else _near_path(c, e.pts, float(e.w) / 2.0)
 				if hit:
@@ -275,6 +291,11 @@ func _build_layout() -> void:
 					_fork[i] = 1
 					for k in routes.size():
 						on[k][i] = 1
+			if _low[i] == 1 and not paved:
+				var far: Array = routes.map(func(r): return _path_dist(c, r.pts))
+				for k in routes.size():
+					if far[k] < far.min() + 0.5:
+						_beside[k][i] = 1
 	rows.clear()
 	runs.clear()
 	for y in hi:
@@ -446,7 +467,7 @@ func _measure_routes() -> void:
 		if u.team < 0 and u.hp > 0 and u.y > -0.5:
 			var t := _tile(u.x, u.y)
 			for k in routes.size():
-				if _on[k][t] == 1:
+				if _beside[k][t] == 1:
 					_side_orcs[k].append(u)
 
 

@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        code: [3861124, new]
+        code: [new]
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}

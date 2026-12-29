@@ -168,10 +168,11 @@ func _way(s: BattleSim, u: Dictionary, ways: Dictionary) -> void:
 		ways[u.id] = w
 	w.picks += 1 if u.route != w.route else 0
 	w.route = u.route
+	var road: Array = s.get("_beside") if s.get("_beside") else s._on
 	var on := -1
 	var n := 0
 	for r in s.routes.size():
-		if s._on[r][s._tile(u.x, u.y)] == 1:
+		if road[r][s._tile(u.x, u.y)] == 1:
 			n += 1
 			on = r
 	if n == 1 and on != int(w.road):
