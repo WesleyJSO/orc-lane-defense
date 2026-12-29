@@ -330,6 +330,11 @@ func _draw_things(l: Control) -> void:
 			turn = Transform2D(float(i[4]), Vector2.ZERO) * Transform2D(0.0, Vector2(1.0, float(i[5])), 0.0, Vector2.ZERO)
 		var mid := _view.to_screen(at.x, at.y) as Vector2
 		var wave := Color(float(d.sway[int(i[0])]) / 2.0, fposmod((at.x * 0.35 + at.y * 0.22) / TAU, 1.0), fposmod(at.x * 0.9 / TAU, 1.0))
+		if kind == "crab":   # it walks sideways, as far as there is sand (Wesley, 2026-12-29)
+			var way := fposmod(float(d.sprites[int(i[0])][1]) * 1.1, TAU)
+			var room := _crab_walk(at, Vector2.from_angle(way))
+			mid += Vector2.from_angle(way) * (room.x + room.y) / 2.0 * _view.sc
+			wave = Color(0.0, fposmod(at.x * 0.37 + at.y * 0.61, 1.0), way / TAU, 1.0 - (room.y - room.x) / 2.0)
 		var n := pts.size()
 		for q in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 			var p: Vector2 = Vector2(float(c[2]), float(c[3])) * q
@@ -339,6 +344,18 @@ func _draw_things(l: Control) -> void:
 		idx.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
 	if not pts.is_empty():
 		RenderingServer.canvas_item_add_triangle_array(l.get_canvas_item(), idx, pts, cols, uvs, PackedInt32Array(), PackedFloat32Array(), _sheet.get_rid())
+
+
+## How far a crab can walk before the road, to one side (< 0) and to the other, in S.
+func _crab_walk(at: Vector2, way: Vector2) -> Vector2:
+	var out := Vector2.ZERO
+	for side in [-1.0, 1.0]:
+		for k in range(1, 4):
+			var p: Vector2 = at + way * side * k * 0.25
+			if _near_road(_view.sim, p, 0.75):
+				break
+			out[0 if side < 0.0 else 1] = side * k * 0.25
+	return out
 
 
 ## Horde Night: the lights move all the time, so they go to the shader every frame: the bonfire (or
