@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         code: [new]   # or commits too, to compare
-        job: [numbers, pictures, speed, old, "1.2"]
+        job: [speed]   # also: numbers, pictures, old, or an orc strength such as "1.2"
     env:
       PLACES: pantano-day-fog:4 floresta-night-rain:4 deserto-day-clear:2 campos-day-clear:2 lava-day-clear:3 pantano-day-clear:1
     steps:
@@ -42,9 +42,9 @@ jobs:
             grep -hE "^CROWD|^JITTER|^PATH|^FAIL|checks,|SCRIPT ERROR|Parse Error" /tmp/*.log
           elif [ ${{ matrix.job }} = speed ]; then   # the same machine, one after the other
             cd game
-            for c in 8eb636a ${{ github.sha }} 8eb636a ${{ github.sha }}; do
+            for c in 8eb636a ${{ github.sha }}; do
               git checkout -q $c -- scripts data; echo "CROWD code $c"
-              timeout 300 $G --headless --script res://tools/crowd.gd 2>&1 | grep -E "per step|ERROR"
+              timeout 400 $G --headless --script res://tools/crowd.gd 2>&1 | grep -E "per step|ERROR"
             done
           elif [ ${{ matrix.job }} != pictures ]; then
             X=${{ matrix.job }}
