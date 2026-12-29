@@ -20,6 +20,8 @@ const SPACE := 0.8          # room between two of them, as a share of their draw
 const PUSH := 0.2           # S at most that a crowd pushes a unit in one step
 const LANE_EDGE := 0.1      # share of the road's width that stays free at each side
 const LANE_LOOK := 6        # S from the way of the road to each side that count as road: wide places fill up
+const WALL_COST := 2.0      # a step beside a wall counts that much more when the way of the road is worked out
+const WALL_FAR := 4.0       # S from the wall where that ends
 const LANE_FAR := 4.0       # S: an orc further ahead is reached along the own lane, not in a straight line
 const STUCK := 0.2          # s a unit walks against others before it looks for a way around them
 const DODGE := 0.5          # s it then walks sideways
@@ -335,6 +337,7 @@ func _flow_field(mask: PackedByteArray, goals: Array, at_goal: Vector2) -> Packe
 	dist.fill(1e9)
 	var raw := PackedVector2Array()
 	raw.resize(wi * hi)
+	var dear := _wall_cost() if mode != "castle" else PackedFloat32Array()
 	var queue: Array = goals.duplicate()
 	for i in goals:
 		dist[i] = 0.0
@@ -354,7 +357,7 @@ func _flow_field(mask: PackedByteArray, goals: Array, at_goal: Vector2) -> Packe
 				var j := yy * wi + xx
 				if _low[j] == 0 or _low[y * wi + xx] == 0 or _low[yy * wi + x] == 0:
 					continue  # high ground, or cutting a corner
-				var d := dist[i] + Vector2(dx, dy).length() * (1.0 if mask[j] == 1 else 6.0)
+				var d := dist[i] + Vector2(dx, dy).length() * (1.0 if mask[j] == 1 else 6.0) * (1.0 if dear.is_empty() else dear[j])
 				if d < dist[j] - 0.001:
 					dist[j] = d
 					raw[j] = Vector2(-dx, -dy).normalized()
@@ -373,6 +376,33 @@ func _flow_field(mask: PackedByteArray, goals: Array, at_goal: Vector2) -> Packe
 						sum += raw[(y + dy) * wi + x + dx]
 			if sum.length() > 1.0:
 				out[i] = sum.normalized()
+	return out
+
+
+## What a step costs beside high ground: the way of the road runs through its middle, not around the
+## corners along the wall. From WALL_FAR S on every tile costs the same.
+func _wall_cost() -> PackedFloat32Array:
+	var wi := int(W)
+	var far := PackedInt32Array()
+	far.resize(_low.size())
+	far.fill(-1)
+	var queue: Array = []
+	for i in _low.size():
+		if _low[i] == 1 and _edge[i] == 1:
+			far[i] = 0
+			queue.append(i)
+	var head := 0
+	while head < queue.size():
+		var i: int = queue[head]
+		head += 1
+		for j in _links[i]:
+			if far[j] < 0:
+				far[j] = far[i] + 1
+				queue.append(j)
+	var out := PackedFloat32Array()
+	out.resize(_low.size())
+	for i in _low.size():
+		out[i] = 1.0 + WALL_COST * maxf(0.0, 1.0 - far[i] / WALL_FAR)
 	return out
 
 
@@ -543,7 +573,7 @@ func _lane(u: Dictionary, v: Vector2) -> Vector2:
 		_sides[int(u.route) * 2 + (0 if u.team > 0 else 1)] = known
 	var here := (Vector2(u.x, u.y) - at).dot(side)
 	var f := LANE_EDGE + (1.0 - 2.0 * LANE_EDGE) * fposmod(u.id * 0.618034, 1.0)
-	return (v + side * clampf((lerpf(-known[i].x, known[i].y, f) - here) * 0.5, -0.8, 0.8)).normalized()
+	return (v + side * clampf((lerpf(-known[i].x, known[i].y, f) - here) * 0.8, -1.2, 1.2)).normalized()
 
 
 ## One step of d S in the direction v. Who gets nowhere because its own side stands in the way walks
