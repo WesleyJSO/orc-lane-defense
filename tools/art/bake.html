@@ -96,9 +96,9 @@ const SHARED={
  // and are the very ones on the weapons (Wesley, 2026-12-25); _glow and _light = the evolved looks
  arrow:p=>arrowSh(p),arrow_glow:p=>arrowSh(p,4),arrow_light:p=>arrowSh(p,5),
  bolt:bolt('steel'),bolt_light:bolt('#d49bff'),
- spear:p=>{p.bar(0,.95,0,-.6,.17,'iron');for(const d of[-1,1])p.poly([[d*.07,.55],[d*.3,.78],[d*.3,1.12],[d*.07,.98]],'steel',{lw:.1});p.poly([[-.3,-.5],[0,-1.2],[.3,-.5]],'steel',{lw:.14})},
+ spear:p=>{p.k=.6;p.bar(0,.95,0,-.6,.17,'iron');for(const d of[-1,1])p.poly([[d*.07,.55],[d*.3,.78],[d*.3,1.12],[d*.07,.98]],'steel',{lw:.1});p.poly([[-.3,-.5],[0,-1.2],[.3,-.5]],'steel',{lw:.14})},
  boot:p=>{p.g.scale(2.4,2.4);p.ell(0,0,.24,.34,'leather',{flat:1})},
- stone:p=>p.circ(0,0,1,'stone',{lw:.26}),
+ stone:p=>p.circ(0,0,1,'stone',{lw:.17}),
  sling_fire:orb('fire'),sling_light:orb('bolt'),
  ball:p=>p.circ(0,0,1,'dark',{lw:.2}),
  orb:orb('purple'),orb_blue:orb('#7fa9e6'),
@@ -115,7 +115,7 @@ const SHARED={
  puff:p=>{const q=[[-.5,.2,.5],[.45,.25,.52],[0,-.3,.62]];for(const[x,y,r]of q)p.circ(x,y,r,'#ffffff',{flat:1,lw:.22});for(const[x,y,r]of q){p.g.fillStyle='#fff';p.g.beginPath();p.g.arc(x,y,r-.08,0,7);p.g.fill()}},
  dot:p=>{p.g.fillStyle='#fff';p.g.beginPath();p.g.arc(0,0,1.2,0,7);p.g.fill()},
  // Horde Night: the bonfire (stones and logs, its fire apart), the stick of a thrown torch, tents
- campfire:p=>{for(let i=0;i<11;i++){const A=i/11*6.283;p.circ(Math.cos(A)*1.08,Math.sin(A)*1.08,.27,i%2?'stoneD':'stone',{flat:1,lw:.09})}for(const A of[.5,1.6,2.65])p.bar(-Math.cos(A)*.85,-Math.sin(A)*.85,Math.cos(A)*.85,Math.sin(A)*.85,.3,'wood')},
+ campfire:p=>{for(let i=0;i<11;i++){const A=i/11*6.283;p.circ(Math.cos(A)*1.08,Math.sin(A)*1.08,.27,i%2?'stoneD':'stone',{flat:1,lw:.065})}p.k=.5;for(const A of[.5,1.6,2.65])p.bar(-Math.cos(A)*.85,-Math.sin(A)*.85,Math.cos(A)*.85,Math.sin(A)*.85,.36,'wood')},
  brand:p=>p.bar(0,1.05,0,0,.26,'wood'),
  tent1:tent('#7d5a48','#94705a'),tent2:tent('#4f6379','#647c96'),tent3:tent('#5d6b51','#738365')};
 window.props=()=>{const S=128,COL=8,k=45,items=[];for(const l of LOOKS)for(const n in P)items.push([l+'_'+n,p=>P[n](p,C[l])]);for(const n in SHARED)items.push([n,SHARED[n]]);
