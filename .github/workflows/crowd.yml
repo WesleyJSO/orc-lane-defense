@@ -13,11 +13,11 @@ concurrency:
 jobs:
   crowd:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        code: [8eb636a, new]
+        code: [new]   # or commits too, to compare
         job: [numbers, pictures]
     env:
       PLACES: pantano-day-fog:4 floresta-night-rain:4 deserto-day-clear:2 campos-day-clear:2 lava-day-clear:3 pantano-day-clear:1
