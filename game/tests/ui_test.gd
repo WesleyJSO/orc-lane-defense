@@ -139,7 +139,10 @@ func _ready() -> void:
 	ok(Game.troop_offer.size() == 3, "3 troop choices")
 	main._troop_choice_popup()
 	await get_tree().process_frame
-	ok(Game.pick_troop(Game.troop_offer[0]), "pick a troop")
+	var bought: String = Game.troop_offer[0]
+	ok(Game.first_purchase(bought), "a troop bought with diamonds for the first time gets its celebration")
+	ok(Game.pick_troop(bought), "pick a troop")
+	ok(Game.troops_seen.has(bought) and not Game.first_purchase(bought), "and only that once")
 	ok(Game.owned_troops.size() == 3, "army has 3 troops")
 	# the diamonds tip (nothing to do) goes away by itself (Wesley 2026-12-24: it stayed on screen)
 	var keep_step: int = Game.tutorial_step
@@ -1082,6 +1085,7 @@ func _ready() -> void:
 	var picks := 0
 	while Game.empty_slots() > 0 and picks < 20:
 		ok(Game.open_slot_offer() and Game.troop_offer.size() == 3, "Add offers 3 troops")
+		ok(not Game.troop_offer.any(func(x): return Game.first_purchase(x)), "no new troop celebration when the army is filled again after a Prestige")
 		main._troop_choice_popup()
 		await get_tree().process_frame
 		ok(Game.pick_troop(Game.troop_offer[0]) and Game.troop_offer.is_empty(), "pick troop for slot %d, one at a time" % (picks + 1))
