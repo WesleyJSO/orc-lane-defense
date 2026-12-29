@@ -1361,6 +1361,15 @@ func troops_alive() -> int:
 	return n
 
 
+## Troops on the field, without the heroes: max_troops counts these.
+func troops_alive() -> int:
+	var n := 0
+	for u in units:
+		if u.team > 0 and not u.hero:
+			n += 1
+	return n
+
+
 func orcs_alive() -> int:
 	var n := 0
 	for u in units:
@@ -1434,7 +1443,7 @@ func step(dt: float) -> void:
 		HuntBattle.step(self, dt)
 		return
 	_spawn_orcs(dt)
-	var troops := units.size() - orcs_alive()
+	var troops := troops_alive()
 	for id in unlocked_troops:
 		_spawn_acc[id] = float(_spawn_acc.get(id, 0.0)) + troop_rate(id) * dt
 		while _spawn_acc[id] >= 1.0:

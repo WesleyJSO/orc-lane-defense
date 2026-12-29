@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         code: [new]   # or commits too, to compare
-        job: ["1.2", old]   # also: pictures, old, or an orc strength such as "1.2"
+        job: [limit, "limit0", "limit1"]   # also: pictures, old, or an orc strength such as "1.2"
     env:
       PLACES: pantano-day-fog:4 floresta-night-rain:4 deserto-day-clear:2 campos-day-clear:2 lava-day-clear:3 pantano-day-clear:1
     steps:
@@ -42,6 +42,10 @@ jobs:
             grep -hE "^CROWD|^JITTER|^PATH|^FAIL|checks,|SCRIPT ERROR|Parse Error" /tmp/*.log
           elif [ ${{ matrix.job }} = tests ]; then
             cd game; (timeout 780 $G --headless --script res://tests/run_tests.gd 2>&1 || true) | grep --line-buffered -E "^FAIL|^TIME|checks,|SCRIPT ERROR"
+          elif [ ${{ matrix.job }} = limit ]; then   # the limit of troops on the field: speed ...
+            timeout 780 $G --headless --path game res://tools/limit.tscn -- speed 2>&1 | grep -E "^LIMIT|SCRIPT ERROR|Parse Error" | head -40
+          elif [[ ${{ matrix.job }} = limit* ]]; then   # ... and strength
+            for q in 0 1 2; do timeout 780 $G --headless --path game res://tools/limit.tscn -- strength $((3 * $(echo ${{ matrix.job }} | tail -c 2) + q))/18 2>&1 | grep -E "^LIMIT|SCRIPT ERROR|Parse Error" | head -40 & done; wait
           elif [ ${{ matrix.job }} = speed ]; then   # the same machine, one after the other
             cd game
             for c in 3861124 ${{ github.sha }}; do
