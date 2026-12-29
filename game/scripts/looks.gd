@@ -30,6 +30,24 @@ const ALL := {
 }
 
 
+## How far the darkness lifts from the road at least, 0 to 1, for the looks whose road was too dark between the lights
+## (Wesley, 2026-12-29). Measured on all 90 maps: its darkest stretches come up to those of the maps that read well.
+const ROAD_LIGHT := {
+	"campos": {"rain": 0.22},
+	"cemiterio": {"rain": 0.22},
+	"floresta": {"clear": 0.34, "leaves": 0.31, "rain": 0.61, "snow": 0.15},
+	"lava": {"ash": 0.30, "clear": 0.31, "rain": 0.60},
+	"montanha": {"clear": 0.28, "rain": 0.36},
+	"pantano": {"clear": 0.58, "fog": 0.19, "rain": 0.65},
+	"praia": {"rain": 0.12},
+	"ruinas": {"clear": 0.07, "rain": 0.29},
+}
+
+
+static func road_light(look: String) -> float:
+	return float(ROAD_LIGHT.get(place(look), {}).get(sky(look), 0.0))
+
+
 static func place(look: String) -> String:
 	return look.get_slice("-", 0)
 

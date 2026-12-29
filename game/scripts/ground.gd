@@ -257,7 +257,7 @@ func _rebuild() -> void:
 		var c := Color("10070e") if place == "lava" else Color("060b1e")
 		c.a = minf(0.7, float(Looks.ALL[place].night) * (1.08 if sky == "rain" else 1.0))
 		_night_mat.set_shader_parameter("dark", c)
-		_light_map(s, _night_mat, 0.62 if sky == "snow" else 0.92)
+		_light_map(s, _night_mat, 0.62 if sky == "snow" else 0.92, Looks.road_light(look))
 	_lava.visible = _ground.heat != null
 	_lava_mat.set_shader_parameter("ground", _ground.texture)
 	_lava_mat.set_shader_parameter("soft", 0.75 if night else 0.42)
@@ -485,11 +485,28 @@ func _place_glows(night: bool) -> void:
 		_lights.append([v[0], v[1], 3.2, Color(1.0, 0.47, 0.16), 0.9, false])
 
 
-## Small texture with how lit every spot is (0..1).
-func _light_map(s: BattleSim, nm: ShaderMaterial, most: float) -> void:
+## The cells of the light map that are road, 0..1: soft towards the edge.
+func _road_cells(s: BattleSim, w: int, h: int) -> PackedFloat32Array:
+	var raw := PackedFloat32Array()
+	raw.resize(w * h)
+	for y in h:
+		var at := clampf(y - 4 + 0.5, 0.0, s.H - 0.5)
+		for x in range(8, w - 8):
+			raw[y * w + x] = 0.0 if s.is_high(x - 8 + 0.5, at) else 1.0
+	var out := raw.duplicate()
+	for y in range(1, h - 1):
+		for x in range(7, w - 7):
+			var i := y * w + x
+			out[i] = minf(1.0, (raw[i] * 2.0 + raw[i - 1] + raw[i + 1] + raw[i - w] + raw[i + w]) / 5.0)
+	return out
+
+
+## Small texture with how lit every spot is (0..1): most = the strongest light, road = the least there is on the road.
+func _light_map(s: BattleSim, nm: ShaderMaterial, most: float, road: float) -> void:
 	var w := int(s.W) + 16
 	var h := int(s.H) + 8
 	var img := Image.create_empty(w, h, false, Image.FORMAT_L8)
+	var way := _road_cells(s, w, h) if road > 0.0 else PackedFloat32Array()
 	for y in h:
 		for x in w:
 			var p := Vector2(x - 8 + 0.5, y - 4 + 0.5)
@@ -498,7 +515,10 @@ func _light_map(s: BattleSim, nm: ShaderMaterial, most: float) -> void:
 				var d: float = Vector2(l[0], l[1]).distance_to(p) / (float(l[2]) * 1.25)
 				if d < 1.0:
 					shade *= 1.0 - (1.0 - d) * float(l[4]) * most
-			img.set_pixel(x, y, Color(1.0 - shade, 1.0 - shade, 1.0 - shade))
+			var lit := 1.0 - shade
+			if road > 0.0:
+				lit = maxf(lit, road * way[y * w + x])
+			img.set_pixel(x, y, Color(lit, lit, lit))
 	nm.set_shader_parameter("light", ImageTexture.create_from_image(img))
 	nm.set_shader_parameter("light_origin", _view.to_screen(-8.0, -4.0))
 	nm.set_shader_parameter("light_size", Vector2(w, h) * _view.sc)
