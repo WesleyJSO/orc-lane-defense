@@ -10,6 +10,7 @@ const LAND := 0.65             # s until the first icon arrives
 const COUNT_S := 0.7
 const MINUS_S := 0.6           # "-N" stays this long after the last price paid
 const MINUS_FADE := 0.35
+const GAP := 12.0              # between the number and its "-N"
 const TAP_S := 1.5             # a gain this soon after a tap comes from that tap
 const SPENT := Color("ffc4b8")     # light, so it reads on any map without a plate (Wesley, 2026-12-28)
 const PULSE_S := 1.0           # icon and number beat three times, softer and softer
@@ -28,6 +29,7 @@ class Row:
 	var minus := 0.0
 	var born := 0.0            # of the "-N"
 	var paid := -9.0           # last price
+	var edge := 0.0            # right end of the number, where the "-N" starts
 	var tinted := false
 	var hit := INF             # when what was earned lands
 	var beating: Array = []    # the icon and the number, while they beat
@@ -214,6 +216,7 @@ func tick(delta: float) -> void:
 			r.drop -= d
 			if r.minus <= 0.0:
 				r.born = t
+				r.edge = 0.0
 			r.minus -= d
 			r.paid = t
 		elif d > 0.0:
@@ -235,6 +238,9 @@ func tick(delta: float) -> void:
 					r.coming.erase(c)
 		if r.minus > 0.0 and t > r.paid + MINUS_S + MINUS_FADE and r.drop <= 0.0:
 			r.minus = 0.0
+		if r.minus > 0.0:   # goes with the end of the number, without shaking as its digits change
+			var end: float = m.thanks._rect(l).end.x
+			r.edge = maxf(end, lerpf(r.edge, end, 1.0 - exp(-12.0 * delta)))
 		_tint(r, l, r.drop > 0.0)
 		if r.hit < INF:
 			_beat(r, l)
@@ -281,9 +287,11 @@ func _draw() -> void:
 		var words := "-" + _text(r, r.minus)
 		var px := 40.0 * (1.0 + 0.3 * (1.0 - Sparkle.seg(t, r.born, 0.18)))
 		var w: float = m.title_font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
-		var plate: Rect2 = m.thanks._rect(l.get_parent().get_parent())
-		var mid := Vector2(plate.end.x + 20.0 + w / 2.0, plate.get_center().y - 16.0 * gone)
+		# right beside the number itself: its chip is wider (room for the xN, or a longer number before)
+		# (Wesley, 2026-12-29); a little higher than the middle, in line with the digits and clear of the xN
+		var mid := Vector2(r.edge + GAP + w * px / 80.0, m.thanks._rect(l).get_center().y - 5.0 - 16.0 * gone)
 		if l.get_parent().get_parent().has_meta("small"):   # in the row under the life bar the next money is beside it: over it
+			var plate: Rect2 = m.thanks._rect(l.get_parent().get_parent())
 			px *= 0.85
 			mid = Vector2(clampf(plate.get_center().x, w / 2.0 + 8.0, m.size.x - w / 2.0 - 8.0), plate.position.y - 18.0 - 16.0 * gone)
 		Sparkle.draw_word(self, m.title_font, words, mid, px, SPENT, Color("0d0f12"), 1.0 - gone)

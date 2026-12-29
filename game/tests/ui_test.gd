@@ -1731,6 +1731,14 @@ func _counters_test(main: Control) -> void:
 	Game.gold += 50000.0
 	main._process(0.0)
 	ok(main.get_child_count() == nodes, "gold coming in has no effect of its own")
+	Game.gold = 816.0   # shorter than before: the chip stays wide, the "-N" goes with the number
+	c.still()
+	main._process(0.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Game.gold -= 27.0
+	main._process(0.0)
+	ok(absf(c._row("gold").edge - main.thanks._rect(main.gold_lbl).end.x) < 6.0, "the spent gold shows right beside the number")
 	Game.gold = gold
 	c.still()
 	# a troop's tenth diamond level and a new troop: the whole screen, like a star
