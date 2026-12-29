@@ -152,7 +152,7 @@ func _watch(s: BattleSim, title: String, sd: int) -> void:
 		for k in ["troop", "hero", "orc"]:
 			var w: Array = ways.values().filter(func(e): return e.kind == k)
 			var sum := func(f: String) -> int: return w.reduce(func(a, e): return a + int(e[f]), 0)
-			parts.append("WAY %s n %d sides %d zigzags %d restless %d" % [k, w.size(), sum.call("sides"), sum.call("zig"), w.filter(func(e): return e.zig >= 3).size()])
+			parts.append("WAY %s n %d sides %d zigzags %d restless %d picks %d" % [k, w.size(), sum.call("sides"), sum.call("zig"), w.filter(func(e): return e.zig >= 3).size(), sum.call("picks")])
 	var top := where.keys()
 	top.sort_custom(func(a, b): return where[a] > where[b])
 	print("JITTER %s s%d %s %.0fs k%d | %s | %s" % [title, sd, s.state, t, s.kills, ", ".join(parts),
@@ -164,8 +164,10 @@ func _way(s: BattleSim, u: Dictionary, ways: Dictionary) -> void:
 		return
 	var w: Dictionary = ways.get(u.id, {})
 	if w.is_empty():
-		w = {"kind": "orc" if u.team < 0 else ("hero" if u.hero else "troop"), "road": -1, "sides": 0, "dir": 0, "y": u.y, "zig": 0}
+		w = {"route": u.route, "picks": 0, "kind": "orc" if u.team < 0 else ("hero" if u.hero else "troop"), "road": -1, "sides": 0, "dir": 0, "y": u.y, "zig": 0}
 		ways[u.id] = w
+	w.picks += 1 if u.route != w.route else 0
+	w.route = u.route
 	var on := -1
 	var n := 0
 	for r in s.routes.size():

@@ -12,6 +12,7 @@ const MAX_WAIT := 0.1       # s of real time one frame may catch up; what a slow
 const BUSY := 0.6           # share of a frame's time the steps may take before the rest waits for the next one
 const SEE_EVERY := 0.1      # s a unit keeps its target, or its "nobody in reach", before it looks again
 const KEEP := 0.7           # another orc on its road must be this much closer before a unit turns to that one
+const GO_EVERY := 0.4       # s between decisions how to get to an orc (maps with several roads)
 const BESIDE := 2.0         # S: this close, a unit also goes for an orc of another road, if no wall is between
 const BACK := 1.0           # S an orc behind a wall must be past a unit before the unit turns back for it
 const HOME_GAP := 2.2       # S between the places where the event heroes wait
@@ -536,7 +537,9 @@ func _side_prey(u: Dictionary, dt: float) -> Variant:
 		var o: Variant = _find_target(u.x, u.y, u.team, u.r, BESIDE)
 		if o != null and _way_free(u, o):
 			best = o
-	if best == null and u.far_look <= 0.0:
+	if best != null:
+		u.far_look = 1.0   # for the moment it is empty: only after a second it counts as finished
+	elif u.far_look <= 0.0:
 		u.far_look = 1.0
 		best = _help(u)
 	if best == null or old == null or not is_same(best, old):
@@ -546,19 +549,20 @@ func _side_prey(u: Dictionary, dt: float) -> Variant:
 
 
 ## Its road is empty: a unit turns to another road where orcs got past it and are stronger than the
-## troops there, and stays on that road from then on. Otherwise null: it marches on to its gate. Who is
+## troops there, unless its own gate is closer, and stays on that road from then on. Otherwise null: it marches on to its gate. Who is
 ## there already (heroes take no gate) helps in any case.
 func _help(u: Dictionary) -> Variant:
 	var best: Variant = null
 	var bd := 1e9
 	var to := -1
 	var idle: bool = u.y < 2.0
+	var gate: float = _gate_far[u.route][_tile(u.x, u.y)]
 	for r in routes.size():
 		if r == u.route or (not idle and _enemy_power[r] <= _own_power[r]):
 			continue
 		for e in _side_orcs[r]:
 			var d := Vector2(e.x - u.x, e.y - u.y).length()
-			if e.hp > 0 and (idle or e.y > u.y + BACK) and d < bd:
+			if e.hp > 0 and (idle or (e.y > u.y + BACK and d * 1.5 < gate)) and d < bd:
 				bd = d
 				best = e
 				to = r
@@ -1895,6 +1899,8 @@ func _seek(u: Dictionary, dt: float) -> bool:
 
 func _go_for(u: Dictionary, o: Dictionary, dt: float) -> bool:
 	var spd: float = dt * (1.0 - float(u.slow))
+	if not _side_orcs.is_empty():
+		return _go_on_road(u, o, dt, spd)
 	if _way_open(u, o, dt):
 		if not routes.is_empty():
 			u.road_t = float(u.get("road_t", 0.0)) - dt
@@ -1914,14 +1920,34 @@ func _go_for(u: Dictionary, o: Dictionary, dt: float) -> bool:
 	# Ahead the road leads there. Behind (it got past, or it is on another road): the shortest way over
 	# the roads, until there is a fight. Deciding again each step by who is higher up made a unit beside
 	# an orc on the next road turn around every step and stay on the spot.
-	if not u.get("back", false):
-		var past: float = o.y - u.y
-		if not _side_orcs.is_empty():   # along the road: it may run sideways for a while
-			past = _gate_far[u.route][_tile(o.x, o.y)] - _gate_far[u.route][_tile(u.x, u.y)]
-		if past <= BACK:
-			return false
+	if not u.get("back", false) and o.y <= u.y + BACK:
+		return false
 	u.back = true
 	_path_to(u, o.x, o.y, spd)
+	return true
+
+
+## The same where the map has several roads. How it goes there is decided every GO_EVERY s, not each step:
+## straight to an orc close by, along the road to one farther ahead, back over the road to one that got past.
+func _go_on_road(u: Dictionary, o: Dictionary, dt: float, spd: float) -> bool:
+	u.road_t = float(u.get("road_t", 0.0)) - dt
+	if u.road_t <= 0.0 or int(u.get("road_to", -1)) != int(o.id):
+		u.road_t = GO_EVERY
+		u.road_to = o.id
+		var far: PackedFloat32Array = _gate_far[u.route]
+		if Vector2(o.x - u.x, o.y - u.y).length() < LANE_FAR and _way_free(u, o):
+			u.go = 0
+		elif u.get("back", false) or far[_tile(o.x, o.y)] > far[_tile(u.x, u.y)] + BACK:
+			u.go = 1
+			u.back = true
+		else:
+			u.go = 2
+	if u.go == 2:
+		return false
+	if u.go == 0:
+		_walk_to(u, o.x, o.y, spd)
+	else:
+		_path_to(u, o.x, o.y, spd)
 	return true
 
 
