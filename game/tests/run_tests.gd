@@ -20,6 +20,7 @@ func _init() -> void:
 	test_hero_balance(B)
 	test_seek(B)
 	test_other_road(B)
+	test_keeps_road(B)
 	test_heroes_rest(B)
 	test_tower_by_road(B)
 	test_map_end(B)
@@ -511,7 +512,7 @@ func test_other_road(B: Dictionary) -> void:
 		var turns := 0
 		var last := 0.0
 		var t := 0.0
-		while me.tg == null and t < 60.0:
+		while me.tg == null and me.y > 1.0 and t < 60.0:
 			t += BattleSim.STEP
 			me.px = me.x
 			me.py = me.y
@@ -525,7 +526,45 @@ func test_other_road(B: Dictionary) -> void:
 			if absf(vy) > 0.02:
 				turns += 1 if vy * last < 0.0 else 0
 				last = vy
-		ok(me.tg != null and turns <= 3, "a troop walks around to an orc on the next road (%.1f S lower: %.0f s, %d turns)" % [dy, t, turns])
+		ok((me.tg != null if dy > 1.0 else me.tg != null or me.y <= 1.0) and turns <= 3, "a troop turns back for an orc that got past on the next road, or takes the gate (%.1f S lower: %.0f s, %d turns)" % [dy, t, turns])
+
+
+## Where roads fork, a troop or hero stays on the road it chose until no orc is left there, however many
+## closer ones walk on the other; only then it turns to them (Wesley, 2026-12-29).
+func test_keeps_road(B: Dictionary) -> void:
+	for id in ["militia", "archer", "captain"]:
+		var s := BattleSim.new(B, 6)
+		s.force_layout = _layout_at("deserto1")   # two roads side by side
+		s.start_map(2)
+		s.units.clear()
+		var hero: bool = id == "captain"
+		var me: Dictionary = s._make_unit(_def(B.heroes, id) if hero else s._troop_def(id), 1, 7.8, 28.0, 1.0)
+		me.route = 0
+		me.atk = 0.0
+		me.hp = 1e9
+		s.units.append(me)
+		var mine: Dictionary = s._make_unit(s._orc_def("grunt"), -1, 7.8, 14.0, 1.0)
+		mine.route = 0
+		s.units.append(mine)
+		for i in 6:
+			var o: Dictionary = s._make_unit(s._orc_def("grunt"), -1, 25.0 + i % 3, 24.0 + 1.5 * i, 1.0)
+			o.route = 1
+			s.units.append(o)
+		var walk := func(secs: float) -> int:
+			var n := 0
+			for i in int(secs / BattleSim.STEP):
+				s._path_due = true
+				s._build_grid()
+				s._measure_routes()
+				s._act(me, BattleSim.STEP, 0.0)
+				s._clamp(me)
+				n += 1 if me.route != 0 or me.x > 17.0 else 0
+			return n
+		ok(walk.call(15.0) == 0 and me.tg == mine, "%s: keeps its road while an orc is on it" % id)
+		mine.hp = 0.0
+		s.units.erase(mine)
+		walk.call(40.0)
+		ok(me.route == 1 and me.tg != null, "%s: road finished, it turns to the orcs that got past on the other" % id)
 
 
 ## Event heroes with nobody to fight stand still, also right after a new hero came.

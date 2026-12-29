@@ -9,7 +9,6 @@
  },
  "base_hp": 100,
  "battery": {"dim_s": 180, "black_s": 600, "fps": 15},
- "route_switch": 1.5,
  "orc_jam": {"_doc": "orcs in a queue where roads meet: slower than speed (share of their pace) for wait s, one takes the other road if the orcs there have less than this share of the power on its own road", "speed": 0.3, "wait": 1.5, "less": 0.8},
  "path_ease": {"_doc": "maps whose paths came out harder than the others (tools/path_sim.gd): their orcs are this much weaker", "campos10": 0.87, "floresta10": 0.87, "pantano1": 0.82, "ruinas5": 0.85, "cemiterio1": 0.87},
  "max_troops": 160,

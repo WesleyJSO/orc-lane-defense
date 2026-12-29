@@ -1,6 +1,8 @@
 extends SceneTree
 ## Finds units that tremble: they turn around again and again within a second and get nowhere.
 ##   godot --headless --script res://tools/jitter.gd -- [main|siege|horde|all] [seeds]
+##   ... -- forks <seeds> <part/parts>: two maps with forks of each place. Besides the trembling:
+## sides = times a unit stood on another road than before; zigzags = times it turned and walked over 1.5 S the other way.
 ## One line per battle: seconds that troops, heroes and orcs tremble / tremble hard, of all, apart for units that fight
 ## (an enemy in reach) and units on the move, then seconds of non-stop fighting in which a unit was pushed
 ## over 0.3 S / over 1 S, and the worst spots with an example.
@@ -19,6 +21,10 @@ func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var what: String = args[0] if args.size() > 0 else "all"
 	var seeds := int(args[1]) if args.size() > 1 else 2
+	if what == "forks":
+		_forks(seeds, args[2] if args.size() > 2 else "0/1")
+		quit()
+		return
 	for sd in range(1, seeds + 1):
 		if what in ["main", "all"]:
 			for m in range(11, 22):   # the ten layouts, and level 1's single lane last
@@ -31,8 +37,26 @@ func _init() -> void:
 	quit()
 
 
-func _main(m: int, lv: int, sd: int) -> void:
+func _forks(seeds: int, part: String) -> void:
+	var per := {}
+	var pick: Array = []
+	var all := BattleSim.layouts()
+	for i in all.size():
+		var n := int(per.get(all[i].get("place", ""), 0))
+		if all[i].routes.size() > 1 and n < 2:
+			per[all[i].get("place", "")] = n + 1
+			pick.append(i)
+	var p := part.split("/")
+	for k in range(int(p[0]), pick.size(), int(p[1])):
+		for lv in [6, 14]:
+			for sd in range(1, seeds + 1):
+				_main(16, lv, sd, pick[k])
+
+
+func _main(m: int, lv: int, sd: int, li := -1) -> void:
 	var s := BattleSim.new(B, sd * 100 + m)
+	if li >= 0:
+		s.force_layout = li
 	s.unlocked_troops = ["militia", "archer", "spearman", "swordsman"].filter(func(id): return B.troops.any(func(t): return t.id == id))
 	for id in s.unlocked_troops:
 		s.troop_levels[id] = lv
@@ -73,6 +97,7 @@ func _watch(s: BattleSim, title: String, sd: int) -> void:
 	var all := {}
 	var where := {}    # kind and tile -> windows
 	var sample := {}
+	var ways := {}     # unit id -> {road, sides, y, dir, zig}
 	var t := 0.0
 	while s.state == "running" and t < 150.0:
 		s.step(BattleSim.STEP)
@@ -82,6 +107,7 @@ func _watch(s: BattleSim, title: String, sd: int) -> void:
 			if w.is_empty():
 				w = {"n": 0, "turns": 0, "x": u.x, "y": u.y, "vx": 0.0, "vy": 0.0, "fight": 0, "path": 0.0}
 				seen[u.id] = w
+			_way(s, u, ways)
 			var vx: float = u.get("vx", 0.0)
 			var vy: float = u.get("vy", 0.0)
 			if vx * vx + vy * vy > MIN_V * MIN_V:
@@ -122,7 +148,42 @@ func _watch(s: BattleSim, title: String, sd: int) -> void:
 	for k in slid:
 		if slid[k].size() > 0:
 			parts.append("%s slide %d/%d of %d" % [k, slid[k].filter(func(p): return p > 0.3).size(), slid[k].filter(func(p): return p > 1.0).size(), slid[k].size()])
+	if s.routes.size() > 1:
+		for k in ["troop", "hero", "orc"]:
+			var w: Array = ways.values().filter(func(e): return e.kind == k)
+			var sum := func(f: String) -> int: return w.reduce(func(a, e): return a + int(e[f]), 0)
+			parts.append("WAY %s n %d sides %d zigzags %d restless %d" % [k, w.size(), sum.call("sides"), sum.call("zig"), w.filter(func(e): return e.zig >= 3).size()])
 	var top := where.keys()
 	top.sort_custom(func(a, b): return where[a] > where[b])
 	print("JITTER %s s%d %s %.0fs k%d | %s | %s" % [title, sd, s.state, t, s.kills, ", ".join(parts),
 		"; ".join(top.slice(0, 2).map(func(k): return "%s x%d (%s)" % [k, where[k], sample[k]]))])
+
+
+func _way(s: BattleSim, u: Dictionary, ways: Dictionary) -> void:
+	if s.routes.size() < 2 or u.y < 0.0:
+		return
+	var w: Dictionary = ways.get(u.id, {})
+	if w.is_empty():
+		w = {"kind": "orc" if u.team < 0 else ("hero" if u.hero else "troop"), "road": -1, "sides": 0, "dir": 0, "y": u.y, "zig": 0}
+		ways[u.id] = w
+	var on := -1
+	var n := 0
+	for r in s.routes.size():
+		if s._on[r][s._tile(u.x, u.y)] == 1:
+			n += 1
+			on = r
+	if n == 1 and on != int(w.road):
+		w.sides += 1 if int(w.road) >= 0 else 0
+		w.road = on
+	# w.y: the farthest point it reached in the direction it walks
+	var d: float = u.y - float(w.y)
+	if int(w.dir) == 0:
+		if absf(d) > 1.5:
+			w.dir = signf(d)
+			w.y = u.y
+	elif d * float(w.dir) > 0.0:
+		w.y = u.y
+	elif absf(d) > 1.5:
+		w.zig += 1
+		w.dir = -w.dir
+		w.y = u.y

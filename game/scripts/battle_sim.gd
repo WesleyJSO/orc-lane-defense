@@ -11,6 +11,8 @@ const STEP := 1.0 / 30.0    # s of battle worked out at once (advance)
 const MAX_WAIT := 0.1       # s of real time one frame may catch up; what a slow phone can't do is dropped
 const BUSY := 0.6           # share of a frame's time the steps may take before the rest waits for the next one
 const SEE_EVERY := 0.1      # s a unit keeps its target, or its "nobody in reach", before it looks again
+const KEEP := 0.7           # another orc on its road must be this much closer before a unit turns to that one
+const BESIDE := 2.0         # S: this close, a unit also goes for an orc of another road, if no wall is between
 const BACK := 1.0           # S an orc behind a wall must be past a unit before the unit turns back for it
 const HOME_GAP := 2.2       # S between the places where the event heroes wait
 const TURN_WAIT := 0.25     # s an event hero stands before it turns around for another orc or goes home
@@ -46,6 +48,9 @@ var _low := PackedByteArray()     # per tile: 1 = low ground
 var _edge := PackedByteArray()    # per tile: 1 = high ground next to it
 var _fork := PackedByteArray()    # per tile: 1 = troops may change route here
 var _sides: Array = []            # per route and direction: S of road to the left and right of each tile (_lane)
+var _gate_far: Array = []         # per route: way from each tile to its orc gate
+var _dist := PackedFloat32Array() # what _flow_field worked out last
+var _side_orcs: Array = []        # per route: the orcs that stand on it now (main game with several roads)
 var _on: Array = []               # per route: 1 = the tile belongs to it
 var _flow: Array = []             # per route: [troop directions, orc directions] per tile
 var _paths := {}                  # goal tile -> steps to it from every low tile (_path_to)
@@ -315,6 +320,7 @@ func _build_layout() -> void:
 		none.fill(Vector2(-1.0, -1.0))
 		_sides.append(none)
 	_flow.clear()
+	_gate_far.clear()
 	for k in routes.size():
 		var g: Array = layout.gates[int(routes[k].gate)]
 		var up: Array = []
@@ -324,7 +330,9 @@ func _build_layout() -> void:
 				up.append(x)
 			if _low[(hi - 1) * wi + x] == 1:
 				down.append((hi - 1) * wi + x)
-		_flow.append([_flow_field(on[k], up, Vector2.UP), _flow_field(on[k], down, Vector2.DOWN)])
+		var to_gate := _flow_field(on[k], up, Vector2.UP)
+		_gate_far.append(_dist)
+		_flow.append([to_gate, _flow_field(on[k], down, Vector2.DOWN)])
 
 
 ## Walking direction per tile toward the goal tiles. Tiles off the route count as longer, so units
@@ -362,6 +370,7 @@ func _flow_field(mask: PackedByteArray, goals: Array, at_goal: Vector2) -> Packe
 					dist[j] = d
 					raw[j] = Vector2(-dx, -dy).normalized()
 					queue.append(j)
+	_dist = dist
 	# average with the neighbours, so a crowd turns smoothly
 	var out := raw.duplicate()
 	for y in hi:
@@ -427,6 +436,17 @@ func _measure_routes() -> void:
 			_enemy_power[u.route] += power_of(u)
 		else:
 			_own_power[u.route] += power_of(u)
+	_side_orcs.clear()
+	if mode == "castle" or routes.size() < 2:
+		return
+	for k in routes.size():
+		_side_orcs.append([])
+	for u in units:
+		if u.team < 0 and u.hp > 0 and u.y > -0.5:
+			var t := _tile(u.x, u.y)
+			for k in routes.size():
+				if _on[k][t] == 1:
+					_side_orcs[k].append(u)
 
 
 func gate_open(r: int) -> bool:
@@ -467,21 +487,84 @@ func _join_route(u: Dictionary) -> void:
 	u.think = 1.0 + _rng.randf()
 
 
-## Troops look again where paths meet, and leave a route that has nothing left to fight for.
+## Who chose a road stays on it until it is finished: its gate is taken and no orc is left on it
+## (Wesley, 2026-12-29: at forks they went back and forth). The other way out is _help.
 func _rethink_route(u: Dictionary, dt: float) -> void:
 	u.think -= dt
 	if u.think > 0.0:
 		return
 	u.think = 1.0 + _rng.randf()
 	var pw := power_of(u)
-	var now := _need(u.route, _own_power[u.route])
-	if now >= 0.0 and _fork[_tile(u.x, u.y)] == 0:
+	if gate_open(u.route) or not _side_orcs[u.route].is_empty():
 		return
-	var r := _pick_route(pw)
-	if r != u.route and (now < 0.0 or _need(r, _own_power[r] + pw) > now * float(B.route_switch)):
-		_own_power[u.route] -= pw
-		_own_power[r] += pw
-		u.route = r
+	_change_route(u, _pick_route(pw), pw)
+
+
+func _change_route(u: Dictionary, r: int, pw: float) -> void:
+	if r == u.route:
+		return
+	_own_power[u.route] -= pw
+	_own_power[r] += pw
+	u.route = r
+
+
+## The orc a troop or hero goes for where the map has several roads: the closest one on its own road.
+## It keeps that one unless another is clearly closer. With no orc on its road it marches on, or helps.
+func _side_prey(u: Dictionary, dt: float) -> Variant:
+	u.look = float(u.get("look", _rng.randf() * LOOK_EVERY)) - dt
+	u.far_look = float(u.get("far_look", 0.0)) - dt
+	var old: Variant = u.get("prey")
+	if old != null and old.hp <= 0:
+		old = null
+	if old != null and u.look > 0.0:
+		return old
+	u.look = LOOK_EVERY
+	var far: PackedFloat32Array = _gate_far[u.route]
+	var here := far[_tile(u.x, u.y)]
+	var best: Variant = null
+	var bd := 1e9
+	for e in _side_orcs[u.route]:
+		if e.hp <= 0:
+			continue
+		var d := maxf(Vector2(e.x - u.x, e.y - u.y).length(), 0.5 * absf(far[_tile(e.x, e.y)] - here))
+		if old != null and is_same(e, old):
+			d *= KEEP
+		if d < bd:
+			bd = d
+			best = e
+	if bd > BESIDE:
+		var o: Variant = _find_target(u.x, u.y, u.team, u.r, BESIDE)
+		if o != null and _way_free(u, o):
+			best = o
+	if best == null and u.far_look <= 0.0:
+		u.far_look = 1.0
+		best = _help(u)
+	if best == null or old == null or not is_same(best, old):
+		u.back = false
+	u.prey = best
+	return best
+
+
+## Its road is empty: a unit turns to another road where orcs got past it and are stronger than the
+## troops there, and stays on that road from then on. Otherwise null: it marches on to its gate. Who is
+## there already (heroes take no gate) helps in any case.
+func _help(u: Dictionary) -> Variant:
+	var best: Variant = null
+	var bd := 1e9
+	var to := -1
+	var idle: bool = u.y < 2.0
+	for r in routes.size():
+		if r == u.route or (not idle and _enemy_power[r] <= _own_power[r]):
+			continue
+		for e in _side_orcs[r]:
+			var d := Vector2(e.x - u.x, e.y - u.y).length()
+			if e.hp > 0 and (idle or e.y > u.y + BACK) and d < bd:
+				bd = d
+				best = e
+				to = r
+	if to >= 0:
+		_change_route(u, to, power_of(u))
+	return best
 
 
 ## Orcs stand in a queue where roads meet: some of them take another road, as long as fewer orcs walk
@@ -1761,8 +1844,6 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 	if tg != null:
 		if u.get("back", false):
 			u.back = false
-			if not routes.is_empty():
-				u.route = tg.route   # it came back for this one: from here on it fights on that road
 		u.t -= dt * (1.0 + u.haste)
 		if u.t <= 0:
 			u.t = _wait(u.cd, u.t)
@@ -1781,8 +1862,13 @@ func _act(u: Dictionary, dt: float, army: float) -> void:
 ## too), not only the ones in sight. Only with no orc left do they march on to the orc gates.
 ## Returns false when they should just advance.
 func _seek(u: Dictionary, dt: float) -> bool:
-	u.look = float(u.get("look", _rng.randf() * LOOK_EVERY)) - dt
 	var o: Variant = u.get("prey")
+	if not _side_orcs.is_empty():
+		o = _side_prey(u, dt)
+		if o == null:
+			return false
+		return _go_for(u, o, dt)
+	u.look = float(u.get("look", _rng.randf() * LOOK_EVERY)) - dt
 	if u.look <= 0.0 or o == null or o.hp <= 0:
 		u.look = LOOK_EVERY
 		var old: Variant = o if o != null and o.hp > 0 else null
@@ -1804,6 +1890,10 @@ func _seek(u: Dictionary, dt: float) -> bool:
 	if o == null:
 		u.back = false
 		return false
+	return _go_for(u, o, dt)
+
+
+func _go_for(u: Dictionary, o: Dictionary, dt: float) -> bool:
 	var spd: float = dt * (1.0 - float(u.slow))
 	if _way_open(u, o, dt):
 		if not routes.is_empty():
@@ -1824,8 +1914,12 @@ func _seek(u: Dictionary, dt: float) -> bool:
 	# Ahead the road leads there. Behind (it got past, or it is on another road): the shortest way over
 	# the roads, until there is a fight. Deciding again each step by who is higher up made a unit beside
 	# an orc on the next road turn around every step and stay on the spot.
-	if not u.get("back", false) and o.y <= u.y + BACK:
-		return false
+	if not u.get("back", false):
+		var past: float = o.y - u.y
+		if not _side_orcs.is_empty():   # along the road: it may run sideways for a while
+			past = _gate_far[u.route][_tile(o.x, o.y)] - _gate_far[u.route][_tile(u.x, u.y)]
+		if past <= BACK:
+			return false
 	u.back = true
 	_path_to(u, o.x, o.y, spd)
 	return true
