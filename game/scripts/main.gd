@@ -25,9 +25,6 @@ const GEM := Color("f0596a")
 const GREEN := Color("8fc673")
 const DIM := Color(0.75, 0.77, 0.8)
 const RED := Color("d85a48")
-## Boxes over the battle (gold; level, map and orcs under it): almost clear, so the fight shows (Wesley 2026-12-28).
-const HUD_PLATE := Color(0.05, 0.06, 0.07, 0.1)
-const HUD_EDGE := Color(1, 1, 1, 0.025)
 ## Places over the battle, in px under the camera cutout; the events use the same ones.
 const HUD_TOP := 12.0
 const HUD_PLATE_Y := 70.0       # level, map and orcs, under the gold
@@ -304,11 +301,11 @@ func _show_fps() -> void:
 	fps_lbl.position = Vector2(size.x - 320.0, battle.get_global_rect().end.y - global_position.y + 13.0)
 
 
-## Plate on the left under the gold: icons with numbers (level, map) and the orcs still to come, one under
+## Block on the left under the gold: icons with numbers (level, map) and the orcs still to come, one under
 ## the other. Its labels are metas.
 func _plate(on: Control, y: float, ids: Array) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := _box(HUD_PLATE, 10, HUD_EDGE)
+	var s := _box(Color(0, 0, 0, 0), 0)   # no background: the numbers have their outline (Wesley, 2026-12-29)
 	s.set_content_margin_all(6)
 	s.content_margin_left = 9
 	s.content_margin_right = 12
@@ -2806,7 +2803,7 @@ func set_price(b: Button, text: String) -> void:
 ## Dark plate with an icon and a number, over the battle.
 func _chip(id: String, l: Label) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := _box(HUD_PLATE, 10, HUD_EDGE)
+	var s := _box(Color(0, 0, 0, 0), 0)   # no background: the numbers have their outline (Wesley, 2026-12-29)
 	s.set_content_margin_all(6)
 	s.content_margin_right = 16
 	p.add_theme_stylebox_override("panel", s)

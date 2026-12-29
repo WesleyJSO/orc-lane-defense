@@ -1,4 +1,5 @@
 # Status
+- After 0.20.6 (branch u217gj; Wesley 2026-12-29): the gold and the level / map / orcs block over the battle have no background at all, main game and events. Full tests wait for his go-ahead.
 - v0.20.6 (code 78, built WITHOUT tests at Wesley's request 2026-12-28 23:48Z): maps 6jd1iv 1279641 (0afc657, f59d658, 1aae778, 8eb636a), counters pulse 1f4s2w 6a2a379.
 - For code 78 (1f4s2w; Wesley 2026-12-28): what lands in a counter makes its icon and number beat (`Counters.pulse`, `shaders/pulse.gdshader`) with a soft light; no yellow frame around counters any more.
 - v0.20.5 (code 77): new maps 6jd1iv be2bd20 (nine places, weather, path_ease), activities icon u217gj 297cf1f; save-compat from 07f6bf2. Note: a full `node tools/art/bake.js` drops atlas.json "base"; keep the committed atlas.
