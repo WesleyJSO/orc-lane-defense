@@ -17,7 +17,7 @@ const TURN_WAIT := 0.25     # s an event hero stands before it turns around for 
 const HOLD_GROUND := 16.0   # a unit that fights is that much harder to push: who walks up from behind gives way
 # Units of one side keep apart and walk side by side over the whole road (Wesley, 2026-12-28)
 const SPACE := 0.8          # room between two of them, as a share of their drawn width: the rest may overlap
-const PUSH := 0.2           # S at most that a crowd pushes a unit in one step
+const PUSH := 0.12          # S at most that a crowd pushes a unit in one step
 const LANE_EDGE := 0.1      # share of the road's width that stays free at each side
 const LANE_LOOK := 6        # S from the way of the road to each side that count as road: wide places fill up
 const WALL_COST := 2.0      # a step beside a wall counts that much more when the way of the road is worked out
@@ -543,14 +543,18 @@ func _advance(u: Dictionary, dt: float) -> void:
 			_rethink_route(u, dt)
 		else:
 			_leave_jam(u, dt)
-	var v: Vector2 = _flow[u.route][0 if u.team > 0 else 1][_tile(u.x, u.y)]
-	if v.length() < 0.1:
-		# shoved onto high ground (a crowd above the gate): step back toward its gate
-		var g: Array = layout.gates[int(routes[u.route].gate)]
-		v = Vector2(float(g[0]) - u.x, -float(u.team)).normalized()
-	elif mode != "castle":
-		v = _lane(u, v)
-	_go(u, v, d)
+	u.head_t = float(u.get("head_t", 0.0)) - dt
+	if u.head_t <= 0.0:   # its way is worked out again every SEE_EVERY s
+		u.head_t = SEE_EVERY
+		var v: Vector2 = _flow[u.route][0 if u.team > 0 else 1][_tile(u.x, u.y)]
+		if v.length() < 0.1:
+			# shoved onto high ground (a crowd above the gate): step back toward its gate
+			var g: Array = layout.gates[int(routes[u.route].gate)]
+			v = Vector2(float(g[0]) - u.x, -float(u.team)).normalized()
+		elif mode != "castle":
+			v = _lane(u, v)
+		u.head = v
+	_go(u, u.head, d)
 
 
 ## The way v of the road, bent toward the unit's own lane: each one keeps its share of the road's width
@@ -587,7 +591,15 @@ func _go(u: Dictionary, v: Vector2, d: float) -> void:
 		if float(u.get("dodge_t", 0.0)) > 0.0:
 			u.dodge_t -= dt
 			v = (v * 0.35 + v.orthogonal() * float(u.dodge)).normalized()
-		elif u.vx * v.x + u.vy * v.y > 0.35 * u.spd * (1.0 - u.slow):
+			d *= float(u.get("pace", 1.0))
+			u.x += v.x * d
+			u.y += v.y * d
+			return
+		# in a slow crowd it walks at the pace of the crowd: pushing at full speed made it tremble
+		var got: float = (u.vx * v.x + u.vy * v.y) / maxf(0.01, u.spd * (1.0 - u.slow))
+		u.pace = lerpf(float(u.get("pace", 1.0)), clampf(got + 0.35, 0.25, 1.0), 0.15)
+		d *= float(u.pace)
+		if got > 0.35:
 			u.stuck = 0.0
 		else:
 			u.stuck = float(u.get("stuck", 0.0)) + dt
@@ -1784,8 +1796,10 @@ func _seek(u: Dictionary, dt: float) -> bool:
 		return false
 	var spd: float = dt * (1.0 - float(u.slow))
 	if _way_open(u, o, dt):
-		if not routes.is_empty() and o.y <= u.y and Vector2(o.x - u.x, o.y - u.y).length() > LANE_FAR:
-			return false  # still far ahead: along the road, each in its lane
+		if not routes.is_empty() and not u.get("back", false):
+			var to := Vector2(o.x - u.x, o.y - u.y)
+			if to.length() > LANE_FAR and to.normalized().dot(_flow[u.route][0][_tile(u.x, u.y)]) > 0.6:
+				return false  # still far ahead: along the road, each in its lane
 		_walk_to(u, o.x, o.y, spd)
 		return true
 	if routes.is_empty():
@@ -2218,7 +2232,7 @@ func _separate() -> void:
 						me = 1e6
 					else:
 						mo = 1e6
-				var k := (0.75 if same else 1.0) * (full - d) / (me + mo) / d
+				var k := (0.5 if same else 1.0) * (full - d) / (me + mo) / d
 				xi -= dx * k * mo
 				yi -= dy * k * mo
 				x[o] += dx * k * me
