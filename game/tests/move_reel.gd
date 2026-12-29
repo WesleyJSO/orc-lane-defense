@@ -29,7 +29,7 @@ func _ready() -> void:
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	for st in 4:
 		Melee.style = st
-		await _start(12)
+		await _start(12, true)
 		await _film("s%d" % st, 9.0)
 	# how long every fighter stays in its blow while it walks on, today
 	Melee.style = 0
@@ -70,7 +70,7 @@ func _ready() -> void:
 	get_tree().quit()
 
 
-func _start(map: int) -> void:
+func _start(map: int, chain := false) -> void:
 	Game.map = map
 	if view != null:
 		view.queue_free()
@@ -85,8 +85,30 @@ func _start(map: int) -> void:
 	view.sim.start_map(map)
 	view.sim._due = 0.0
 	view.force_look = "campos-day-clear"
-	for k in 420:
+	for k in (240 if chain else 420):
 		view.sim.step(BattleSim.STEP)
+	if chain:   # few orcs, one after the other, so that he walks from one to the next
+		var sim := view.sim
+		var hero: Dictionary = sim.units.filter(func(u): return u.hero)[0]
+		sim.units = sim.units.filter(func(u): return u.team > 0)
+		var x: float = hero.x
+		var y: float = hero.y
+		for i in 14:
+			y -= 2.2
+			var best := INF
+			var to := x
+			for c in int(sim.W):
+				if not sim.is_high(c + 0.5, y) and not sim.is_high(c - 0.6, y) and not sim.is_high(c + 1.6, y) and absf(c + 0.5 - x) < best:
+					best = absf(c + 0.5 - x)
+					to = c + 0.5
+			x = to
+			if y > 1.0:
+				var side: float = [-0.8, 0.8][i % 2]
+				for d in [0.0, side]:
+					var o := sim._make_unit(sim._orc_def("grunt"), -1, x + d, y + absf(d) * 0.4, 1.0)
+					o.gold = 1.0
+					sim.units.append(o)
+		print("hero at ", hero.x, ",", hero.y, " atk ", hero.atk)
 	await _frames(3)
 
 
