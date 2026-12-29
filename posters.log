@@ -1,0 +1,52 @@
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+[analytics] session_start {  }
+[analytics] level_start { "map": 1 }
+[analytics] ad_banner_shown {  }
+[analytics] event_open { "event": "hunt", "phase": "rest" }
+[analytics] event_build { "event": "hunt", "id": "cannon" }
+[analytics] event_build { "event": "hunt", "id": "lightning" }
+[analytics] event_build { "event": "hunt", "id": "fire" }
+[analytics] event_build { "event": "hunt", "id": "ballista" }
+[analytics] event_build { "event": "hunt", "id": "arrow" }
+[analytics] event_build { "event": "hunt", "id": "catapult" }
+[analytics] event_build { "event": "hunt", "id": "champion" }
+[analytics] event_build { "event": "hunt", "id": "warlord" }
+[analytics] event_build { "event": "hunt", "id": "stormcaller" }
+poster hunt
+[analytics] event_open { "event": "horde", "phase": "rest" }
+[analytics] event_build { "event": "horde", "id": "cannon" }
+[analytics] event_build { "event": "horde", "id": "arrow" }
+[analytics] event_build { "event": "horde", "id": "fire" }
+[analytics] event_build { "event": "horde", "id": "lightning" }
+[analytics] event_build { "event": "horde", "id": "ballista" }
+[analytics] event_build { "event": "horde", "id": "catapult" }
+[analytics] event_build { "event": "horde", "id": "champion" }
+[analytics] event_build { "event": "horde", "id": "warlord" }
+[analytics] event_build { "event": "horde", "id": "stormcaller" }
+poster horde
+[analytics] event_open { "event": "siege", "phase": "rest" }
+[analytics] event_build { "event": "siege", "id": "cannon" }
+[analytics] event_build { "event": "siege", "id": "lightning" }
+[analytics] event_build { "event": "siege", "id": "fire" }
+[analytics] event_build { "event": "siege", "id": "ballista" }
+[analytics] event_build { "event": "siege", "id": "arrow" }
+[analytics] event_build { "event": "siege", "id": "catapult" }
+[analytics] event_build { "event": "siege", "id": "champion" }
+[analytics] event_build { "event": "siege", "id": "warlord" }
+[analytics] event_build { "event": "siege", "id": "stormcaller" }
+poster siege
