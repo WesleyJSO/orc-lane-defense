@@ -41,7 +41,7 @@ const BIG=280;
 window.towers=()=>{LIVE=true;const S0=200,ids=Object.keys(TT).sort((a,b)=>!!TT[a].up-!!TT[b].up),nu=ids.filter(i=>TT[i].up).length,n0=ids.length-nu,L0=['base','','a','b','wind','hit'],[c,g]=cv(BIG*7,S0*n0+BIG*nu),m={size:S0,ids:{}};
  ids.forEach((id,j)=>{const up=TT[id].up,S=up?BIG:S0,Y=up?S0*n0+BIG*(j-n0):S0*j,L=up?[...L0,'up']:L0;let k=74,all;for(;;k-=.5){all=L.map(s=>{const[c2,g2]=cv(S*2,S*2),p=new Pen(g2,'ember');p.k=1.1;g2.translate(S,S);g2.scale(k,k);if(s=='base')TT[id].base(p);else topOf(p,id,s);return[c2,bbox(g2,0,0,S*2)]});
   if(all.every(([,b])=>b[0]>=S/2+1&&b[1]>=S/2+1&&b[0]+b[2]<=S*1.5-1&&b[1]+b[3]<=S*1.5-1))break}
-  all.forEach(([c2],i)=>g.drawImage(c2,S/2,S/2,S,S,i*S,Y,S,S));m.ids[id]={k,turn:TT[id].turn,...(up?{size:S}:{}),at:L.map((_,i)=>[i*S,Y])}});LIVE=false;
+  all.forEach(([c2],i)=>g.drawImage(c2,S/2,S/2,S,S,i*S,Y,S,S));m.ids[id]={k,turn:TT[id].turn,s:TW[id].s,...(up?{size:S}:{}),at:L.map((_,i)=>[i*S,Y])}});LIVE=false;
  return[c.toDataURL(),m]};
 // towers with 1-5 stars, one sheet per tower like the units' stages: rows = stars, columns = the layers of `towers`; below them the
 // five still pictures for the cards.

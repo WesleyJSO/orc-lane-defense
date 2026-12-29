@@ -29,7 +29,7 @@ const rock=(p,x,y,r,f='#b4bcc6')=>{const P=[[-.9,-.3],[-.35,-.95],[.45,-.88],[.9
 const flameBall=(p,x,y,r,t)=>{if(LIVE)return;p.glow(x,y,r*3.2,t==5?'#58a8ff':'fire',1);p.circ(x,y,r,'rust',{flat:1,lw:.11});stillFire(p,x,y-.02,r*1.75,t==5)};
 // how the arm lies: y of the bowl, its size (nearer to the eye while it flies over)
 const armY=(rest,wind,hit)=>pose({'':rest,wind,hit,up:-.25}),armK=()=>pose({'':1,up:1.3});
-const kick=(p,f)=>{const s=NOW.pose;p.g.save();p.g.translate(0,s=='hit'?.16:0);const k=p.k;p.k=.6;f(s);p.k=k;p.g.restore()};
+const kick=(p,f)=>{const s=NOW.pose;p.g.save();p.g.translate(0,s=='hit'?.16:0);const k=p.k;p.k=1.05;f(s);p.k=k;p.g.restore()};
 const has=()=>NOW.pose!='hit'&&NOW.pose!='empty';
 const metal=(t,o)=>t>=4?GOLD:t>=2?'steel':o;
 const rockS=(p,x,y,r)=>p.circ(x,y,r,'#aab3bd',{flat:1,lw:.08});
@@ -37,7 +37,7 @@ const clawTips=(p,x,y,r,v,m)=>{for(const a of[-2.35,0,2.35]){p.g.save();p.g.tran
 const ET={
  arrow:{base(p,t){boxE(p,.78,.45,WOOD,WOODD,t,'#3fa64b');for(const x of[-.4,0,.4])p.ln(x,-.6,x,.6,.05);
    if(t>=3)for(const d of[-1,1]){for(const q of[-.1,.1])p.bar(d*.62+q,.55,d*.62+q,-.05,.07,'wood');p.circ(d*.62,.5,.2,trim(t),{flat:1,lw:.1})}},
-  top(p,t){p.k=.7;p.g.save();const s=.62+t*.02;p.g.scale(s,s);NOW.id='archer';EV.archer(p,t);p.g.restore();p.k=1}},
+  top(p,t){p.k=1.25;p.g.save();const s=.62+t*.02;p.g.scale(s,s);NOW.id='archer';EV.archer(p,t);p.g.restore();p.k=1}},
  spike:{base(p,t){if(t==5)foot(p,t,'#e0563f');p.circ(0,0,.8,'leather')},
   top(p,t){const c='#e0563f',s=NOW.pose,G=pose({'':1,wind:.86}),A=pose({'':0,a:.08,b:-.08}),g=p.g;g.save();g.rotate(A);
    if(s=='hit')for(let i=0;i<10;i++){const a=i/10*6.283+.314;p.circ(Math.cos(a)*.68,Math.sin(a)*.68,.09,'dark',{flat:1,lw:.07})}
@@ -98,3 +98,10 @@ const ET={
 };
 // One tower layer: 'base', or its top in a pose.
 function towerLayer(p,id,t,s){if(s=='base')return ET[id].base(p,t);NOW.pose=s;NOW.id=id;ET[id].top(p,t);NOW.pose=''}
+// ---- outlines and sizes (Wesley's pick, 2026-12-29). A tower's outline used to grow with the tower and the big ones looked like black
+// blots: now it is LINE thick (in S, 1 S = width of a basic troop) on all of them. r = its radius in balance.json, s = how big it is
+// drawn (looks only; the fireball of Art.draw_tower follows the atlas's `s`).
+const LINE=.12,TW={arrow:{r:1,s:1.14},spike:{r:1,s:.98},drum:{r:1,s:1.02},ballista:{r:1.2,s:.92},catapult:{r:1.2,s:.92},frost:{r:1.2,s:.96},
+ cannon:{r:1.4,s:.86},fire:{r:1.4,s:.85},lightning:{r:1.4,s:.88}};
+for(const id in TW)for(const o of[TT[id],ET[id]])if(o!==TT[id]||!TT[id].up)for(const f of['base','top']){const f0=o[f],{r,s}=TW[id];   // TT of the catapults calls ET
+ o[f]=(p,t)=>{const{k,q}=p;p.k=1;p.q=LINE/(STY.ember.lw*r*1.05*s);p.g.save();p.g.scale(s,s);f0(p,t);p.g.restore();p.k=k;p.q=q}}

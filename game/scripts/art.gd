@@ -162,12 +162,12 @@ static func draw_tower(ci: CanvasItem, def: Dictionary, p: Vector2, sc: float, p
 		pose = WIND
 	for i in [0, pose + 1]:
 		if i > 0 and id == "fire" and pose != SWING:
-			_draw_fireball(ci, p, r, turn, pose, stage)
+			_draw_fireball(ci, p, r * float(e.s), turn, pose, stage)
 		ci.draw_set_transform(p, turn if i > 0 else 0.0)
 		ci.draw_texture_rect_region(tex, box, Rect2(float(at[i][0]), float(at[i][1]), cell, cell))
 	ci.draw_set_transform(Vector2.ZERO)
 	if id == "fire" and pose == SWING:
-		_draw_fireball(ci, p, r, turn, pose, stage)
+		_draw_fireball(ci, p, r * float(e.s), turn, pose, stage)
 
 
 ## The burning ball in the iron claw of the fire catapult moves, so it isn't in the picture: it lies under the

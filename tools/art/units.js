@@ -15,7 +15,7 @@ const STY={
 };
 function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`}
 class Pen{
- constructor(g,sty){this.g=g;this.s=STY[sty];this.sty=sty;this.k=1}
+ constructor(g,sty){this.g=g;this.s=STY[sty];this.sty=sty;this.k=1;this.q=1}   // k, q = thickness of the outlines; q belongs to the towers (TW)
  col(n){return this.s.c[n]||n}
  // path: function that builds path; fill name
  sh(build,fill,o={}){const g=this.g,s=this.s;g.save();g.beginPath();build(g);g.fillStyle=this.col(fill);g.fill();
@@ -24,13 +24,13 @@ class Pen{
      g.beginPath();g.fillStyle=`rgba(255,255,255,${s.hi})`;g.ellipse((o.cx||0)-.22*b,(o.cy||0)-.38*b,.5*b,.28*b,-.3,0,7);g.fill()}
    if(s.hatch&&o.b!==0){g.strokeStyle=hexA(s.ink,.55);g.lineWidth=.055;g.beginPath();const cx=o.cx||0,cy=o.cy||0,b=o.b||1;for(let i=0;i<7;i++){const t=i*.17*b;g.moveTo(cx+b*.15+t,cy+b*1.0);g.lineTo(cx+b*.95+t,cy+b*.02)}g.stroke()}
    g.restore();}
-  g.beginPath();build(g);g.lineWidth=(o.lw||s.lw)*this.k;g.strokeStyle=s.ink;g.lineJoin='round';g.lineCap='round';g.stroke();g.restore()}
+  g.beginPath();build(g);g.lineWidth=(o.lw||s.lw)*this.k*this.q;g.strokeStyle=s.ink;g.lineJoin='round';g.lineCap='round';g.stroke();g.restore()}
  circ(x,y,r,f,o={}){this.sh(g=>g.arc(x,y,r,0,7),f,{cx:x,cy:y,b:r,...o})}
  ell(x,y,a,b,f,o={}){this.sh(g=>g.ellipse(x,y,a,b,0,0,7),f,{cx:x,cy:y,b:Math.min(a,b)*1.2,...o})}
  poly(p,f,o={}){this.sh(g=>{p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath()},f,{b:0,flat:1,...o})}
  // outlined thick line
- bar(x1,y1,x2,y2,w,f){const g=this.g;g.save();g.lineCap='round';g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.strokeStyle=this.s.ink;g.lineWidth=w+this.s.lw*1.7*this.k;g.stroke();g.strokeStyle=this.col(f);g.lineWidth=w;g.stroke();g.restore()}
- arc(x,y,r,a,b,w,f){const g=this.g;g.save();g.lineCap='round';g.beginPath();g.arc(x,y,r,a,b);g.strokeStyle=this.s.ink;g.lineWidth=w+this.s.lw*1.7*this.k;g.stroke();g.strokeStyle=this.col(f);g.lineWidth=w;g.stroke();g.restore()}
+ bar(x1,y1,x2,y2,w,f){const g=this.g;g.save();g.lineCap='round';g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.strokeStyle=this.s.ink;g.lineWidth=w+this.s.lw*1.7*this.k*this.q;g.stroke();g.strokeStyle=this.col(f);g.lineWidth=w;g.stroke();g.restore()}
+ arc(x,y,r,a,b,w,f){const g=this.g;g.save();g.lineCap='round';g.beginPath();g.arc(x,y,r,a,b);g.strokeStyle=this.s.ink;g.lineWidth=w+this.s.lw*1.7*this.k*this.q;g.stroke();g.strokeStyle=this.col(f);g.lineWidth=w;g.stroke();g.restore()}
  ln(x1,y1,x2,y2,w,c){const g=this.g;g.save();g.lineCap='round';g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.strokeStyle=c?this.col(c):this.s.ink;g.lineWidth=w;g.stroke();g.restore()}
  glow(x,y,r,c,a=.8){if(this.sty=='paper')return;if(this.sty=='mini'){a*=.45;r*=.8}const g=this.g,h=this.col(c);g.save();g.globalCompositeOperation='lighter';const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,hexA(h,a*.7));q.addColorStop(1,hexA(h,0));g.fillStyle=q;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.restore()}
 }
@@ -193,7 +193,7 @@ const softFire=(g,ph,q=.1)=>{const N=64,TA=Math.PI*2,rn=i=>{const v=Math.sin(i*1
 let LIVE=false; // true while the tower layers are baked: the game draws the moving fire itself (scripts/fire.gd)
 const TT={
  arrow:{turn:1,base(p){box(p,.78,.45,'wood','leather');for(const x of[-.4,0,.4])p.ln(x,-.7,x,.7,.05);crenB(p,.78,'wood')},
-  top(p){p.k=.7;p.g.save();p.g.scale(.62,.62);U.archer(p);p.g.restore();p.k=1}},
+  top(p){p.k=1.25;p.g.save();p.g.scale(.62,.62);U.archer(p);p.g.restore();p.k=1}},
  // the spikes fly off all around ('hit' = bare post) and new ones grow ('wind' = short)
  spike:{turn:0,base(p){p.circ(0,0,.78,'leather')},
   top(p){const s=NOW.pose,R=pose({'':1.2,wind:.96}),I=pose({'':.55,wind:.66}),A=pose({'':0,a:.08,b:-.08});p.g.save();p.g.rotate(A);
