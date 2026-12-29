@@ -490,6 +490,7 @@ func test_seek(B: Dictionary) -> void:
 	var d0: float = Vector2(o.x - me.x, o.y - me.y).length()
 	for i in 60:
 		s._build_grid()
+		s._measure_routes()
 		s._act(me, 0.05, 0.0)
 		s._clamp(me)
 	var d1: float = Vector2(o.x - me.x, o.y - me.y).length()

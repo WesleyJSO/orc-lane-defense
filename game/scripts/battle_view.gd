@@ -323,8 +323,11 @@ func _draw_unit(u: Dictionary, now: float) -> void:
 	var v := Vector2(float(u.get("vx", 0.0)), float(u.get("vy", 0.0)))
 	var up := Vector2.UP if u.team > 0 else Vector2.DOWN
 	var walking := v.length() > 0.35 and float(u.get("stun", 0.0)) <= 0.0
-	var want := up.angle_to(v) if walking else 0.0
-	if u.tg != null and not walking:
+	# the way it has walked for a moment: a push in the crowd, or a short stop, doesn't turn it around
+	var way: Vector2 = v.lerp(u.get("way_v", v), 0.9)
+	u.way_v = way
+	var want: float = up.angle_to(way) if way.length() > 0.5 else (float(u.get("ang", 0.0)) if u.has("ang") else 0.0)
+	if u.tg != null and v.length() < 0.6 * float(u.spd):
 		want = up.angle_to(Vector2(u.tg.x - u.x, u.tg.y - u.y))
 	elif u.team < 0 and not walking and not sim.camp.is_empty():
 		want = up.angle_to(Camp.centre(sim) - Vector2(u.x, u.y))  # beating on the bonfire

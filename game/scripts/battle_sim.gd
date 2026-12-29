@@ -730,7 +730,10 @@ func _pace(u: Dictionary, v: Vector2, dt: float) -> void:
 	if mini(left, right) > 1:
 		u.wait_t = QUEUE
 	else:
-		u.dodge = -1.0 if left < right or (left == right and int(u.id) % 2 == 0) else 1.0
+		var side: float = u.get("dodge", -1.0 if int(u.id) % 2 == 0 else 1.0)   # the same side as last time ...
+		if (left if side < 0.0 else right) > (right if side < 0.0 else left):
+			side = -side   # ... unless the other one is emptier
+		u.dodge = side
 		u.dodge_t = DODGE
 
 
