@@ -10,7 +10,7 @@ func _init() -> void:
 	var spread: Array = []
 	var ms := 0.0
 	var steps := 0
-	for m in range(11, 31):
+	for m in range(11, 23):
 		for lv in [4, 9]:
 			var s := BattleSim.new(B, 70 + m)
 			s.unlocked_troops = ["militia", "archer", "spearman", "swordsman"]

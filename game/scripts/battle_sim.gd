@@ -597,9 +597,10 @@ func _go(u: Dictionary, v: Vector2, d: float) -> void:
 			return
 		# in a slow crowd it walks at the pace of the crowd: pushing at full speed made it tremble
 		var got: float = (u.vx * v.x + u.vy * v.y) / maxf(0.01, u.spd * (1.0 - u.slow))
+		var free := got > 0.35 * float(u.get("pace", 1.0))
 		u.pace = lerpf(float(u.get("pace", 1.0)), clampf(got + 0.35, 0.25, 1.0), 0.15)
 		d *= float(u.pace)
-		if got > 0.35:
+		if free:
 			u.stuck = 0.0
 		else:
 			u.stuck = float(u.get("stuck", 0.0)) + dt

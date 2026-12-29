@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        code: [new]   # or commits too, to compare
+        code: [8eb636a, new]   # or commits too, to compare
         job: [numbers, pictures]
     env:
       PLACES: pantano-day-fog:4 floresta-night-rain:4 deserto-day-clear:2 campos-day-clear:2 lava-day-clear:3 pantano-day-clear:1
@@ -35,9 +35,9 @@ jobs:
           if [ ${{ matrix.job }} = numbers ]; then
             cd game
             [ ${{ matrix.code }} = new ] && timeout 400 $G --headless --script res://tests/run_tests.gd > /tmp/t.log 2>&1 &
-            timeout 900 $G --headless --script res://tools/crowd.gd > /tmp/c.log 2>&1 &
-            timeout 900 $G --headless --script res://tools/jitter.gd -- main 1 > /tmp/j.log 2>&1 &
-            timeout 900 $G --headless --script res://tools/path_sim.gd -- 12 3 3 0/9 > /tmp/p.log 2>&1 &
+            timeout 420 $G --headless --script res://tools/crowd.gd > /tmp/c.log 2>&1 &
+            timeout 420 $G --headless --script res://tools/jitter.gd -- main 1 > /tmp/j.log 2>&1 &
+            timeout 420 $G --headless --script res://tools/path_sim.gd -- 12 3 3 0/9 > /tmp/p.log 2>&1 &
             wait
             grep -hE "^CROWD|^JITTER|^PATH|^FAIL|checks,|SCRIPT ERROR|Parse Error" /tmp/*.log
           else
