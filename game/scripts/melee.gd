@@ -39,6 +39,7 @@ const REST := {"captain": FIRST + 11, "champion": FIRST + 8}  # standing, withou
 const LEAN := 0.25           # part of the step that the body follows, over its feet
 const MOUNTED := ["knight"]  # the horse stands still: only a small turn and no boots
 const BOOT := 2.4            # the prop `boot` is drawn this much bigger than on a unit
+static var style := 0   # test only: 0 today, 1 the blow ends over walking feet, 2 it is cut, 3 quick and its light stays
 const NOTHING := {}
 const JOLT := 0.22           # s an orc is shaken by a blow
 
@@ -59,6 +60,8 @@ static func now(u: Dictionary, lag: float, time: float) -> Dictionary:
 	if clock > float(u.get("last_t", clock)) + 0.01:
 		u.swing = int(u.get("swing", 0)) + 1
 		u.swung = time
+		u.lit = Vector2(u.x, u.y)
+		u.lit_ang = u.get("ang", 0.0)
 	u.last_t = clock
 	var cd: float = u.cd
 	if clock > BEFORE and cd - clock > SHOWN:  # between two blows, as most are in most frames
@@ -77,6 +80,19 @@ static func now(u: Dictionary, lag: float, time: float) -> Dictionary:
 		if n == 0 or x > SHOWN or time - float(u.get("swung", -9.0)) > 0.6:
 			return NOTHING
 		n -= 1
+		if style > 0:
+			var real := time - float(u.swung)
+			if u.tg == null:
+				u.left_at = float(u.get("left_at", real)) if float(u.get("left_n", -1)) == n else real
+				u.left_n = n
+			var gone: bool = int(u.get("left_n", -1)) == n
+			x = maxf(x, real)
+			if gone and style == 2 and real > maxf(0.1, float(u.left_at) + 0.05):
+				return NOTHING
+			if gone and style == 3:
+				x += (real - float(u.left_at)) * 0.8
+			if x > (0.34 if gone else SHOWN):
+				return NOTHING
 	var strikes: Array = UNITS[u.def.id]
 	var s: Array = strikes[n % strikes.size()]
 	var move: Dictionary = MOVES[s[0]]
@@ -114,7 +130,7 @@ static func feet(ci: CanvasItem, u: Dictionary, feet_at: Vector2, r: float, step
 		return
 	u.shuffle = move_toward(float(u.get("shuffle", 0.0)), 1.0 if going else 0.0, 0.15)
 	var go: float = u.shuffle
-	var gait := cos(TAU * (float(u.get("gait", 0.0)) - 0.125)) * 0.3 * go
+	var gait := cos(TAU * (float(u.get("gait", 0.0)) - 0.125)) * (0.6 if style > 0 and u.tg == null else 0.3) * go
 	for d in [-1.0, 1.0]:
 		var front: bool = (d < 0.0) == left
 		var y: float = 0.1 * r + d * gait * r - (step * sc * (1.0 - go) if front else 0.0)
@@ -124,22 +140,28 @@ static func feet(ci: CanvasItem, u: Dictionary, feet_at: Vector2, r: float, step
 ## The light of a blow, over the fighter. at = where its body is drawn, feet = where it stands (px).
 static func draw(ci: CanvasItem, u: Dictionary, m: Dictionary, at: Vector2, feet: Vector2, body: float, sc: float) -> void:
 	var x: float = m.x
+	var ang: float = u.ang
+	if style == 3 and x >= 0.0 and u.has("lit"):
+		var off: Vector2 = (u.lit - Vector2(u.x, u.y)) * sc
+		at += off
+		feet += off
+		ang = u.lit_ang
 	match String(m.fx):
 		"trail":
 			var i := floori((x + 0.0925) / 0.045)
 			if i >= 0 and i < 6:
 				var r := clampf(float(u.get("reach", 0.0)) + 0.05, 2.0 * body, 2.8 * body)
-				_cell(ci, i if u.hero else 6 + i, at, r * sc, u.ang, m.left)
+				_cell(ci, i if u.hero else 6 + i, at, r * sc, ang, m.left)
 		"poke":
 			var i := floori((x + 0.0525) / 0.045)
 			if i >= 0 and i < 4:
-				_cell(ci, 12 + i, at, 1.3 * sc, u.ang)
+				_cell(ci, 12 + i, at, 1.3 * sc, ang)
 		"wave":
 			if x >= 0.0 and x < 0.25:
-				_cell(ci, 16 + int(x * 20.0), at, 1.65 * sc, u.ang)
+				_cell(ci, 16 + int(x * 20.0), at, 1.65 * sc, ang)
 		"ground":
 			if x >= 0.0 and x < SHOWN:
-				var spot := feet + Vector2.UP.rotated(u.ang) * (float(u.get("reach", 1.0)) - 0.5 * float(u.get("foe_r", 0.5))) * sc
+				var spot := feet + Vector2.UP.rotated(ang) * (float(u.get("reach", 1.0)) - 0.5 * float(u.get("foe_r", 0.5))) * sc
 				if u.hero:
 					_cell(ci, 26 + int(x / SHOWN * 6.0), spot, 1.8 * sc, 0.0)
 				else:
