@@ -1,0 +1,27 @@
++ cd game
++ timeout 200 /home/runner/godot-editor/godot --headless --script res://tests/run_tests.gd
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+map 1: cleared (kills) after 76s, kills 120 / 120
+map 1: cleared (kills) after 80s, kills 120 / 120
+map 1: cleared (kills) after 75s, kills 120 / 120
+map 1: cleared (kills) after 73s, kills 120 / 120
+map 1: cleared (kills) after 76s, kills 120 / 120
+map 1: cleared (kills) after 75s, kills 120 / 120
+map 1: cleared (kills) after 78s, kills 120 / 120
+map 1: cleared (kills) after 77s, kills 120 / 120
+map 1: cleared (kills) after 77s, kills 120 / 120
+map 1: cleared (kills) after 76s, kills 120 / 120
+map 1: won 10/10, gold 1600, peak units 117
+TIME test_battle 51 s
+TIME test_stars 35 s
+TIME test_tower_stars 12 s
+layout campos1  cleared (kills) after 100s, kills 166/166, base 100, gates [false, false], peak 146 units, 4.06 ms/step
+layout campos4  cleared (kills) after 111s, kills 166/166, base 100, gates [false, false, false], peak 148 units, 4.26 ms/step
+layout campos7  cleared (kills) after 121s, kills 166/166, base 100, gates [false, false], peak 143 units, 4.03 ms/step
+layout campos10 cleared (kills) after 74s, kills 166/166, base 100, gates [false, false], peak 157 units, 4.16 ms/step
+layout floresta3 cleared (kills) after 95s, kills 166/166, base 100, gates [false, false], peak 164 units, 4.66 ms/step
+layout floresta6 cleared (kills) after 94s, kills 166/166, base 100, gates [true, false], peak 151 units, 4.21 ms/step
+layout floresta9 cleared (top) after 105s, kills 165/166, base 100, gates [true], peak 154 units, 4.10 ms/step
+layout pantano2 cleared (kills) after 98s, kills 166/166, base 100, gates [false, false], peak 150 units, 3.94 ms/step
+layout pantano5 cleared (kills) after 87s, kills 166/166, base 100, gates [false], peak 167 units, 4.55 ms/step
