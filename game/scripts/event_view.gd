@@ -1,0 +1,123 @@
+class_name EventView
+extends BattleView
+## Draws the castle event (Events.sim): the whole road from the orc gate to the wall with its tower
+## pads and gate, event towers and heroes, orcs. Events runs the sim (it keeps going in the main game).
+
+const ROWS := 34.0     # rows of the field in view: from the orc gate to the foot of the wall
+
+var hunt := HuntView.new()   # pictures of the Warlord Hunt
+var top := 0.0         # px kept free above the orc gate for the title
+var title_down := 0.0  # px title and clock sit lower than that, below the gate of Castle Siege
+
+
+func _ready() -> void:
+	clip_contents = true
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_ground()
+
+
+func _process(delta: float) -> void:
+	if sim != Events.sim:
+		fx.clear()
+		hunt.clear()
+	sim = Events.sim
+	if is_covered():
+		rest()
+		return
+	_sync_ground()
+	if sim != null:
+		if sim.is_hunt():
+			hunt.sync(sim, delta)   # before fx.sync, which empties the list
+		fx.sync(sim, delta)
+		if sim.is_hunt():
+			hunt.land(fx, delta)   # numbers of the blows that land now
+	queue_redraw()
+
+
+func look() -> String:
+	return force_look if force_look != "" else Looks.for_event(str(Events.st.get("type", "")))
+
+
+func wall_row() -> float:
+	return float(sim.cc.gate_y) + 0.4
+
+
+## Horde Night: the charge of the Great Flame as a ring around the bonfire (no button: it goes off
+## by itself), and the torches lying on the ground.
+func _draw_under(now: float) -> void:
+	if sim.camp.is_empty():
+		return
+	var c := to_screen(sim.cc.camp.x, sim.cc.camp.y)
+	var r: float = float(sim.cc.camp.fire_r) * sc
+	draw_arc(c, r * 1.32, 0.0, TAU, 48, Art.INK, 0.5 * sc)
+	if float(sim.camp.charge) > 0.0:
+		draw_arc(c, r * 1.32, -PI / 2.0, -PI / 2.0 + TAU * float(sim.camp.charge), 48, Color("ffd257"), 0.26 * sc)
+	Art.draw_prop(self, "campfire", c, r * 0.95)
+	for t in sim.camp.torches:
+		if t.air <= 0.0:
+			Fire.brand(self, to_screen(t.x, t.y), 0.75 * sc * minf(1.0, float(t.left) * 2.0), 0.9, now, t.x * 0.1)
+
+
+## The bonfire's flame (as big as its life), torches in the air and the ring of the Great Flame.
+func _draw_over(now: float) -> void:
+	if sim.camp.is_empty():
+		return
+	var mid := Camp.centre(sim)
+	var c := to_screen(mid.x, mid.y)
+	var life := clampf(sim.gate_hp / maxf(1.0, sim.gate_max), 0.0, 1.0)
+	Fire.bonfire(self, c, float(sim.cc.camp.fire_r) * sc, now, life)
+	for t in sim.camp.torches:
+		if t.air > 0.0:
+			var k := 1.0 - minf(1.0, (float(t.air) + sim.lag) / float(t.fly))
+			var p := mid.lerp(Vector2(t.x, t.y), k) - Vector2(0, 2.5 * sin(PI * k))
+			Fire.brand(self, to_screen(p.x, p.y), 0.8 * sc, k * TAU * 1.5, now, t.x * 0.1)
+	var ring := maxf(0.0, float(sim.camp.ring) - float(sim.cc.camp.flame_speed) * sim.lag)
+	if ring > 0.0:
+		var a := clampf(5.0 * (1.0 - ring / float(sim.cc.camp.flame_r)), 0.0, 1.0)
+		Fire.ring(self, c, ring * sc, sc, now, a)
+
+
+## The Warlord Hunt has its own ground (HuntView): no road, trees, wall or darkness.
+func _sync_ground() -> void:
+	var crater := sim != null and sim.is_hunt()
+	ground.visible = not crater
+	ground.cover.visible = not crater
+	if crater:
+		_layout()
+	else:
+		super()
+
+
+func _draw() -> void:
+	if sim == null or not sim.is_hunt():
+		super()
+		return
+	_layout()
+	hunt.draw_under(self)
+	super()
+	hunt.draw_over(self)
+
+
+func _draw_unit(u: Dictionary, now: float) -> void:
+	if u.has("boss"):
+		hunt.draw_boss(self, u)
+	elif sim.is_hunt() and u.team > 0:
+		if not hunt.draw_leap(self, u):
+			super(u, now)
+			hunt.draw_mark(self, u)
+	else:
+		super(u, now)
+
+
+## The whole road fits below the title; trees fill the sides.
+func _layout() -> void:
+	if sim.is_hunt():   # the crater, in the middle of what is free
+		sc = minf(size.x / sim.W, size.y / HuntView.ROWS)
+		origin = Vector2((size.x - sim.W * sc) / 2.0, (size.y - HuntView.ROWS * sc) * 0.6) + hunt.shake() * sc
+		return
+	if not sim.camp.is_empty():  # the whole field around the bonfire
+		sc = minf(size.x / sim.W, size.y / sim.H)
+		origin = (size - Vector2(sim.W, sim.H) * sc) / 2.0
+		return
+	sc = minf(size.x / sim.W, size.y / ROWS)  # the orc gate sits at the top edge, under the title
+	origin = Vector2((size.x - sim.W * sc) / 2.0, size.y - ROWS * sc)

@@ -26,6 +26,7 @@ var connected := false      # signed in and the last request worked
 var msgs: Array = []        # [{id, u, n, l, t, ts, r (reports), x (hidden by a moderator)}], oldest first
 var is_open := false
 var unread := 0
+var mentions := 0        # new messages with @my_name while the chat is closed
 var words: Array = []       # bad words (Latin scripts), matched per word after undoing l33t spelling
 var cjk_words: Array = []   # bad words in scripts without spaces, matched anywhere
 
@@ -38,6 +39,7 @@ var my_name := ""
 var free_change_used := false
 var intro_seen := false     # the "your chat name" card was shown
 var show_chat := true
+var minimized := false      # battle shows only the chat bubble, not the bar (remembered)
 var room_choice := ""       # "" = follow the game language
 var blocked: Dictionary = {}   # uid -> name
 var muted: Dictionary = {}     # uid -> [name, until (unix seconds)]
@@ -73,10 +75,22 @@ func set_open(o: bool) -> void:
 	is_open = o
 	if o:
 		unread = 0
+		mentions = 0
 		_need_full = true
 		_poll_t = 0.0
 		Analytics.event("chat_open", {"room": room()})
 	messages_changed.emit()
+
+
+func set_minimized(on: bool) -> void:
+	minimized = on
+	_save_state()
+	messages_changed.emit()
+
+
+## "@name" anywhere in the text, any letter case.
+func mentions_me(text: String) -> bool:
+	return my_name != "" and text.to_lower().contains("@" + my_name.to_lower())
 
 
 func set_show(on: bool) -> void:
@@ -406,12 +420,19 @@ func _fetch() -> void:
 	if full:
 		msgs = []
 		_need_full = false
+	var known := {}
+	for m in msgs:
+		known[m.id] = true
 	var added := _add_msgs(list)
 	if not full and not is_open:
 		for m in list:
-			if str(m.u) != uid and not is_hidden_by_me(str(m.u)):
-				unread += 1
+			if known.has(m.id) or str(m.u) == uid or is_hidden_by_me(str(m.u)):
+				continue
+			unread += 1
+			if mentions_me(str(m.t)):
+				mentions += 1
 		unread = mini(unread, 99)
+		mentions = mini(mentions, 99)
 	if added > 0 or full:
 		messages_changed.emit()
 
@@ -506,16 +527,19 @@ func _load_state() -> void:
 	free_change_used = bool(d.get("free_change_used", false))
 	intro_seen = bool(d.get("intro_seen", false))
 	show_chat = bool(d.get("show", true))
+	minimized = bool(d.get("minimized", false))
 	room_choice = str(d.get("room", ""))
 	blocked = d.get("blocked", {})
 	muted = d.get("muted", {})
 
 
 func _save_state() -> void:
+	if Game.wiped:
+		return
 	var f := FileAccess.open(STATE_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"uid": uid, "refresh": refresh_token, "name": my_name,
-			"free_change_used": free_change_used, "intro_seen": intro_seen, "show": show_chat,
+			"free_change_used": free_change_used, "intro_seen": intro_seen, "show": show_chat, "minimized": minimized,
 			"room": room_choice, "blocked": blocked, "muted": muted}))
 
 
@@ -533,6 +557,8 @@ func reset_for_tests() -> void:
 	free_change_used = false
 	intro_seen = false
 	show_chat = true
+	minimized = false
+	mentions = 0
 	room_choice = ""
 	blocked = {}
 	muted = {}

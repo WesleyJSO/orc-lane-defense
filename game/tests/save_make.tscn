@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/save_make.gd" id="1"]
+
+[node name="SaveMake" type="Node"]
+script = ExtResource("1")

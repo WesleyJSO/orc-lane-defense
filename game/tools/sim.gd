@@ -7,12 +7,16 @@ extends SceneTree
 ## Prints each map and a summary of when each 10th map was first reached.
 ## Player types (extra args):
 ##   pay=USD      spends USD on diamonds before playing (starter pack first, then chests: 1200 / $9.99)
+##   hours=N      game hours to play (default 2.5);  seed=N  another run of the same player
+##   up=atk,hp    only these Glory upgrades on sale (ids of balance prestige.upgrades; up=none for none);  up_growth=1.3
+##   stars=N      every tower bought has N stars (0 by default; Sigils come from events, not from this sim)
+##   boosted=1    gold x2 always on, counted only in the diamonds of maps 10, 20, 30...
+##   old_gems=5   the diamonds of maps before 0.20.2 (N for each new best map)
 ##   free_gems=N  diamonds per played hour from daily rewards and missions (default 0)
 ## e.g. free player with dailies: -- 60 free_gems=25 ; paying player: -- 60 pay=20 free_gems=25
 
 const RESET_SLOW := 150.0
-const MAX_HOURS := 2.5
-const DT := 0.08  # coarser than the game (1/60) to keep CI runs short
+const DT := BattleSim.STEP  # the game's own step: at 0.08 s armies came out weaker (47.8 against 49.5 maps, 2026-12-27)
 
 var B: Dictionary
 var gold := 20.0
@@ -27,7 +31,15 @@ var squad_lv := {}
 var rng := RandomNumberGenerator.new()
 var pay := 0.0
 var free_gems := 0.0
-
+var boosted := false       # gold x2 always on, only for the diamonds of maps 10, 20, 30...
+var old_gems := 0          # the rule before 0.20.2: this many for each new best map, nothing for others
+var max_hours := 2.5
+var run_seed := 42
+var stars := 0             # of every tower
+var up_growth := 0.0       # 0 = the growth of each upgrade in balance.json
+var steps := {}          # step.speed=0.03: another step for one upgrade
+var up_on: PackedStringArray = ["all"]
+var up_lv := {}
 
 func _init() -> void:
 	B = JSON.parse_string(FileAccess.open("res://data/balance.json", FileAccess.READ).get_as_text())
@@ -46,12 +58,39 @@ func _init() -> void:
 		if kv[0] == "free_gems":
 			free_gems = float(kv[1])
 			continue
+		if kv[0] == "boosted":
+			boosted = kv[1] == "1"
+			continue
+		if kv[0] == "old_gems":
+			old_gems = int(kv[1])
+			continue
+		if kv[0].begins_with("step."):
+			steps[kv[0].trim_prefix("step.")] = float(kv[1])
+			continue
+		match kv[0]:
+			"hours":
+				max_hours = float(kv[1])
+				continue
+			"seed":
+				run_seed = int(kv[1])
+				continue
+			"stars":
+				stars = int(kv[1])
+				continue
+			"up":
+				up_on = kv[1].split(",")
+				continue
+			"up_growth":
+				up_growth = float(kv[1])
+				continue
 		var path := kv[0].split(".")
 		var d: Dictionary = B
 		for i in path.size() - 1:
 			d = d[path[i]]
 		d[path[path.size() - 1]] = float(kv[1])
 		print("override ", a)
+	rng.seed = run_seed
+	seed(run_seed)
 	gems = int(B.diamonds.start) + _bought_gems(pay)
 	if pay > 0:
 		print("paying player: $%.2f -> %d diamonds" % [pay, gems - int(B.diamonds.start)])
@@ -65,10 +104,13 @@ func _init() -> void:
 	var resets := 0
 	var reached := {}
 	var tries := 0
-	while m <= target and total < MAX_HOURS * 3600.0 and tries < 3000:
+	var wins := 0
+	var map_gems: Array = []   # diamonds from maps in each played hour
+	var peak := 0      # most units on the lane at once
+	while m <= target and total < max_hours * 3600.0 and tries < 3000:
 		tries += 1
 		_spend_gems()
-		var s := BattleSim.new(B, 1000 + tries)
+		var s := BattleSim.new(B, run_seed * 1000 + tries)
 		s.troop_levels = levels
 		s.troop_ranks = ranks
 		s.unlocked_troops = owned
@@ -76,34 +118,51 @@ func _init() -> void:
 		s.hero_levels = squad_lv
 		s.tower_levels = squad_lv
 		s.tower_defs = towers
+		for d in towers:   # like Game.tower_owned_bonus
+			s.tower_stars[d.id] = stars
+			s.tower_owned += HeroPowers.tower_owned(B, stars)
 		var tl := 0
 		for d in heroes + towers:
 			tl += int(squad_lv.get(d.id, 0))
 		s.army_bonus = BattleSim.army_bonus_for(B, tl)
+		s.glory_up = {"atk": _up("atk"), "hp": _up("hp"), "rate": _up("rate"), "heroes": _up("heroes"), "walls": _up("walls")}
 		s.start_map(m)
 		var t := 0.0
 		while s.state == "running" and t < 900.0:
 			s.step(DT)
 			t += DT
-			gold += s.take_gold()
+			peak = maxi(peak, s.units.size())
+			gold += s.take_gold() * (1.0 + _up("gold"))
 			if fmod(t, 5.0) < DT:
 				_spend_gold()
-		gold += s.take_gold()
+		gold += s.take_gold() * (1.0 + _up("gold"))
+		t /= 1.0 + _up("speed")   # a faster game: the same battle in less real time
 		total += t
 		free_acc += free_gems * t / 3600.0
 		gems += int(free_acc)
 		free_acc -= int(free_acc)
-		print("map %3d  %-7s %-5s %4.0fs  total %5.1f min  gold %s  gems %d  pts %d  resets %d" % [m, s.state, s.end_reason, t, total / 60.0, _fmt(gold), gems, points, resets])
+		print("map %3d  %-8s %-7s %-5s %4.0fs  total %5.1f min  gold %s  gems %d  pts %d  resets %d" % [m, s.layout.get("id", "lane"), s.state, s.end_reason, t, total / 60.0, _fmt(gold), gems, points, resets])
 		var slow := t > RESET_SLOW
 		if s.state == "cleared":
+			var win := s.take_win()
+			gold += float(win[0]) * (1.0 + _up("gold"))
 			fails_row = 0
+			var got := 0
+			if old_gems == 0 and m % int(B.diamonds.pay_every) == 0:
+				got = int(B.diamonds.pay) * (int(B.diamonds.pay_boost) if boosted else 1)
 			m += 1
+			wins += 1
 			if m > best:
 				best = m
-				gems += int(B.diamonds.first_clear)
+				got += old_gems
 				if (m - 1) % 10 == 0:
-					gems += int(B.diamonds.level_up)
+					got += int(B.diamonds.level_up)
 					reached[m - 1] = total / 60.0
+			gems += got
+			var hour := int(total / 3600.0)
+			while map_gems.size() <= hour:
+				map_gems.append(0)
+			map_gems[hour] += got
 		else:
 			fails += 1
 			fails_row += 1
@@ -128,13 +187,15 @@ func _init() -> void:
 				pool.shuffle()
 				owned.append(pool[0])
 			_spend_points()
+			for id in owned:
+				levels[id] = int(_up("start"))
 	var keys := reached.keys()
 	keys.sort()
 	var parts: Array = []
 	for k in keys:
 		parts.append("map %d @ %.0f min" % [k, reached[k]])
 	print("SUMMARY %s paid $%.0f  best map %d  played %.1f h  resets %d  fails %d  |  %s" % [" ".join(args), pay, best - 1, total / 3600.0, resets, fails, ", ".join(parts)])
-	print("ranks: ", ranks, "  squad levels: ", squad_lv, "  troops: ", owned)
+	print("ranks: ", ranks, "  squad levels: ", squad_lv, "  troops: ", owned, "  upgrades: ", up_lv, "  peak: ", peak, "  wins: ", wins, "  map diamonds per hour: ", map_gems)
 	quit()
 
 
@@ -166,14 +227,47 @@ func _spend_points() -> void:
 		var best: Dictionary = {}
 		var bc := 1 << 30
 		for d in heroes + towers:
+			var hero: bool = B.heroes.has(d)
+			if int(squad_lv.get(d.id, 0)) >= HeroPowers.level_cap(B, hero, 0 if hero else stars):
+				continue  # heroes have no stars in the sim: they stop at the 0-star cap
 			var c: int = BattleSim.squad_level_price(B, int(d.tier), int(squad_lv.get(d.id, 0)))
 			if c < bc:
 				bc = c
 				best = d
-		if best.is_empty() or points < bc:
+		var up := ""
+		for id in B.prestige.upgrades.map(func(u): return str(u.id)):
+			if not up_on.has("all") and not up_on.has(id):
+				continue
+			var c := _up_price(id)
+			if c >= 0 and c < bc:
+				bc = c
+				up = id
+		if (best.is_empty() and up == "") or points < bc:
 			return
 		points -= bc
+		if up != "":
+			up_lv[up] = int(up_lv.get(up, 0)) + 1
+			continue
 		squad_lv[best.id] = int(squad_lv.get(best.id, 0)) + 1
+
+
+func _up_def(id: String) -> Dictionary:
+	return B.prestige.upgrades.filter(func(u): return u.id == id)[0]
+
+
+func _up(id: String) -> float:
+	var n := int(up_lv.get(id, 0))
+	var step := float(steps.get(id, _up_def(id).step))
+	return 0.0 if n == 0 else (step if steps.has(id) else float(_up_def(id).get("first", step))) + step * (n - 1)
+
+
+## Glory for the next level of an upgrade, -1 at the top.
+func _up_price(id: String) -> int:
+	var u := _up_def(id)
+	var n := int(up_lv.get(id, 0))
+	if n >= int(u.get("max", 999)):
+		return -1
+	return int(ceil(float(u.cost) * pow(up_growth if up_growth > 0.0 else float(u.growth), n) - 0.000001))
 
 
 func _spend_gems() -> void:

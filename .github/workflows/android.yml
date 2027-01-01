@@ -61,6 +61,7 @@ jobs:
           touch android/build/.gdignore
           printf '%s' "$GODOT.stable" > android/.build_version
           python3 ../tools/patch_android_gradle.py android/build/build.gradle
+          python3 ../tools/install_event_alerts.py android/build
           head -40 android/build/build.gradle
           $G --headless --script res://tests/run_tests.gd
           VERSION=$(grep -oP 'version/name="\K[^"]+' export_presets.cfg)
@@ -70,7 +71,8 @@ jobs:
           test -s ../out/orc-lane-defense-$VERSION-unsigned.apk
       - name: Publish APK
         run: |
-          cd out && git init -q && git add -f *.apk && git -c user.name=ci -c user.email=ci@local commit -qm "unsigned APK from ${{ github.sha }}"
+          cd out && for a in *.apk; do split -b 90m -d "$a" "$a.part"; rm "$a"; done   # GitHub refuses files over 100 MB; tools/sign_ci_apk.sh joins the parts
+          git init -q && git add -f *.part* && git -c user.name=ci -c user.email=ci@local commit -qm "unsigned APK from ${{ github.sha }}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:ci-out
       - name: Publish log
         if: always()

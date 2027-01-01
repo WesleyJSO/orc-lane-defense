@@ -8,19 +8,33 @@
           "$id": {
             ".write": "auth != null && !data.exists() && newData.child('u').val() === auth.uid && (!root.child('bans/' + auth.uid).exists() || root.child('bans/' + auth.uid).val() < now) && newData.parent().parent().parent().parent().child('rate/' + auth.uid).val() === now",
             ".validate": "$id.length === 20 && newData.hasChildren(['u', 'n', 'l', 't', 'ts'])",
-            "u": { ".validate": "newData.val() === auth.uid" },
-            "n": { ".validate": "newData.val() === root.child('users/' + auth.uid + '/name').val()" },
-            "l": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100000" },
-            "t": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120" },
-            "ts": { ".validate": "newData.val() === now" },
+            "u": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "n": {
+              ".validate": "newData.val() === root.child('users/' + auth.uid + '/name').val()"
+            },
+            "l": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100000"
+            },
+            "t": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+            },
+            "ts": {
+              ".validate": "newData.val() === now"
+            },
             "r": {
               "$uid": {
                 ".write": "auth != null && auth.uid === $uid",
                 ".validate": "newData.isString() && newData.val().length <= 20"
               }
             },
-            "x": { ".validate": false },
-            "$other": { ".validate": false }
+            "x": {
+              ".validate": false
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         }
       }
@@ -46,11 +60,55 @@
         "name": {
           ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_]{3,16}$/) && newData.parent().parent().parent().child('names/' + newData.val().toLowerCase()).val() === auth.uid"
         },
-        "$other": { ".validate": false }
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "bans": {
-      "$uid": { ".read": "auth != null && auth.uid === $uid" }
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+    "ev": {
+      "$eid": {
+        ".validate": "$eid.matches(/^ev[0-9]{1,6}$/)",
+        "meta": {
+          ".read": "auth != null"
+        },
+        "seats": {
+          "$bucket": {
+            ".read": "auth != null",
+            ".write": "auth != null && root.child('ev/' + $eid + '/meta').child('play_end').val() > now",
+            ".validate": "$bucket.matches(/^L?(high|payer|comp|casual)$/) && newData.isNumber() && newData.val() === (data.exists() ? data.val() + 1 : 1)"
+          }
+        },
+        "rooms": {
+          "$room": {
+            ".read": "auth != null",
+            ".validate": "$room.matches(/^L?[hr][0-9]{1,5}$/)",
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && root.child('ev/' + $eid + '/meta').child('play_end').val() > now && (!root.child('bans/' + auth.uid).exists() || root.child('bans/' + auth.uid).val() < now)",
+              ".validate": "newData.hasChildren(['n', 's', 'g', 't']) && (data.exists() ? (newData.child('s').val() >= data.child('s').val() && newData.child('s').val() - data.child('s').val() <= (now - data.child('t').val()) * root.child('ev/' + $eid + '/meta').child('rate').val() / 1000 + root.child('ev/' + $eid + '/meta').child('burst').val()) : newData.child('s').val() <= root.child('ev/' + $eid + '/meta').child('burst').val())",
+              "n": {
+                ".validate": "newData.isString() && newData.val().length <= 16"
+              },
+              "s": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "g": {
+                ".validate": "newData.isString() && newData.val().length <= 8"
+              },
+              "t": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

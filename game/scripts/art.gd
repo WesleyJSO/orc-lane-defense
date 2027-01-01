@@ -1,215 +1,238 @@
 class_name Art
 extends RefCounted
-## Simple procedural visuals seen from ABOVE (top-down lane). Every troop, hero, orc and tower
-## has its own look: body circle (shoulders), head, headgear colour and a weapon pointing
-## forward (up the lane for troops, down for orcs). Used by the battle view and UI icons.
+## Sprites of the game, seen from ABOVE: units and towers, map props, the castle wall and UI icons.
+## All pictures are drawn from code by tools/art/bake.js into res://art/*.png + data/atlas.json.
+## Unit sprites face up (troops); orcs are drawn turned around.
 
-const INK := Color(0.86, 0.88, 0.9)       # troop shoulders
-const SKIN := Color(0.95, 0.82, 0.68)
-const ORC := Color(0.42, 0.68, 0.3)       # orc skin, bright enough to read on the grey lane
-const ORC_DARK := Color(0.3, 0.52, 0.22)
-const ORC_EYE := Color(1.0, 0.2, 0.12)
-const GOLD := Color(0.95, 0.75, 0.2)
-const WOOD := Color(0.62, 0.43, 0.25)
-const STEEL := Color(0.8, 0.82, 0.86)
-const EDGE := Color(0.08, 0.09, 0.1)
+const UNITS := preload("res://art/units.png")
+const POSES := preload("res://art/poses.png")  # every unit: standing, two steps, pull back, strike, fall, lie; then melee.gd's
+const TOWERS := preload("res://art/towers.png")  # every tower: base, then the top in each pose up to HIT
+enum { STAND, STEP_A, STEP_B, WIND, HIT, FALL, DEAD }
+const PROPS := preload("res://art/props.png")
+const WALLS := preload("res://art/places/walls.webp")
+const ICONS := preload("res://art/icons.png")
+const INK := Color(0.051, 0.059, 0.071)
+const TOWER_SCALE := 1.05
+const HP_ORC := Color(0.94, 0.29, 0.22)
+const HP_TROOP := Color(0.42, 0.86, 0.34)
 
-# accent colour per id (headgear / cloth / cape)
-const ACCENT := {
-	"militia": Color(0.62, 0.45, 0.3), "archer": Color(0.35, 0.65, 0.35), "spearman": Color(0.7, 0.72, 0.76),
-	"slinger": Color(0.85, 0.65, 0.3), "swordsman": Color(0.4, 0.55, 0.85), "shield": Color(0.55, 0.6, 0.72),
-	"crossbow": Color(0.6, 0.42, 0.65), "berserker": Color(0.85, 0.3, 0.25), "mage": Color(0.35, 0.45, 0.95),
-	"knight": Color(0.95, 0.85, 0.4),
-	"captain": Color(0.85, 0.2, 0.2), "ranger": Color(0.25, 0.6, 0.3), "chaplain": Color(0.96, 0.96, 0.9),
-	"warlord": Color(0.6, 0.25, 0.2), "sharpshooter": Color(0.5, 0.38, 0.25), "sage": Color(0.6, 0.35, 0.85),
-	"champion": Color(0.95, 0.8, 0.25), "stormcaller": Color(0.3, 0.6, 1.0), "oracle": Color(0.3, 0.9, 0.9),
-	"grunt": Color(0.5, 0.35, 0.2), "orc_archer": Color(0.4, 0.3, 0.2), "brute": Color(0.35, 0.3, 0.3),
-	"warboss": Color(0.8, 0.15, 0.1),
-}
+static var _meta: Dictionary = {}
+static var _icons: Dictionary = {}
+static var _sizes: Dictionary = {}
 
 
-## Draw a unit whose ground centre is c (screen px). team > 0 = player (faces up), < 0 = orc (faces down).
-static func draw_unit(ci: CanvasItem, def: Dictionary, team: int, c: Vector2, sc: float, hero: bool) -> void:
-	var id: String = def.id
-	var orc := team < 0
-	var fw := Vector2(0, 1) if orc else Vector2(0, -1)   # forward
-	var sd := Vector2(-fw.y, fw.x)                        # weapon side
-	var r: float = float(def.r) * sc
-	var acc: Color = ACCENT.get(id, GOLD)
-	var body: Color = INK
-	if orc:
-		body = ORC_DARK if id in ["brute", "warboss"] else ORC
-	var lw: float = max(1.5, r * 0.22)
+static func meta() -> Dictionary:
+	if _meta.is_empty():
+		_meta = JSON.parse_string(FileAccess.get_file_as_string("res://data/atlas.json"))
+	return _meta
 
-	if id == "knight":  # horse, long along the lane
-		_ellipse(ci, c + fw * r * 0.1, Vector2(r * 0.55, r * 1.2), Color(0.55, 0.45, 0.38))
-		ci.draw_circle(c + fw * r * 1.15, r * 0.3, Color(0.5, 0.4, 0.33))
-		ci.draw_rect(Rect2(c - Vector2(r * 0.5, r * 0.3), Vector2(r, r * 0.6)), acc)
-	if hero:  # cape behind
-		_ellipse(ci, c - fw * r * 0.35, Vector2(r * 0.95, r * 0.6), acc.darkened(0.15))
-	# shoulders / body
-	var br := r * (0.95 if id in ["brute", "warboss", "berserker", "warlord", "champion", "shield"] else 0.78)
-	if id in ["mage", "chaplain", "sage", "oracle", "stormcaller"]:
-		ci.draw_circle(c, br, acc if id != "stormcaller" else body)  # robe
+
+## How evolved the player's unit is drawn: troops 0..5 = diamond rank / 10, heroes and towers 0..5 = stars
+## (Wesley, 2026-12-24). Game sets it (`Game.stage_of`); without it every unit has its first look.
+static var stage_fn := Callable()
+## Type of the event being played: its Prestige currency has its own picture (Events.st sets this).
+static var coin_type := "siege"
+static var _sheets: Dictionary = {}
+
+
+static func stage_of(id: String) -> int:
+	if not stage_fn.is_valid() or not meta().stages.has(id):
+		return 0
+	return clampi(int(stage_fn.call(id)), 0, 5)
+
+
+## The sheet with a unit's stages 1-5, loaded the first time one of them is shown.
+static func _sheet(id: String) -> Texture2D:
+	if not _sheets.has(id):
+		_sheets[id] = load("res://art/stages/%s.png" % id)
+	return _sheets[id]
+
+
+static var _frame_stages: Dictionary = {}   # stage_of, asked once per unit kind and drawn frame
+static var _stages_at := -1
+
+static func _stage_now(id: String) -> int:
+	var f := Engine.get_process_frames()
+	if f != _stages_at:
+		_stages_at = f
+		_frame_stages.clear()
+	if not _frame_stages.has(id):
+		_frame_stages[id] = stage_of(id)
+	return _frame_stages[id]
+
+
+static var _bodies: Dictionary = {}
+
+## Drawn body radius of a unit in S, from the size map (data/unit_sizes.json). Collisions use def.r.
+static func body(id: String) -> float:
+	if not _bodies.has(id):
+		if _sizes.is_empty():
+			_sizes = JSON.parse_string(FileAccess.get_file_as_string("res://data/unit_sizes.json"))
+		_bodies[id] = float(_sizes.base) * float(_sizes.pct.get(id, 100)) / 100.0
+	return _bodies[id]
+
+
+## Drawn body radius of a unit in battle: heroes on the main lane are a bit bigger.
+static func body_of(u: Dictionary, castle: bool) -> float:
+	var b := body(u.def.id)
+	if u.get("hero", false) and not castle and int(u.get("team", 1)) > 0:
+		b += float(_sizes.base) * float(_sizes.get("main_hero_plus", 0)) / 100.0
+	return b
+
+
+static func has_unit(id: String) -> bool:
+	return meta().units.ids.has(id)
+
+
+## Draw a unit or tower sprite whose centre is c. r = its radius in px, ang = turn from "up".
+static func _sprite(ci: CanvasItem, id: String, c: Vector2, r: float, ang := 0.0, tint := Color.WHITE) -> void:
+	var u: Dictionary = meta().units
+	var e: Dictionary = u.ids.get(id, u.ids.militia)
+	var cell := float(u.size)
+	var s := cell * r / float(e.k)
+	var src := Rect2(float(e.at[0]), float(e.at[1]), cell, cell)
+	if ang == 0.0:
+		ci.draw_texture_rect_region(UNITS, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), src, tint)
 	else:
-		_ellipse(ci, c, Vector2(br, br * 0.7), body)
-	ci.draw_arc(c, br, 0, TAU, 14, EDGE, 1.0)
-	_weapon(ci, id, c, fw, sd, r, lw, acc)
-	# head
-	var hr := r * 0.42
-	var head := c + fw * r * 0.05
-	ci.draw_circle(head, hr, ORC if orc else SKIN)
-	_headgear(ci, id, head, hr, fw, sd, acc)
-	if orc:
-		ci.draw_circle(head + fw * hr * 0.55 + sd * hr * 0.35, max(1.2, hr * 0.22), ORC_EYE)
-		ci.draw_circle(head + fw * hr * 0.55 - sd * hr * 0.35, max(1.2, hr * 0.22), ORC_EYE)
-	if hero:
-		ci.draw_arc(c, br + 2.0, 0, TAU, 16, GOLD, 1.5)
+		ci.draw_set_transform(c, ang)
+		ci.draw_texture_rect_region(UNITS, Rect2(-Vector2(s, s) / 2.0, Vector2(s, s)), src, tint)
+		ci.draw_set_transform(Vector2.ZERO)
 
 
-static func _ellipse(ci: CanvasItem, c: Vector2, rad: Vector2, col: Color) -> void:
-	var pts := PackedVector2Array()
-	for i in 14:
-		var a := TAU * i / 14.0
-		pts.append(c + Vector2(cos(a) * rad.x, sin(a) * rad.y))
-	ci.draw_colored_polygon(pts, col)
+## Draw a unit whose ground centre is c (screen px). team > 0 = player, < 0 = orc (turned around).
+## flip = mirrored (a blow with the left hand).
+static func draw_unit(ci: CanvasItem, def: Dictionary, team: int, c: Vector2, sc: float, turn := 0.0, tint := Color.WHITE, pose := STAND, flip := false) -> void:
+	var p: Array = _pictures(def.id, _stage_now(def.id) if team > 0 else 0)
+	var half: float = p[2][pose] * sc
+	ci.draw_set_transform(c, turn + (PI if team < 0 else 0.0), Vector2(-1.0 if flip else 1.0, 1.0))
+	ci.draw_texture_rect_region(p[0], Rect2(-half, -half, half * 2.0, half * 2.0), p[1][pose], tint)
+	ci.draw_set_transform(Vector2.ZERO)
 
 
-static func _headgear(ci: CanvasItem, id: String, head: Vector2, hr: float, fw: Vector2, sd: Vector2, acc: Color) -> void:
-	match id:
-		"archer", "ranger":  # hood with a point at the back
-			ci.draw_colored_polygon(PackedVector2Array([head + sd * hr, head - fw * hr * 1.7, head - sd * hr, head + fw * hr * 0.2]), acc)
-		"spearman", "swordsman", "shield", "crossbow", "stormcaller":  # helmet
-			ci.draw_circle(head, hr * 0.95, acc)
-			ci.draw_line(head - fw * hr * 0.9, head + fw * hr * 0.9, acc.darkened(0.3), max(1.0, hr * 0.25))
-		"slinger", "berserker":  # headband / war paint
-			ci.draw_arc(head, hr * 0.8, 0, TAU, 12, acc, max(1.2, hr * 0.35))
-		"mage", "sage", "sharpshooter":  # wide-brim hat
-			ci.draw_circle(head, hr * 1.45, acc.darkened(0.2))
-			ci.draw_circle(head, hr * 0.7, acc)
-		"knight", "captain":  # helmet + plume
-			ci.draw_circle(head, hr * 0.95, STEEL)
-			ci.draw_line(head, head - fw * hr * 1.6, acc, max(2.0, hr * 0.5))
-		"warlord", "warboss":  # horns sideways
-			ci.draw_circle(head, hr * 0.9, acc)
-			ci.draw_line(head + sd * hr * 0.8, head + sd * hr * 1.7 + fw * hr * 0.6, Color(0.92, 0.9, 0.8), max(1.5, hr * 0.35))
-			ci.draw_line(head - sd * hr * 0.8, head - sd * hr * 1.7 + fw * hr * 0.6, Color(0.92, 0.9, 0.8), max(1.5, hr * 0.35))
-		"champion":  # crown
-			ci.draw_arc(head, hr * 0.8, 0, TAU, 10, GOLD, max(2.0, hr * 0.45))
-		"chaplain", "oracle":  # halo
-			ci.draw_arc(head, hr * 1.35, 0, TAU, 14, GOLD if id == "chaplain" else acc, max(1.2, hr * 0.25))
-		"brute":  # tusks
-			ci.draw_line(head + fw * hr * 0.8 + sd * hr * 0.4, head + fw * hr * 1.3 + sd * hr * 0.4, Color.WHITE, 1.5)
-			ci.draw_line(head + fw * hr * 0.8 - sd * hr * 0.4, head + fw * hr * 1.3 - sd * hr * 0.4, Color.WHITE, 1.5)
+static var _pics: Dictionary = {}   # unit id -> per stage [sheet, region per pose, half size in S per pose]
+
+## Where a unit's pictures are, looked up in the atlas once: it is drawn hundreds of times a frame.
+static func _pictures(id: String, stage: int) -> Array:
+	if not _pics.has(id):
+		_pics[id] = [[], [], [], [], [], []]
+	var of_unit: Array = _pics[id]
+	if of_unit[stage].is_empty():
+		var m: Dictionary = meta().poses
+		var e: Dictionary = m.ids.get(id, m.ids.militia)
+		var ks: Array = e.k
+		var ats: Array = e.at
+		if stage > 0:
+			m = meta().stages[id]
+			ks = m.k[stage - 1]
+			ats = m.at[stage - 1]
+		var cell := float(m.size)
+		var regions: Array[Rect2] = []
+		var halves := PackedFloat32Array()
+		for i in ks.size():
+			regions.append(Rect2(float(ats[i][0]), float(ats[i][1]), cell, cell))
+			halves.append(cell * body(id) / float(ks[i]) / 2.0)
+		of_unit[stage] = [POSES if stage == 0 else _sheet(id), regions, halves]
+	return of_unit[stage]
 
 
-## Weapons point forward; held on the weapon side (sd).
-static func _weapon(ci: CanvasItem, id: String, c: Vector2, fw: Vector2, sd: Vector2, r: float, lw: float, acc: Color) -> void:
-	var hand := c + sd * r * 0.75 + fw * r * 0.2
-	var off := c - sd * r * 0.75 + fw * r * 0.2
-	match id:
-		"militia", "grunt":  # club
-			ci.draw_line(hand, hand + fw * r * 0.9, WOOD, lw * 1.6)
-		"brute":
-			ci.draw_line(hand, hand + fw * r * 1.1, WOOD, lw * 1.4)
-			ci.draw_circle(hand + fw * r * 1.1, lw * 1.5, WOOD.darkened(0.25))
-		"archer", "ranger", "orc_archer":  # bow across the front
-			var bc := c + fw * r * 0.45
-			var a0 := fw.angle() - 1.2
-			ci.draw_arc(bc, r * 0.75, a0, a0 + 2.4, 10, WOOD, lw)
-			ci.draw_line(bc + Vector2.from_angle(a0) * r * 0.75, bc + Vector2.from_angle(a0 + 2.4) * r * 0.75, Color(0.95, 0.95, 0.95, 0.7), 1.0)
-		"spearman":
-			ci.draw_line(hand - fw * r * 0.4, hand + fw * r * 1.8, WOOD, lw)
-			ci.draw_colored_polygon(PackedVector2Array([hand + fw * r * 1.8 + sd * lw, hand + fw * r * 1.8 - sd * lw, hand + fw * r * 2.2]), STEEL)
-		"slinger":
-			ci.draw_line(hand, hand + fw * r * 0.6 + sd * r * 0.4, Color(0.85, 0.75, 0.55), 1.2)
-			ci.draw_circle(hand + fw * r * 0.6 + sd * r * 0.4, lw * 1.1, Color(0.6, 0.6, 0.62))
-		"swordsman", "captain":
-			ci.draw_line(hand, hand + fw * r * 1.1, STEEL, lw * 1.1)
-			ci.draw_line(hand + sd * r * 0.2, hand - sd * r * 0.2, GOLD, lw * 0.8)
-			if id == "swordsman":
-				ci.draw_circle(off + fw * r * 0.1, r * 0.35, acc)
-		"shield":  # big shield across the front
-			var s0 := c + fw * r * 0.75
-			ci.draw_line(s0 + sd * r * 0.85, s0 - sd * r * 0.85, acc, r * 0.4)
-		"crossbow", "sharpshooter":
-			ci.draw_line(hand - fw * r * 0.2, hand + fw * r * 1.0, WOOD, lw * 1.2)
-			ci.draw_line(hand + fw * r * 0.8 + sd * r * 0.45, hand + fw * r * 0.8 - sd * r * 0.45, STEEL, lw * 0.9)
-		"berserker":  # two axes
-			for k in [1.0, -1.0]:
-				var p: Vector2 = c + sd * r * 0.75 * k + fw * r * 0.2
-				ci.draw_line(p, p + fw * r * 0.9, WOOD, lw)
-				ci.draw_colored_polygon(PackedVector2Array([p + fw * r * 0.9, p + fw * r * 0.6 + sd * r * 0.45 * k, p + fw * r * 1.05 + sd * r * 0.4 * k]), STEEL)
-		"warlord", "warboss":  # big axe
-			ci.draw_line(hand - fw * r * 0.3, hand + fw * r * 1.3, WOOD, lw * 1.2)
-			ci.draw_colored_polygon(PackedVector2Array([hand + fw * r * 1.3, hand + fw * r * 0.8 + sd * r * 0.6, hand + fw * r * 1.5 + sd * r * 0.55]), STEEL)
-		"mage", "sage", "stormcaller", "chaplain", "oracle":  # staff with a tip
-			ci.draw_line(hand - fw * r * 0.3, hand + fw * r * 1.0, WOOD, lw)
-			var tip := hand + fw * r * 1.1
-			match id:
-				"chaplain":
-					ci.draw_line(tip + sd * r * 0.3, tip - sd * r * 0.3, GOLD, lw)
-					ci.draw_line(tip + fw * r * 0.35, tip - fw * r * 0.15, GOLD, lw)
-				"stormcaller":
-					ci.draw_polyline(PackedVector2Array([tip - sd * r * 0.3, tip + fw * r * 0.2 + sd * r * 0.15, tip + fw * r * 0.25 - sd * r * 0.15, tip + fw * r * 0.6 + sd * r * 0.2]), Color(1, 0.95, 0.3), lw)
-				_:
-					ci.draw_circle(tip, r * 0.25, acc.lightened(0.35))
-		"knight":  # lance
-			ci.draw_line(hand - fw * r * 0.5, hand + fw * r * 2.4, WOOD.lightened(0.2), lw * 1.2)
-		"champion":  # great sword
-			ci.draw_line(hand, hand + fw * r * 1.6, STEEL, lw * 1.5)
-			ci.draw_line(hand + sd * r * 0.3, hand - sd * r * 0.3, GOLD, lw)
-		_:
-			ci.draw_line(hand, hand + fw * r * 0.8, INK, lw)
-
-
-## Draw a tower seen from above, centred on p (screen px).
-static func draw_tower(ci: CanvasItem, def: Dictionary, p: Vector2, sc: float) -> void:
+## Draw a tower centred on p (screen px): the base stays put, its top has a pose and turns by ang. Its
+## stars change the look (stage; -1 = the player's own stars).
+static func draw_tower(ci: CanvasItem, def: Dictionary, p: Vector2, sc: float, pose := STAND, ang := 0.0, stage := -1) -> void:
 	var id: String = def.id
-	var r := float(def.r) * sc
-	var stone := Color(0.55, 0.57, 0.6)
-	match id:
-		"arrow":  # square wooden tower with corner posts
-			ci.draw_rect(Rect2(p - Vector2(r, r) * 0.8, Vector2(r, r) * 1.6), WOOD)
-			for d in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-				ci.draw_rect(Rect2(p + d * r * 0.8 - Vector2(r, r) * 0.15, Vector2(r, r) * 0.3), WOOD.darkened(0.35))
-			ci.draw_circle(p, r * 0.25, Color(0.85, 0.25, 0.2))
-		"spike":  # ring of spikes
-			ci.draw_circle(p, r * 0.55, WOOD)
-			for i in 8:
-				var dir := Vector2.from_angle(TAU * i / 8.0)
-				ci.draw_colored_polygon(PackedVector2Array([p + dir.rotated(0.3) * r * 0.5, p + dir.rotated(-0.3) * r * 0.5, p + dir * r * 1.05]), STEEL)
-		"drum":
-			ci.draw_circle(p, r * 0.85, Color(0.95, 0.9, 0.8))
-			ci.draw_circle(p, r * 0.7, Color(0.78, 0.3, 0.25))
-			ci.draw_line(p + Vector2(-r, -r) * 0.5, p + Vector2(-r, -r) * 0.15, WOOD, 3)
-			ci.draw_line(p + Vector2(r, -r) * 0.5, p + Vector2(r, -r) * 0.15, WOOD, 3)
-		"ballista":
-			ci.draw_rect(Rect2(p - Vector2(r, r) * 0.75, Vector2(r, r) * 1.5), stone)
-			ci.draw_arc(p + Vector2(0, r * 0.2), r * 0.85, PI * 1.15, PI * 1.85, 10, WOOD, 4)
-			ci.draw_line(p + Vector2(0, r * 0.4), p + Vector2(0, -r * 1.0), STEEL, 3)
-		"catapult":
-			ci.draw_rect(Rect2(p - Vector2(r * 0.6, r * 0.85), Vector2(r * 1.2, r * 1.7)), WOOD.darkened(0.2))
-			ci.draw_line(p + Vector2(0, r * 0.5), p + Vector2(0, -r * 0.8), WOOD, 4)
-			ci.draw_circle(p + Vector2(0, -r * 0.85), r * 0.28, Color(0.45, 0.45, 0.47))
-		"frost":  # hexagon crystal
-			var pts := PackedVector2Array()
-			for i in 6:
-				pts.append(p + Vector2.from_angle(TAU * i / 6.0) * r * 0.95)
-			ci.draw_colored_polygon(pts, Color(0.6, 0.85, 1.0))
-			ci.draw_circle(p, r * 0.4, Color(0.88, 0.97, 1.0))
-		"cannon":
-			ci.draw_circle(p, r * 0.85, stone.darkened(0.2))
-			ci.draw_line(p, p + Vector2(0, -r * 1.25), Color(0.18, 0.18, 0.2), r * 0.4)
-			ci.draw_circle(p, r * 0.35, Color(0.25, 0.25, 0.27))
-		"fire":
-			ci.draw_circle(p, r * 0.85, Color(0.3, 0.3, 0.32))
-			ci.draw_circle(p, r * 0.62, Color(1.0, 0.5, 0.12))
-			ci.draw_circle(p, r * 0.32, Color(1.0, 0.9, 0.3))
-		"lightning":
-			ci.draw_circle(p, r * 0.8, stone)
-			ci.draw_circle(p, r * 0.3, STEEL)
-			ci.draw_polyline(PackedVector2Array([p + Vector2(-r * 0.3, -r * 0.7), p + Vector2(r * 0.15, -r * 0.1), p + Vector2(-r * 0.15, r * 0.05), p + Vector2(r * 0.3, r * 0.7)]), Color(1, 0.95, 0.3), 3)
-		_:
-			ci.draw_circle(p, r * 0.8, stone)
-	ci.draw_arc(p, r, 0, TAU, 20, EDGE, 1.5)
+	var r := float(def.r) * sc * TOWER_SCALE
+	draw_prop(ci, "pad", p, r * 1.05)
+	if stage < 0:
+		stage = _stage_now(id)
+	var m: Dictionary = meta().towers
+	var e: Dictionary = m.ids[id]
+	var k := float(e.k)
+	var at: Array = e.at
+	var tex: Texture2D = TOWERS
+	if stage > 0:
+		m = meta().stages[id]
+		k = float(m.k[stage - 1])
+		at = m.at[stage - 1]
+		tex = _sheet(id)
+	var turn := ang if int(e.turn) == 1 else 0.0
+	var cell := float(m.size)
+	var s := cell * r / k
+	var box := Rect2(-Vector2(s, s) / 2.0, Vector2(s, s))
+	for i in [0, pose + 1]:
+		ci.draw_set_transform(p, turn if i > 0 else 0.0)
+		ci.draw_texture_rect_region(tex, box, Rect2(float(at[i][0]), float(at[i][1]), cell, cell))
+	ci.draw_set_transform(Vector2.ZERO)
+	if id != "fire":
+		return
+	# its fires move (tools/art/evo_towers.js): the bucket's is gone with the shot, two bowls from star 3 on
+	var now := Time.get_ticks_msec() / 1000.0
+	var blue := stage == 5
+	if stage >= 3:
+		for d in [-0.66, 0.66]:
+			Fire.draw(ci, p + Vector2(d, -0.62).rotated(turn) * r, r * 0.32, now, p.x * 0.01 + d, Color.WHITE, blue)
+	if pose != HIT:
+		var bucket := Vector2(0, 0.8 if pose == WIND else 0.5).rotated(turn) * r
+		Fire.draw(ci, p + bucket, r * (0.55 + 0.05 * stage), now, p.x * 0.01, Color.WHITE, blue)
+
+
+## Draw a sprite so that its picture (not its cell) fills the rect: icons in lists and cards.
+static func draw_fitted(ci: CanvasItem, id: String, rect: Rect2, tint := Color.WHITE, look := -1) -> void:
+	var u: Dictionary = meta().units
+	var e: Dictionary = u.ids.get(id, u.ids.militia)
+	var tex: Texture2D = UNITS
+	var stage := stage_of(id) if look < 0 or not meta().stages.has(id) else look
+	if stage > 0:
+		e = meta().stages[id].pics[stage - 1]
+		tex = _sheet(id)
+	var b: Array = e.box
+	var k := minf(rect.size.x / float(b[2]), rect.size.y / float(b[3]))
+	var sz := Vector2(b[2], b[3]) * k
+	ci.draw_texture_rect_region(tex, Rect2(rect.position + (rect.size - sz) / 2.0, sz),
+		Rect2(float(e.at[0]) + float(b[0]), float(e.at[1]) + float(b[1]), float(b[2]), float(b[3])), tint)
+
+
+## Draw a map prop (tree, torch, flag ...) with radius r px; squash flattens it (fog).
+static func draw_prop(ci: CanvasItem, id: String, c: Vector2, r: float, tint := Color.WHITE, squash := 1.0) -> void:
+	var p: Dictionary = meta().props
+	var at: Array = p.ids[id]
+	var cell := float(p.size)
+	var s := Vector2(1.0, squash) * cell * r / float(p.k)
+	ci.draw_texture_rect_region(PROPS, Rect2(c - s / 2.0, s), Rect2(float(at[0]), float(at[1]), cell, cell), tint)
+
+
+## Draw a prop turned by ang from "up" (projectiles).
+static func draw_turned(ci: CanvasItem, id: String, c: Vector2, r: float, ang: float) -> void:
+	ci.draw_set_transform(c, ang)
+	draw_prop(ci, id, Vector2.ZERO, r)
+	ci.draw_set_transform(Vector2.ZERO)
+
+
+## The castle wall strip (40 S x 5.5 S) in the stones of the place, with snow or ash on it (tools/art/places/page.js).
+static func draw_wall(ci: CanvasItem, look: String, rect: Rect2) -> void:
+	var rows: Dictionary = Life.meta().walls.rows
+	var h := float(WALLS.get_height()) / rows.size()
+	var i := float(rows.get(Looks.place(look) + "_" + Looks.sky(look), rows.get(Looks.place(look), 0)))
+	ci.draw_texture_rect_region(WALLS, rect, Rect2(0, h * i + 0.5, WALLS.get_width(), h - 1.0))
+
+
+## "coin" = the Prestige currency of the event being played: Crests, Warlord Souls or Orc Ears;
+## "coin_again" = its Prestige. Every other icon id stays as it is.
+static func coin_id(id: String) -> String:
+	if id != "coin" and id != "coin_again":
+		return id
+	var base := "crest" if id == "coin" else "prestige"
+	if coin_type in ["hunt", "horde"]:
+		return base + "_" + coin_type
+	return "crest" if id == "coin" else "prestige_ev"
+
+
+## UI icon by name (gold, diamond, glory, settings ... see tools/art/icons.js).
+static func icon(id: String) -> AtlasTexture:
+	id = coin_id(id)
+	if not _icons.has(id):
+		var m: Dictionary = meta().icons
+		var a := AtlasTexture.new()
+		a.atlas = ICONS
+		var at: Array = m.ids[id]
+		a.region = Rect2(float(at[0]), float(at[1]), float(m.size), float(m.size))
+		_icons[id] = a
+	return _icons[id]
